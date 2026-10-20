@@ -218,3 +218,53 @@ test("segment highlighting renders for a map-matched track whose display geometr
   assert.equal(tracksLayer.segmentsActive, true)
   assert.equal(map.getSource("tracks-segments-source").data.features.length, 2)
 })
+
+const originalGeometry = {
+  type: "LineString",
+  coordinates: [
+    [12.37, 51.331],
+    [12.39, 51.341],
+  ],
+}
+
+test("compare mode draws the original route under the selection and above the base tracks", (t) => {
+  const { map, tracksLayer } = mountAfterBaseTracks(t)
+
+  tracksLayer.setSelectedTrack(track, { compareGeometry: originalGeometry })
+
+  const order = map.order()
+  const underlay = order.indexOf("tracks-compare-original")
+  assert.ok(underlay > order.indexOf("tracks-mvt"), order.join(" < "))
+  assert.ok(
+    underlay < order.indexOf("tracks-selection-border"),
+    order.join(" < "),
+  )
+  assert.deepEqual(
+    map.getSource("tracks-compare-original-source").data.features[0].geometry,
+    originalGeometry,
+  )
+})
+
+test("selecting without compare geometry clears the original underlay", (t) => {
+  const { map, tracksLayer } = mountAfterBaseTracks(t)
+  tracksLayer.setSelectedTrack(track, { compareGeometry: originalGeometry })
+
+  tracksLayer.setSelectedTrack({ ...track, properties: { id: 40 } })
+
+  assert.deepEqual(
+    map.getSource("tracks-compare-original-source").data.features,
+    [],
+  )
+})
+
+test("clearing the selection clears the original underlay", (t) => {
+  const { map, tracksLayer } = mountAfterBaseTracks(t)
+  tracksLayer.setSelectedTrack(track, { compareGeometry: originalGeometry })
+
+  tracksLayer.setSelectedTrack(null)
+
+  assert.deepEqual(
+    map.getSource("tracks-compare-original-source").data.features,
+    [],
+  )
+})

@@ -2072,6 +2072,10 @@ fr:
         map_matching_matched: Recalé sur les routes
         map_matching_partial: Partiellement recalé
         map_matching_partial_hint: Certaines portions utilisent le trajet enregistré d'origine.
+        geometry_mode: Géométrie du trajet
+        geometry_original: Original
+        geometry_matched: Recalé
+        geometry_compare: Comparer
         show_points: Afficher les points
         replay: Rejouer
         share: Partager

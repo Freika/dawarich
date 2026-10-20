@@ -45,7 +45,7 @@ class Api::V1::Tiles::TracksController < ApiController
   end
 
   def display_matched_paths?
-    !speed_coloring? && params[:import_id].blank? && Tracks::DisplayPath.enabled?
+    !speed_coloring? && params[:import_id].blank? && Tracks::DisplayPath.enabled?(current_api_user)
   end
 
   def filtered_tracks

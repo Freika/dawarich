@@ -4,12 +4,14 @@ module Tracks
   module DisplayPath
     VARIANTS = %w[original display matched compare].freeze
 
-    def self.enabled?
-      DawarichSettings.map_matching_enabled? && !Flipper.enabled?(:map_matching_shadow_mode)
+    def self.enabled?(user)
+      return false unless DawarichSettings.map_matching_enabled?
+
+      !Flipper.enabled?(:map_matching_shadow_mode) || Flipper.enabled?(:map_matching_preview, user)
     end
 
     def self.matched?(track)
-      enabled? && track.map_matching_result? && track.map_matching_input_digest.present?
+      enabled?(track.user) && track.map_matching_result? && track.map_matching_input_digest.present?
     end
 
     def self.for(track, variant: 'original')

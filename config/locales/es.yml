@@ -1381,6 +1381,10 @@ es:
         map_matching_matched: Ajustado a las carreteras
         map_matching_partial: Ajustado parcialmente
         map_matching_partial_hint: Algunos tramos usan la ruta registrada original.
+        geometry_mode: Geometría de la ruta
+        geometry_original: Original
+        geometry_matched: Ajustada
+        geometry_compare: Comparar
         show_points: Mostrar puntos
         replay: Reproducir
         share: Compartir

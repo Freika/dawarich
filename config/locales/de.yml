@@ -1381,6 +1381,10 @@ de:
         map_matching_matched: An Straßen angepasst
         map_matching_partial: Teilweise angepasst
         map_matching_partial_hint: Einige Abschnitte verwenden den ursprünglich aufgezeichneten Pfad.
+        geometry_mode: Routengeometrie
+        geometry_original: Original
+        geometry_matched: Angepasst
+        geometry_compare: Vergleich
         show_points: Punkte anzeigen
         replay: Wiedergabe
         share: Teilen

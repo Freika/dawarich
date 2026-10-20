@@ -1331,6 +1331,10 @@ en:
         map_matching_matched: Matched to roads
         map_matching_partial: Partially matched
         map_matching_partial_hint: Some portions use the original recorded route.
+        geometry_mode: Route geometry
+        geometry_original: Original
+        geometry_matched: Matched
+        geometry_compare: Compare
         show_points: Show points
         replay: Replay
         share: Share

@@ -1346,6 +1346,10 @@ zh:
         map_matching_matched: 已匹配道路
         map_matching_partial: 部分匹配
         map_matching_partial_hint: 部分路段使用原始记录路线。
+        geometry_mode: 路线几何
+        geometry_original: 原始
+        geometry_matched: 已匹配
+        geometry_compare: 对比
         show_points: 显示轨迹点
         replay: 重播
         share: 共享

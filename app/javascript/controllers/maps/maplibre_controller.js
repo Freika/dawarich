@@ -3,6 +3,7 @@ import { formatNumber, translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
 import { ReplayPanel } from "maps_maplibre/managers/replay_panel"
 import { TimelineSegmentHover } from "maps_maplibre/managers/timeline_segment_hover"
+import { TrackGeometryMode } from "maps_maplibre/managers/track_geometry_mode"
 import { ApiClient } from "maps_maplibre/services/api_client"
 import { CleanupHelper } from "maps_maplibre/utils/cleanup_helper"
 import { featureToPhoto } from "maps_maplibre/utils/feature_to_photo"
@@ -2046,6 +2047,25 @@ export default class extends Controller {
     if (this.eventHandlers?._toggleTrackPoints) {
       await this.eventHandlers._toggleTrackPoints(trackId, enabled)
     }
+  }
+
+  setTrackGeometryMode(event) {
+    const button = event?.currentTarget
+    const { trackId, mode } = button?.dataset ?? {}
+    if (!trackId || !mode) return
+
+    for (const option of button.parentElement.querySelectorAll("[data-mode]")) {
+      const active = option === button
+      option.classList.toggle("btn-active", active)
+      option.setAttribute("aria-pressed", String(active))
+    }
+
+    this.trackGeometryMode ??= new TrackGeometryMode({
+      api: this.api,
+      getTracksLayer: () => this.layerManager?.getLayer("tracks"),
+      getRange: () => this.layerManager?.pointTileRange ?? {},
+    })
+    return this.trackGeometryMode.apply(trackId, mode)
   }
 
   _getLoadedPoints() {

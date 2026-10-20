@@ -50,7 +50,7 @@ RSpec.describe Tracks::GeojsonSerializer do
         map_matching_input_digest: 'current'
       )
       allow(DawarichSettings).to receive(:map_matching_enabled?).and_return(true)
-      allow(Flipper).to receive(:enabled?).with(:map_matching_shadow_mode).and_return(false)
+      Flipper.disable(:map_matching_shadow_mode)
 
       original = described_class.new(track).call[:features].first[:geometry]
       display = described_class.new(track, include_segments: true, geometry: 'display')

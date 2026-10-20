@@ -1335,6 +1335,10 @@ pl:
         map_matching_matched: Dopasowano do dróg
         map_matching_partial: Dopasowano częściowo
         map_matching_partial_hint: Niektóre odcinki używają oryginalnie zapisanej trasy.
+        geometry_mode: Geometria trasy
+        geometry_original: Oryginalna
+        geometry_matched: Dopasowana
+        geometry_compare: Porównaj
         show_points: Pokaż punkty
         replay: Odtwórz
         share: Udostępnij

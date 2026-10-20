@@ -1331,6 +1331,10 @@ ca:
         map_matching_matched: Ajustat a les carreteres
         map_matching_partial: Ajustat parcialment
         map_matching_partial_hint: Alguns trams utilitzen la ruta enregistrada original.
+        geometry_mode: Geometria de la ruta
+        geometry_original: Original
+        geometry_matched: Ajustada
+        geometry_compare: Compara
         show_points: Mostra els punts
         replay: Reproducció
         share: Comparteix

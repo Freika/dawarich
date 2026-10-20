@@ -18,6 +18,8 @@ export class TracksLayer extends BaseLayer {
     this.segmentSourceId = "tracks-segments-source"
     this.segmentLayerId = "tracks-segments"
     this.selectionSourceId = "tracks-selection-source"
+    this.compareSourceId = "tracks-compare-original-source"
+    this.compareLayerId = "tracks-compare-original"
 
     // Selection layer IDs (3-layer stack: main + border + flow gradient)
     this.selectionBorderLayerId = "tracks-selection-border"
@@ -38,6 +40,19 @@ export class TracksLayer extends BaseLayer {
 
   getLayerConfigs() {
     return [
+      // Compare mode: the recorded route, drawn under the selected matched route
+      {
+        id: this.compareLayerId,
+        type: "line",
+        source: this.compareSourceId,
+        layout: { "line-join": "round", "line-cap": "round" },
+        paint: {
+          "line-color": "#64748B",
+          "line-width": 3,
+          "line-opacity": 0.8,
+          "line-dasharray": [2, 1.5],
+        },
+      },
       // Selection Layer 1: White border (widest, bottom of selection stack)
       {
         id: this.selectionBorderLayerId,
@@ -82,6 +97,12 @@ export class TracksLayer extends BaseLayer {
         lineMetrics: true,
       })
     }
+    if (!this.map.getSource(this.compareSourceId)) {
+      this.map.addSource(this.compareSourceId, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      })
+    }
 
     // Add layers
     const layers = this.getLayerConfigs()
@@ -98,7 +119,10 @@ export class TracksLayer extends BaseLayer {
    * Set selected track for highlighting
    * @param {Object|null} feature - Track feature or null to clear
    */
-  setSelectedTrack(feature, { preserveSegments = false } = {}) {
+  setSelectedTrack(
+    feature,
+    { preserveSegments = false, compareGeometry = null } = {},
+  ) {
     if (!this.map) return
 
     const selectionSource = this.map.getSource(this.selectionSourceId)
@@ -106,6 +130,7 @@ export class TracksLayer extends BaseLayer {
 
     this.selectedFeature = feature || null
     this.selectionRevision += 1
+    this._setCompareGeometry(feature ? compareGeometry : null)
 
     if (feature) {
       this.flowTrackColor = feature.properties?.color || "#ff0000"
@@ -133,13 +158,24 @@ export class TracksLayer extends BaseLayer {
     }
   }
 
+  _setCompareGeometry(geometry) {
+    this.map.getSource(this.compareSourceId)?.setData({
+      type: "FeatureCollection",
+      features: geometry ? [{ type: "Feature", geometry, properties: {} }] : [],
+    })
+  }
+
   _raiseSelectionAboveBaseTracks() {
     const ids = this.map.getStyle?.()?.layers?.map((layer) => layer.id) ?? []
     const baseIndex = ids.indexOf(BASE_TRACKS_LAYER_ID)
     if (baseIndex === -1) return
 
     const layerAboveBase = ids[baseIndex + 1]
-    for (const id of [this.selectionBorderLayerId, this.flowLayerId]) {
+    for (const id of [
+      this.compareLayerId,
+      this.selectionBorderLayerId,
+      this.flowLayerId,
+    ]) {
       const index = ids.indexOf(id)
       if (index !== -1 && index < baseIndex)
         this.map.moveLayer(id, layerAboveBase)
@@ -551,16 +587,21 @@ export class TracksLayer extends BaseLayer {
       this.map.removeSource(this.segmentSourceId)
     }
     // Remove selection layers (border + flow)
-    ;[this.flowLayerId, this.selectionBorderLayerId].forEach((layerId) => {
+    ;[
+      this.flowLayerId,
+      this.selectionBorderLayerId,
+      this.compareLayerId,
+    ].forEach((layerId) => {
       if (this.map.getLayer(layerId)) {
         this.map.removeLayer(layerId)
       }
     })
 
-    // Remove selection source
-    if (this.map.getSource(this.selectionSourceId)) {
-      this.map.removeSource(this.selectionSourceId)
-    }
+    ;[this.selectionSourceId, this.compareSourceId].forEach((sourceId) => {
+      if (this.map.getSource(sourceId)) {
+        this.map.removeSource(sourceId)
+      }
+    })
 
     // Call parent remove
     super.remove()
