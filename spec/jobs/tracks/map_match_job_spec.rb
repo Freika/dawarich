@@ -70,6 +70,55 @@ RSpec.describe Tracks::MapMatchJob do
     expect(track).to be_map_matching_status_failed
   end
 
+  describe 'metrics' do
+    let(:metrics) { Yabeda.dawarich_map_matching }
+    let(:digest) do
+      MapMatching::Fingerprint.call(MapMatching::Input.new(track)).tap do |value|
+        track.update!(map_matching_input_digest: value)
+      end
+    end
+
+    before do
+      result = MapMatching::Processor::Result.new(
+        status: :partial, path:,
+        data: { schema_version: 1, segments: [
+          { atlas_mode: 'pedestrian', result: 'accepted', reasons: [] },
+          { atlas_mode: 'bicycle', result: 'rejected', reasons: %w[no_matched_points] }
+        ] }
+      )
+      allow(MapMatching::Processor).to receive(:new).and_return(instance_double(MapMatching::Processor, call: result))
+    end
+
+    it 'counts the published track by status' do
+      expect { described_class.perform_now(track.id, digest) }
+        .to increment_yabeda_counter(metrics.tracks_total).with_tags(status: 'partial')
+    end
+
+    it 'counts each published segment by mode, result and reason' do
+      expect { described_class.perform_now(track.id, digest) }
+        .to increment_yabeda_counter(metrics.segments_total)
+        .with_tags(atlas_mode: 'bicycle', result: 'rejected', reason: 'no_matched_points')
+    end
+
+    it 'counts nothing for a superseded digest' do
+      expect { described_class.perform_now(track.id, 'superseded') }
+        .not_to increment_yabeda_counter(metrics.tracks_total)
+    end
+
+    it 'counts a terminal failure' do
+      allow(MapMatching::Processor).to receive(:new).and_return(
+        instance_double(MapMatching::Processor).tap do |processor|
+          allow(processor).to receive(:call).and_raise(
+            MapMatching::Atlas::Client::ProviderError.new('boom', code: 'http_error', status: 418)
+          )
+        end
+      )
+
+      expect { described_class.perform_now(track.id, digest) }
+        .to increment_yabeda_counter(metrics.tracks_total).with_tags(status: 'failed')
+    end
+  end
+
   it 'cannot overwrite a newer digest' do
     track.update!(map_matching_input_digest: 'newer')
     allow(MapMatching::Processor).to receive(:new)

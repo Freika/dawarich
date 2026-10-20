@@ -67,7 +67,8 @@ module Tracks
       end
 
       def current_result?(digest)
-        track.map_matching_input_digest == digest && track.map_matching_result?
+        track.map_matching_input_digest == digest && track.map_matching_result? &&
+          track.map_matching_data['policy_version'] == ::MapMatching::QualityPolicy::VERSION
       end
 
       def enqueue(digest)
@@ -91,6 +92,7 @@ module Tracks
             map_matched_at: Time.current
           }
         )
+        ::MapMatching::Metrics.published(result.status, result.data[:segments])
         false
       end
     end

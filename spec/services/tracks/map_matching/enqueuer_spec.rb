@@ -68,12 +68,45 @@ RSpec.describe Tracks::MapMatching::Enqueuer do
     expect { described_class.call(track) }.not_to have_enqueued_job(Tracks::MapMatchJob)
   end
 
+  it 'counts a track with no eligible modes as skipped' do
+    track.track_segments.update_all(transportation_mode: TrackSegment.transportation_modes[:train])
+
+    expect { described_class.call(track) }
+      .to increment_yabeda_counter(Yabeda.dawarich_map_matching.tracks_total).with_tags(status: 'skipped')
+  end
+
   it 'marks a track with no eligible modes as skipped without enqueueing' do
     track.track_segments.update_all(transportation_mode: TrackSegment.transportation_modes[:train])
 
     expect { described_class.call(track) }.not_to have_enqueued_job(Tracks::MapMatchJob)
     expect(track.reload).to be_map_matching_status_skipped
     expect(track.matched_path).to be_nil
+  end
+
+  context 'with a matched result for the current input' do
+    def publish_matched(policy_version:)
+      digest = MapMatching::Fingerprint.call(MapMatching::Input.new(track))
+      track.update_columns(
+        matched_path: 'MULTILINESTRING((13.4 52.5, 13.41 52.51))',
+        map_matching_status: Track.map_matching_statuses[:matched],
+        map_matching_input_digest: digest,
+        map_matching_data: { policy_version: }
+      )
+    end
+
+    it 'leaves a result from the current policy alone' do
+      publish_matched(policy_version: MapMatching::QualityPolicy::VERSION)
+
+      expect { described_class.call(track) }.not_to have_enqueued_job(Tracks::MapMatchJob)
+      expect(track.reload).to be_map_matching_status_matched
+    end
+
+    it 're-enqueues a result produced by an older policy version' do
+      publish_matched(policy_version: MapMatching::QualityPolicy::VERSION - 1)
+
+      expect { described_class.call(track) }.to have_enqueued_job(Tracks::MapMatchJob).once
+      expect(track.reload).to be_map_matching_status_pending
+    end
   end
 
   it 're-enqueues when a segment mode changes' do

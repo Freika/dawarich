@@ -92,6 +92,38 @@ RSpec.describe MapMatching::Processor do
     expect(result.data.dig(:segments, 0, :reasons)).to eq(['too_many_points'])
   end
 
+  describe 'metrics' do
+    let(:input) { instance_double(MapMatching::Input, eligible?: true, portions: [walking]) }
+    let(:metrics) { Yabeda.dawarich_map_matching }
+
+    before do
+      allow(client).to receive(:map_match).and_return(
+        atlas_result(geometry: { 'type' => 'LineString', 'coordinates' => [[13.4, 52.5], [13.41, 52.51]] },
+                     stats: { 'matched' => 2 })
+      )
+    end
+
+    it 'measures each Atlas request by mode' do
+      expect { described_class.new(input, client:).call }
+        .to measure_yabeda_histogram(metrics.request_duration_seconds).with_tags(atlas_mode: 'pedestrian')
+    end
+
+    it 'records the number of points sent for each segment' do
+      expect { described_class.new(input, client:).call }
+        .to measure_yabeda_histogram(metrics.segment_point_count).with_tags(atlas_mode: 'pedestrian').with(2)
+    end
+
+    it 'counts an Atlas failure by its code and still raises it' do
+      allow(client).to receive(:map_match).and_raise(
+        MapMatching::Atlas::Client::RateLimited.new('busy', code: 'capacity', status: 429)
+      )
+
+      expect do
+        expect { described_class.new(input, client:).call }.to raise_error(MapMatching::Atlas::Client::RateLimited)
+      end.to increment_yabeda_counter(metrics.atlas_errors_total).with_tags(code: 'capacity')
+    end
+  end
+
   def atlas_result(geometry:, stats:)
     MapMatching::Atlas::Client::Result.new(geometry:, stats:, meta: {})
   end

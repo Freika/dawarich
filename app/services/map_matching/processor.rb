@@ -40,7 +40,9 @@ module MapMatching
       return fallback(portion, result: 'unsupported') unless portion.eligible?
       return fallback(portion, result: 'rejected', reasons: ['too_many_points']) if portion.points.size > MAX_POINTS
 
-      response = client.map_match(shape: portion.points.map(&:atlas_shape), mode: portion.atlas_mode)
+      response = Metrics.atlas_request(portion.atlas_mode, portion.points.size) do
+        client.map_match(shape: portion.points.map(&:atlas_shape), mode: portion.atlas_mode)
+      end
       decision = QualityPolicy.call(
         geometry: response.geometry,
         stats: response.stats,

@@ -58,6 +58,7 @@ class Users::ImportData
   end
 
   def import
+    restore_started_at = Time.current
     @import_directory = Rails.root.join('tmp', "import_#{user.email.gsub(/[^0-9A-Za-z._-]/, '_')}_#{Time.current.to_i}")
     FileUtils.mkdir_p(@import_directory)
 
@@ -68,6 +69,7 @@ class Users::ImportData
     end
 
     filter_restored_anomalies
+    link_restored_track_points(restore_started_at)
 
     @import_stats
   rescue UnsupportedFormatError => e
@@ -179,6 +181,12 @@ class Users::ImportData
   rescue StandardError => e
     # A filtering failure must not discard an otherwise complete restore.
     ExceptionReporter.call(e, 'Anomaly filtering failed after data import')
+  end
+
+  def link_restored_track_points(since)
+    Users::ImportData::TrackPoints.new(user, since:).call
+  rescue StandardError => e
+    ExceptionReporter.call(e, 'Linking restored points to tracks failed after data import')
   end
 
   def detect_format_version

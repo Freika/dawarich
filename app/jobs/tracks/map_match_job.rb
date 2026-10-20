@@ -63,6 +63,7 @@ class Tracks::MapMatchJob < ApplicationJob
         },
         broadcast: true
       )
+      ::MapMatching::Metrics.published(:failed, [])
       Rails.logger.warn(
         "event=map_matching.failed track_id=#{track.id} digest=#{digest.first(12)} " \
         "code=#{code} status=#{status} attempt=#{attempt}"
@@ -98,6 +99,7 @@ class Tracks::MapMatchJob < ApplicationJob
         },
         broadcast: true
       )
+      ::MapMatching::Metrics.published(result.status, result.data[:segments])
       Rails.logger.info(
         "event=map_matching.completed track_id=#{track.id} digest=#{digest.first(12)} " \
         "status=#{result.status}"
