@@ -2761,26 +2761,6 @@ en:
         month_year_in_review: Your %{month} %{year} in review
         new_country_line: "→ %{country}  (new country)"
         new_city_line: "→ %{city}  (new city)"
-      year_end_digest:
-        year_in_review_title: Your %{year} Year in Review
-        year_at_a_glance: Here's your %{year} at a glance.
-        the_numbers: THE NUMBERS
-        distance: Distance
-        countries: Countries
-        cities: Cities
-        activity_heatmap: ACTIVITY HEATMAP
-        none_light_moderate_high_peak: "· none ░ light ▒ moderate ▓ high █ peak"
-        monthly_distance: MONTHLY DISTANCE
-        top_countries: TOP COUNTRIES
-        vs_previous_year: VS PREVIOUS YEAR
-        view_full_insights_rarr: View full insights →
-        share_your_year_rarr: Share your year →
-        you_re_receiving_this_because_yearly_digest_emails_are_on: You're receiving this because yearly digest emails are on for your account.
-        manage_email_preferences: Manage email preferences
-        view_full_insights: "-> View full insights:"
-        share_your_year: "-> Share your year:"
-        you_re_receiving_this_because_yearly_digest_emails_are_on_3: You're receiving this because yearly digest emails are on.
-        manage_email_preferences_2: 'Manage email preferences:'
   users_mailer:
     account_destroy_confirmation:
       confirm_account_deletion: Confirm account deletion

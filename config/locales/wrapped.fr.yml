@@ -89,3 +89,35 @@ fr:
       alt: "Carte récapitulative de ton Wrapped %{year}"
       footer: "Tu reçois cet e-mail parce que les bilans annuels par e-mail sont activés."
       manage: "Gérer les préférences d'e-mail"
+    email:
+      title: "Ton Wrapped %{year}, en détail"
+      intro: "Ton année de voyages, avec tous les détails. Cet e-mail t'est réservé, il affiche donc aussi les noms de villes et le temps passé à chaque endroit."
+      numbers:
+        heading: "%{year} en chiffres"
+        distance: "Distance"
+        countries: "Pays"
+        cities: "Villes"
+      first_time:
+        heading: "Premières visites"
+        countries: "Nouveaux pays"
+        cities: "Nouvelles villes"
+        more: "+%{count} de plus"
+      time:
+        countries: "Le plus de temps, par pays"
+        cities: "Le plus de temps, par ville"
+      monthly:
+        heading: "Distance par mois"
+      transport:
+        heading: "Comment tu t'es déplacé"
+      year_over_year:
+        heading: "Comparé à %{year}"
+      all_time:
+        heading: "Totaux de tous les temps"
+        note: "Sur toutes les années que tu as enregistrées, pas seulement celle-ci."
+      share:
+        body: "Tu veux partager ton année ? Ouvre ton Wrapped et choisis ce qui devient public."
+        cta: "Partager mon Wrapped"
+      upsell:
+        title: "Découvre ton historique complet au-delà de 12 mois"
+        body: "Ton offre couvre les 12 derniers mois de ton historique. Avec l'historique complet, tu peux revenir sur chaque année que tu as enregistrée."
+        cta: "Voir les offres"

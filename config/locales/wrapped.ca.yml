@@ -89,3 +89,35 @@ ca:
       alt: "Targeta resum del teu Wrapped de %{year}"
       footer: "Reps aquest correu perquè els resums anuals per correu estan activats."
       manage: "Gestionar les preferències de correu"
+    email:
+      title: "El teu Wrapped %{year}, al detall"
+      intro: "El teu any de viatges, amb tots els detalls. Aquest correu és privat, per això també mostra els noms de les ciutats i el temps que vas passar a cada lloc."
+      numbers:
+        heading: "%{year} en xifres"
+        distance: "Distància"
+        countries: "Països"
+        cities: "Ciutats"
+      first_time:
+        heading: "Primeres visites"
+        countries: "Països nous"
+        cities: "Ciutats noves"
+        more: "+%{count} més"
+      time:
+        countries: "Més temps, per país"
+        cities: "Més temps, per ciutat"
+      monthly:
+        heading: "Distància per mes"
+      transport:
+        heading: "Com t'has desplaçat"
+      year_over_year:
+        heading: "Comparat amb %{year}"
+      all_time:
+        heading: "Totals de tots els temps"
+        note: "De tots els anys que has registrat, no només d'aquest."
+      share:
+        body: "Vols compartir el teu any? Obre el teu Wrapped i tria què es fa públic."
+        cta: "Comparteix el meu Wrapped"
+      upsell:
+        title: "Mira el teu historial complet més enllà de 12 mesos"
+        body: "El teu pla cobreix els últims 12 mesos del teu historial. Amb l'historial complet pots tornar a mirar cada any que has registrat."
+        cta: "Veure els plans"

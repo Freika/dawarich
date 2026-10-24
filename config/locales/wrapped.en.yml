@@ -89,3 +89,35 @@ en:
       alt: "Your %{year} Wrapped summary card"
       footer: "You are receiving this because yearly digest emails are on."
       manage: "Manage email preferences"
+    email:
+      title: "Your %{year} Wrapped, in detail"
+      intro: "Your year in travel, with all the details. This email is private to you, so it also shows city names and the time you spent in each place."
+      numbers:
+        heading: "%{year} in numbers"
+        distance: "Distance"
+        countries: "Countries"
+        cities: "Cities"
+      first_time:
+        heading: "First visits"
+        countries: "New countries"
+        cities: "New cities"
+        more: "+%{count} more"
+      time:
+        countries: "Most time, by country"
+        cities: "Most time, by city"
+      monthly:
+        heading: "Distance by month"
+      transport:
+        heading: "How you got around"
+      year_over_year:
+        heading: "Compared with %{year}"
+      all_time:
+        heading: "All-time totals"
+        note: "Across all the years you have tracked, not only this one."
+      share:
+        body: "Want to share your year? Open your Wrapped and choose what goes public."
+        cta: "Share my Wrapped"
+      upsell:
+        title: "See your full history beyond 12 months"
+        body: "Your plan covers the last 12 months of your history. With full history you can look back on every year you have tracked."
+        cta: "See plans"

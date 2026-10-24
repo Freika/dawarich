@@ -89,3 +89,35 @@ es:
       alt: "Tarjeta resumen de tu Wrapped de %{year}"
       footer: "Recibes este correo porque los resúmenes anuales por correo están activados."
       manage: "Gestionar preferencias de correo"
+    email:
+      title: "Tu Wrapped %{year}, con detalle"
+      intro: "Tu año de viajes, con todos los detalles. Este correo es privado, por eso también muestra los nombres de ciudades y el tiempo que pasaste en cada lugar."
+      numbers:
+        heading: "%{year} en cifras"
+        distance: "Distancia"
+        countries: "Países"
+        cities: "Ciudades"
+      first_time:
+        heading: "Primeras visitas"
+        countries: "Países nuevos"
+        cities: "Ciudades nuevas"
+        more: "+%{count} más"
+      time:
+        countries: "Más tiempo, por país"
+        cities: "Más tiempo, por ciudad"
+      monthly:
+        heading: "Distancia por mes"
+      transport:
+        heading: "Cómo te desplazaste"
+      year_over_year:
+        heading: "Comparado con %{year}"
+      all_time:
+        heading: "Totales de todos los tiempos"
+        note: "De todos los años que has registrado, no solo de este."
+      share:
+        body: "¿Quieres compartir tu año? Abre tu Wrapped y elige qué se hace público."
+        cta: "Compartir mi Wrapped"
+      upsell:
+        title: "Mira tu historial completo más allá de 12 meses"
+        body: "Tu plan cubre los últimos 12 meses de tu historial. Con el historial completo puedes revisar cada año que has registrado."
+        cta: "Ver planes"

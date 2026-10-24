@@ -63,6 +63,18 @@ RSpec.describe Users::Digests::Yearly::EmailSendingJob, type: :job do
     end
   end
 
+  it 'delivers the January email for the finished year exactly once' do
+    travel_to(Time.utc(2027, 1, 2, 7)) do
+      digest = create(:users_digest, user: user, year: 2026, distance: 10_000)
+
+      expect do
+        described_class.perform_now(user.id, 2026)
+        described_class.perform_now(user.id, 2026)
+      end.to have_enqueued_mail(Users::DigestsMailer, :year_end_digest).exactly(:once)
+      expect(digest.reload.sent_at).to eq Time.utc(2027, 1, 2, 7)
+    end
+  end
+
   it 'does not raise when the user does not exist' do
     expect { described_class.new.perform(999_999, year) }.not_to raise_error
   end

@@ -2785,26 +2785,6 @@ zh:
         month_year_in_review: 您的 %{month} %{year} 回顾
         new_country_line: → %{country}（新国家/地区）
         new_city_line: → %{city}（新城市）
-      year_end_digest:
-        year_in_review_title: 您的 %{year} 年度回顾
-        year_at_a_glance: 以下是您的 %{year} 概览。
-        the_numbers: 关键数据
-        distance: 距离
-        countries: 国家/地区
-        cities: 城市
-        activity_heatmap: 活动热图
-        none_light_moderate_high_peak: · 无 ░ 轻度 ▒ 中度 ▓ 高 █ 峰值
-        monthly_distance: 每月距离
-        top_countries: 热门国家/地区
-        vs_previous_year: 与上一年相比
-        view_full_insights_rarr: 查看完整洞察 →
-        share_your_year_rarr: 分享您的年度 →
-        you_re_receiving_this_because_yearly_digest_emails_are_on: 您收到此邮件是因为您的帐户已开启年度摘要邮件。
-        manage_email_preferences: 管理邮件偏好
-        view_full_insights: -> 查看完整洞察：
-        share_your_year: -> 分享您的年度：
-        you_re_receiving_this_because_yearly_digest_emails_are_on_3: 您收到此邮件是因为年度摘要邮件已开启。
-        manage_email_preferences_2: 管理邮件偏好：
   users_mailer:
     account_destroy_confirmation:
       confirm_account_deletion: 确认帐户删除

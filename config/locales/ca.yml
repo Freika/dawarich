@@ -2761,26 +2761,6 @@ ca:
         month_year_in_review: El teu %{month} %{year} en retrospectiva
         new_country_line: "→ %{country}  (país nou)"
         new_city_line: "→ %{city}  (ciutat nova)"
-      year_end_digest:
-        year_in_review_title: El teu any %{year} en retrospectiva
-        year_at_a_glance: Així és el teu %{year} d'un cop d'ull.
-        the_numbers: LES XIFRES
-        distance: Distància
-        countries: Països
-        cities: Ciutats
-        activity_heatmap: MAPA DE CALOR D'ACTIVITAT
-        none_light_moderate_high_peak: "· cap ░ lleu ▒ moderat ▓ alt █ màxim"
-        monthly_distance: DISTÀNCIA MENSUAL
-        top_countries: PAÏSOS PRINCIPALS
-        vs_previous_year: VS. ANY ANTERIOR
-        view_full_insights_rarr: "Veure l'anàlisi completa →"
-        share_your_year_rarr: "Comparteix el teu any →"
-        you_re_receiving_this_because_yearly_digest_emails_are_on: Reps això perquè els correus de resum anual estan activats per al teu compte.
-        manage_email_preferences: Gestiona les preferències de correu electrònic
-        view_full_insights: "-> Veure l'anàlisi completa:"
-        share_your_year: "-> Comparteix el teu any:"
-        you_re_receiving_this_because_yearly_digest_emails_are_on_3: Reps això perquè els correus de resum anual estan activats.
-        manage_email_preferences_2: 'Gestiona les preferències de correu electrònic:'
   users_mailer:
     account_destroy_confirmation:
       confirm_account_deletion: Confirma la supressió del compte

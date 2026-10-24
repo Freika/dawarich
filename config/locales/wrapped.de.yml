@@ -89,3 +89,35 @@ de:
       alt: "Zusammenfassungskarte deines Wrapped %{year}"
       footer: "Du erhältst diese E-Mail, weil die jährlichen Zusammenfassungen aktiviert sind."
       manage: "E-Mail-Einstellungen verwalten"
+    email:
+      title: "Dein Wrapped %{year} im Detail"
+      intro: "Dein Reisejahr mit allen Details. Diese E-Mail ist nur für dich, deshalb zeigt sie auch Städtenamen und die Zeit, die du an jedem Ort verbracht hast."
+      numbers:
+        heading: "%{year} in Zahlen"
+        distance: "Entfernung"
+        countries: "Länder"
+        cities: "Städte"
+      first_time:
+        heading: "Erstbesuche"
+        countries: "Neue Länder"
+        cities: "Neue Städte"
+        more: "+%{count} weitere"
+      time:
+        countries: "Meiste Zeit, nach Land"
+        cities: "Meiste Zeit, nach Stadt"
+      monthly:
+        heading: "Entfernung pro Monat"
+      transport:
+        heading: "Wie du unterwegs warst"
+      year_over_year:
+        heading: "Im Vergleich zu %{year}"
+      all_time:
+        heading: "Gesamtwerte aller Zeiten"
+        note: "Über alle Jahre, die du aufgezeichnet hast, nicht nur dieses."
+      share:
+        body: "Möchtest du dein Jahr teilen? Öffne dein Wrapped und wähle, was öffentlich sichtbar wird."
+        cta: "Mein Wrapped teilen"
+      upsell:
+        title: "Sieh deinen gesamten Verlauf über 12 Monate hinaus"
+        body: "Dein Tarif deckt die letzten 12 Monate deines Verlaufs ab. Mit dem vollständigen Verlauf kannst du auf jedes Jahr zurückblicken, das du aufgezeichnet hast."
+        cta: "Tarife ansehen"

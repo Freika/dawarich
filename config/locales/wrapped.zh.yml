@@ -89,3 +89,35 @@ zh:
       alt: "你的 %{year} 年度回顾摘要卡片"
       footer: "你收到这封邮件，是因为已开启年度摘要邮件。"
       manage: "管理邮件偏好"
+    email:
+      title: "你的 %{year} 年度回顾，详细版"
+      intro: "你这一年的旅行，附带全部细节。这封邮件只发给你本人，因此还会显示城市名称和你在每个地方停留的时间。"
+      numbers:
+        heading: "%{year} 年数据一览"
+        distance: "距离"
+        countries: "国家"
+        cities: "城市"
+      first_time:
+        heading: "首次到访"
+        countries: "新到访的国家"
+        cities: "新到访的城市"
+        more: "另有 %{count} 个"
+      time:
+        countries: "停留最久的国家"
+        cities: "停留最久的城市"
+      monthly:
+        heading: "每月距离"
+      transport:
+        heading: "你的出行方式"
+      year_over_year:
+        heading: "与 %{year} 年相比"
+      all_time:
+        heading: "历史累计"
+        note: "包含你记录过的所有年份，而不仅是今年。"
+      share:
+        body: "想分享你的这一年吗？打开你的年度回顾，选择公开哪些内容。"
+        cta: "分享我的年度回顾"
+      upsell:
+        title: "查看超过 12 个月的完整历史"
+        body: "你的套餐涵盖最近 12 个月的历史。开通完整历史后，你可以回顾记录过的每一年。"
+        cta: "查看套餐"

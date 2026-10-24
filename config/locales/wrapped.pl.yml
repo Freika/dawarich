@@ -101,3 +101,35 @@ pl:
       alt: "Karta podsumowania Twojego Wrapped %{year}"
       footer: "Dostajesz tę wiadomość, ponieważ roczne podsumowania e-mail są włączone."
       manage: "Zarządzaj preferencjami e-mail"
+    email:
+      title: "Twój Wrapped %{year} ze szczegółami"
+      intro: "Twój rok w podróży ze wszystkimi szczegółami. Ta wiadomość jest tylko dla Ciebie, dlatego pokazuje też nazwy miast i czas spędzony w każdym miejscu."
+      numbers:
+        heading: "%{year} w liczbach"
+        distance: "Dystans"
+        countries: "Kraje"
+        cities: "Miasta"
+      first_time:
+        heading: "Pierwsze wizyty"
+        countries: "Nowe kraje"
+        cities: "Nowe miasta"
+        more: "+%{count} więcej"
+      time:
+        countries: "Najwięcej czasu, według kraju"
+        cities: "Najwięcej czasu, według miasta"
+      monthly:
+        heading: "Dystans w poszczególnych miesiącach"
+      transport:
+        heading: "Jak się przemieszczasz"
+      year_over_year:
+        heading: "W porównaniu z %{year}"
+      all_time:
+        heading: "Podsumowanie z całego okresu"
+        note: "Ze wszystkich zarejestrowanych lat, nie tylko z tego roku."
+      share:
+        body: "Chcesz podzielić się swoim rokiem? Otwórz Wrapped i wybierz, co będzie publiczne."
+        cta: "Udostępnij mój Wrapped"
+      upsell:
+        title: "Zobacz pełną historię sięgającą dalej niż 12 miesięcy"
+        body: "Twój plan obejmuje ostatnie 12 miesięcy historii. Z pełną historią możesz wrócić do każdego zarejestrowanego roku."
+        cta: "Zobacz plany"
