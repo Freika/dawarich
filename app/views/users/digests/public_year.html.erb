@@ -8,13 +8,15 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="<%= title %>">
   <meta property="og:description" content="<%= description %>">
-  <meta property="og:image" content="<%= shared_users_digest_og_url(@digest.sharing_uuid) %>">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="<%= title %>">
   <meta name="twitter:description" content="<%= description %>">
-  <meta name="twitter:image" content="<%= shared_users_digest_og_url(@digest.sharing_uuid) %>">
+  <% if @scenes.eligible? %>
+    <meta property="og:image" content="<%= shared_users_digest_og_url(@digest.sharing_uuid) %>">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:image" content="<%= shared_users_digest_og_url(@digest.sharing_uuid) %>">
+  <% end %>
 <% end %>
 <%= render 'shared/chartkick_scripts' if @digest.wrapped_visible?('monthly') %>
 

@@ -63,6 +63,16 @@ RSpec.describe 'Shared::Digests', type: :request do
           expect(response.body).to include('name="twitter:card" content="summary_large_image"')
         end
 
+        it 'does not advertise card images when there is not enough data for a Wrapped' do
+          digest.update!(distance: 0)
+
+          get shared_users_digest_path(digest.sharing_uuid)
+
+          expect(response).to have_http_status(:ok)
+          expect(response.body).not_to include(shared_users_digest_og_url(digest.sharing_uuid))
+          expect(response.body).not_to include(shared_users_digest_story_path(digest.sharing_uuid))
+        end
+
         it 'lists city names when the owner turned them on' do
           digest.update_wrapped_visibility!('city_names' => '1')
 
