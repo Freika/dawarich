@@ -17,7 +17,10 @@ module Users
         FONT = 'DejaVu Sans, Noto Sans CJK SC, sans-serif'
         LENGTH_THRESHOLD = 18
         FIT_MARGIN = 0.95
-        WIDE_CHAR = /[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{In_CJK_Symbols_and_Punctuation}\p{In_Halfwidth_and_Fullwidth_Forms}]/
+        WIDE_CHAR = Regexp.union(
+          /\p{Han}|\p{Hiragana}|\p{Katakana}|\p{Hangul}/,
+          /\p{In_CJK_Symbols_and_Punctuation}|\p{In_Halfwidth_and_Fullwidth_Forms}/
+        )
         DROPPED_CHARS = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]/
 
         def initialize(digest, format:, distance_unit:, scene: :summary, visibility: digest.wrapped_visibility)
