@@ -20,7 +20,7 @@
 <% end %>
 <%= render 'shared/chartkick_scripts' if @digest.wrapped_visible?('monthly') %>
 
-<div class="w-full min-w-0 max-w-xl mx-auto px-4 py-8 space-y-8">
+<div class="w-full min-w-0 max-w-xl mx-auto px-4 py-8 space-y-8" data-testid="wrapped-public">
   <h1 class="text-3xl font-medium tracking-tight text-center [overflow-wrap:anywhere]"><%= title %></h1>
 
   <% if @scenes.eligible? %>
