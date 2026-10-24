@@ -526,4 +526,59 @@ RSpec.describe Users::Digest, type: :model do
       end
     end
   end
+
+  describe '#wrapped_visibility' do
+    it 'returns the defaults when nothing is stored' do
+      expect(build(:users_digest).wrapped_visibility).to eq(Users::Digest::WRAPPED_VISIBILITY_DEFAULTS)
+    end
+
+    it 'treats a non-hash stored value as empty' do
+      digest = build(:users_digest, sharing_settings: { 'wrapped' => 'garbage' })
+      expect(digest.wrapped_visibility).to eq(Users::Digest::WRAPPED_VISIBILITY_DEFAULTS)
+    end
+
+    it 'treats nil sharing_settings as empty' do
+      digest = create(:users_digest)
+      digest.update_column(:sharing_settings, nil)
+      expect(digest.reload.wrapped_visibility).to eq(Users::Digest::WRAPPED_VISIBILITY_DEFAULTS)
+    end
+  end
+
+  describe '#update_wrapped_visibility!' do
+    let(:digest) { create(:users_digest) }
+
+    it 'coerces form strings and drops unknown keys' do
+      digest.update_wrapped_visibility!('city_names' => '1', 'distance' => '0', 'home' => '1')
+      expect(digest.reload.wrapped_visibility).to include('city_names' => true, 'distance' => false)
+      expect(digest.wrapped_visibility).not_to have_key('home')
+    end
+
+    it 'replaces a garbage stored value' do
+      digest.update!(sharing_settings: { 'wrapped' => 'garbage' })
+      digest.update_wrapped_visibility!('monthly' => true)
+      expect(digest.reload.wrapped_visible?('monthly')).to be(true)
+    end
+  end
+
+  describe 'sharing writers keep other keys' do
+    let(:digest) { create(:users_digest) }
+
+    it 'preserves visibility and the nudge marker across disable and enable' do
+      digest.update_wrapped_visibility!('city_names' => '1')
+      digest.update!(sharing_settings: digest.sharing_settings.merge('wrapped_nudge_sent_at' => '2026-12-10T09:00:00Z'))
+      digest.disable_sharing!
+      digest.enable_sharing!(expiration: 'never')
+      expect(digest.reload.wrapped_visible?('city_names')).to be(true)
+      expect(digest.sharing_settings['wrapped_nudge_sent_at']).to eq('2026-12-10T09:00:00Z')
+    end
+  end
+
+  describe "expiration 'never'" do
+    it 'is publicly accessible with no expires_at' do
+      digest = create(:users_digest)
+      digest.enable_sharing!(expiration: 'never')
+      expect(digest.reload.sharing_settings['expires_at']).to be_nil
+      expect(digest.public_accessible?).to be(true)
+    end
+  end
 end

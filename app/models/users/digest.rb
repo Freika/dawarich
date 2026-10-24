@@ -10,6 +10,16 @@ class Users::Digest < ApplicationRecord
 
   EARTH_CIRCUMFERENCE_KM = 40_075
   MOON_DISTANCE_KM = 384_400
+  WRAPPED_VISIBILITY_DEFAULTS = {
+    'map' => true,
+    'distance' => true,
+    'counts' => true,
+    'transport' => true,
+    'year_over_year' => true,
+    'city_names' => false,
+    'time_by_country' => false,
+    'monthly' => false
+  }.freeze
 
   belongs_to :user
 
@@ -62,6 +72,47 @@ class Users::Digest < ApplicationRecord
 
   def time_spent_by_location
     merge_stored_countries(super) { |rows| Countries::NameAliases.merge_minutes(rows) }
+  end
+
+  # Wrapped links may never expire; PubliclyShareable only knows timed links.
+  def sharing_expired?
+    return false if sharing_settings.try(:[], 'expiration') == 'never'
+
+    super
+  end
+
+  def generate_new_sharing_uuid!
+    update!(sharing_uuid: SecureRandom.uuid)
+  end
+
+  def enable_sharing!(expiration: DEFAULT_SHARING_EXPIRATION)
+    expiration = DEFAULT_SHARING_EXPIRATION unless expiration == 'never' || SHARING_DURATIONS.key?(expiration)
+
+    merge_sharing_settings!(
+      { 'enabled' => true, 'expiration' => expiration,
+        'expires_at' => SHARING_DURATIONS[expiration]&.from_now&.iso8601 },
+      sharing_uuid: sharing_uuid || SecureRandom.uuid
+    )
+  end
+
+  def disable_sharing!
+    merge_sharing_settings!({ 'enabled' => false, 'expiration' => nil, 'expires_at' => nil })
+  end
+
+  def wrapped_visibility
+    stored = stored_wrapped_visibility.slice(*WRAPPED_VISIBILITY_DEFAULTS.keys)
+    WRAPPED_VISIBILITY_DEFAULTS.merge(stored.transform_values { |value| ActiveModel::Type::Boolean.new.cast(value) })
+  end
+
+  def wrapped_visible?(key)
+    wrapped_visibility.fetch(key.to_s, false)
+  end
+
+  def update_wrapped_visibility!(params)
+    coerced = params.to_h.stringify_keys.slice(*WRAPPED_VISIBILITY_DEFAULTS.keys)
+                    .transform_values { |value| ActiveModel::Type::Boolean.new.cast(value) }
+
+    merge_sharing_settings!({ 'wrapped' => stored_wrapped_visibility.merge(coerced) })
   end
 
   def countries_count
@@ -198,6 +249,15 @@ class Users::Digest < ApplicationRecord
     return summary unless summary.is_a?(Hash) && summary['countries'].is_a?(Array)
 
     summary.merge('countries' => yield(summary['countries']))
+  end
+
+  def stored_wrapped_visibility
+    wrapped = sharing_settings.try(:[], 'wrapped')
+    wrapped.is_a?(Hash) ? wrapped : {}
+  end
+
+  def merge_sharing_settings!(attributes, **extra)
+    update!(sharing_settings: (sharing_settings || {}).merge(attributes), **extra)
   end
 
   def generate_sharing_uuid
