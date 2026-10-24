@@ -1,0 +1,37 @@
+fr:
+  wrapped:
+    scenes:
+      distance:
+        title: "Distance parcourue"
+      countries:
+        title: "Pays"
+        new:
+          one: "1 nouveau cette année"
+          other: "%{count} nouveaux cette année"
+        all_time:
+          one: "1 au total"
+          other: "%{count} au total"
+      cities:
+        title: "Villes"
+        new:
+          one: "1 nouvelle cette année"
+          other: "%{count} nouvelles cette année"
+        all_time:
+          one: "1 au total"
+          other: "%{count} au total"
+      busiest_month:
+        title: "Mois le plus actif"
+      transport:
+        title: "Vos déplacements"
+        mode: "%{mode} %{percentage}%"
+      year_over_year:
+        title: "Comparé à %{year}"
+        detail: "Pays %{countries} · Villes %{cities}"
+      summary:
+        title: "Votre année en bref"
+        countries:
+          one: "1 pays"
+          other: "%{count} pays"
+        cities:
+          one: "1 ville"
+          other: "%{count} villes"

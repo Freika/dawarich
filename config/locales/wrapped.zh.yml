@@ -1,0 +1,37 @@
+zh:
+  wrapped:
+    scenes:
+      distance:
+        title: "出行距离"
+      countries:
+        title: "国家"
+        new:
+          one: "今年新增 1 个"
+          other: "今年新增 %{count} 个"
+        all_time:
+          one: "共 1 个"
+          other: "共 %{count} 个"
+      cities:
+        title: "城市"
+        new:
+          one: "今年新增 1 个"
+          other: "今年新增 %{count} 个"
+        all_time:
+          one: "共 1 个"
+          other: "共 %{count} 个"
+      busiest_month:
+        title: "最活跃的月份"
+      transport:
+        title: "你的出行方式"
+        mode: "%{mode} %{percentage}%"
+      year_over_year:
+        title: "与 %{year} 年相比"
+        detail: "国家 %{countries} · 城市 %{cities}"
+      summary:
+        title: "你的年度小结"
+        countries:
+          one: "1 个国家"
+          other: "%{count} 个国家"
+        cities:
+          one: "1 个城市"
+          other: "%{count} 个城市"

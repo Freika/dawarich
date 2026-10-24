@@ -1,0 +1,49 @@
+pl:
+  wrapped:
+    scenes:
+      distance:
+        title: "Przebyty dystans"
+      countries:
+        title: "Kraje"
+        new:
+          one: "1 nowy w tym roku"
+          few: "%{count} nowe w tym roku"
+          many: "%{count} nowych w tym roku"
+          other: "%{count} nowych w tym roku"
+        all_time:
+          one: "1 łącznie"
+          few: "%{count} łącznie"
+          many: "%{count} łącznie"
+          other: "%{count} łącznie"
+      cities:
+        title: "Miasta"
+        new:
+          one: "1 nowe w tym roku"
+          few: "%{count} nowe w tym roku"
+          many: "%{count} nowych w tym roku"
+          other: "%{count} nowych w tym roku"
+        all_time:
+          one: "1 łącznie"
+          few: "%{count} łącznie"
+          many: "%{count} łącznie"
+          other: "%{count} łącznie"
+      busiest_month:
+        title: "Najaktywniejszy miesiąc"
+      transport:
+        title: "Jak się przemieszczasz"
+        mode: "%{mode} %{percentage}%"
+      year_over_year:
+        title: "W porównaniu z %{year}"
+        detail: "Kraje %{countries} · Miasta %{cities}"
+      summary:
+        title: "Twój rok w skrócie"
+        countries:
+          one: "1 kraj"
+          few: "%{count} kraje"
+          many: "%{count} krajów"
+          other: "%{count} krajów"
+        cities:
+          one: "1 miasto"
+          few: "%{count} miasta"
+          many: "%{count} miast"
+          other: "%{count} miast"

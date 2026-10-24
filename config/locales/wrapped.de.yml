@@ -1,0 +1,37 @@
+de:
+  wrapped:
+    scenes:
+      distance:
+        title: "Zurückgelegte Strecke"
+      countries:
+        title: "Länder"
+        new:
+          one: "1 neu in diesem Jahr"
+          other: "%{count} neu in diesem Jahr"
+        all_time:
+          one: "1 insgesamt"
+          other: "%{count} insgesamt"
+      cities:
+        title: "Städte"
+        new:
+          one: "1 neu in diesem Jahr"
+          other: "%{count} neu in diesem Jahr"
+        all_time:
+          one: "1 insgesamt"
+          other: "%{count} insgesamt"
+      busiest_month:
+        title: "Aktivster Monat"
+      transport:
+        title: "So warst du unterwegs"
+        mode: "%{mode} %{percentage}%"
+      year_over_year:
+        title: "Im Vergleich zu %{year}"
+        detail: "Länder %{countries} · Städte %{cities}"
+      summary:
+        title: "Dein Jahr in Kürze"
+        countries:
+          one: "1 Land"
+          other: "%{count} Länder"
+        cities:
+          one: "1 Stadt"
+          other: "%{count} Städte"

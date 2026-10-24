@@ -141,6 +141,14 @@ class Users::Digest < ApplicationRecord
     year_over_year['distance_change_percent']
   end
 
+  def yoy_countries_change
+    year_over_year['countries_change']
+  end
+
+  def yoy_cities_change
+    year_over_year['cities_change']
+  end
+
   def previous_year
     year_over_year['previous_year']
   end
@@ -210,6 +218,10 @@ class Users::Digest < ApplicationRecord
 
   def activity_breakdown
     travel_patterns['activity_breakdown'] || {}
+  end
+
+  def visited_country_codes
+    travel_patterns['visited_country_codes'] || []
   end
 
   def month_name

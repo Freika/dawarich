@@ -176,6 +176,36 @@ RSpec.describe Users::Digests::CalculateYear do
         expect(calculate_digest.all_time_stats['total_distance']).to eq('125000')
       end
 
+      context 'with located points' do
+        let(:germany) { create(:country, name: 'Germany', iso_a2: 'DE', iso_a3: 'DEU') }
+        let(:france) { create(:country, name: 'France', iso_a2: 'FR', iso_a3: 'FRA') }
+        let(:spain) { create(:country, name: 'Spain', iso_a2: 'ES', iso_a3: 'ESP') }
+        let(:italy) { create(:country, name: 'Italy', iso_a2: 'IT', iso_a3: 'ITA') }
+
+        before do
+          january_stat.update!(flight_distance: 1_200)
+          february_stat.update!(flight_distance: 800)
+          create(:point, user:, country: germany, timestamp: Time.zone.local(2024, 1, 5, 10).to_i)
+          create(:point, user:, country: germany, timestamp: Time.zone.local(2024, 1, 6, 10).to_i)
+          create(:point, user:, country: france, timestamp: Time.zone.local(2024, 2, 5, 10).to_i)
+          create(:point, user:, country: spain, velocity: '300', timestamp: Time.zone.local(2024, 3, 5, 10).to_i)
+          create(:point, user:, country: italy, timestamp: Time.zone.local(2023, 12, 20, 10).to_i)
+          create(:point, user: create(:user), country: italy, timestamp: Time.zone.local(2024, 4, 5, 10).to_i)
+        end
+
+        it 'stores the sorted ISO codes of countries visited in the year, flyovers excluded' do
+          expect(calculate_digest.visited_country_codes).to eq(%w[DE FR])
+        end
+
+        it 'stores the flight distance summed over the monthly stats' do
+          expect(calculate_digest.flight_distance).to eq(2_000)
+        end
+      end
+
+      it 'stores no country codes when no point carries a country' do
+        expect(calculate_digest.visited_country_codes).to eq([])
+      end
+
       context 'when user visits same country across multiple months' do
         it 'counts each day as a full day for single-country days' do
           # Create hourly points across multiple days in March and July
