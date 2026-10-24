@@ -28,7 +28,7 @@
 
         <% scenes.each_with_index do |scene, index| %>
           <section class="<%= 'hidden' unless index.zero? %>" data-wrapped-target="scene"
-                   aria-label="<%= scene[:title] %>">
+                   data-testid="wrapped-scene-<%= scene[:key] %>" aria-label="<%= scene[:title] %>">
             <div class="relative aspect-[9/16] w-full overflow-hidden rounded-2xl shadow-xl text-white
                         bg-gradient-to-br from-teal-700 to-sky-600 flex flex-col justify-center gap-4 p-8 text-center">
               <p class="text-xs uppercase tracking-widest opacity-80 [overflow-wrap:anywhere]">
@@ -53,7 +53,7 @@
           <button type="button" class="btn btn-ghost btn-sm" data-action="wrapped#prev">
             <%= icon 'chevron-left' %> <%= t('wrapped.show.previous') %>
           </button>
-          <button type="button" class="btn btn-ghost btn-sm" data-action="wrapped#next">
+          <button type="button" class="btn btn-ghost btn-sm" data-testid="wrapped-next" data-action="wrapped#next">
             <%= t('wrapped.show.next') %> <%= icon 'chevron-right' %>
           </button>
         </div>

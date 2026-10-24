@@ -5,7 +5,7 @@
       <span class="label-text font-medium"><%= t('wrapped.panel.link_label') %></span>
     </label>
     <div class="join w-full">
-      <input id="wrapped_link" type="text" readonly value="<%= url %>"
+      <input id="wrapped_link" type="text" readonly value="<%= url %>" data-testid="wrapped-share-url"
              class="input input-bordered join-item flex-1 min-w-0" data-wrapped-target="link">
       <button type="button" class="btn btn-outline join-item" data-action="wrapped#copyLink">
         <%= icon 'copy' %> <%= t('wrapped.panel.copy_link') %>
