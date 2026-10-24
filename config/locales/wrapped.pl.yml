@@ -47,3 +47,5 @@ pl:
           few: "%{count} miasta"
           many: "%{count} miast"
           other: "%{count} miast"
+    card:
+      eyebrow: "Mój rok podróży %{year}"

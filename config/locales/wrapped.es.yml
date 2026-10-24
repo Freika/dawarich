@@ -35,3 +35,5 @@ es:
         cities:
           one: "1 ciudad"
           other: "%{count} ciudades"
+    card:
+      eyebrow: "Mis viajes de %{year}"

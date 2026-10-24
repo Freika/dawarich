@@ -35,3 +35,5 @@ fr:
         cities:
           one: "1 ville"
           other: "%{count} villes"
+    card:
+      eyebrow: "Mon année %{year} en voyage"

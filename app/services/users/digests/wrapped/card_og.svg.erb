@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#0b3d5c"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#background)"/>
+  <% if summary? %>
+    <%= text(eyebrow, left: 64, top: 96, font_size: 24, max_width: 470, bold: true, fill: VISITED_FILL, spacing: 3) %>
+    <%= text(scene[:value], left: 58, top: 230, font_size: 120, max_width: 470, bold: true) %>
+    <%= text(scene[:title], left: 64, top: 290, font_size: 32, max_width: 470, opacity: 0.85) %>
+    <% if map? %>
+      <svg x="560" y="190" width="600" height="237" viewBox="<%= WorldMap::VIEWBOX %>" preserveAspectRatio="xMidYMid meet">
+        <g stroke="#0b3d5c" stroke-width="0.25" stroke-linejoin="round" fill-rule="evenodd">
+          <%= map_paths %>
+        </g>
+      </svg>
+    <% end %>
+    <% stats.each_with_index do |stat, index| %>
+      <% left, top = map? ? [64, 368 + index * 78] : [640, 200 + index * 110] %>
+      <%= text(stat[:value], left: left, top: top, font_size: 38, max_width: 470, bold: true) %>
+      <%= text(stat[:title], left: left, top: top + 28, font_size: 20, max_width: 470, opacity: 0.8) %>
+    <% end %>
+  <% else %>
+    <%= text(eyebrow, left: 64, top: 110, font_size: 26, max_width: 1070, bold: true, fill: VISITED_FILL, spacing: 3) %>
+    <%= text(scene[:title], left: 64, top: 250, font_size: 48, max_width: 1070, opacity: 0.85) %>
+    <%= text(scene[:value], left: 60, top: 410, font_size: 140, max_width: 1070, bold: true, fill: VISITED_FILL) %>
+    <%= text(scene[:detail], left: 64, top: 490, font_size: 36, max_width: 1070) %>
+  <% end %>
+  <%= text('dawarich.app', left: 64, top: 598, font_size: 22, max_width: 470, bold: true, opacity: 0.9) %>
+</svg>

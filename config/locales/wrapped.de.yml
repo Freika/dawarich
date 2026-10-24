@@ -35,3 +35,5 @@ de:
         cities:
           one: "1 Stadt"
           other: "%{count} Städte"
+    card:
+      eyebrow: "Mein Reisejahr %{year}"

@@ -35,3 +35,5 @@ zh:
         cities:
           one: "1 个城市"
           other: "%{count} 个城市"
+    card:
+      eyebrow: "我的 %{year} 旅行年度回顾"
