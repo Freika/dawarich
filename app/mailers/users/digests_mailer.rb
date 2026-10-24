@@ -84,7 +84,9 @@ class Users::DigestsMailer < ApplicationMailer
   def wrapped_upgrade_url
     return if DawarichSettings.self_hosted? || @user.full_access?
 
-    subscription_upgrade_url(@user, utm_campaign: 'wrapped_2026')
+    trial_upgrade_url(
+      plan: 'pro', utm_source: 'email', utm_medium: 'email', utm_campaign: 'wrapped_2026', utm_content: 'upgrade'
+    )
   end
 
   def transport_modes

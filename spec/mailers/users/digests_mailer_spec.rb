@@ -175,14 +175,17 @@ RSpec.describe Users::DigestsMailer, type: :mailer do
     describe 'full-history upsell' do
       let(:upsell_title) { I18n.t('wrapped.email.upsell.title') }
 
-      it 'is offered to restricted users on Cloud, with a tokenized plan link' do
+      it 'is offered to restricted users on Cloud, linking to the in-app upgrade route' do
         allow(user).to receive(:full_access?).and_return(false)
         allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
 
         expect(html).to include(upsell_title)
         expect(text).to include(upsell_title)
-        expect(page.at_css('[data-block="upsell"] a')['href'])
-          .to include('/auth/dawarich?token=', 'utm_campaign=wrapped_2026')
+        href = page.at_css('[data-block="upsell"] a')['href']
+        expect(href).to eq trial_upgrade_url(plan: 'pro', utm_source: 'email', utm_medium: 'email',
+                                             utm_campaign: 'wrapped_2026', utm_content: 'upgrade')
+        expect(href).not_to include('token=')
+        expect(text).to include(href)
       end
 
       it 'is not offered to users with full access' do
