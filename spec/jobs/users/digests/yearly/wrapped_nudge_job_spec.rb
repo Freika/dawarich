@@ -36,6 +36,16 @@ RSpec.describe Users::Digests::Yearly::WrappedNudgeJob, type: :job do
     expect(enqueued.size).to eq(enqueued_jobs.size)
   end
 
+  it 'staggers each batch two minutes after the previous one' do
+    stub_const("#{described_class}::BATCH_SIZE", 1)
+
+    described_class.perform_now
+
+    expect(Users::Digests::Yearly::WrappedNudgeUserJob).to have_been_enqueued.with(active_user.id).at(Time.current)
+    expect(Users::Digests::Yearly::WrappedNudgeUserJob)
+      .to have_been_enqueued.with(trial_user.id).at(2.minutes.from_now)
+  end
+
   it 'enqueues the user jobs on the digests queue' do
     described_class.perform_now
 

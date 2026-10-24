@@ -5,7 +5,7 @@ class Api::V1::DigestsController < ApiController
 
   def index
     digests = current_api_user.digests.yearly.generation_ready.order(year: :desc)
-    available_years = Users::Digests::YearPolicy.generatable_years(current_api_user)
+    available_years = Users::Digests::YearPolicy.generatable_years(current_api_user) - digests.pluck(:year)
 
     render json: Api::DigestListSerializer.new(digests: digests, available_years: available_years).call
   end
