@@ -3,6 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe Users::Digests::Yearly::EmailSendingJob, type: :job do
+  include ActiveSupport::Testing::TimeHelpers
   before { allow(DawarichSettings).to receive(:email_configured?).and_return(true) }
 
   let(:user) { create(:user, settings: { 'yearly_digest_emails_enabled' => true }) }
@@ -50,6 +51,16 @@ RSpec.describe Users::Digests::Yearly::EmailSendingJob, type: :job do
     expect do
       described_class.new.perform(user.id, year)
     end.not_to have_enqueued_mail(Users::DigestsMailer, :year_end_digest)
+  end
+
+  it 'does not send or mark the email for the in-progress year' do
+    travel_to(Time.utc(2026, 12, 10, 9)) do
+      digest = create(:users_digest, user: user, year: 2026, distance: 10_000)
+      expect do
+        described_class.perform_now(user.id, 2026)
+      end.not_to have_enqueued_mail(Users::DigestsMailer, :year_end_digest)
+      expect(digest.reload.sent_at).to be_nil
+    end
   end
 
   it 'does not raise when the user does not exist' do
