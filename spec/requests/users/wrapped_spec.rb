@@ -117,12 +117,20 @@ RSpec.describe 'Users::Wrapped', type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
-    it "does not serve another user's card" do
+    it "returns not found for another user's card" do
       create(:users_digest, year: 2025)
 
       get users_digest_wrapped_image_path(2025, :summary)
 
-      expect(response).to redirect_to(users_digests_path)
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).to be_empty
+    end
+
+    it 'returns not found when the year has no digest' do
+      get users_digest_wrapped_image_path(2019, :summary)
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).to be_empty
     end
   end
 end

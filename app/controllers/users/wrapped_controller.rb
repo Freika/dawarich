@@ -23,6 +23,8 @@ class Users::WrappedController < ApplicationController
   def set_digest
     @digest = current_user.digests.yearly.find_by!(year: params[:year])
   rescue ActiveRecord::RecordNotFound
+    return head :not_found if action_name == 'image'
+
     redirect_to users_digests_path, alert: I18n.t('controllers.users.digests.digest_not_found')
   end
 

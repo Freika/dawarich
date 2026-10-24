@@ -5,7 +5,7 @@
     </h2>
 
     <%= form_with url: sharing_users_digest_path(year: digest.year), method: :patch,
-                  data: { wrapped_target: 'form' } do %>
+                  data: { wrapped_target: 'form', action: 'turbo:submit-end->wrapped#invalidate' } do %>
       <%= hidden_field_tag :source, 'wrapped', id: nil %>
 
       <label class="flex items-start justify-between gap-4 cursor-pointer py-2" for="wrapped_enabled">

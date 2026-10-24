@@ -1,25 +1,38 @@
 import { Controller } from "@hotwired/stimulus"
 import Flash from "./flash_controller"
 
+const TYPING_TARGETS = "input, textarea, select, [contenteditable='true']"
+
 export default class extends Controller {
   static targets = ["scene", "segment", "shareButton", "link", "form"]
   static values = { year: Number, error: String, copied: String }
 
-  connect() {
+  initialize() {
     this.index = 0
-  }
-
-  disconnect() {
-    this.abortController?.abort()
-    for (const url of this.objectUrls || []) URL.revokeObjectURL(url)
+    this.cards = new Map()
+    this.prefetches = new Map()
     this.objectUrls = []
   }
 
-  next() {
+  shareButtonTargetConnected() {
+    this.prefetchCurrent()
+  }
+
+  disconnect() {
+    this.abortPrefetches()
+    this.cardRequest?.abort()
+    for (const url of this.objectUrls) URL.revokeObjectURL(url)
+    this.objectUrls = []
+    this.cards.clear()
+  }
+
+  next(event) {
+    if (this.typing(event)) return
     this.show(Math.min(this.index + 1, this.sceneTargets.length - 1))
   }
 
-  prev() {
+  prev(event) {
+    if (this.typing(event)) return
     this.show(Math.max(this.index - 1, 0))
   }
 
@@ -32,36 +45,33 @@ export default class extends Controller {
       segment.classList.toggle("bg-primary", i <= index)
       segment.classList.toggle("bg-base-300", i > index)
     })
+    this.prefetchCurrent()
   }
 
   save() {
     this.formTarget.requestSubmit()
   }
 
-  async share({ params: { scene, url } }) {
-    const file = await this.fetchCard(url, scene)
-    if (!file) return
+  invalidate() {
+    this.abortPrefetches()
+    this.cards.clear()
+    this.prefetchCurrent()
+  }
 
-    if (!navigator.canShare?.({ files: [file] })) {
-      this.saveFile(file, scene)
+  share({ params: { scene, url } }) {
+    const file = this.cards.get(scene)
+    if (file) {
+      this.shareFile(file, scene)
       return
     }
 
-    try {
-      await navigator.share({ files: [file] })
-      this.track("share", scene)
-    } catch (error) {
-      if (error.name === "AbortError") return
-      if (error.name === "NotAllowedError") {
-        this.saveFile(file, scene)
-        return
-      }
-      Flash.show("error", this.errorValue)
-    }
+    return this.fetchCard(url, scene).then((fetched) => {
+      if (fetched) this.shareFile(fetched, scene)
+    })
   }
 
   async download({ params: { scene, url } }) {
-    const file = await this.fetchCard(url, scene)
+    const file = this.cards.get(scene) || (await this.fetchCard(url, scene))
     if (file) this.saveFile(file, scene)
   }
 
@@ -75,20 +85,59 @@ export default class extends Controller {
     }
   }
 
+  shareFile(file, scene) {
+    if (!navigator.canShare?.({ files: [file] })) {
+      this.saveFile(file, scene)
+      return
+    }
+
+    navigator
+      .share({ files: [file] })
+      .then(() => this.track("share", scene))
+      .catch((error) => {
+        if (error.name === "AbortError") return
+        if (error.name === "NotAllowedError") {
+          this.saveFile(file, scene)
+          return
+        }
+        Flash.show("error", this.errorValue)
+      })
+  }
+
+  prefetchCurrent() {
+    const button = this.sceneTargets[this.index]?.querySelector(
+      "[data-wrapped-url-param]",
+    )
+    if (!button) return
+
+    const { wrappedSceneParam: scene, wrappedUrlParam: url } = button.dataset
+    if (this.cards.has(scene) || this.prefetches.has(scene)) return
+
+    const request = new AbortController()
+    this.prefetches.set(scene, request)
+    this.requestCard(url, scene, request.signal)
+      .then((file) => {
+        if (this.prefetches.get(scene) === request) this.cards.set(scene, file)
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (this.prefetches.get(scene) === request)
+          this.prefetches.delete(scene)
+      })
+  }
+
+  abortPrefetches() {
+    for (const request of this.prefetches.values()) request.abort()
+    this.prefetches.clear()
+  }
+
   async fetchCard(url, scene) {
-    this.abortController?.abort()
-    this.abortController = new AbortController()
+    this.cardRequest?.abort()
+    this.cardRequest = new AbortController()
     this.setBusy(true)
 
     try {
-      const response = await fetch(url, {
-        signal: this.abortController.signal,
-        credentials: "same-origin",
-      })
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-
-      const blob = await response.blob()
-      return new File([blob], this.filename(scene), { type: "image/png" })
+      return await this.requestCard(url, scene, this.cardRequest.signal)
     } catch (error) {
       if (error.name !== "AbortError") Flash.show("error", this.errorValue)
       return null
@@ -97,9 +146,17 @@ export default class extends Controller {
     }
   }
 
+  async requestCard(url, scene, signal) {
+    const response = await fetch(url, { signal, credentials: "same-origin" })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+
+    const blob = await response.blob()
+    return new File([blob], this.filename(scene), { type: "image/png" })
+  }
+
   saveFile(file, scene) {
     const url = URL.createObjectURL(file)
-    this.objectUrls = [...(this.objectUrls || []), url]
+    this.objectUrls.push(url)
 
     const link = document.createElement("a")
     link.href = url
@@ -113,6 +170,10 @@ export default class extends Controller {
     this.shareButtonTargets.forEach((button) => {
       button.disabled = busy
     })
+  }
+
+  typing(event) {
+    return event?.type === "keydown" && event.target.matches?.(TYPING_TARGETS)
   }
 
   filename(scene) {
