@@ -30,6 +30,13 @@ RSpec.describe Users::Digests::Wrapped::WorldMap do
     expect(described_class.paths).not_to have_key('AQ')
   end
 
+  it 'leaves out territories without an ISO code' do
+    create(:country, iso_a2: '-99', iso_a3: '-99', name: 'Kosovo',
+                     geom: 'MULTIPOLYGON (((20 42, 21 42, 21 43, 20 43, 20 42)))')
+
+    expect(described_class.paths).not_to have_key('-99')
+  end
+
   it 'queries the database only once' do
     expect(ApplicationRecord.connection).to receive(:select_rows).once.and_call_original
 

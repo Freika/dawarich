@@ -229,7 +229,7 @@ class Users::Digest < ApplicationRecord
   end
 
   def transport_shares(limit: nil)
-    ranked = activity_breakdown.except('stationary')
+    ranked = activity_breakdown.except('stationary', 'unknown')
                                .filter_map { |mode, stats| [mode, stats['percentage'].to_i] if stats.is_a?(Hash) }
                                .select { |_mode, percentage| percentage.positive? }
                                .sort_by { |mode, percentage| [-percentage, mode] }

@@ -72,12 +72,12 @@ module Users
             country = toponym['country']
             next if country.blank?
 
-            country_cities[country]
+            cities = country_cities[country]
             next unless toponym['cities'].is_a?(Array)
 
             toponym['cities'].each do |city|
               city_name = city['city'] if city.is_a?(Hash)
-              country_cities[country].add(city_name) if city_name.present?
+              cities.add(city_name) if city_name.present?
             end
           end
         end
@@ -153,6 +153,7 @@ module Users
         lower_bound, upper_bound = year_bounds
 
         user.points.not_flyover.not_anomaly.where(timestamp: lower_bound..upper_bound).joins(:country)
+            .where.not(countries: { iso_a2: Wrapped::WorldMap::UNKNOWN_ISO_A2 })
             .distinct.order('countries.iso_a2').pluck('countries.iso_a2')
       end
 

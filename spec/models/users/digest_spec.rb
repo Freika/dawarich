@@ -631,6 +631,12 @@ RSpec.describe Users::Digest, type: :model do
       expect(digest.transport_shares).to eq [['driving', 30], ['walking', 30], ['flying', 10]]
     end
 
+    it 'leaves out the unknown mode' do
+      digest.travel_patterns['activity_breakdown']['unknown'] = { 'percentage' => 95 }
+
+      expect(digest.transport_shares.map(&:first)).not_to include('unknown')
+    end
+
     it 'keeps only the top entries when limited' do
       expect(digest.transport_shares(limit: 2)).to eq [['driving', 30], ['walking', 30]]
     end

@@ -19,6 +19,13 @@ RSpec.describe Users::Digests::Wrapped::Scenes do
       expect(scenes).not_to be_eligible
     end
 
+    it 'is eligible from visited country codes when no toponyms were geocoded' do
+      digest.toponyms = []
+      digest.travel_patterns = { 'visited_country_codes' => %w[DE FR] }
+
+      expect(scenes).to be_eligible
+    end
+
     it 'is not eligible without distance' do
       digest.distance = 0
       expect(scenes).not_to be_eligible
@@ -71,6 +78,21 @@ RSpec.describe Users::Digests::Wrapped::Scenes do
       digest.toponyms = []
 
       expect(keys(scenes.all)).not_to include(:countries, :cities)
+    end
+
+    context 'without reverse geocoding' do
+      before do
+        digest.toponyms = []
+        digest.travel_patterns = { 'visited_country_codes' => %w[DE FR] }
+      end
+
+      it 'counts countries from the visited country codes and hides the cities scene' do
+        list = scenes.all
+
+        expect(keys(list)).to eq(%i[distance countries busiest_month summary])
+        expect(list.find { _1[:key] == :countries }[:value]).to eq('2')
+        expect(list.last[:detail]).to eq('500 km · 2 countries')
+      end
     end
 
     it 'names the busiest month and its distance' do

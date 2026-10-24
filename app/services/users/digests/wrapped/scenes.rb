@@ -14,7 +14,7 @@ module Users
         end
 
         def eligible?
-          digest.distance.positive? && digest.countries_count.positive?
+          digest.distance.positive? && countries_count.positive?
         end
 
         def all
@@ -45,8 +45,13 @@ module Users
           scene(:distance, value: format_distance(digest.distance), detail: digest.distance_comparison_text)
         end
 
+        def countries_count
+          geocoded = digest.countries_count
+          geocoded.positive? ? geocoded : digest.visited_country_codes.size
+        end
+
         def countries_scene
-          count = digest.countries_count
+          count = countries_count
           return unless count.positive?
 
           scene(:countries, value: count.to_s,
@@ -98,7 +103,7 @@ module Users
           parts = []
           parts << format_distance(digest.distance) if shown['distance']
           if shown['counts']
-            parts << translate('summary.countries', count: digest.countries_count) if digest.countries_count.positive?
+            parts << translate('summary.countries', count: countries_count) if countries_count.positive?
             parts << translate('summary.cities', count: digest.cities_count) if digest.cities_count.positive?
           end
 

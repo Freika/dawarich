@@ -6,6 +6,7 @@ module Users
       module WorldMap
         VIEWBOX = '-180 -84 360 142'
         CACHE_KEY = 'wrapped/world_map/v1'
+        UNKNOWN_ISO_A2 = '-99'
         QUERY = <<~SQL.squish
           SELECT iso_a2, string_agg(path, ' ')
           FROM (
@@ -19,7 +20,7 @@ module Users
                      0, 2
                    ) AS path
             FROM countries
-            WHERE geom IS NOT NULL
+            WHERE geom IS NOT NULL AND iso_a2 <> '#{UNKNOWN_ISO_A2}'
           ) parts
           WHERE path <> ''
           GROUP BY iso_a2

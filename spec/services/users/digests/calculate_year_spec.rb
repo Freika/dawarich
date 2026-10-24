@@ -136,6 +136,16 @@ RSpec.describe Users::Digests::CalculateYear do
         expect(france['cities'].map { |c| c['city'] }).to contain_exactly('Paris')
       end
 
+      it 'counts a country whose cities list is empty' do
+        create(:stat, user:, year: 2024, month: 3, distance: 1_000,
+                      toponyms: [{ 'country' => 'Austria', 'cities' => [] }])
+
+        digest = calculate_digest
+
+        expect(digest.toponyms).to include({ 'country' => 'Austria', 'cities' => [] })
+        expect(digest.countries_count).to eq(3)
+      end
+
       it 'builds monthly distances' do
         expect(calculate_digest.monthly_distances['1']).to eq('50000')
         expect(calculate_digest.monthly_distances['2']).to eq('75000')
@@ -194,6 +204,13 @@ RSpec.describe Users::Digests::CalculateYear do
         end
 
         it 'stores the sorted ISO codes of countries visited in the year, flyovers excluded' do
+          expect(calculate_digest.visited_country_codes).to eq(%w[DE FR])
+        end
+
+        it 'leaves out territories without an ISO code' do
+          kosovo = create(:country, name: 'Kosovo', iso_a2: '-99', iso_a3: '-99')
+          create(:point, user:, country: kosovo, timestamp: Time.zone.local(2024, 5, 5, 10).to_i)
+
           expect(calculate_digest.visited_country_codes).to eq(%w[DE FR])
         end
 
