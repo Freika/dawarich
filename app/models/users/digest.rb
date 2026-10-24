@@ -228,6 +228,18 @@ class Users::Digest < ApplicationRecord
     travel_patterns['activity_breakdown'] || {}
   end
 
+  def transport_shares(limit: nil)
+    ranked = activity_breakdown.except('stationary')
+                               .filter_map { |mode, stats| [mode, stats['percentage'].to_i] if stats.is_a?(Hash) }
+                               .select { |_mode, percentage| percentage.positive? }
+                               .sort_by { |mode, percentage| [-percentage, mode] }
+    limit ? ranked.first(limit) : ranked
+  end
+
+  def self.transport_mode_name(mode)
+    I18n.t("transportation_modes.#{mode}", default: mode.humanize)
+  end
+
   def visited_country_codes
     travel_patterns['visited_country_codes'] || []
   end

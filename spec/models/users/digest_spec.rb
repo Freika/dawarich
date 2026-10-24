@@ -615,4 +615,24 @@ RSpec.describe Users::Digest, type: :model do
       expect(digest.public_accessible?).to be(true)
     end
   end
+
+  describe '#transport_shares' do
+    let(:digest) do
+      build(:users_digest, travel_patterns: {
+              'activity_breakdown' => {
+                'walking' => { 'percentage' => 30 }, 'driving' => { 'percentage' => 30 },
+                'flying' => { 'percentage' => 10 }, 'boat' => { 'percentage' => 0 },
+                'stationary' => { 'percentage' => 90 }, 'total' => 5
+              }
+            })
+    end
+
+    it 'ranks by share then mode, leaving out stationary, empty and non-hash entries' do
+      expect(digest.transport_shares).to eq [['driving', 30], ['walking', 30], ['flying', 10]]
+    end
+
+    it 'keeps only the top entries when limited' do
+      expect(digest.transport_shares(limit: 2)).to eq [['driving', 30], ['walking', 30]]
+    end
+  end
 end

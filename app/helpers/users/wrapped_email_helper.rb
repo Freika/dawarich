@@ -30,10 +30,10 @@ module Users
       return [] if digest.yoy_distance_change.nil? || digest.previous_year.blank?
 
       [
-        [t('wrapped.email.numbers.distance'), digest.yoy_distance_change],
-        [t('wrapped.email.numbers.countries'), digest.yoy_countries_change],
-        [t('wrapped.email.numbers.cities'), digest.yoy_cities_change]
-      ].reject { |_label, change| change.nil? }.map { |label, change| [label, yoy_change_text(change)] }
+        [t('wrapped.email.numbers.distance'), digest.yoy_distance_change, yoy_change_text(digest.yoy_distance_change)],
+        [t('wrapped.email.numbers.countries'), digest.yoy_countries_change, signed_count(digest.yoy_countries_change)],
+        [t('wrapped.email.numbers.cities'), digest.yoy_cities_change, signed_count(digest.yoy_cities_change)]
+      ].reject { |_label, change, _text| change.nil? }.map { |label, _change, text| [label, text] }
     end
 
     def wrapped_email_all_time_rows(digest, unit)
@@ -49,6 +49,10 @@ module Users
     end
 
     private
+
+    def signed_count(number)
+      number.to_i.zero? ? '0' : format('%+d', number.to_i)
+    end
 
     def wrapped_email_first_time_line(kind, names)
       shown = names.first(FIRST_TIME_LIMIT).join(', ')

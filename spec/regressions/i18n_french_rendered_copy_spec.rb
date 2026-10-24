@@ -85,8 +85,8 @@ RSpec.describe 'Rendered French copy' do
       expect(yearly_mail.subject).to eq('Bilan annuel 2026 — Dawarich')
       expect(monthly_mail.subject).to eq('Bilan mensuel — août 2026 — Dawarich')
       yearly_parts.each do |body|
-        expect(body).to include('Votre année 2026 en revue')
-        expect(body).to include("Voici votre année 2026 en un coup d'œil.")
+        expect(body).to include('Ton Wrapped 2026, en détail')
+        expect(body).to include('2026 en chiffres')
         expect(body).to include('jan.')
         expect(body).not_to match(/\bJan\b/)
       end

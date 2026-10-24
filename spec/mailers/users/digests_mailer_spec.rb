@@ -83,6 +83,17 @@ RSpec.describe Users::DigestsMailer, type: :mailer do
       expect(page.at_css('[data-block="year-over-year"]').text).to include('2023', '+15%')
     end
 
+    it 'shows country and city changes as signed counts, not percentages' do
+      rows = page.css('[data-block="year-over-year"] tr').to_h { |row| row.css('td').map { |cell| cell.text.strip } }
+
+      expect(rows['Countries']).to eq '+1'
+      expect(rows['Cities']).to eq '+2'
+      expect(rows['Distance']).to eq '+15%'
+      expect(text).to match(/Countries: \+1$/)
+      expect(text).to match(/Cities: \+2$/)
+      expect(text).not_to match(/Countries: \+1%/)
+    end
+
     it 'does not wrap long words with fixed widths that break narrow screens' do
       expect(html).to include('overflow-wrap')
       expect(html).to include('max-width: 600px')

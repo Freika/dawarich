@@ -71,7 +71,7 @@ module Users
         end
 
         def transport_scene
-          top = top_transport_modes
+          top = digest.transport_shares(limit: TRANSPORT_LIMIT)
           return if top.empty?
 
           labels = top.map { |mode, percentage| mode_label(mode, percentage) }
@@ -116,17 +116,8 @@ module Users
           ''
         end
 
-        def top_transport_modes
-          digest.activity_breakdown.except('stationary')
-                .filter_map { |mode, stats| [mode, stats['percentage'].to_i] if stats.is_a?(Hash) }
-                .select { |_mode, percentage| percentage.positive? }
-                .sort_by { |mode, percentage| [-percentage, mode] }
-                .first(TRANSPORT_LIMIT)
-        end
-
         def mode_label(mode, percentage)
-          name = I18n.t("transportation_modes.#{mode}", default: mode.humanize)
-          translate('transport.mode', mode: name, percentage: percentage)
+          translate('transport.mode', mode: ::Users::Digest.transport_mode_name(mode), percentage: percentage)
         end
 
         def format_distance(meters)

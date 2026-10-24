@@ -90,11 +90,7 @@ class Users::DigestsMailer < ApplicationMailer
   end
 
   def transport_modes
-    @digest.activity_breakdown.except('stationary')
-           .filter_map { |mode, stats| [mode, stats['percentage'].to_i] if stats.is_a?(Hash) }
-           .select { |_mode, percentage| percentage.positive? }
-           .sort_by { |mode, percentage| [-percentage, mode] }
-           .map { |mode, percentage| [I18n.t("transportation_modes.#{mode}", default: mode.humanize), percentage] }
+    @digest.transport_shares.map { |mode, percentage| [Users::Digest.transport_mode_name(mode), percentage] }
   end
 
   def converted_monthly_distances
