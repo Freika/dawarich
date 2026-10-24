@@ -70,3 +70,13 @@ zh:
     digests:
       open_wrapped: "你的年度回顾"
       refresh: "刷新"
+    public:
+      description: "用 Dawarich 制作的一年旅行概览。"
+      cities_heading: "去过的城市"
+      time_by_country_heading: "在各国停留的时间"
+      monthly_heading: "每月距离"
+      month: "月份"
+      distance: "距离"
+      cta_heading: "制作你自己的年度回顾"
+      cta_body: "Dawarich 把你的位置历史变成可以回顾和分享的一年。"
+      cta_button: "制作我的年度回顾"

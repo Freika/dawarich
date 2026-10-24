@@ -70,3 +70,13 @@ de:
     digests:
       open_wrapped: "Dein Wrapped"
       refresh: "Aktualisieren"
+    public:
+      description: "Ein Reisejahr auf einen Blick, erstellt mit Dawarich."
+      cities_heading: "Besuchte Städte"
+      time_by_country_heading: "Verbrachte Zeit pro Land"
+      monthly_heading: "Strecke pro Monat"
+      month: "Monat"
+      distance: "Strecke"
+      cta_heading: "Erstelle dein eigenes Wrapped"
+      cta_body: "Dawarich macht aus deinem Standortverlauf ein Jahr, auf das du zurückblicken und das du teilen kannst."
+      cta_button: "Eigenes Wrapped erstellen"

@@ -42,4 +42,23 @@ RSpec.describe 'Shared link rate limiting', type: :request do
       expect(response).not_to have_http_status(:too_many_requests)
     end
   end
+
+  describe 'shared digest PNG throttle' do
+    let(:png_path) { "/shared/digest/#{SecureRandom.uuid}/og.png" }
+
+    it 'throttles public Wrapped PNGs past 60 per minute on cloud' do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+      60.times { get png_path, env: { 'REMOTE_ADDR' => '203.0.113.4' } }
+      expect(response).to have_http_status(:not_found)
+
+      get "/shared/digest/#{SecureRandom.uuid}/story.png", env: { 'REMOTE_ADDR' => '203.0.113.4' }
+      expect(response).to have_http_status(:too_many_requests)
+    end
+
+    it 'never throttles public Wrapped PNGs on self-hosted' do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+      61.times { get png_path, env: { 'REMOTE_ADDR' => '203.0.113.5' } }
+      expect(response).not_to have_http_status(:too_many_requests)
+    end
+  end
 end

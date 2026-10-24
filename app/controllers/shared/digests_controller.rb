@@ -4,11 +4,12 @@ class Shared::DigestsController < ApplicationController
   include DefaultDateTimePreferences
   include FlashStreamable
   include SharingToggleable
+  include WrappedCardCache
 
   helper Users::DigestsHelper
   helper CountryFlagHelper
 
-  before_action :authenticate_user!, except: [:show]
+  before_action :authenticate_user!, except: %i[show image]
   before_action :authenticate_active_user!, only: [:update]
 
   def show
@@ -19,13 +20,28 @@ class Shared::DigestsController < ApplicationController
                          alert: I18n.t('controllers.shared.digests.shared_digest_not_found_or_no_longer_available')
     end
 
-    @year = @digest.year
     @user = @digest.user
-    @distance_unit = @user.safe_settings.distance_unit || 'km'
-    @is_public_view = true
-    @full_digest = @user.full_access?
+    @distance_unit = public_distance_unit
 
-    render 'users/digests/public_year'
+    I18n.with_locale(@user.locale) do
+      @scenes = Users::Digests::Wrapped::Scenes.new(@digest, distance_unit: @distance_unit)
+      render 'users/digests/public_year'
+    end
+  end
+
+  def image
+    response.headers['Cache-Control'] = 'private, no-store'
+    digest = Users::Digest.yearly.find_by(sharing_uuid: params[:uuid])
+    return head :not_found unless digest&.public_accessible? && digest.user
+
+    @user = digest.user
+    I18n.with_locale(@user.locale) do
+      distance_unit = public_distance_unit
+      return head :not_found unless Users::Digests::Wrapped::Scenes.new(digest, distance_unit:).eligible?
+
+      png = wrapped_card_png(digest, format: params[:card].to_sym, scene: :summary, distance_unit:)
+      send_data png, type: 'image/png', disposition: 'inline'
+    end
   end
 
   def update
@@ -74,6 +90,10 @@ class Shared::DigestsController < ApplicationController
   end
 
   private
+
+  def public_distance_unit
+    @user.safe_settings.distance_unit || 'km'
+  end
 
   def wrapped_source?
     params[:source] == 'wrapped'

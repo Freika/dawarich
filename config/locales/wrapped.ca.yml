@@ -70,3 +70,13 @@ ca:
     digests:
       open_wrapped: "El teu Wrapped"
       refresh: "Actualitza"
+    public:
+      description: "Un any de viatges d'un cop d'ull, fet amb Dawarich."
+      cities_heading: "Ciutats visitades"
+      time_by_country_heading: "Temps passat a cada país"
+      monthly_heading: "Distància per mes"
+      month: "Mes"
+      distance: "Distància"
+      cta_heading: "Crea el teu propi Wrapped"
+      cta_body: "Dawarich converteix el teu historial d'ubicacions en un any que pots recordar i compartir."
+      cta_button: "Crea el teu Wrapped"

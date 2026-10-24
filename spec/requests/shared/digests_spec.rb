@@ -3,32 +3,145 @@
 require 'rails_helper'
 
 RSpec.describe 'Shared::Digests', type: :request do
+  def page_text
+    document = Nokogiri::HTML(response.body)
+    document.css('script').remove
+    document.at('body').text
+  end
+
   context 'public sharing' do
     let(:user) { create(:user) }
     let(:digest) { create(:users_digest, :with_sharing_enabled, user:, year: 2024) }
 
     describe 'GET /shared/digest/:uuid' do
       context 'with valid sharing UUID' do
-        it 'renders the public year view' do
+        it 'renders the public Wrapped page' do
           get shared_users_digest_url(digest.sharing_uuid)
 
           expect(response).to have_http_status(:success)
-          expect(response.body).to include('Year in Review')
-          expect(response.body).to include('2024')
-        end
-
-        it 'includes required content in response' do
-          get shared_users_digest_url(digest.sharing_uuid)
-
           expect(response.body).to include('2024')
           expect(response.body).to include('Distance traveled')
-          expect(response.body).to include('Countries visited')
+          expect(response.body).to include(shared_users_digest_story_path(digest.sharing_uuid))
         end
 
-        it 'uses German month abbreviations in the shared yearly chart' do
-          get shared_users_digest_url(digest.sharing_uuid), params: { locale: 'de' }
+        it 'renders in the owner locale with German month abbreviations in the chart' do
+          user.update!(settings: user.settings.merge('locale' => 'de'))
+          digest.update_wrapped_visibility!('monthly' => '1')
+
+          get shared_users_digest_url(digest.sharing_uuid), params: { locale: 'en' }
 
           %w[Mär Mai Okt Dez].each { |month| expect(response.body).to include(month) }
+        end
+      end
+
+      context 'public Wrapped page' do
+        let(:digest) { create(:users_digest, user:, year: 2025).tap { _1.enable_sharing!(expiration: 'never') } }
+
+        it 'hides city names by default and shows the CTA' do
+          get shared_users_digest_path(digest.sharing_uuid)
+
+          expect(page_text).not_to include('Berlin')
+          expect(page_text).not_to include('Madrid')
+          expect(response.body).to include('utm_campaign=wrapped_2026')
+          expect(response.body).to include('name="robots" content="noindex"')
+          expect(response.body).to include(shared_users_digest_og_url(digest.sharing_uuid))
+        end
+
+        it 'links the CTA to the Wrapped landing page' do
+          get shared_users_digest_path(digest.sharing_uuid)
+
+          cta = 'https://dawarich.app/wrapped?utm_source=wrapped&amp;utm_medium=shared_page&amp;utm_campaign=wrapped_2026'
+          expect(response.body).to include(%(href="#{cta}"))
+        end
+
+        it 'adds Open Graph and Twitter card tags' do
+          get shared_users_digest_path(digest.sharing_uuid)
+
+          expect(response.body).to include('property="og:title"')
+          expect(response.body).to include('property="og:description"')
+          expect(response.body).to include('property="og:type"')
+          expect(response.body).to include('name="twitter:card" content="summary_large_image"')
+        end
+
+        it 'lists city names when the owner turned them on' do
+          digest.update_wrapped_visibility!('city_names' => '1')
+
+          get shared_users_digest_path(digest.sharing_uuid)
+
+          expect(page_text).to include('Berlin')
+        end
+
+        it 'shows time per country only when the owner turned it on' do
+          get shared_users_digest_path(digest.sharing_uuid)
+          expect(response.body).not_to include('7d 0h')
+
+          digest.update_wrapped_visibility!('time_by_country' => '1')
+          get shared_users_digest_path(digest.sharing_uuid)
+          expect(response.body).to include('7d 0h')
+        end
+
+        it 'shows the monthly chart only when the owner turned it on' do
+          get shared_users_digest_path(digest.sharing_uuid)
+          expect(response.body).not_to include('ColumnChart')
+
+          digest.update_wrapped_visibility!('monthly' => '1')
+          get shared_users_digest_path(digest.sharing_uuid)
+          expect(response.body).to include('ColumnChart')
+        end
+
+        it 'shows the content regardless of the owner plan' do
+          allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+          user.update!(plan: :lite)
+          digest.update_wrapped_visibility!('city_names' => '1')
+
+          get shared_users_digest_path(digest.sharing_uuid)
+
+          expect(page_text).to include('Berlin')
+        end
+      end
+
+      describe 'public PNGs' do
+        let(:digest) { create(:users_digest, user:, year: 2025).tap { _1.enable_sharing!(expiration: 'never') } }
+
+        before { allow(SvgRasterizer).to receive(:call).and_return('PNG') }
+
+        it 'serves the OG card without caching headers that leak to proxies' do
+          get shared_users_digest_og_path(digest.sharing_uuid)
+
+          expect(response).to have_http_status(:ok)
+          expect(response.media_type).to eq('image/png')
+          expect(response.headers['Cache-Control']).to include('no-store')
+          expect(SvgRasterizer).to have_received(:call).with(anything, width: 1200, height: 630)
+        end
+
+        it 'serves the story card' do
+          get shared_users_digest_story_path(digest.sharing_uuid)
+
+          expect(response).to have_http_status(:ok)
+          expect(SvgRasterizer).to have_received(:call).with(anything, width: 1080, height: 1920)
+        end
+
+        it 'returns 404 for the PNG once sharing is disabled' do
+          digest.disable_sharing!
+
+          get shared_users_digest_og_path(digest.sharing_uuid)
+
+          expect(response).to have_http_status(:not_found)
+          expect(response.body).to be_empty
+        end
+
+        it 'returns 404 for an unknown link' do
+          get shared_users_digest_story_path(SecureRandom.uuid)
+
+          expect(response).to have_http_status(:not_found)
+        end
+
+        it 'returns 404 once the link has expired' do
+          expired = create(:users_digest, :with_sharing_expired, user:, year: 2023)
+
+          get shared_users_digest_og_path(expired.sharing_uuid)
+
+          expect(response).to have_http_status(:not_found)
         end
       end
 

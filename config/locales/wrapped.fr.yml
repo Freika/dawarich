@@ -70,3 +70,13 @@ fr:
     digests:
       open_wrapped: "Ton Wrapped"
       refresh: "Actualiser"
+    public:
+      description: "Une année de voyages en un coup d'œil, créée avec Dawarich."
+      cities_heading: "Villes visitées"
+      time_by_country_heading: "Temps passé par pays"
+      monthly_heading: "Distance par mois"
+      month: "Mois"
+      distance: "Distance"
+      cta_heading: "Crée ton propre Wrapped"
+      cta_body: "Dawarich transforme ton historique de positions en une année à revivre et à partager."
+      cta_button: "Créer mon Wrapped"

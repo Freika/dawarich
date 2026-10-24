@@ -82,3 +82,13 @@ pl:
     digests:
       open_wrapped: "Twój Wrapped"
       refresh: "Odśwież"
+    public:
+      description: "Rok podróży w pigułce, stworzony w Dawarich."
+      cities_heading: "Odwiedzone miasta"
+      time_by_country_heading: "Czas spędzony w każdym kraju"
+      monthly_heading: "Dystans w poszczególnych miesiącach"
+      month: "Miesiąc"
+      distance: "Dystans"
+      cta_heading: "Stwórz własny Wrapped"
+      cta_body: "Dawarich zamienia historię Twoich lokalizacji w rok, do którego możesz wracać i którym możesz się dzielić."
+      cta_button: "Stwórz własny Wrapped"
