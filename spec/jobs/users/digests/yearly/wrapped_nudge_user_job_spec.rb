@@ -101,6 +101,42 @@ RSpec.describe Users::Digests::Yearly::WrappedNudgeUserJob, type: :job do
       expect { described_class.perform_now(0) }.not_to raise_error
     end
 
+    it 'recalculates only the current month before the year' do
+      allow(Stats::CalculateMonth).to receive(:new).and_call_original
+
+      described_class.perform_now(user.id)
+
+      expect(Stats::CalculateMonth).to have_received(:new).once
+      expect(Stats::CalculateMonth).to have_received(:new).with(user.id, year, 12, notify_on_failure: false)
+    end
+
+    context 'when the digest changes while the job runs' do
+      def change_digest_during_calculation(&change)
+        allow_any_instance_of(Users::Digests::CalculateYear).to receive(:call).and_wrap_original do |original, *args|
+          calculated = original.call(*args)
+          change.call(Users::Digest.find(calculated.id))
+          calculated
+        end
+      end
+
+      it 'keeps a privacy toggle changed in the meantime' do
+        change_digest_during_calculation { |fresh| fresh.update_wrapped_visibility!('map' => false) }
+
+        described_class.perform_now(user.id)
+
+        expect(digest.wrapped_visible?('map')).to be(false)
+        expect(digest.wrapped_nudged?).to be(true)
+      end
+
+      it 'sends nothing when another run claimed the nudge first' do
+        change_digest_during_calculation(&:mark_wrapped_nudged!)
+
+        expect { described_class.perform_now(user.id) }
+          .not_to have_enqueued_mail(Users::DigestsMailer, :wrapped_ready)
+        expect(user.notifications.count).to eq(0)
+      end
+    end
+
     it 'uses the user locale for the notification title' do
       user.update!(settings: user.settings.merge('locale' => 'de'))
 

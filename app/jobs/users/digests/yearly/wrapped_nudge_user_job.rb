@@ -12,28 +12,32 @@ class Users::Digests::Yearly::WrappedNudgeUserJob < ApplicationJob
 
     I18n.with_locale(user.locale) do
       digest = calculate_digest(user, year)
-      next unless nudgeable?(user, digest)
+      next unless eligible?(user, digest) && claim_nudge(digest)
 
       notify(user, digest)
       Users::DigestsMailer.with(user:, digest:).wrapped_ready.deliver_later
-      digest.mark_wrapped_nudged!
     end
   end
 
   private
 
   def calculate_digest(user, year)
-    (1..Time.current.month).each do |month|
-      Stats::CalculateMonth.new(user.id, year, month, notify_on_failure: false).call
-    end
-
+    Stats::CalculateMonth.new(user.id, year, Time.current.month, notify_on_failure: false).call
     Users::Digests::CalculateYear.new(user.id, year).call
   end
 
-  def nudgeable?(user, digest)
+  def eligible?(user, digest)
     digest.present? &&
-      !digest.wrapped_nudged? &&
       Users::Digests::Wrapped::Scenes.new(digest, distance_unit: user.safe_settings.distance_unit || 'km').eligible?
+  end
+
+  def claim_nudge(digest)
+    digest.with_lock do
+      next false if digest.wrapped_nudged?
+
+      digest.mark_wrapped_nudged!
+      true
+    end
   end
 
   def notify(user, digest)

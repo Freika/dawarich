@@ -24,6 +24,22 @@ RSpec.describe Users::Digests::Wrapped::Card do
     expect(svg).to include('dawarich.app')
   end
 
+  it 'still renders without a map when the map query fails' do
+    summary_card = card
+    allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+    allow(Users::Digests::Wrapped::WorldMap).to receive(:paths).and_call_original
+    allow(ExceptionReporter).to receive(:call)
+    allow(ApplicationRecord.connection).to receive(:select_rows)
+      .and_raise(ActiveRecord::StatementInvalid, 'TopologyException')
+
+    svg = summary_card.svg
+    doc = Nokogiri::XML(svg)
+
+    expect(doc.errors).to be_empty
+    expect(doc.css('path[data-code]')).to be_empty
+    expect(svg).to include('dawarich.app')
+  end
+
   it 'never renders city names' do
     svg = card(visibility: defaults.merge('city_names' => true)).svg
     expect(svg).not_to include('Berlin')

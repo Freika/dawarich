@@ -13,7 +13,7 @@ module Users
             SELECT iso_a2,
                    ST_AsSVG(
                      ST_CollectionExtract(
-                       ST_Intersection(ST_SimplifyPreserveTopology(geom, 0.15),
+                       ST_Intersection(ST_SimplifyPreserveTopology(ST_MakeValid(geom), 0.15),
                                        ST_MakeEnvelope(-180, -58, 180, 84, 4326)),
                        3
                      ),
@@ -30,6 +30,9 @@ module Users
           Rails.cache.fetch(CACHE_KEY, expires_in: 1.week, skip_nil: true) do
             ApplicationRecord.connection.select_rows(QUERY).to_h.presence
           end || {}
+        rescue ActiveRecord::StatementInvalid => e
+          ExceptionReporter.call(e, 'Wrapped world map query failed')
+          {}
         end
       end
     end

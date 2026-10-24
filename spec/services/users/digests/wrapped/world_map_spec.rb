@@ -37,6 +37,18 @@ RSpec.describe Users::Digests::Wrapped::WorldMap do
     expect(described_class.paths).not_to have_key('-99')
   end
 
+  it 'reports a failing query and returns no paths without caching the failure' do
+    allow(ExceptionReporter).to receive(:call)
+    allow(ApplicationRecord.connection).to receive(:select_rows)
+      .and_raise(ActiveRecord::StatementInvalid, 'TopologyException')
+
+    expect(described_class.paths).to eq({})
+    expect(ExceptionReporter).to have_received(:call).with(an_instance_of(ActiveRecord::StatementInvalid), anything)
+
+    allow(ApplicationRecord.connection).to receive(:select_rows).and_call_original
+    expect(described_class.paths).to have_key('DE')
+  end
+
   it 'queries the database only once' do
     expect(ApplicationRecord.connection).to receive(:select_rows).once.and_call_original
 
