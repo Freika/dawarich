@@ -449,8 +449,6 @@ Rack::Attack.throttle('shared_links/cable',
   req.ip if throttle_path(req) == '/cable' && safe_params(req)['share_id'].present?
 end
 
-# Public Wrapped cards rasterize an SVG per uncached request; cap anonymous
-# fetches per IP on cloud. Self-hosted instances serve their own cards freely.
 Rack::Attack.throttle('shared_digests/png', limit: 60, period: 1.minute) do |req|
   next if DawarichSettings.self_hosted?
 

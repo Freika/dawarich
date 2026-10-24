@@ -3,6 +3,8 @@
 require 'rails_helper'
 
 RSpec.describe 'Shared::Digests', type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
   def page_text
     document = Nokogiri::HTML(response.body)
     document.css('script').remove
@@ -41,7 +43,8 @@ RSpec.describe 'Shared::Digests', type: :request do
           get shared_users_digest_path(digest.sharing_uuid)
 
           expect(page_text).not_to include('Berlin')
-          expect(page_text).not_to include('Madrid')
+          expect(response.body).not_to include('Madrid')
+          expect(response.body).not_to include('Barcelona')
           expect(response.body).to include('utm_campaign=wrapped_2026')
           expect(response.body).to include('name="robots" content="noindex"')
           expect(response.body).to include(shared_users_digest_og_url(digest.sharing_uuid))
@@ -79,6 +82,8 @@ RSpec.describe 'Shared::Digests', type: :request do
           get shared_users_digest_path(digest.sharing_uuid)
 
           expect(page_text).to include('Berlin')
+          expect(response.body).to include('Madrid')
+          expect(response.body).to include('Barcelona')
         end
 
         it 'shows time per country only when the owner turned it on' do
@@ -135,6 +140,30 @@ RSpec.describe 'Shared::Digests', type: :request do
           digest.disable_sharing!
 
           get shared_users_digest_og_path(digest.sharing_uuid)
+
+          expect(response).to have_http_status(:not_found)
+          expect(response.body).to be_empty
+        end
+
+        it 'stops serving a cached card once sharing is disabled' do
+          get shared_users_digest_og_path(digest.sharing_uuid)
+          expect(response).to have_http_status(:ok)
+
+          digest.disable_sharing!
+          get shared_users_digest_og_path(digest.sharing_uuid)
+
+          expect(response).to have_http_status(:not_found)
+          expect(response.body).to be_empty
+        end
+
+        it 'stops serving a cached card once the link expires' do
+          expiring = create(:users_digest, :with_sharing_enabled, user:, year: 2023)
+          get shared_users_digest_story_path(expiring.sharing_uuid)
+          expect(response).to have_http_status(:ok)
+
+          travel_to(Time.zone.parse(expiring.sharing_settings['expires_at']) + 1.minute) do
+            get shared_users_digest_story_path(expiring.sharing_uuid)
+          end
 
           expect(response).to have_http_status(:not_found)
           expect(response.body).to be_empty
