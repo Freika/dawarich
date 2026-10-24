@@ -73,6 +73,34 @@ RSpec.describe '/digests', type: :request do
         expect(response.status).to eq(200)
       end
 
+      describe 'share modal expiration' do
+        def selected_expiration
+          Nokogiri::HTML(response.body).at('select[name="expiration"] option[selected]')&.[]('value')
+        end
+
+        it 'preselects never for a never-expiring link so re-saving keeps it' do
+          digest.enable_sharing!(expiration: 'never')
+
+          get users_digest_url(year: 2024)
+
+          expect(selected_expiration).to eq('never')
+        end
+
+        it 'preselects never when no expiration is stored' do
+          get users_digest_url(year: 2024)
+
+          expect(selected_expiration).to eq('never')
+        end
+
+        it 'keeps a stored time limit selected' do
+          digest.enable_sharing!(expiration: '1w')
+
+          get users_digest_url(year: 2024)
+
+          expect(selected_expiration).to eq('1w')
+        end
+      end
+
       it 'includes digest content' do
         get users_digest_url(year: 2024)
 

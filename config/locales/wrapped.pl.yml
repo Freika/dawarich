@@ -79,9 +79,12 @@ pl:
       copy_link: "Kopiuj link"
       sticker_hint: "Dodaj go jako naklejkę z linkiem"
       link_disabled: "Włącz link publiczny, aby otrzymać adres URL do udostępnienia."
+      new_link: "Nowy link"
+      new_link_confirm: "Utworzyć nowy link? Obecny link i wszystkie naklejki, które go używają, przestaną działać."
     digests:
       open_wrapped: "Twój Wrapped"
       refresh: "Odśwież"
+      never_expires: "Nigdy"
     public:
       description: "Rok podróży w pigułce, stworzony w Dawarich."
       cities_heading: "Odwiedzone miasta"

@@ -36,7 +36,7 @@ module Users
             (cities_scene if shown['counts']),
             busiest_month_scene(with_distance: shown['distance']),
             (transport_scene if shown['transport']),
-            (year_over_year_scene if shown['year_over_year']),
+            (year_over_year_scene(with_counts: shown['counts']) if shown['year_over_year']),
             summary_scene(shown)
           ].compact
         end
@@ -78,11 +78,11 @@ module Users
           scene(:transport, value: labels.first, detail: labels.drop(1).join(SEPARATOR))
         end
 
-        def year_over_year_scene
+        def year_over_year_scene(with_counts:)
           change = digest.yoy_distance_change
           return if digest.previous_year.nil? || change.nil?
 
-          scene(:year_over_year, value: "#{signed(change)}%", detail: year_over_year_detail,
+          scene(:year_over_year, value: "#{signed(change)}%", detail: with_counts ? year_over_year_detail : '',
                                  year: digest.previous_year)
         end
 

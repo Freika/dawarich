@@ -67,9 +67,12 @@ de:
       copy_link: "Link kopieren"
       sticker_hint: "Füge ihn als Link-Sticker hinzu"
       link_disabled: "Schalte den öffentlichen Link ein, um eine teilbare URL zu erhalten."
+      new_link: "Neuer Link"
+      new_link_confirm: "Neuen Link erstellen? Der aktuelle Link und alle Sticker damit funktionieren dann nicht mehr."
     digests:
       open_wrapped: "Dein Wrapped"
       refresh: "Aktualisieren"
+      never_expires: "Nie"
     public:
       description: "Ein Reisejahr auf einen Blick, erstellt mit Dawarich."
       cities_heading: "Besuchte Städte"

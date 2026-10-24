@@ -350,18 +350,89 @@ RSpec.describe 'Shared::Digests', type: :request do
             expect(response.body).to include(users_digest_wrapped_image_path(2025, :summary))
           end
 
-          it 'keeps the expiration of an already shared link when a toggle changes' do
+          it 'turns an already shared time-limited link into a never-expiring one' do
             shared = create(:users_digest, :with_sharing_enabled, user:, year: 2022)
-            expires_at = shared.sharing_settings['expires_at']
+            uuid = shared.sharing_uuid
 
             patch sharing_users_digest_path(year: 2022),
                   params: { enabled: '1', source: 'wrapped', visibility: { city_names: '1' } },
                   as: :json
 
             shared.reload
-            expect(shared.sharing_settings['expiration']).to eq('24h')
-            expect(shared.sharing_settings['expires_at']).to eq(expires_at)
+            expect(shared.sharing_settings['expiration']).to eq('never')
+            expect(shared.sharing_settings['expires_at']).to be_nil
+            expect(shared.sharing_uuid).to eq(uuid)
             expect(shared.wrapped_visible?('city_names')).to be(true)
+          end
+
+          it 'ignores an expiration sent along with a panel save' do
+            patch sharing_users_digest_path(year: 2025),
+                  params: { enabled: '1', source: 'wrapped', expiration: '1h' },
+                  as: :json
+
+            expect(wrapped_digest.reload.sharing_settings['expiration']).to eq('never')
+          end
+
+          context 'when asked for a new link' do
+            before do
+              allow(SvgRasterizer).to receive(:call).and_return('PNG')
+              allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+            end
+
+            it 'rotates the link so the old one stops working' do
+              wrapped_digest.enable_sharing!(expiration: 'never')
+              old_uuid = wrapped_digest.sharing_uuid
+
+              patch sharing_users_digest_path(year: 2025),
+                    params: { enabled: '1', source: 'wrapped', regenerate: '1' },
+                    headers: { 'Accept' => 'text/vnd.turbo-stream.html' }
+
+              new_uuid = wrapped_digest.reload.sharing_uuid
+              expect(new_uuid).not_to eq(old_uuid)
+              expect(wrapped_digest.public_accessible?).to be(true)
+              expect(response.body).to include('wrapped-share-link')
+              expect(response.body).to include(shared_users_digest_url(new_uuid))
+              expect(response.body).not_to include(old_uuid)
+
+              get shared_users_digest_path(old_uuid)
+              expect(response).to redirect_to(root_path)
+
+              get shared_users_digest_og_path(old_uuid)
+              expect(response).to have_http_status(:not_found)
+
+              get shared_users_digest_path(new_uuid)
+              expect(response).to have_http_status(:ok)
+
+              get shared_users_digest_og_path(new_uuid)
+              expect(response).to have_http_status(:ok)
+            end
+
+            it 'offers the new link button only while the link is public' do
+              get users_digest_wrapped_path(2025)
+              expect(Nokogiri::HTML(response.body).at('[data-testid="wrapped-new-link"]')).to be_nil
+
+              wrapped_digest.enable_sharing!(expiration: 'never')
+              get users_digest_wrapped_path(2025)
+              button = Nokogiri::HTML(response.body).at('[data-testid="wrapped-new-link"]')
+              form = button.ancestors('form').first
+
+              expect(form['action']).to eq(sharing_users_digest_path(year: 2025))
+              expect(form.at('input[name="regenerate"]')['value']).to eq('1')
+              expect(form.at('input[name="enabled"]')['value']).to eq('1')
+              expect(form.at('input[name="source"]')['value']).to eq('wrapped')
+            end
+          end
+
+          it 'reports an unexpected failure before answering with an error' do
+            allow(ExceptionReporter).to receive(:call)
+            allow_any_instance_of(Users::Digest).to receive(:enable_sharing!).and_raise(StandardError, 'boom')
+
+            patch sharing_users_digest_path(year: 2025),
+                  params: { enabled: '1', source: 'wrapped' },
+                  as: :json
+
+            expect(response).to have_http_status(:unprocessable_content)
+            expect(ExceptionReporter).to have_received(:call).with(an_instance_of(StandardError), anything)
           end
 
           it 'keeps the 24h default for requests not coming from the panel' do

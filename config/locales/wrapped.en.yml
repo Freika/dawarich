@@ -67,9 +67,12 @@ en:
       copy_link: "Copy link"
       sticker_hint: "Add it as a link sticker"
       link_disabled: "Turn on the public link to get a URL you can share."
+      new_link: "New link"
+      new_link_confirm: "Create a new link? The current link and any stickers using it will stop working."
     digests:
       open_wrapped: "Your Wrapped"
       refresh: "Refresh"
+      never_expires: "Never"
     public:
       description: "A year of travel at a glance, made with Dawarich."
       cities_heading: "Cities visited"

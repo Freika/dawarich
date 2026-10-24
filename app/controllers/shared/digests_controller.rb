@@ -53,7 +53,8 @@ class Shared::DigestsController < ApplicationController
     @digest.update_wrapped_visibility!(visibility_params) if params.key?(:visibility)
 
     if params[:enabled] == '1'
-      @digest.enable_sharing!(expiration: params[:expiration] || default_expiration) unless keep_current_link?
+      @digest.enable_sharing!(expiration: requested_expiration)
+      @digest.generate_new_sharing_uuid! if wrapped_source? && params[:regenerate] == '1'
       @sharing_url = shared_users_digest_url(@digest.sharing_uuid)
       @message = I18n.t('controllers.shared.digests.sharing_enabled')
     else
@@ -73,7 +74,8 @@ class Shared::DigestsController < ApplicationController
         render json: { success: true, sharing_url: @sharing_url, message: @message }
       end
     end
-  rescue StandardError
+  rescue StandardError => e
+    ExceptionReporter.call(e, 'Failed to update digest sharing settings')
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: stream_flash(
@@ -99,12 +101,8 @@ class Shared::DigestsController < ApplicationController
     params[:source] == 'wrapped'
   end
 
-  def keep_current_link?
-    wrapped_source? && params[:expiration].blank? && @digest.public_accessible?
-  end
-
-  def default_expiration
-    wrapped_source? ? 'never' : '24h'
+  def requested_expiration
+    wrapped_source? ? 'never' : params[:expiration] || '24h'
   end
 
   def visibility_params

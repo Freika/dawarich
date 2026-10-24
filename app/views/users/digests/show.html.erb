@@ -310,8 +310,9 @@
                     ['12 hours', '12h'],
                     ['24 hours', '24h'],
                     ['1 week', '1w'],
-                    ['1 month', '1m']
-                  ], @digest&.sharing_settings&.dig('expiration') || '24h') %>
+                    ['1 month', '1m'],
+                    [t('wrapped.digests.never_expires'), 'never']
+                  ], @digest.sharing_settings&.dig('expiration').presence || 'never') %>
             </select>
           </div>
 

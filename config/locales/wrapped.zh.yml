@@ -67,9 +67,12 @@ zh:
       copy_link: "复制链接"
       sticker_hint: "将其添加为链接贴纸"
       link_disabled: "开启公开链接以获取可分享的网址。"
+      new_link: "新链接"
+      new_link_confirm: "要创建新链接吗？当前链接以及使用它的贴纸将失效。"
     digests:
       open_wrapped: "你的年度回顾"
       refresh: "刷新"
+      never_expires: "永不"
     public:
       description: "用 Dawarich 制作的一年旅行概览。"
       cities_heading: "去过的城市"

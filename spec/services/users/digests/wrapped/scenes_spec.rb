@@ -179,6 +179,21 @@ RSpec.describe Users::Digests::Wrapped::Scenes do
       expect(summary).to include(key: :summary, value: '2026', detail: '')
     end
 
+    it 'keeps country and city deltas out of the year-over-year detail when counts are off' do
+      digest.year_over_year = { 'previous_year' => 2025, 'distance_change_percent' => 15,
+                                'countries_change' => 1, 'cities_change' => -2 }
+      scene = scenes.public(defaults.merge('counts' => false)).find { _1[:key] == :year_over_year }
+
+      expect(scene).to include(value: '+15%', detail: '')
+    end
+
+    it 'fails closed when no visibility is given' do
+      list = scenes.public({})
+
+      expect(keys(list)).to eq(%i[busiest_month summary])
+      expect(list.map { _1[:detail] }).to all(eq(''))
+    end
+
     it 'never exposes the busiest month distance when distance is off' do
       scene = scenes.public(defaults.merge('distance' => false)).find { _1[:key] == :busiest_month }
 
