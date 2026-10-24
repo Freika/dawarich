@@ -1,0 +1,39 @@
+<div class="card bg-base-200 shadow-xl mt-8">
+  <div class="card-body gap-4">
+    <h2 class="card-title flex-wrap">
+      <%= icon 'share' %> <span class="min-w-0"><%= t('wrapped.panel.title') %></span>
+    </h2>
+
+    <%= form_with url: sharing_users_digest_path(year: digest.year), method: :patch,
+                  data: { wrapped_target: 'form' } do %>
+      <%= hidden_field_tag :source, 'wrapped', id: nil %>
+
+      <label class="flex items-start justify-between gap-4 cursor-pointer py-2" for="wrapped_enabled">
+        <span class="min-w-0 [overflow-wrap:anywhere]">
+          <span class="block font-medium"><%= t('wrapped.panel.enabled') %></span>
+          <span class="block text-sm text-base-content/70"><%= t('wrapped.panel.enabled_hint') %></span>
+        </span>
+        <%= hidden_field_tag :enabled, '0', id: nil %>
+        <%= check_box_tag :enabled, '1', digest.public_accessible?, id: 'wrapped_enabled',
+                          class: 'toggle toggle-primary shrink-0', data: { action: 'change->wrapped#save' } %>
+      </label>
+
+      <h3 class="font-medium mt-4 mb-1 [overflow-wrap:anywhere]"><%= t('wrapped.panel.visibility_heading') %></h3>
+      <% digest.wrapped_visibility.each do |key, visible| %>
+        <label class="flex items-center justify-between gap-4 cursor-pointer py-2" for="wrapped_visibility_<%= key %>">
+          <span class="min-w-0 [overflow-wrap:anywhere]"><%= t("wrapped.panel.visibility.#{key}") %></span>
+          <%= hidden_field_tag "visibility[#{key}]", '0', id: nil %>
+          <%= check_box_tag "visibility[#{key}]", '1', visible, id: "wrapped_visibility_#{key}",
+                            class: 'toggle toggle-sm toggle-primary shrink-0',
+                            data: { action: 'change->wrapped#save' } %>
+        </label>
+      <% end %>
+
+      <p class="flex items-center gap-2 text-sm text-base-content/70 mt-2">
+        <%= icon 'lock' %> <span class="min-w-0 [overflow-wrap:anywhere]"><%= t('wrapped.panel.never_shared') %></span>
+      </p>
+    <% end %>
+
+    <%= render 'users/wrapped/share_link', digest: digest %>
+  </div>
+</div>

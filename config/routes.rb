@@ -293,6 +293,11 @@ Rails.application.routes.draw do
     resources :digests, only: %i[index create show destroy], param: :year, as: :users_digests,
                         constraints: { year: /\d{4}/ }
   end
+  get 'users/digests/:year/wrapped', to: 'users/wrapped#show', as: :users_digest_wrapped,
+                                     constraints: { year: /\d{4}/ }
+  get 'users/digests/:year/wrapped/:scene.png',
+      to: 'users/wrapped#image', as: :users_digest_wrapped_image, format: false,
+      constraints: { year: /\d{4}/, scene: /distance|countries|cities|busiest_month|transport|year_over_year|summary/ }
   get 'shared/digest/:uuid', to: 'shared/digests#show', as: :shared_users_digest
   patch 'digests/:year/sharing',
         to: 'shared/digests#update',

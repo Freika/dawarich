@@ -1,0 +1,72 @@
+<% content_for :title, t('wrapped.show.title', year: @digest.year) %>
+
+<div class="w-full min-w-0 max-w-screen-sm mx-auto my-5 px-4">
+  <div class="page-header-row mb-4">
+    <h1 class="text-2xl font-bold flex items-center gap-2">
+      <%= icon 'sparkles' %> <span class="min-w-0"><%= t('wrapped.show.title', year: @digest.year) %></span>
+    </h1>
+    <%= link_to users_digest_path(year: @digest.year), class: 'btn btn-ghost btn-sm' do %>
+      <%= icon 'arrow-left' %> <%= t('wrapped.show.back') %>
+    <% end %>
+  </div>
+
+  <% if @scenes.eligible? %>
+    <% scenes = @scenes.all %>
+    <% shareable = wrapped_shareable_scene_keys(@digest, @distance_unit) %>
+    <div data-controller="wrapped"
+         data-wrapped-year-value="<%= @digest.year %>"
+         data-wrapped-error-value="<%= t('wrapped.show.share_failed') %>"
+         data-wrapped-copied-value="<%= t('wrapped.show.link_copied') %>"
+         data-action="keydown.left@window->wrapped#prev keydown.right@window->wrapped#next">
+      <div class="mx-auto w-full max-w-sm">
+        <div class="flex gap-1 mb-2" aria-hidden="true">
+          <% scenes.each_with_index do |scene, index| %>
+            <span class="h-1 flex-1 rounded-full <%= index.zero? ? 'bg-primary' : 'bg-base-300' %>"
+                  data-wrapped-target="segment"></span>
+          <% end %>
+        </div>
+
+        <% scenes.each_with_index do |scene, index| %>
+          <section class="<%= 'hidden' unless index.zero? %>" data-wrapped-target="scene"
+                   aria-label="<%= scene[:title] %>">
+            <div class="relative aspect-[9/16] w-full overflow-hidden rounded-2xl shadow-xl text-white
+                        bg-gradient-to-br from-teal-700 to-sky-600 flex flex-col justify-center gap-4 p-8 text-center">
+              <p class="text-xs uppercase tracking-widest opacity-80 [overflow-wrap:anywhere]">
+                <%= t('wrapped.card.eyebrow', year: @digest.year) %>
+              </p>
+              <h2 class="text-xl font-semibold [overflow-wrap:anywhere]"><%= scene[:title] %></h2>
+              <p class="text-5xl font-bold leading-tight [overflow-wrap:anywhere]"><%= scene[:value] %></p>
+              <% if scene[:detail].present? %>
+                <p class="text-lg opacity-90 [overflow-wrap:anywhere]"><%= scene[:detail] %></p>
+              <% end %>
+              <button type="button" class="absolute inset-y-0 left-0 w-1/3" data-action="wrapped#prev"
+                      aria-label="<%= t('wrapped.show.previous') %>"></button>
+              <button type="button" class="absolute inset-y-0 right-0 w-1/3" data-action="wrapped#next"
+                      aria-label="<%= t('wrapped.show.next') %>"></button>
+            </div>
+            <%= render 'users/wrapped/scene_actions', digest: @digest, scene: scene,
+                                                      shareable: shareable.include?(scene[:key]) %>
+          </section>
+        <% end %>
+
+        <div class="flex justify-between gap-2 mt-4">
+          <button type="button" class="btn btn-ghost btn-sm" data-action="wrapped#prev">
+            <%= icon 'chevron-left' %> <%= t('wrapped.show.previous') %>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" data-action="wrapped#next">
+            <%= t('wrapped.show.next') %> <%= icon 'chevron-right' %>
+          </button>
+        </div>
+      </div>
+
+      <%= render 'users/wrapped/share_panel', digest: @digest %>
+    </div>
+  <% else %>
+    <div class="card bg-base-200 shadow-xl">
+      <div class="card-body text-center items-center">
+        <%= icon 'sparkles' %>
+        <p class="[overflow-wrap:anywhere]"><%= t('wrapped.show.not_enough_data') %></p>
+      </div>
+    </div>
+  <% end %>
+</div>

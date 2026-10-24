@@ -220,6 +220,60 @@ RSpec.describe '/digests', type: :request do
       end
     end
 
+    describe 'Wrapped entry points' do
+      include ActiveSupport::Testing::TimeHelpers
+
+      it 'links every digest on the index to its Wrapped' do
+        create(:users_digest, user:, year: 2024)
+
+        get users_digests_url
+
+        expect(response.body).to include(users_digest_wrapped_path(2024))
+      end
+
+      it 'links the digest page to its Wrapped' do
+        create(:users_digest, user:, year: 2024)
+
+        get users_digest_url(year: 2024)
+
+        expect(response.body).to include(users_digest_wrapped_path(2024))
+      end
+
+      context 'with a digest for the current year' do
+        before do
+          create(:users_digest, user:, year: 2026)
+          create(:stat, user:, year: 2026, month: 11)
+        end
+
+        it 'offers a refresh in December' do
+          travel_to(Time.zone.local(2026, 12, 10, 12)) do
+            get users_digest_url(year: 2026)
+            expect(response.body).to include(I18n.t('wrapped.digests.refresh'))
+
+            get users_digests_url
+            expect(response.body).to include(I18n.t('wrapped.digests.refresh'))
+          end
+        end
+
+        it 'offers no refresh before December' do
+          travel_to(Time.zone.local(2026, 11, 20, 12)) do
+            get users_digest_url(year: 2026)
+            expect(response.body).not_to include(I18n.t('wrapped.digests.refresh'))
+          end
+        end
+      end
+
+      it 'offers no refresh for a finished year' do
+        create(:users_digest, user:, year: 2025)
+        create(:stat, user:, year: 2025, month: 11)
+
+        travel_to(Time.zone.local(2026, 12, 10, 12)) do
+          get users_digest_url(year: 2025)
+          expect(response.body).not_to include(I18n.t('wrapped.digests.refresh'))
+        end
+      end
+    end
+
     describe 'DELETE /destroy' do
       let!(:digest) { create(:users_digest, user:, year: 2024) }
 

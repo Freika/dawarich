@@ -152,6 +152,59 @@ RSpec.describe 'Shared::Digests', type: :request do
           end
         end
 
+        context 'from the Wrapped panel' do
+          let!(:wrapped_digest) { create(:users_digest, user:, year: 2025) }
+
+          it 'defaults to a never-expiring link and stores the visibility toggles' do
+            patch sharing_users_digest_path(year: 2025),
+                  params: { enabled: '1', source: 'wrapped', visibility: { city_names: '1' } },
+                  as: :json
+
+            expect(response).to have_http_status(:success), response.body
+            wrapped_digest.reload
+            expect(wrapped_digest.sharing_settings['expiration']).to eq('never')
+            expect(wrapped_digest.public_accessible?).to be(true)
+            expect(wrapped_digest.wrapped_visible?('city_names')).to be(true)
+          end
+
+          it 'turns a default-on toggle off' do
+            patch sharing_users_digest_path(year: 2025),
+                  params: { enabled: '1', source: 'wrapped', visibility: { map: '0' } },
+                  as: :json
+
+            expect(wrapped_digest.reload.wrapped_visible?('map')).to be(false)
+          end
+
+          it 'keeps the stored toggles when no visibility is sent' do
+            wrapped_digest.update_wrapped_visibility!('city_names' => true)
+
+            patch sharing_users_digest_path(year: 2025),
+                  params: { enabled: '1', source: 'wrapped' },
+                  as: :json
+
+            expect(wrapped_digest.reload.wrapped_visible?('city_names')).to be(true)
+          end
+
+          it 'streams the Wrapped link and scene actions instead of the modal link' do
+            patch sharing_users_digest_path(year: 2025),
+                  params: { enabled: '1', source: 'wrapped', visibility: { distance: '0' } },
+                  headers: { 'Accept' => 'text/vnd.turbo-stream.html' }
+
+            expect(response.media_type).to eq('text/vnd.turbo-stream.html')
+            expect(response.body).to include('wrapped-share-link')
+            expect(response.body).to include('wrapped-actions-summary')
+            expect(response.body).not_to include('sharing-link-display')
+            expect(response.body).not_to include(users_digest_wrapped_image_path(2025, :distance))
+            expect(response.body).to include(users_digest_wrapped_image_path(2025, :summary))
+          end
+
+          it 'keeps the 24h default for requests not coming from the panel' do
+            patch sharing_users_digest_path(year: 2025), params: { enabled: '1' }, as: :json
+
+            expect(wrapped_digest.reload.sharing_settings['expiration']).to eq('24h')
+          end
+        end
+
         context 'when digest does not exist' do
           it 'returns not found' do
             patch sharing_users_digest_path(year: 2020),
