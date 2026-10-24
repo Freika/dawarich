@@ -127,6 +127,13 @@ yearly_digest_scheduling_job:
   queue: digests
   active_job: true
 
+wrapped_nudge_job:
+  cron: "0 9 10 12 *" # December 10th at 09:00 UTC
+  class: "Users::Digests::Yearly::WrappedNudgeJob"
+  queue: digests
+  description: "Remind users that their partial-year Wrapped is ready"
+  active_job: true
+
 pending_imports_cleanup:
   cron: "15 3 * * *" # every day at 03:15 UTC
   class: "PendingImports::CleanupJob"

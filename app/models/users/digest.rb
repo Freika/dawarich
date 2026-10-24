@@ -109,6 +109,14 @@ class Users::Digest < ApplicationRecord
     merge_sharing_settings!({ 'wrapped' => stored_wrapped_visibility.merge(coerced) })
   end
 
+  def wrapped_nudged?
+    sharing_settings.try(:[], 'wrapped_nudge_sent_at').present?
+  end
+
+  def mark_wrapped_nudged!
+    merge_sharing_settings!({ 'wrapped_nudge_sent_at' => Time.current.iso8601 })
+  end
+
   def countries_count
     return 0 unless toponyms.is_a?(Array)
 

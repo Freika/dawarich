@@ -231,4 +231,49 @@ RSpec.describe Users::DigestsMailer, type: :mailer do
       end
     end
   end
+
+  describe '#wrapped_ready' do
+    let(:user) { create(:user, email: 'test@example.com') }
+    let(:digest) { create(:users_digest, user:, year: 2026) }
+    let(:mail) { described_class.with(user:, digest:).wrapped_ready }
+    let(:html) { mail.html_part.body.to_s }
+
+    before { allow(SvgRasterizer).to receive(:call).and_return('PNG') }
+
+    it 'sends to the user with the year in the subject' do
+      expect(mail.to).to eq [user.email]
+      expect(mail.subject).to eq I18n.t('wrapped.nudge.subject', year: 2026)
+    end
+
+    it 'attaches the summary card inline as wrapped.png' do
+      expect(mail.attachments.size).to eq 1
+      expect(mail.attachments.first.filename).to eq 'wrapped.png'
+      expect(mail.attachments.first).to be_inline
+      expect(html).to include("cid:#{mail.attachments.first.cid}")
+    end
+
+    it 'renders the story card at 1080x1920' do
+      mail.html_part
+
+      expect(SvgRasterizer).to have_received(:call).with(anything, width: 1080, height: 1920)
+    end
+
+    it 'links the button to the Wrapped page in both parts' do
+      url = Rails.application.routes.url_helpers.users_digest_wrapped_url(2026, host: 'localhost:3000')
+
+      expect(html).to include('/users/digests/2026/wrapped')
+      expect(mail.text_part.body.to_s).to include('/users/digests/2026/wrapped')
+      expect(url).to include('/users/digests/2026/wrapped')
+    end
+
+    context 'when the card render raises' do
+      before { allow(SvgRasterizer).to receive(:call).and_raise(Timeout::Error) }
+
+      it 'still renders the mail with the button and no image' do
+        expect(mail.attachments).to be_empty
+        expect(html).not_to include('<img')
+        expect(html).to include('/users/digests/2026/wrapped')
+      end
+    end
+  end
 end

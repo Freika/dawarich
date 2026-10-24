@@ -80,3 +80,12 @@ ca:
       cta_heading: "Crea el teu propi Wrapped"
       cta_body: "Dawarich converteix el teu historial d'ubicacions en un any que pots recordar i compartir."
       cta_button: "Crea el teu Wrapped"
+    nudge:
+      subject: "El teu Wrapped de %{year} ja és a punt"
+      title: "El teu Wrapped de %{year} ja és a punt"
+      content: "Fes un cop d'ull al teu any de viatges."
+      body: "El teu any de viatges %{year} ja és a punt. Aquí tens el teu any d'un cop d'ull."
+      cta: "Obrir el meu Wrapped"
+      alt: "Targeta resum del teu Wrapped de %{year}"
+      footer: "Reps aquest correu perquè els resums anuals per correu estan activats."
+      manage: "Gestionar les preferències de correu"

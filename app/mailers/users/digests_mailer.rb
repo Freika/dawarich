@@ -46,7 +46,32 @@ class Users::DigestsMailer < ApplicationMailer
     )
   end
 
+  def wrapped_ready
+    @user = params[:user]
+    @digest = params[:digest]
+    @wrapped_url = users_digest_wrapped_url(@digest.year)
+    @card_attached = attach_wrapped_card
+
+    mail(to: @user.email, subject: I18n.t('wrapped.nudge.subject', year: @digest.year))
+  end
+
   private
+
+  def attach_wrapped_card
+    card = Users::Digests::Wrapped::Card.new(
+      @digest,
+      format: :story,
+      scene: :summary,
+      distance_unit: @user.safe_settings.distance_unit || 'km',
+      visibility: @digest.wrapped_visibility
+    )
+    attachments.inline['wrapped.png'] = card.call
+    true
+  rescue StandardError => e
+    Rails.logger.warn "Users::DigestsMailer#wrapped_ready: card render failed: #{e.class}"
+    ExceptionReporter.call(e, 'Wrapped card render failed for the December reminder')
+    false
+  end
 
   def converted_monthly_distances
     @digest.monthly_distances.to_h.transform_keys(&:to_s).transform_values do |v|

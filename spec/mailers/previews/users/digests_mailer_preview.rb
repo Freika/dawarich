@@ -10,4 +10,9 @@ class Users::DigestsMailerPreview < ActionMailer::Preview
     digest = Users::Digest.monthly.last
     Users::DigestsMailer.with(user: digest.user, digest: digest).monthly_digest
   end
+
+  def wrapped_ready
+    digest = Users::Digest.yearly.last
+    Users::DigestsMailer.with(user: digest.user, digest: digest).wrapped_ready
+  end
 end

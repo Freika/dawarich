@@ -80,3 +80,12 @@ de:
       cta_heading: "Erstelle dein eigenes Wrapped"
       cta_body: "Dawarich macht aus deinem Standortverlauf ein Jahr, auf das du zurückblicken und das du teilen kannst."
       cta_button: "Eigenes Wrapped erstellen"
+    nudge:
+      subject: "Dein Wrapped %{year} ist fertig"
+      title: "Dein Wrapped %{year} ist fertig"
+      content: "Wirf einen Blick auf dein Reisejahr."
+      body: "Dein Reisejahr %{year} ist fertig. Hier ist dein Jahr auf einen Blick."
+      cta: "Mein Wrapped öffnen"
+      alt: "Zusammenfassungskarte deines Wrapped %{year}"
+      footer: "Du erhältst diese E-Mail, weil die jährlichen Zusammenfassungen aktiviert sind."
+      manage: "E-Mail-Einstellungen verwalten"

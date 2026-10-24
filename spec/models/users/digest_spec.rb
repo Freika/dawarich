@@ -3,6 +3,8 @@
 require 'rails_helper'
 
 RSpec.describe Users::Digest, type: :model do
+  include ActiveSupport::Testing::TimeHelpers
+
   describe 'associations' do
     it { is_expected.to belong_to(:user) }
   end
@@ -393,6 +395,38 @@ RSpec.describe Users::Digest, type: :model do
 
         expect(digest.sharing_enabled?).to be false
         expect(digest.sharing_settings['expiration']).to be_nil
+      end
+    end
+
+    describe '#mark_wrapped_nudged!' do
+      it 'stores an ISO8601 timestamp and reports the digest as nudged' do
+        expect(digest.wrapped_nudged?).to be false
+
+        freeze_time do
+          digest.mark_wrapped_nudged!
+
+          expect(digest.sharing_settings['wrapped_nudge_sent_at']).to eq(Time.current.iso8601)
+        end
+        expect(digest.reload.wrapped_nudged?).to be true
+      end
+
+      it 'survives enabling and disabling sharing' do
+        digest.mark_wrapped_nudged!
+        marker = digest.sharing_settings['wrapped_nudge_sent_at']
+
+        digest.enable_sharing!
+        digest.disable_sharing!
+
+        expect(digest.reload.sharing_settings['wrapped_nudge_sent_at']).to eq(marker)
+      end
+    end
+
+    describe '#generate_new_sharing_uuid!' do
+      it 'generates a new UUID' do
+        old_uuid = digest.sharing_uuid
+        digest.generate_new_sharing_uuid!
+
+        expect(digest.sharing_uuid).not_to eq(old_uuid)
       end
     end
   end

@@ -80,3 +80,12 @@ zh:
       cta_heading: "制作你自己的年度回顾"
       cta_body: "Dawarich 把你的位置历史变成可以回顾和分享的一年。"
       cta_button: "制作我的年度回顾"
+    nudge:
+      subject: "你的 %{year} 年度回顾已就绪"
+      title: "你的 %{year} 年度回顾已就绪"
+      content: "来看看你这一年的旅行吧。"
+      body: "你的 %{year} 年旅行回顾已经准备好了，一起来看看这一年的概览。"
+      cta: "打开我的年度回顾"
+      alt: "你的 %{year} 年度回顾摘要卡片"
+      footer: "你收到这封邮件，是因为已开启年度摘要邮件。"
+      manage: "管理邮件偏好"
