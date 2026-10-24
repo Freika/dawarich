@@ -37,7 +37,7 @@ class Shared::DigestsController < ApplicationController
     @digest.update_wrapped_visibility!(visibility_params) if params.key?(:visibility)
 
     if params[:enabled] == '1'
-      @digest.enable_sharing!(expiration: params[:expiration] || default_expiration)
+      @digest.enable_sharing!(expiration: params[:expiration] || default_expiration) unless keep_current_link?
       @sharing_url = shared_users_digest_url(@digest.sharing_uuid)
       @message = I18n.t('controllers.shared.digests.sharing_enabled')
     else
@@ -77,6 +77,10 @@ class Shared::DigestsController < ApplicationController
 
   def wrapped_source?
     params[:source] == 'wrapped'
+  end
+
+  def keep_current_link?
+    wrapped_source? && params[:expiration].blank? && @digest.public_accessible?
   end
 
   def default_expiration

@@ -198,6 +198,20 @@ RSpec.describe 'Shared::Digests', type: :request do
             expect(response.body).to include(users_digest_wrapped_image_path(2025, :summary))
           end
 
+          it 'keeps the expiration of an already shared link when a toggle changes' do
+            shared = create(:users_digest, :with_sharing_enabled, user:, year: 2022)
+            expires_at = shared.sharing_settings['expires_at']
+
+            patch sharing_users_digest_path(year: 2022),
+                  params: { enabled: '1', source: 'wrapped', visibility: { city_names: '1' } },
+                  as: :json
+
+            shared.reload
+            expect(shared.sharing_settings['expiration']).to eq('24h')
+            expect(shared.sharing_settings['expires_at']).to eq(expires_at)
+            expect(shared.wrapped_visible?('city_names')).to be(true)
+          end
+
           it 'keeps the 24h default for requests not coming from the panel' do
             patch sharing_users_digest_path(year: 2025), params: { enabled: '1' }, as: :json
 
