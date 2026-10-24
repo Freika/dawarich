@@ -6,16 +6,19 @@ require 'timeout'
 module SvgRasterizer
   CONVERTER = 'rsvg-convert'
   RENDER_TIMEOUT = 10
+  CLOSED_STREAM_ERRORS = [IOError, Errno::EPIPE].freeze
 
   def self.call(svg, width:, height:)
     command = [CONVERTER, '-f', 'png', '-w', width.to_s, '-h', height.to_s]
     Open3.popen3(*command, pgroup: true) do |stdin, stdout, stderr, wait_thr|
-      writer = Thread.new do
+      writer = quiet_thread do
         stdin.write(svg)
         stdin.close
+      rescue *CLOSED_STREAM_ERRORS
+        nil
       end
-      output_reader = Thread.new { stdout.read }
-      error_reader = Thread.new { stderr.read }
+      output_reader = quiet_thread { stdout.read }
+      error_reader = quiet_thread { stderr.read }
 
       begin
         png, errors, status = Timeout.timeout(RENDER_TIMEOUT) do
@@ -34,10 +37,20 @@ module SvgRasterizer
         raise
       ensure
         stdin.close unless stdin.closed?
-        writer.join
-        output_reader.join
-        error_reader.join
+        [writer, output_reader, error_reader].each { |thread| join_quietly(thread) }
       end
     end
   end
+
+  def self.quiet_thread(&)
+    Thread.new(&).tap { |thread| thread.report_on_exception = false }
+  end
+
+  def self.join_quietly(thread)
+    thread.join
+  rescue *CLOSED_STREAM_ERRORS
+    nil
+  end
+
+  private_class_method :quiet_thread, :join_quietly
 end

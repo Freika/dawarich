@@ -17,7 +17,7 @@ RSpec.describe SvgRasterizer do
     expect { described_class.call('not svg', width: 40, height: 20) }.to raise_error(RuntimeError, /SVG render failed/)
   end
 
-  it 'terminates a renderer that exceeds its timeout' do
+  def with_stalled_converter
     Dir.mktmpdir do |dir|
       pid_file = File.join(dir, 'renderer.pid')
       converter = File.join(dir, 'rsvg-convert')
@@ -25,13 +25,28 @@ RSpec.describe SvgRasterizer do
       File.chmod(0o755, converter)
       stub_const('SvgRasterizer::CONVERTER', converter)
       stub_const('SvgRasterizer::RENDER_TIMEOUT', 1)
-
-      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      expect { described_class.call(svg, width: 40, height: 20) }.to raise_error(Timeout::Error)
-      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
-
-      expect(elapsed).to be < 3
-      expect { Process.kill(0, File.read(pid_file).to_i) }.to raise_error(Errno::ESRCH)
+      yield pid_file
     end
+  end
+
+  def expect_timeout_and_dead_renderer(payload, pid_file)
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    expect do
+      expect { described_class.call(payload, width: 40, height: 20) }.to raise_error(Timeout::Error)
+    end.not_to output.to_stderr
+    elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+
+    expect(elapsed).to be < 3
+    expect { Process.kill(0, File.read(pid_file).to_i) }.to raise_error(Errno::ESRCH)
+  end
+
+  it 'terminates a renderer that exceeds its timeout' do
+    with_stalled_converter { |pid_file| expect_timeout_and_dead_renderer(svg, pid_file) }
+  end
+
+  it 'times out cleanly when a stalled renderer never reads a payload larger than the pipe buffer' do
+    payload = svg.sub('</svg>', "<!-- #{'x' * 400_000} --></svg>")
+
+    with_stalled_converter { |pid_file| expect_timeout_and_dead_renderer(payload, pid_file) }
   end
 end
