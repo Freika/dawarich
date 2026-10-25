@@ -34,8 +34,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Insights: a "Regular routes" card for the selected year shows the trips you make again and again between two places, five times or more, each on a small map in your track color with the usual way and the detours. Trips are built from detected visits and respect privacy zones.
 - Achievements: France is a grid of its 17 regions, overseas regions included, instead of a single country card. Mayotte is left out because its border is disputed. After the upgrade a background job credits the regions you have already visited, and France counts as completed only once you have visited all of them. Thanks @benoitjpnet! (#4053)
 - Russian interface language. Thanks @AlexGrossName! (#4018)
+- Dawarich Wrapped: your year in review as a passport. Open it from the year-end digest page: the cover opens onto a map of the countries you visited, every country gets a stamp, and a travel log shows your busiest month, how you travelled and how the year compares with the last one. Download the passport as a story image for Instagram or as a wide preview, or share it from your phone. From December 1 you can create and refresh the Wrapped for the current year.
+- Choose what your Wrapped shows before you share it. By default only the map, the distance and the number of countries and cities are shown; city names, time spent per country and the monthly chart stay private until you turn them on. Points, tracks and places are never included.
+- Around December 15 you get a reminder that your Wrapped is ready, in the app and by email. Turn it off with the yearly digest email setting.
 
 ### Changed
+
+- The year-end digest email on January 2 is redesigned: your Wrapped card on top, then the year in detail, with first-time places, where you spent the most time, monthly distance, how you travelled and the comparison with last year.
 
 - rack-protection is updated to 4.2.2, which fixes three security advisories.
 - oauth2 is updated to 2.1.0 and websocket-driver to 0.9.2, which fix two security advisories: OAuth credentials could leak across cross-origin redirects, and a closed WebSocket could exhaust memory.
