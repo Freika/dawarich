@@ -449,12 +449,6 @@ Rack::Attack.throttle('shared_links/cable',
   req.ip if throttle_path(req) == '/cable' && safe_params(req)['share_id'].present?
 end
 
-Rack::Attack.throttle('shared_digests/png', limit: 60, period: 1.minute) do |req|
-  next if DawarichSettings.self_hosted?
-
-  req.ip if req.get? && req.path.match?(%r{\A/shared/digest/[^/]+/(?:og|story)\.png\z})
-end
-
 # Magic-phrase unlock attempts: 5 per (IP, link) per 5 minutes.
 Rack::Attack.throttle('shared_links/unlock', limit: 5, period: 5.minutes) do |req|
   if req.post? && (match = throttle_path(req).match(%r{\A/s/([^/]+)/unlock\z}))

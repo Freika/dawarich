@@ -74,8 +74,6 @@ namespace :e2e do
     { lat: 52.5140, lon: 13.4000, hour: 16.0, country: 'Germany' }
   ].freeze
 
-  # Yearly digest read by e2e-dawarich-playwright/wrapped/wrapped.spec.js.
-  # The city names must stay in sync with CITY_NAMES there.
   E2E_WRAPPED_DIGEST = {
     distance: 14_230_000,
     toponyms: [

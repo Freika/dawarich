@@ -55,6 +55,27 @@ RSpec.describe 'Shared link rate limiting', type: :request do
       expect(response).to have_http_status(:too_many_requests)
     end
 
+    it 'counts HEAD requests too' do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+      60.times { head png_path, env: { 'REMOTE_ADDR' => '203.0.113.6' } }
+      expect(response).not_to have_http_status(:too_many_requests)
+
+      head png_path, env: { 'REMOTE_ADDR' => '203.0.113.6' }
+      expect(response).to have_http_status(:too_many_requests)
+    end
+
+    it 'cannot be dodged with a trailing slash, which integration requests strip before Rack sees them' do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+      throttle = Rack::Attack.throttles.fetch('shared_digests/png')
+      discriminator = lambda do |path|
+        throttle.block.call(Rack::Attack::Request.new(Rack::MockRequest.env_for(path, 'REMOTE_ADDR' => '203.0.113.7')))
+      end
+
+      expect(discriminator.call("#{png_path}/")).to eq('203.0.113.7')
+      expect(discriminator.call(png_path.sub('og.png', 'story.png/'))).to eq('203.0.113.7')
+      expect(discriminator.call(png_path.sub('/og.png', ''))).to be_nil
+    end
+
     it 'never throttles public Wrapped PNGs on self-hosted' do
       allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
       61.times { get png_path, env: { 'REMOTE_ADDR' => '203.0.113.5' } }

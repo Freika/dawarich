@@ -93,7 +93,7 @@ export default class extends Controller {
 
     navigator
       .share({ files: [file] })
-      .then(() => this.track("share", scene))
+      .then(() => this.track("web_share", scene))
       .catch((error) => {
         if (error.name === "AbortError") return
         if (error.name === "NotAllowedError") {
