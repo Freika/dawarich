@@ -102,12 +102,13 @@ RSpec.describe Users::Digests::Yearly::WrappedNudgeUserJob, type: :job do
     end
 
     it 'recalculates only the current month before the year' do
-      allow(Stats::CalculateMonth).to receive(:new).and_call_original
+      january = create(:stat, user:, year:, month: 1, distance: 777)
+      january.update_columns(updated_at: 1.week.ago)
 
       described_class.perform_now(user.id)
 
-      expect(Stats::CalculateMonth).to have_received(:new).once
-      expect(Stats::CalculateMonth).to have_received(:new).with(user.id, year, 12, notify_on_failure: false)
+      expect(january.reload.updated_at).to be_within(1.second).of(1.week.ago)
+      expect(user.stats.find_by(year:, month: 12).distance).to be_positive
     end
 
     context 'when the digest changes while the job runs' do

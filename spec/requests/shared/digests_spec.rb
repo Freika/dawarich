@@ -423,6 +423,15 @@ RSpec.describe 'Shared::Digests', type: :request do
             end
           end
 
+          it 'offers no new link button on self-hosted, where the panel shows the dawarich.app link' do
+            allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+            wrapped_digest.enable_sharing!(expiration: 'never')
+
+            get users_digest_wrapped_path(2025)
+
+            expect(Nokogiri::HTML(response.body).at('[data-testid="wrapped-new-link"]')).to be_nil
+          end
+
           it 'reports an unexpected failure before answering with an error' do
             allow(ExceptionReporter).to receive(:call)
             allow_any_instance_of(Users::Digest).to receive(:enable_sharing!).and_raise(StandardError, 'boom')

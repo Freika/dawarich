@@ -12,7 +12,7 @@
       </button>
     </div>
     <p class="text-sm text-base-content/70 mt-2 [overflow-wrap:anywhere]"><%= t('wrapped.panel.sticker_hint') %></p>
-    <% if digest.public_accessible? %>
+    <% if digest.public_accessible? && !DawarichSettings.self_hosted? %>
       <%= button_to sharing_users_digest_path(year: digest.year), method: :patch,
                     params: { source: 'wrapped', enabled: '1', regenerate: '1' },
                     class: 'btn btn-ghost btn-sm mt-2', data: { testid: 'wrapped-new-link' },
