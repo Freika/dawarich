@@ -3,9 +3,10 @@
 module MapMatching
   module Atlas
     class ConnectionTest
-      def self.call(client: Client.new)
-        return [:alert, message(:not_configured)] if DawarichSettings.atlas_url.blank?
+      def self.call(client: nil)
+        return [:alert, message(:not_configured)] unless ::MapMatching::Provider.configured?
 
+        client ||= ::MapMatching::Provider.client
         health = client.health
         version = client.version
         return [:alert, message(:routing_unavailable, version: version_label(version))] unless health[:routing] == 'up'

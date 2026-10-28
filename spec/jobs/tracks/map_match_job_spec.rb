@@ -23,6 +23,60 @@ RSpec.describe Tracks::MapMatchJob do
                                       start_at: Time.zone.at(100), end_at: Time.zone.at(110))
   end
 
+  it 'runs ChibiGeo through the normal job with no Atlas URL and preserves recorded geometry' do
+    allow(DawarichSettings).to receive_messages(map_matching_provider: 'chibigeo',
+                                                map_matching_api_key: 'job-matching-key', atlas_url: nil)
+    stub_host_addresses('app.chibigeo.com', '93.184.216.34')
+    stub_request(:get, 'https://app.chibigeo.com/v1/version')
+      .to_return(status: 200, body: { data: { version: '0.6.1' } }.to_json)
+    request = stub_request(:post, 'https://app.chibigeo.com/v1/map-match')
+              .with(headers: { 'X-Api-Key' => 'job-matching-key' })
+              .to_return(status: 200, body: {
+                data: { geometry: { type: 'LineString', coordinates: [[13.4, 52.5], [13.405, 52.506], [13.41, 52.51]] },
+                        stats: { matched: 2, unmatched: 0 } }, meta: { mode: 'pedestrian' }
+              }.to_json)
+    digest = MapMatching::Fingerprint.call(MapMatching::Input.new(track))
+    track.update!(map_matching_input_digest: digest)
+    original = track.original_path.as_text
+    recorded = track.points.order(:id).pluck(:id, :timestamp)
+
+    described_class.perform_now(track.id, digest)
+
+    expect(track.reload).to be_map_matching_status_matched
+    expect(track.matched_path).to be_present
+    expect(track.map_matching_data.dig('provider', 'name')).to eq('chibigeo')
+    expect(track.original_path.as_text).to eq(original)
+    expect(track.points.order(:id).pluck(:id, :timestamp)).to eq(recorded)
+    expect(track.map_matching_data.to_json).not_to include('job-matching-key')
+    expect(request).to have_been_requested.once
+  end
+
+  it 'honors a gateway Retry-After and stops after five failed executions' do
+    allow(DawarichSettings).to receive_messages(map_matching_provider: 'chibigeo',
+                                                map_matching_api_key: 'job-matching-key', atlas_url: nil)
+    stub_host_addresses('app.chibigeo.com', '93.184.216.34')
+    stub_request(:get, 'https://app.chibigeo.com/v1/version')
+      .to_return(status: 200, body: { data: { version: '0.6.1' } }.to_json)
+    request = stub_request(:post, 'https://app.chibigeo.com/v1/map-match')
+              .to_return(status: 503, headers: { 'Retry-After' => '7' })
+    digest = MapMatching::Fingerprint.call(MapMatching::Input.new(track))
+    track.update!(map_matching_input_digest: digest)
+
+    expect { described_class.perform_now(track.id, digest) }
+      .to have_enqueued_job(described_class).with(track.id, digest)
+      .at(a_value_within(1.second).of(7.seconds.from_now))
+    expect(track.reload).to be_map_matching_status_pending
+    expect(request).to have_been_requested.once
+    clear_enqueued_jobs
+
+    perform_enqueued_jobs(only: described_class) { described_class.perform_later(track.id, digest) }
+
+    expect(request).to have_been_requested.times(6)
+    expect(track.reload).to be_map_matching_status_failed
+    expect(track.map_matching_data.dig('error', 'attempt')).to eq(5)
+    expect(track.map_matching_data.to_json).not_to include('job-matching-key')
+  end
+
   it 'publishes a result only for the current digest' do
     input = MapMatching::Input.new(track)
     digest = MapMatching::Fingerprint.call(input)

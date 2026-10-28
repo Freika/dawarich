@@ -14,7 +14,7 @@ module Admin
       'locationiq' => %i[locationiq_api_key],
       'rate_limit' => %i[reverse_geocoding_rps],
       'points' => %i[store_geodata],
-      'map_matching' => %i[atlas_url map_matching_enabled]
+      'map_matching' => %i[map_matching_provider map_matching_api_key atlas_url map_matching_enabled]
     }.freeze
 
     before_action :authenticate_user!

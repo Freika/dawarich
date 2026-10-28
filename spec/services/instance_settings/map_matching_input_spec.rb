@@ -44,4 +44,19 @@ RSpec.describe InstanceSettings::MapMatchingInput do
 
     expect(input).to be_valid
   end
+  it 'accepts ChibiGeo with its API key and no Atlas URL' do
+    input = described_class.new(map_matching_provider: 'chibigeo', map_matching_api_key: 'matching-key',
+                                map_matching_enabled: true, atlas_url: '')
+    expect(input).to be_valid
+  end
+
+  it 'does not enable ChibiGeo without its API key' do
+    input = described_class.new(map_matching_provider: 'chibigeo', map_matching_enabled: true)
+    expect(input.errors).to include(I18n.t('admin.settings.update.map_matching_api_key_required'))
+  end
+
+  it 'rejects an unknown provider even if a private URL is present' do
+    input = described_class.new(map_matching_provider: 'unknown', atlas_url: 'http://atlas:4567')
+    expect(input.errors).to include(I18n.t('admin.settings.update.map_matching_provider_invalid'))
+  end
 end

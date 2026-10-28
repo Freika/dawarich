@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'net/http'
+require 'time'
 
 module MapMatching
   module Atlas
@@ -37,12 +38,12 @@ module MapMatching
       OPEN_TIMEOUT = 5.seconds
       READ_TIMEOUT = 70.seconds
 
-      def initialize(base_url: DawarichSettings.atlas_url)
-        @endpoint = Endpoint.new(base_url)
+      def initialize(base_url: DawarichSettings.atlas_url, allow_private: true)
+        @endpoint = Endpoint.new(base_url, allow_private:)
       end
 
       def health
-        data = envelope_data(request(:get, '/api/v1/health'))
+        data = envelope_data(request(:get, path_for('health')))
         capabilities = data['capabilities']
         routing = capabilities['routing'] if capabilities.is_a?(Hash)
         malformed! unless data['status'].is_a?(String) && routing.is_a?(String)
@@ -51,7 +52,7 @@ module MapMatching
       end
 
       def version
-        data = envelope_data(request(:get, '/api/v1/version'))
+        data = envelope_data(request(:get, path_for('version')))
         malformed! unless data['version'].is_a?(String)
 
         { version: data['version'], revision: data['revision'].to_s.presence }
@@ -60,7 +61,7 @@ module MapMatching
       def map_match(shape:, mode:)
         payload = request(
           :post,
-          '/api/v1/map-match',
+          path_for('map-match'),
           body: {
             shape: shape,
             mode: mode,
@@ -99,7 +100,7 @@ module MapMatching
       end
 
       def request_for(method, uri, body)
-        headers = { 'Accept' => 'application/json' }
+        headers = request_headers(method)
         return Net::HTTP::Get.new(uri.request_uri, headers) if method == :get
 
         Net::HTTP::Post.new(uri.request_uri, headers.merge('Content-Type' => 'application/json')).tap do |request|
@@ -107,18 +108,35 @@ module MapMatching
         end
       end
 
+      def path_for(action)
+        "/api/v1/#{action}"
+      end
+
+      def request_headers(_method)
+        { 'Accept' => 'application/json' }
+      end
+
+      def retry_delay(value)
+        return if value.blank?
+        return value.to_i if value.match?(/\A\d+\z/)
+
+        [(Time.httpdate(value) - Time.current).ceil, 0].max
+      rescue ArgumentError
+        nil
+      end
+
       def handle_response(response)
         return parse_json(response.body) if response.is_a?(Net::HTTPSuccess)
 
         status = response.code.to_i
-        retry_after = Integer(response['Retry-After'], exception: false)
+        retry_after = retry_delay(response['Retry-After'])
         case status
         when 400, 422
           raise InvalidRequest.new('Atlas rejected the map-matching input', status:, code: 'invalid_input')
         when 429
           raise RateLimited.new('Atlas map matching is at capacity', status:, code: 'capacity', retry_after:)
-        when 502, 503
-          raise Unavailable.new('Atlas routing backend is unavailable', status:, code: 'unavailable')
+        when 500, 502, 503, 504
+          raise Unavailable.new('Atlas routing backend is unavailable', status:, code: 'unavailable', retry_after:)
         else
           raise ProviderError.new("Atlas request failed with HTTP #{status}", status:, code: 'http_error')
         end

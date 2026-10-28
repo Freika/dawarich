@@ -10,7 +10,7 @@ RSpec.describe InstanceSettings::Registry do
         :nominatim_api_host, :nominatim_api_key, :nominatim_api_use_https,
         :geoapify_api_key, :locationiq_api_key,
         :reverse_geocoding_rps, :store_geodata,
-        :atlas_url, :map_matching_enabled
+        :atlas_url, :map_matching_provider, :map_matching_api_key, :map_matching_enabled
       )
     end
   end

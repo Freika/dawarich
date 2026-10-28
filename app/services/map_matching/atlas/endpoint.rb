@@ -9,7 +9,8 @@ module MapMatching
 
       attr_reader :base_url
 
-      def initialize(base_url)
+      def initialize(base_url, allow_private: true)
+        @allow_private = allow_private
         @base_url = base_url.to_s.strip.sub(%r{/+\z}, '')
       end
 
@@ -24,7 +25,7 @@ module MapMatching
 
       def resolved_ip!
         validate_base_uri!
-        resolve_integration_url!(base_url, allow_private: true, allow_credentials: false)
+        resolve_integration_url!(base_url, allow_private: @allow_private, allow_credentials: false)
       end
 
       private

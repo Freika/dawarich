@@ -36,7 +36,7 @@ module Tracks
       attr_reader :track
 
       def enabled?
-        DawarichSettings.map_matching_enabled? && DawarichSettings.atlas_url.present?
+        DawarichSettings.map_matching_enabled? && ::MapMatching::Provider.configured?
       end
 
       def claim(digest)

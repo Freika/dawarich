@@ -11,7 +11,7 @@ module MapMatching
       new(input).send(:skipped_result)
     end
 
-    def initialize(input, client: Atlas::Client.new)
+    def initialize(input, client: Provider.client)
       @input = input
       @client = client
     end
@@ -114,7 +114,7 @@ module MapMatching
       {
         schema_version: SCHEMA_VERSION,
         policy_version: QualityPolicy::VERSION,
-        provider: { name: 'atlas', version: provider[:version], revision: provider[:revision] }.compact,
+        provider: { name: Provider.name, version: provider[:version], revision: provider[:revision] }.compact,
         segments: outcomes.map { |outcome| outcome[:diagnostic] },
         error: nil
       }
@@ -127,7 +127,7 @@ module MapMatching
         data: {
           schema_version: SCHEMA_VERSION,
           policy_version: QualityPolicy::VERSION,
-          provider: { name: 'atlas' },
+          provider: { name: Provider.name },
           segments: input.portions.map do |portion|
             diagnostic(portion, result: 'unsupported')
           end,

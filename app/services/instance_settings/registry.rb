@@ -51,6 +51,8 @@ module InstanceSettings
       Definition.new(key: :reverse_geocoding_rps, env_var: 'REVERSE_GEOCODING_RPS', kind: :float),
       Definition.new(key: :store_geodata, env_var: 'STORE_GEODATA', kind: :boolean, default: true),
       Definition.new(key: :atlas_url, env_var: 'ATLAS_URL', kind: :string),
+      Definition.new(key: :map_matching_provider, env_var: 'MAP_MATCHING_PROVIDER', kind: :string, default: 'atlas'),
+      Definition.new(key: :map_matching_api_key, env_var: 'MAP_MATCHING_API_KEY', kind: :secret),
       Definition.new(key: :map_matching_enabled, env_var: 'MAP_MATCHING_ENABLED', kind: :boolean, default: false)
     ].index_by(&:key).freeze
 

@@ -4,7 +4,7 @@ Status: proposed
 
 ## Summary
 
-Dawarich will use Dawarich Atlas to derive road- and path-aligned geometry for eligible portions of a Track. Map matching is instance-wide, asynchronous, reversible, and display-only: recorded Points and `tracks.original_path` remain canonical.
+Dawarich can use a private Dawarich Atlas service or the authenticated ChibiGeo public API to derive road- and path-aligned geometry for eligible portions of a Track. Map matching is instance-wide, asynchronous, reversible, and display-only: recorded Points and `tracks.original_path` remain canonical.
 
 The first release affects the main Map/Timeline only. Existing public API behavior, statistics, exports, shared views, Trips, Replay, Posters, speed coloring, import filtering, and transportation overlays continue to use original geometry.
 
@@ -483,3 +483,20 @@ Validation and the resulting local merge commit are recorded in AFFiNE's
 `Dawarich — Map matching branch refresh — 2026-10-28` and local aggregate report
 `/tmp/map-matching-merge-20261028/REPORT.md`. Tests use synthetic fixtures and an
 isolated local Docker PostgreSQL/PostGIS and Redis; no SSH or shared services.
+
+## ChibiGeo provider follow-up — local 2026-10-28
+
+The follow-up implementation adds an explicit `atlas` / `chibigeo` provider
+selection and encrypted ChibiGeo API key, retaining the existing private Atlas
+client. It supersedes the earlier refresh note that no public-API adapter exists.
+ChibiGeo's origin is fixed; `ATLAS_URL` cannot redirect the credential. Production
+or a remote branch has not been updated.
+
+Configuration, billing of connection tests, retry behavior, the live recorded-GPX
+verification and data provenance are documented in
+[Map matching through ChibiGeo](map-matching-chibigeo.md). A new isolated local
+recorded-track check processed 5,109 points through the actual Sidekiq job and
+public API, accepted 5,108 matched/interpolated observations, preserved both
+geometry parts, and retained original data/revision unchanged. Browser Compare
+and the separate POST connection-test form were verified. The previous cached
+Berlin fixture is not the evidence for this live integration.

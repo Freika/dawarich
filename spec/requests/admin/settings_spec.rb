@@ -155,7 +155,7 @@ RSpec.describe 'Admin::Settings' do
       expect(response.body).to include('data-testid="map-matching-demo-map"')
       expect(response.body).to include('data-testid="map-matching-demo-source"')
       expect(response.body).to include('Berlin · 2.8 km · Valhalla')
-      expect(response.body).to include(ERB::Util.html_escape(I18n.t('admin.settings.show.map_matching.privacy')))
+      expect(response.body).to include(ERB::Util.html_escape(I18n.t('admin.settings.show.map_matching.provider_privacy')))
     end
 
     it 'falls back to the default section for an unknown one' do
@@ -346,6 +346,45 @@ RSpec.describe 'Admin::Settings' do
 
       expect(InstanceSettings::Resolver.value(:atlas_url)).to eq('http://atlas:4567')
       expect(InstanceSettings::Resolver.value(:map_matching_enabled)).to be(true)
+    end
+
+    it 'stores an encrypted ChibiGeo key, keeps it on blank save and never echoes it in the form' do
+      patch '/admin/settings', params: {
+        section: 'map_matching', instance_settings: { map_matching_provider: 'chibigeo',
+          map_matching_api_key: 'private-matching-test-key', atlas_url: '', map_matching_enabled: 'true' }
+      }
+
+      expect(InstanceSettings::Resolver.value(:map_matching_provider)).to eq('chibigeo')
+      expect(InstanceSettings::Resolver.value(:map_matching_enabled)).to be(true)
+      row = InstanceSetting.find_by!(key: 'map_matching_api_key')
+      expect(row[:value]).to be_nil
+      expect(row.ciphertext_for(:encrypted_value)).not_to include('private-matching-test-key')
+
+      patch '/admin/settings', params: {
+        section: 'map_matching', instance_settings: { map_matching_api_key: '' }
+      }
+      expect(InstanceSettings::Resolver.value(:map_matching_api_key)).to eq('private-matching-test-key')
+      get '/admin/settings', params: { section: 'map_matching' }
+      expect(response.body).to include('id="instance_settings_map_matching_provider"')
+      expect(response.body).to include('type="password"')
+      expect(response.body).not_to include('private-matching-test-key')
+    end
+
+    it 'submits connection tests through a separate POST form rather than the settings PATCH form' do
+      InstanceSetting.create!(key: 'map_matching_provider', value: 'chibigeo')
+      InstanceSetting.create!(key: 'map_matching_api_key', value: 'connection-test-key')
+      InstanceSettings::Resolver.reset!
+
+      get '/admin/settings', params: { section: 'map_matching' }
+
+      document = Nokogiri::HTML5(response.body)
+      button = document.at_css('button[form="map-matching-connection-test"]')
+      form = document.at_css('form#map-matching-connection-test')
+      expect(button).to be_present
+      expect(form['action']).to eq('/admin/settings/test_map_matching')
+      expect(form['method']).to eq('post')
+      expect(form.ancestors('form')).to be_empty
+      expect(form.css('input[name="_method"]')).to be_empty
     end
 
     it 'does not enable map matching without an Atlas URL' do

@@ -66,13 +66,12 @@
         </figure>
         <div role="note" class="flex items-start gap-2 text-sm">
           <%= icon 'shield', class: 'size-4 shrink-0 mt-0.5 text-warning' %>
-          <p class="min-w-0 [text-wrap:pretty]"><%= t('admin.settings.show.map_matching.privacy') %></p>
+          <p class="min-w-0 [text-wrap:pretty]"><%= t('admin.settings.show.map_matching.provider_privacy') %></p>
         </div>
-        <% if @settings.fetch(:atlas_url).value.present? %>
-          <%= button_to t('admin.settings.show.map_matching.test'), test_map_matching_admin_settings_path,
-                        class: 'btn btn-sm btn-outline self-start',
-                        form: { class: 'inline-block' },
-                        data: { turbo_submits_with: t('admin.settings.show.map_matching.testing') } %>
+        <% if MapMatching::Provider.configured? %>
+          <%= button_tag t('admin.settings.show.map_matching.test'), type: 'submit',
+                         form: 'map-matching-connection-test', class: 'btn btn-sm btn-outline self-start',
+                         data: { turbo_submits_with: t('admin.settings.show.map_matching.testing') } %>
         <% end %>
       <% end %>
 
@@ -104,5 +103,10 @@
         </div>
       <% end %>
     </div>
+  <% end %>
+  <% if section == 'map_matching' && MapMatching::Provider.configured? %>
+    <%= form_with url: test_map_matching_admin_settings_path, method: :post,
+                  id: 'map-matching-connection-test', class: 'hidden' do %>
+    <% end %>
   <% end %>
 </div>

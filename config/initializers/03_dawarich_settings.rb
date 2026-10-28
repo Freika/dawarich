@@ -93,6 +93,14 @@ class DawarichSettings
       setting(:atlas_url, ENV.fetch('ATLAS_URL', nil))
     end
 
+    def map_matching_provider
+      setting(:map_matching_provider, ENV.fetch('MAP_MATCHING_PROVIDER', 'atlas'))
+    end
+
+    def map_matching_api_key
+      setting(:map_matching_api_key, ENV.fetch('MAP_MATCHING_API_KEY', nil))
+    end
+
     def map_matching_enabled?
       setting(:map_matching_enabled, ENV.fetch('MAP_MATCHING_ENABLED', 'false') == 'true')
     end

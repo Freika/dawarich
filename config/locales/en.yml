@@ -45,7 +45,7 @@ en:
           original_label: "Original path"
           matched_label: "Matched path"
           example_caption: "Original keeps the recorded shape. Matched follows the nearby routable network and can always fall back to Original."
-          privacy: "Dawarich sends coordinates, timestamps, and GPS accuracy to the configured Atlas service. Keep that service inside a network you trust."
+          provider_privacy: "Dawarich sends coordinates, timestamps, and GPS accuracy to the selected provider. ChibiGeo uses its public HTTPS API; a private Atlas service should stay inside a network you trust."
           test: "Test connection"
           testing: "Testing…"
         fields:
@@ -60,6 +60,8 @@ en:
           locationiq_api_key: "API key"
           reverse_geocoding_rps: "Requests per second"
           store_geodata: "Geocode new points immediately"
+          map_matching_provider: "Map matching provider"
+          map_matching_api_key: "ChibiGeo API key"
           atlas_url: "Atlas URL"
           map_matching_enabled: "Enable map matching"
           host_hint: "Bare hostname with optional port, e.g. photon.example.com:2322"
@@ -67,7 +69,9 @@ en:
           photon_api_language_hint: "Two-letter language code for place names, or default for names in the local language. Your Photon index must include this language. A change applies only to new lookups, and a city may then appear twice in statistics."
           api_key_keep_hint: "Leave blank to keep the saved key."
           store_geodata_hint: "Looks up city and country names when new points are added. Nightly lookups still run when a provider is configured, even with this option off."
-          atlas_url_hint: "Full HTTP or HTTPS base URL of your private Dawarich Atlas service."
+          map_matching_provider_hint: "Choose ChibiGeo for the hosted API or Atlas for your private service."
+          map_matching_api_key_hint: "Used only with ChibiGeo at https://app.chibigeo.com. Leave blank to keep a saved key. A successful connection test uses one matching request."
+          atlas_url_hint: "Full HTTP or HTTPS base URL of your private Dawarich Atlas service. Ignored when ChibiGeo is selected."
           map_matching_enabled_hint: "Applies to the whole instance. Existing tracks are not processed automatically."
       update:
         saved: "Settings saved."
@@ -76,6 +80,8 @@ en:
         language_invalid: "The language must be a two-letter code such as en or nl, or default."
         chibigeo_key_required: "ChibiGeo needs an API key. The free Hobby plan includes 2,500 lookups per day — get your key at chibigeo.com."
         atlas_url_invalid: "Atlas URL must be a full HTTP or HTTPS URL without credentials, a query, or a fragment."
+        map_matching_provider_invalid: "Choose Atlas or ChibiGeo as the map matching provider."
+        map_matching_api_key_required: "Set a ChibiGeo API key before enabling map matching."
         atlas_url_required: "Set an Atlas URL before enabling map matching."
       test_geocoding:
         not_configured: "No geocoding provider is configured. Save a provider first."
@@ -84,10 +90,10 @@ en:
         failure: "Test failed: %{error}"
         rate_limited: "The provider's rate limit is busy right now — try again in a moment."
       test_map_matching:
-        not_configured: "Save an Atlas URL first."
-        success: "Atlas %{version} is ready for map matching."
+        not_configured: "Configure an Atlas URL or select ChibiGeo and save its API key first."
+        success: "Map matching service %{version} is ready."
         routing_unavailable: "Atlas %{version} responded, but its routing capability is not ready."
-        failure: "Atlas connection failed (%{error})."
+        failure: "Map matching connection failed (%{error})."
   activerecord:
     errors:
       models:

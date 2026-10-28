@@ -35,6 +35,10 @@
                <%= 'disabled' if setting.pinned? || locked_on %>
                <%= "aria-describedby=#{field_id}_hint" if hint %>>
       </div>
+    <% elsif setting.key == :map_matching_provider %>
+      <%= select_tag field_name,
+                     options_for_select([['Dawarich Atlas', 'atlas'], ['ChibiGeo', 'chibigeo']], setting.value),
+                     id: field_id, class: 'select select-bordered w-full', disabled: setting.pinned? %>
     <% else %>
       <input type="<%= definition.secret? ? 'password' : definition.kind.in?(%i[integer float]) ? 'number' : 'text' %>"
              id="<%= field_id %>"

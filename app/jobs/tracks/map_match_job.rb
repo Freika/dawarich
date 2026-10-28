@@ -25,7 +25,9 @@ class Tracks::MapMatchJob < ApplicationJob
 
     result = ::MapMatching::Processor.new(input).call
     publish(track, digest, result)
-  rescue ::MapMatching::Atlas::Client::RateLimited => e
+  rescue ::MapMatching::Atlas::Client::RetryableError => e
+    raise unless e.is_a?(::MapMatching::Atlas::Client::RateLimited) || e.retry_after.present?
+
     if executions < MAX_ATTEMPTS
       retry_job(wait: e.retry_after.presence || polynomial_wait)
     else
@@ -55,7 +57,7 @@ class Tracks::MapMatchJob < ApplicationJob
           map_matching_data: {
             schema_version: ::MapMatching::Processor::SCHEMA_VERSION,
             policy_version: ::MapMatching::QualityPolicy::VERSION,
-            provider: { name: 'atlas' },
+            provider: { name: ::MapMatching::Provider.name },
             segments: [],
             error: { code:, status:, attempt:, message: code }.compact
           },
@@ -74,7 +76,7 @@ class Tracks::MapMatchJob < ApplicationJob
   private
 
   def enabled?
-    DawarichSettings.map_matching_enabled? && DawarichSettings.atlas_url.present?
+    DawarichSettings.map_matching_enabled? && ::MapMatching::Provider.configured?
   end
 
   def current?(track, digest)

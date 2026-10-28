@@ -12,7 +12,8 @@ module InstanceSettings
 
       normalize_atlas_url
       validate_atlas_url
-      validate_enabled_has_url
+      validate_provider
+      validate_enabled_configuration
     end
 
     def valid?
@@ -39,11 +40,25 @@ module InstanceSettings
       errors << I18n.t('admin.settings.update.atlas_url_invalid')
     end
 
-    def validate_enabled_has_url
+    def validate_provider
+      provider = values.fetch(:map_matching_provider) { InstanceSettings::Resolver.value(:map_matching_provider) }
+      return if %w[atlas chibigeo].include?(provider)
+
+      errors << I18n.t('admin.settings.update.map_matching_provider_invalid')
+    end
+
+    def validate_enabled_configuration
       enabled = values.fetch(:map_matching_enabled) do
         InstanceSettings::Resolver.value(:map_matching_enabled)
       end
       return unless enabled
+
+      provider = values.fetch(:map_matching_provider) { InstanceSettings::Resolver.value(:map_matching_provider) }
+      if provider == 'chibigeo'
+        key = values.fetch(:map_matching_api_key) { InstanceSettings::Resolver.value(:map_matching_api_key) }
+        errors << I18n.t('admin.settings.update.map_matching_api_key_required') if key.blank?
+        return
+      end
 
       atlas_url = values.fetch(:atlas_url) { InstanceSettings::Resolver.value(:atlas_url) }
       errors << I18n.t('admin.settings.update.atlas_url_required') if atlas_url.blank?
