@@ -451,3 +451,35 @@ Structured logs may include Track ID, digest prefix, mode, attempt, duration, po
 - Global off and shadow mode both reliably render Original Path.
 - Atlas failures never prevent the map from displaying the recorded route.
 - The main Map/Timeline can render, inspect, and compare an accepted Matched Path.
+
+## Local branch refresh — 2026-10-28
+
+The existing Rails implementation is on `feat/map-matching`, checked out at
+`/Users/frey/projects/dawarich/dawarich/.worktrees/map-matching`. Its pre-refresh
+head `ad23b1d5f9c9e09161ff8f9491a5758fabf856de` is preserved by local branch
+`backup/map-matching-before-dev-20261028`.
+
+Merged fresh `origin/dev` at `13ec7af9e00b4e5a027584f19f58e7a4b73d779d`;
+`onedev/dev` resolved to the same commit. This is a local merge only: no push,
+PR update, deployment, production database migration or live matching request.
+The private Atlas client contract is retained; this refresh does not add a
+ChibiGeo public-API adapter.
+
+Merge resolutions preserve matching geometry selection alongside current dev's
+privacy-zone masking, great-circle/antimeridian tile selection and editing's
+unmasked original data. Both `original_geometry` and `matched_geometry` in
+Compare responses are clipped when privacy masking is requested. The new
+embedded Sidekiq deployment remains in place and receives the matching queue's
+existing configurable cap (default 2, minimum 1). Reverse geocoding retains
+current dev's provider-driven limiter. Track extension reaches the existing
+matching enqueue hook through Reprocessor, without a duplicate enqueue call.
+
+Feature-flag registration is skipped at test boot; registration remains tested
+explicitly. This prevents the Swagger dry-run subprocess from leaving committed
+Flipper rows after the new database-hygiene checks. Production boot registration
+is unchanged. Generated Tailwind CSS was rebuilt from the merged templates.
+
+Validation and the resulting local merge commit are recorded in AFFiNE's
+`Dawarich — Map matching branch refresh — 2026-10-28` and local aggregate report
+`/tmp/map-matching-merge-20261028/REPORT.md`. Tests use synthetic fixtures and an
+isolated local Docker PostgreSQL/PostGIS and Redis; no SSH or shared services.

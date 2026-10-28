@@ -24,7 +24,7 @@ Rails.application.routes.draw do
     (u.admin? && DawarichSettings.self_hosted?) ||
       (u.admin? && ENV['SIDEKIQ_USERNAME'].present? && ENV['SIDEKIQ_PASSWORD'].present?)
   } do
-    mount Sidekiq::Web => '/sidekiq'
+    mount Dawarich::SidekiqWeb => '/sidekiq'
   end
 
   authenticate :user, ->(u) { u.admin? } do
@@ -64,6 +64,14 @@ Rails.application.routes.draw do
       end
     end
 
+    resource :geofencing, only: :show, controller: 'geofencing'
+    resources :webhooks, only: %i[show create update destroy] do
+      member do
+        post :test
+        post :regenerate_secret
+        post :retry_delivery
+      end
+    end
     resources :background_jobs, only: %i[index create]
     patch 'background_jobs', to: 'background_jobs#update'
     resource :visits, only: %i[show update]
@@ -141,7 +149,14 @@ Rails.application.routes.draw do
   end
   resources :areas, only: %i[create update]
   resources :places, only: %i[index show destroy create update] do
+    member do
+      patch :confirm
+      post :merge
+    end
     collection do
+      patch :bulk_update
+      delete :bulk_destroy
+      post :bulk_merge
       get 'nearby'
     end
   end
@@ -339,6 +354,13 @@ Rails.application.routes.draw do
       namespace :imports do
         post :pending, to: 'pending#create'
       end
+      resources :webhooks, only: %i[index show create update destroy] do
+        member do
+          post :test
+          post :regenerate_secret
+        end
+      end
+      resources :geofence_events, only: %i[index]
       resources :places, only: %i[index show create update destroy] do
         collection do
           get 'nearby'
@@ -355,6 +377,7 @@ Rails.application.routes.draw do
         collection do
           delete :bulk_destroy
           post :reapply_anomaly_filter
+          post :transitions, to: 'points/transitions#create'
         end
       end
       resources :visits, only: %i[index show create update destroy] do
@@ -409,6 +432,7 @@ Rails.application.routes.draw do
       namespace :tiles do
         get 'points/:z/:x/:y.mvt', to: 'points#show', defaults: { format: :mvt }
         get 'tracks/:z/:x/:y.mvt', to: 'tracks#show', defaults: { format: :mvt }
+        get 'trips/:trip_id/:z/:x/:y.mvt', to: 'trips#show', defaults: { format: :mvt }
       end
 
       resources :photos, only: %i[index] do
@@ -460,6 +484,7 @@ Rails.application.routes.draw do
         get ':id/trip',   to: 'trips#show'
         get ':id/points', to: 'points#index'
         get ':id/route',  to: 'points#route'
+        get ':id/tiles/:z/:x/:y.mvt', to: 'tiles#show', defaults: { format: :mvt }
         get ':id/photos', to: 'photos#index'
         get ':id/photos/:photo_id/thumbnail', to: 'photos#thumbnail', constraints: { photo_id: %r{[^/]+} }
       end
