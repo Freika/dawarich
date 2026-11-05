@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - GPX imports skip track points with an unreadable time instead of failing the whole import.
 - Real-time track generation retries up to three times after a database timeout or deadlock, instead of leaving recent points without a track until the next upload.
 - A malformed JSON import file now fails visit and place extraction with a "not valid JSON" message, and the file's contents are no longer stored in the error.
+- Looking up the address of a place no longer saves up to 9 nearby features, such as neighbouring houses, the street and the postcode, as extra Places with no visits. They no longer come back after you merge or delete them. Places already created this way stay until you delete them. Visit place suggestions are unaffected, because they are looked up live. (#3999)
 
 ## [1.24.0] - 2026-11-28, Berlin
 
