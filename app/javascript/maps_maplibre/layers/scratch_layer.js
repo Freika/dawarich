@@ -1,15 +1,5 @@
-import * as maplibregl from "maplibre-gl"
 import { VectorTileLayer } from "maps_maplibre/layers/base_layer"
-import { Protocol } from "pmtiles"
-
-let protocolRegistered = false
-
-function registerPmtilesProtocol() {
-  if (protocolRegistered) return
-  const protocol = new Protocol()
-  maplibregl.addProtocol("pmtiles", protocol.tile)
-  protocolRegistered = true
-}
+import { registerPmtilesProtocol } from "maps_maplibre/utils/pmtiles_protocol"
 
 export function visitedCountryFilter(isoA3 = []) {
   return ["in", ["get", "iso_a3"], ["literal", isoA3]]
