@@ -863,6 +863,14 @@ pl:
       same_way: "Tą samą drogą %{usual} z %{total} razy"
       no_usual_way: Za każdym razem inną drogą
       last_trip: Ostatni przejazd
+      previous: Poprzednia trasa
+      next: Następna trasa
+      other_ways:
+        one: "%{count} raz inną drogą"
+        few: "%{count} razy inną drogą"
+        many: "%{count} razy inną drogą"
+        other: "%{count} razy inną drogą"
+      go_to_route: "Trasa %{number}: %{origin} – %{destination}"
       empty:
         one: W tym roku żaden przejazd jeszcze się nie powtórzył.
         few: W tym roku żaden przejazd nie powtórzył się jeszcze %{count} razy.

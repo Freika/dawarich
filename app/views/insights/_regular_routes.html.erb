@@ -1,53 +1,126 @@
 <% rows = regular_route_rows(routes, distance_unit: current_user.safe_settings.distance_unit) %>
-<div class="card bg-base-200" data-testid="regular-routes-card">
-  <div class="card-body p-5">
-    <h2 class="card-title text-lg font-medium flex items-center gap-2">
-      <%= icon 'route', class: 'w-4 h-4 text-base-content/60' %>
-      <%= t('.title') %>
-    </h2>
-    <p class="text-sm text-base-content/60"><%= t('.subtitle', count: RegularRoutes::Detector::MIN_TRIPS) %></p>
+<% map_style = current_user.safe_settings.settings['maps_maplibre_style'] || 'light' %>
+<% distance_unit = current_user.safe_settings.distance_unit %>
+<%# The main map's track color, so a route looks like the tracks it is made of. %>
+<% track_color = current_user.safe_settings.track_color.to_s %>
+<% track_color = '#6366F1' unless track_color.match?(/\A#\h{6}\z/) %>
+<div class="card bg-base-200" data-testid="regular-routes-card" data-controller="regular-routes-carousel">
+  <div class="card-body p-5 gap-4">
+    <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+      <div class="min-w-0">
+        <h2 class="card-title text-lg font-medium flex items-center gap-2">
+          <%= icon 'route', class: 'w-4 h-4 text-base-content/60' %>
+          <%= t('.title') %>
+        </h2>
+        <p class="mt-1 text-sm text-base-content/60"><%= t('.subtitle', count: RegularRoutes::Detector::MIN_TRIPS) %></p>
+      </div>
+      <% if rows.size > 1 %>
+        <div class="ml-auto hidden items-center gap-1 sm:flex">
+          <button type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="<%= t('.previous') %>"
+                  data-action="regular-routes-carousel#previous">
+            <%= icon 'chevron-left', class: 'w-4 h-4' %>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="<%= t('.next') %>"
+                  data-action="regular-routes-carousel#next">
+            <%= icon 'chevron-right', class: 'w-4 h-4' %>
+          </button>
+        </div>
+      <% end %>
+    </div>
 
     <% if rows.any? %>
-      <ul class="mt-2 divide-y divide-base-300">
-        <% rows.each do |row| %>
-          <li class="py-3 flex items-start gap-3">
-            <div class="min-w-0 flex-1">
-              <div class="text-sm font-medium [overflow-wrap:anywhere]">
-                <%= row.origin %>
-                <%= icon 'arrow-left-right', class: 'inline-block w-3.5 h-3.5 mx-1 align-[-2px] text-base-content/50' %>
-                <%= row.destination %>
+      <div class="carousel w-full rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+           tabindex="0" role="region" aria-roledescription="carousel" aria-label="<%= t('.title') %>"
+           data-regular-routes-carousel-target="track"
+           data-action="scroll->regular-routes-carousel#update keydown->regular-routes-carousel#keydown">
+        <% rows.each_with_index do |row, index| %>
+          <% detours = row.trip_count - row.usual_share %>
+          <div class="carousel-item w-full flex-col gap-3" data-testid="regular-route-slide"
+               data-regular-routes-carousel-target="slide"
+               role="group" aria-roledescription="slide"
+               aria-label="<%= index + 1 %> / <%= rows.size %>: <%= row.origin %> – <%= row.destination %>">
+            <%= link_to map_path(date: row.last_date.iso8601), tabindex: -1, aria: { hidden: true },
+                        data: { turbo: false },
+                        class: 'block overflow-hidden rounded-xl bg-base-300 ring-1 ring-base-content/10 transition-shadow hover:ring-base-content/30' do %>
+              <div class="pointer-events-none aspect-[16/9] w-full"
+                   data-controller="regular-route-map"
+                   data-regular-route-map-usual-value="<%= row.usual_line.to_json %>"
+                   data-regular-route-map-others-value="<%= row.detour_lines.to_json %>"
+                   data-regular-route-map-ends-value="<%= row.ends.to_json %>"
+                   data-regular-route-map-track-color-value="<%= track_color %>"
+                   data-regular-route-map-map-style-value="<%= map_style %>"></div>
+            <% end %>
+
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 space-y-1">
+                <p class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-base font-medium leading-snug">
+                  <span class="inline-flex min-w-0 items-center gap-1.5">
+                    <span class="h-3 w-3 shrink-0 rounded-full border-2 border-white" style="background-color: <%= track_color %>" data-testid="route-legend" aria-hidden="true"></span>
+                    <span class="[overflow-wrap:anywhere]"><%= row.origin %></span>
+                  </span>
+                  <%= icon 'arrow-left-right', class: 'w-3.5 h-3.5 shrink-0 text-base-content/40' %>
+                  <span class="inline-flex min-w-0 items-center gap-1.5">
+                    <span class="h-3 w-3 shrink-0 rounded-full border-[3px] bg-white" style="border-color: <%= track_color %>" data-testid="route-legend" aria-hidden="true"></span>
+                    <span class="[overflow-wrap:anywhere]"><%= row.destination %></span>
+                  </span>
+                </p>
+                <p class="text-sm text-base-content/60 tabular-nums">
+                  <span class="font-medium text-base-content"><%= t('.trips', count: row.trip_count) %></span>
+                  <span aria-hidden="true">·</span> <%= t('.minutes', count: row.minutes) %>
+                  <span aria-hidden="true">·</span> <%= number_with_precision(row.distance, precision: 1) %> <%= distance_unit %>
+                </p>
+                <p class="text-xs text-base-content/60 tabular-nums">
+                  <span class="whitespace-nowrap"><%= row.days %></span>
+                  <% if row.there_hour %>
+                    <span aria-hidden="true">·</span>
+                    <span class="whitespace-nowrap"><%= t('.there_at', hour: format('%02d:00', row.there_hour)) %></span>
+                  <% end %>
+                  <% if row.back_hour %>
+                    <span aria-hidden="true">·</span>
+                    <span class="whitespace-nowrap"><%= t('.back_at', hour: format('%02d:00', row.back_hour)) %></span>
+                  <% end %>
+                </p>
+                <p class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-base-content/60 tabular-nums">
+                  <% if row.variant_count.zero? %>
+                    <span class="inline-flex items-center gap-1.5">
+                      <span class="h-0.5 w-4 rounded-full bg-[#94A3B8]" aria-hidden="true"></span><%= t('.no_usual_way') %>
+                    </span>
+                  <% else %>
+                    <span class="inline-flex items-center gap-1.5">
+                      <span class="h-1 w-4 rounded-full" style="background-color: <%= track_color %>" data-testid="route-legend" aria-hidden="true"></span>
+                      <%= row.usual_share == row.trip_count ? t('.always_same_way') : t('.same_way', usual: row.usual_share, total: row.trip_count) %>
+                    </span>
+                    <% if detours.positive? %>
+                      <span class="inline-flex items-center gap-1.5">
+                        <span class="h-0.5 w-4 rounded-full bg-[#94A3B8]" aria-hidden="true"></span><%= t('.other_ways', count: detours) %>
+                      </span>
+                    <% end %>
+                  <% end %>
+                </p>
               </div>
-              <div class="mt-1 text-xs text-base-content/60 tabular-nums">
-                <span class="font-medium text-base-content"><%= t('.trips', count: row.trip_count) %></span>
-                <span aria-hidden="true">·</span> <%= t('.minutes', count: row.minutes) %>
-                <span aria-hidden="true">·</span> <%= number_with_precision(row.distance, precision: 1) %> <%= current_user.safe_settings.distance_unit %>
-              </div>
-              <div class="text-xs text-base-content/60 tabular-nums">
-                <span class="whitespace-nowrap"><%= row.days %></span>
-                <% if row.there_hour %>
-                  <span aria-hidden="true">·</span>
-                  <span class="whitespace-nowrap"><%= t('.there_at', hour: format('%02d:00', row.there_hour)) %></span>
-                <% end %>
-                <% if row.back_hour %>
-                  <span aria-hidden="true">·</span>
-                  <span class="whitespace-nowrap"><%= t('.back_at', hour: format('%02d:00', row.back_hour)) %></span>
-                <% end %>
-              </div>
-              <div class="text-xs text-base-content/60 tabular-nums">
-                <% if row.variant_count.zero? %>
-                  <%= t('.no_usual_way') %>
-                <% elsif row.usual_share == row.trip_count %>
-                  <%= t('.always_same_way') %>
-                <% else %>
-                  <%= t('.same_way', usual: row.usual_share, total: row.trip_count) %>
-                <% end %>
-              </div>
+              <%= link_to map_path(date: row.last_date.iso8601), class: 'btn btn-ghost btn-sm shrink-0 flex-col gap-0 leading-tight',
+                          data: { turbo: false } do %>
+                <span><%= t('.last_trip') %></span>
+                <span class="text-xs font-normal text-base-content/60 tabular-nums"><%= l(row.last_date, format: :short) %></span>
+              <% end %>
             </div>
-            <%= link_to t('.last_trip'), map_path(date: row.last_date.iso8601),
-                        class: 'btn btn-ghost btn-xs shrink-0', data: { turbo: false } %>
-          </li>
+          </div>
         <% end %>
-      </ul>
+      </div>
+
+      <% if rows.size > 1 %>
+        <div class="flex justify-center gap-1">
+          <% rows.each_with_index do |row, index| %>
+            <button type="button" class="group grid h-6 w-6 place-items-center rounded-full"
+                    aria-label="<%= t('.go_to_route', number: index + 1, origin: row.origin, destination: row.destination) %>"
+                    aria-current="<%= index.zero? %>" data-index="<%= index %>"
+                    data-regular-routes-carousel-target="dot" data-action="regular-routes-carousel#select">
+              <span class="h-2 w-2 rounded-full bg-base-content/25 transition-all duration-200 group-hover:bg-base-content/50 group-aria-[current=true]:w-5 group-aria-[current=true]:bg-primary"></span>
+            </button>
+          <% end %>
+        </div>
+      <% end %>
+      <p class="sr-only" aria-live="polite" data-regular-routes-carousel-target="status"></p>
     <% else %>
       <div class="text-center py-8 text-base-content/60">
         <div class="flex flex-col items-center gap-2">

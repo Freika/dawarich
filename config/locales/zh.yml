@@ -854,6 +854,12 @@ zh:
       same_way: "%{total} 次中有 %{usual} 次走同一条路"
       no_usual_way: 每次走的路都不同
       last_trip: 最近一次
+      previous: 上一条路线
+      next: 下一条路线
+      other_ways:
+        one: "%{count} 次走其他路"
+        other: "%{count} 次走其他路"
+      go_to_route: "路线 %{number}：%{origin} – %{destination}"
       empty:
         one: 今年还没有重复过的行程。
         other: 今年还没有重复 %{count} 次的行程。

@@ -1502,6 +1502,12 @@ fr:
       same_way: "Même chemin %{usual} fois sur %{total}"
       no_usual_way: Un chemin différent à chaque fois
       last_trip: Dernier trajet
+      previous: Trajet précédent
+      next: Trajet suivant
+      other_ways:
+        one: "%{count} fois autrement"
+        other: "%{count} fois autrement"
+      go_to_route: "Trajet %{number} : %{origin} – %{destination}"
       empty:
         one: Aucun trajet répété cette année pour l’instant.
         other: Aucun trajet répété %{count} fois cette année pour l’instant.

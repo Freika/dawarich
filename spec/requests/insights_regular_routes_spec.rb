@@ -33,14 +33,57 @@ RSpec.describe 'Regular routes on /insights', :regular_routes, type: :request do
     Nokogiri::HTML(response.body).at_css('[data-testid="regular-routes-card"]')
   end
 
-  it 'lists a route with how often, when and which way it is taken' do
+  def slides
+    card.css('[data-testid="regular-route-slide"]')
+  end
+
+  it 'shows a route with how often, when and which way it is taken' do
     commute_week(from: home, to: office)
 
-    row = card.at_css('li')
+    slide = slides.first
 
-    expect(row.text.squish).to include('Flat', 'Office', '10 trips', 'Weekdays', 'there around 08:00',
-                                       'back around 17:00', 'Always the same way')
-    expect(row.at_css('a')['href']).to eq('/map?date=2026-01-09')
+    expect(slide.text.squish).to include('Flat', 'Office', '10 trips', 'Weekdays', 'there around 08:00',
+                                         'back around 17:00', 'Always the same way')
+    expect(slide.at_css('a')['href']).to eq('/map?date=2026-01-09')
+  end
+
+  it 'draws the usual way and marks both ends on a map of its own' do
+    commute_week(from: home, to: office)
+    regular_trip(user, home, office, departed_at: Time.zone.local(2026, 1, 12, 8),
+                                     waypoints: [[13.40, 52.50], [13.42, 52.53], [13.44, 52.50]])
+
+    map = slides.first.at_css('[data-controller="regular-route-map"]')
+    usual = JSON.parse(map['data-regular-route-map-usual-value'])
+    others = JSON.parse(map['data-regular-route-map-others-value'])
+
+    expect(usual.map(&:first).minmax).to eq([13.40, 13.44])
+    expect(usual.map(&:last).max).to eq(52.50)
+    expect(others.size).to eq(1)
+    expect(others.first.map(&:last).max).to be > 52.52
+    expect(JSON.parse(map['data-regular-route-map-ends-value'])).to eq([[13.40, 52.50], [13.44, 52.50]])
+  end
+
+  it 'draws the route in the track color the user picked for the map' do
+    user.update!(settings: user.settings.merge('track_color' => '#E11D48'))
+    commute_week(from: home, to: office)
+
+    slide = slides.first
+
+    expect(slide.at_css('[data-controller="regular-route-map"]')['data-regular-route-map-track-color-value'])
+      .to eq('#E11D48')
+    expect(slide.css('[data-testid="route-legend"]').map { it['style'] }).to all(include('#E11D48'))
+  end
+
+  it 'puts each route on its own slide with a dot to jump to it' do
+    commute_week(from: home, to: office)
+    gym = create(:place, user:, name: 'Gym', latitude: 52.52, longitude: 13.40, lonlat: 'POINT(13.40 52.52)')
+    5.times do |day|
+      regular_trip(user, home, gym, departed_at: Time.zone.local(2026, 2, 2 + day, 19),
+                                    waypoints: [[13.40, 52.50], [13.40, 52.52]])
+    end
+
+    expect(slides.size).to eq(2)
+    expect(card.css('[data-regular-routes-carousel-target="dot"]').map { it['data-index'] }).to eq(%w[0 1])
   end
 
   it 'starts a route at home even when most trips start elsewhere' do
@@ -48,10 +91,12 @@ RSpec.describe 'Regular routes on /insights', :regular_routes, type: :request do
     commute_week(from: office, to: home)
     regular_trip(user, office, home, departed_at: Time.zone.local(2026, 1, 12, 9), waypoints: straight)
 
-    text = card.at_css('li').text.squish
+    text = slides.first.text.squish
 
     expect(text.index('Flat')).to be < text.index('Office')
     expect(text).to include('there around 17:00', 'back around 08:00')
+    map = slides.first.at_css('[data-controller="regular-route-map"]')
+    expect(JSON.parse(map['data-regular-route-map-ends-value']).first).to eq([13.40, 52.50])
   end
 
   it 'says when no trip repeats yet' do

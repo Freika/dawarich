@@ -897,6 +897,12 @@ de:
       same_way: "%{usual} von %{total} Mal derselbe Weg"
       no_usual_way: Jedes Mal ein anderer Weg
       last_trip: Letzte Fahrt
+      previous: Vorherige Strecke
+      next: Nächste Strecke
+      other_ways:
+        one: "%{count}-mal anders"
+        other: "%{count}-mal anders"
+      go_to_route: "Strecke %{number}: %{origin} – %{destination}"
       empty:
         one: Noch keine Fahrt in diesem Jahr wiederholt.
         other: Noch keine Fahrt in diesem Jahr %{count}-mal wiederholt.

@@ -847,6 +847,12 @@ en:
       same_way: Same way %{usual} of %{total} times
       no_usual_way: A different way every time
       last_trip: Last trip
+      previous: Previous route
+      next: Next route
+      other_ways:
+        one: "%{count} trip another way"
+        other: "%{count} trips another way"
+      go_to_route: "Route %{number}: %{origin} – %{destination}"
       empty:
         one: No trip repeated yet this year.
         other: No trip repeated %{count} times yet this year.

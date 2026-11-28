@@ -897,6 +897,12 @@ es:
       same_way: "Mismo camino %{usual} de %{total} veces"
       no_usual_way: Un camino distinto cada vez
       last_trip: Último trayecto
+      previous: Ruta anterior
+      next: Ruta siguiente
+      other_ways:
+        one: "%{count} vez por otro camino"
+        other: "%{count} veces por otro camino"
+      go_to_route: "Ruta %{number}: %{origin} – %{destination}"
       empty:
         one: Aún no se repite ningún trayecto este año.
         other: Aún no se repite ningún trayecto %{count} veces este año.

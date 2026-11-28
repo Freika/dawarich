@@ -847,6 +847,12 @@ ca:
       same_way: "Mateix camí %{usual} de %{total} vegades"
       no_usual_way: Un camí diferent cada vegada
       last_trip: Últim trajecte
+      previous: Ruta anterior
+      next: Ruta següent
+      other_ways:
+        one: "%{count} vegada per un altre camí"
+        other: "%{count} vegades per un altre camí"
+      go_to_route: "Ruta %{number}: %{origin} – %{destination}"
       empty:
         one: Encara no s’ha repetit cap trajecte aquest any.
         other: Encara no s’ha repetit cap trajecte %{count} vegades aquest any.
