@@ -11,8 +11,8 @@ RSpec.describe RegularRoutes::Detector, :regular_routes do
   let(:straight) { [[13.40, 52.50], [13.44, 52.50]] }
   let(:detour) { [[13.40, 52.50], [13.42, 52.52], [13.44, 52.50]] }
 
-  def detect(masker: Maps::PrivacyZoneMasker.none)
-    described_class.new(user, from:, to:, privacy_zone_masker: masker).call
+  def detect(masker: Maps::PrivacyZoneMasker.none, **options)
+    described_class.new(user, from:, to:, privacy_zone_masker: masker, **options).call
   end
 
   def trip(origin, destination, day:, waypoints:, gap: 20.minutes)
@@ -98,6 +98,40 @@ RSpec.describe RegularRoutes::Detector, :regular_routes do
     zone = Maps::PrivacyZoneMasker::Circle.new(lon: 13.44, lat: 52.50, radius: 200)
 
     expect(detect(masker: Maps::PrivacyZoneMasker.new(user, circles: [zone]))).to be_empty
+  end
+
+  it 'never anchors a visible place to a place inside a privacy zone' do
+    entrance = create(:place, user:, latitude: 52.5009, longitude: 13.40, lonlat: 'POINT(13.40 52.5009)')
+    8.times do |day|
+      stay = from + 20.days + day.days
+      create(:visit, user:, place: home, started_at: stay, ended_at: stay + 1.hour, duration: 3600)
+    end
+    5.times { |day| trip(entrance, work, day:, waypoints: [[13.40, 52.5009], [13.44, 52.5009]]) }
+    zone = Maps::PrivacyZoneMasker::Circle.new(lon: 13.40, lat: 52.50, radius: 60)
+
+    routes = detect(masker: Maps::PrivacyZoneMasker.new(user, circles: [zone]))
+
+    expect(routes.flat_map { [it.origin_place_id, it.destination_place_id] }).not_to include(home.id)
+  end
+
+  it 'groups every trip of a busy route while comparing paths only with some of its trips' do
+    6.times { |day| trip(home, work, day:, waypoints: straight) }
+    trip(home, work, day: 6, waypoints: detour)
+
+    route = detect(reference_limit: 3).first
+
+    expect(route.trip_count).to eq(7)
+    expect(route.variants.map { |variant| variant.trips.size }).to eq([6])
+    expect(route.unmatched_count).to eq(1)
+  end
+
+  it 'keeps a way the user stopped taking when comparing paths only with some trips' do
+    4.times { |day| trip(home, work, day:, waypoints: detour) }
+    4.times { |day| trip(home, work, day: day + 4, waypoints: straight) }
+
+    route = detect(reference_limit: 3).first
+
+    expect(route.variants.map { |variant| variant.trips.size }).to eq([4, 4])
   end
 
   it 'requires a privacy zone masker' do

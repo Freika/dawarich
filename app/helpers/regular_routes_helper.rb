@@ -25,7 +25,9 @@ module RegularRoutesHelper
       'WHERE homes.user_id = places.user_id AND ST_DWithin(home_places.lonlat, places.lonlat, ?))',
       RegularRoutes::PlaceAnchors::RADIUS_METERS
     ).pluck(:id).to_set
-    routes.map { |route| home_first(regular_route_row(route, names, spots, distance_unit), route, homes) }
+    # Cached routes can outlive a place deleted or merged since.
+    routes.select { names.key?(it.origin_place_id) && names.key?(it.destination_place_id) }
+          .map { |route| home_first(regular_route_row(route, names, spots, distance_unit), route, homes) }
   end
 
   private
@@ -41,7 +43,8 @@ module RegularRoutesHelper
       distance: Stat.convert_distance(median(usual.map(&:distance)), distance_unit).round(1),
       days: weekday_label(trips), there_hour: usual_hour(trips.select(&:forward)),
       back_hour: usual_hour(trips.reject(&:forward)), usual_share: main ? main.trips.size : 0,
-      variant_count: route.variants.size, last_date: trips.map(&:departed_at).max.to_date,
+      variant_count: route.variants.size,
+      last_date: trips.map(&:departed_at).max.in_time_zone(current_user.timezone_iana).to_date,
       usual_line: main ? path_coordinates(main.trips.first) : [],
       detour_lines: detours.first(MAP_DETOUR_LIMIT).map { path_coordinates(it) },
       ends: [spots[route.origin_place_id], spots[route.destination_place_id]].compact
@@ -67,11 +70,11 @@ module RegularRoutesHelper
   def usual_hour(trips)
     return if trips.empty?
 
-    trips.map { it.departed_at.in_time_zone(current_user.timezone_or_utc).hour }.tally.max_by(&:last).first
+    trips.map { it.departed_at.in_time_zone(current_user.timezone_iana).hour }.tally.max_by(&:last).first
   end
 
   def weekday_label(trips)
-    weekdays = trips.count { !it.departed_at.in_time_zone(current_user.timezone_or_utc).on_weekend? }
+    weekdays = trips.count { !it.departed_at.in_time_zone(current_user.timezone_iana).on_weekend? }
     share = weekdays.fdiv(trips.size)
     return t('insights.regular_routes.days.weekdays') if share >= 0.8
     return t('insights.regular_routes.days.weekends') if share <= 0.2

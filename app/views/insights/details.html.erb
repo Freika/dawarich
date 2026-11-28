@@ -65,11 +65,11 @@
         <% if show_plan_data_window_alert? %>
           <%= render 'pro_locked_card', title: t('insights.regular_routes.title'), utm_content: 'regular_routes' %>
         <% else %>
-          <% cache insights_cache_key + ['regular_routes', privacy_zones_fingerprint, current_user.safe_settings.settings['maps_maplibre_style'], current_user.safe_settings.track_color], expires_in: 24.hours do %>
-            <%= render 'regular_routes',
-                       routes: RegularRoutes::YearRoutes.new(current_user, year: @selected_year,
-                                                             privacy_zone_masker: current_privacy_zone_masker).call %>
-          <% end %>
+          <%# Not fragment-cached: YearRoutes already caches the slow part, and a
+              cached fragment would keep the empty card of a failed detection for a day. %>
+          <%= render 'regular_routes',
+                     routes: RegularRoutes::YearRoutes.new(current_user, year: @selected_year,
+                                                           privacy_zone_masker: current_privacy_zone_masker).call %>
         <% end %>
       <% end %>
     </div>

@@ -22,4 +22,12 @@ RSpec.describe RegularRoutes::VariantGrouper do
   it 'reads overlaps in either order of the pair' do
     expect(group([1, 2], { [2, 1] => 0.9 }).map(&:sort)).to eq([[1, 2]])
   end
+
+  it 'adds the other trips to the group whose seed they resemble, or alone' do
+    overlaps = { [1, 2] => 0.9, [3, 1] => 0.85, [3, 2] => 0.2, [4, 1] => 0.1, [4, 2] => 0.3 }
+
+    groups = described_class.new([1, 2], overlaps).call(others: [3, 4])
+
+    expect(groups.map(&:sort)).to eq([[1, 2, 3], [4]])
+  end
 end

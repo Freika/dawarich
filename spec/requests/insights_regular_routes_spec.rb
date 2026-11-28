@@ -99,6 +99,36 @@ RSpec.describe 'Regular routes on /insights', :regular_routes, type: :request do
     expect(JSON.parse(map['data-regular-route-map-ends-value']).first).to eq([13.40, 52.50])
   end
 
+  it 'leaves out a route whose place was deleted after the routes were cached' do
+    commute_week(from: home, to: office)
+    expect(slides.size).to eq(1)
+
+    Visit.where(place: office).update_all(place_id: nil)
+    office.delete
+
+    expect(slides).to be_empty
+  end
+
+  it 'shows the rest of the details when route detection fails in the database' do
+    allow(RegularRoutes::Detector).to receive(:new).and_raise(ActiveRecord::StatementInvalid, 'GEOSIntersects')
+
+    expect(card.text.squish).to include('No trip repeated 5 times yet this year.')
+    expect(response).to have_http_status(:ok)
+  end
+
+  it 'shows the routes on the next view after a failed detection, with page caching on' do
+    commute_week(from: home, to: office)
+    allow(RegularRoutes::Detector).to receive(:new).and_raise(ActiveRecord::StatementInvalid, 'GEOSIntersects')
+    ActionController::Base.perform_caching = true
+    expect(slides).to be_empty
+
+    allow(RegularRoutes::Detector).to receive(:new).and_call_original
+
+    expect(slides.size).to eq(1)
+  ensure
+    ActionController::Base.perform_caching = false
+  end
+
   it 'says when no trip repeats yet' do
     expect(card.text.squish).to include('No trip repeated 5 times yet this year.')
   end

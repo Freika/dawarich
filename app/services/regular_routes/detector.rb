@@ -27,17 +27,19 @@ module RegularRoutes
       def pair = [origin_place_id, destination_place_id].sort
     end
 
-    def initialize(user, from:, to:, privacy_zone_masker:, min_trips: MIN_TRIPS)
+    def initialize(user, from:, to:, privacy_zone_masker:, min_trips: MIN_TRIPS,
+                   reference_limit: LegPaths::REFERENCE_LIMIT)
       @user = user
       @from = from
       @to = to
       @privacy_zone_masker = privacy_zone_masker
       @min_trips = min_trips
+      @reference_limit = reference_limit
     end
 
     def call
       legs = frequent(candidate_legs)
-      measured = LegPaths.new(points, legs).call
+      measured = LegPaths.new(points, legs, reference_limit:).call
       kept = legs.select { |leg| measured.distances.key?(leg.id) }
 
       frequent(kept).group_by(&:pair).values
@@ -47,16 +49,17 @@ module RegularRoutes
 
     private
 
-    attr_reader :user, :from, :to, :privacy_zone_masker, :min_trips
+    attr_reader :user, :from, :to, :privacy_zone_masker, :min_trips, :reference_limit
 
     # Consecutive stays are read unmasked, so a stay hidden by a privacy zone
     # still breaks the chain instead of joining its neighbours into a fake trip;
-    # legs touching a hidden stay are then dropped.
+    # legs touching a hidden stay are then dropped. Anchors come from visible
+    # stays only, so a place in a zone never lends its name or position.
     def candidate_legs
       stays = user.scoped_visits.where(started_at: (from - MAX_GAP)..to).order(:started_at)
                   .pluck(:id, :place_id, :started_at, :ended_at)
       visible = privacy_zone_masker.mask_visits(user.scoped_visits.where(id: stays.map(&:first))).pluck(:id).to_set
-      anchors = PlaceAnchors.new(stays.filter_map { |stay| stay[1] }.tally).call
+      anchors = PlaceAnchors.new(stays.filter_map { |id, place_id| place_id if visible.include?(id) }.tally).call
 
       stays.each_cons(2).filter_map.with_index do |((id_a, place_a, _, ended_a), (id_b, place_b, started_b, _)), index|
         place_a = anchors[place_a]
@@ -74,6 +77,9 @@ module RegularRoutes
       legs.group_by(&:pair).values.select { |pair_legs| pair_legs.size >= min_trips }.flatten
     end
 
+    # Deliberately not bounded to the window: LegPaths joins on each leg's time
+    # range, which reads points through the timestamp index per leg, and an
+    # extra range here made the planner scan the window instead (6x slower).
     def points
       privacy_zone_masker.mask_points(user.scoped_points.not_anomaly)
     end
@@ -82,7 +88,8 @@ module RegularRoutes
       origin = legs.group_by(&:origin_place_id).max_by { |_, directed| directed.size }.first
       destination = legs.first.pair.find { |place_id| place_id != origin }
       trips = legs.to_h { |leg| [leg.id, trip(leg, measured, origin)] }
-      groups = VariantGrouper.new(trips.keys, measured.overlaps).call
+      references, others = trips.keys.partition { measured.references.include?(it) }
+      groups = VariantGrouper.new(references, measured.overlaps).call(others:)
       variants, singles = groups.partition { |group| group.size > 1 }
       forward = trips.values.count(&:forward)
 
@@ -98,7 +105,7 @@ module RegularRoutes
     end
 
     def variant(group, trips, overlaps)
-      inner = group.combination(2).map { |a, b| overlaps[[a, b].sort] || 0 }
+      inner = group.combination(2).filter_map { |a, b| overlaps[[a, b]] || overlaps[[b, a]] }
       Variant.new(trips: group.map { trips[it] }, cohesion: inner.sum / inner.size)
     end
   end

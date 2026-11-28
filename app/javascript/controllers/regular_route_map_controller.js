@@ -36,10 +36,17 @@ export default class extends Controller {
     this.observer = null
     if (this.map) return
 
-    this.map = await MapInitializer.initialize(this.element, {
+    const map = await MapInitializer.initialize(this.element, {
       mapStyle: this.mapStyleValue,
       showControls: false,
     })
+    // The slide may have left the page (a Turbo frame swap) while the style
+    // was loading; disconnect() ran before there was a map to remove.
+    if (!this.element.isConnected) {
+      map.remove()
+      return
+    }
+    this.map = map
     for (const handler of [
       "dragPan",
       "scrollZoom",
