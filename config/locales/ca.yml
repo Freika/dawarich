@@ -830,6 +830,37 @@ ca:
       day_of_week: Dia de la setmana
       seasonality: Estacionalitat
       insight: Idea
+    regular_routes:
+      title: Rutes habituals
+      subtitle:
+        one: Trajectes que has fet almenys una vegada entre els mateixos dos llocs
+        other: Trajectes que has fet almenys %{count} vegades entre els mateixos dos llocs
+      trips:
+        one: "%{count} trajecte"
+        other: "%{count} trajectes"
+      minutes:
+        one: "%{count} min"
+        other: "%{count} min"
+      there_at: anada cap a les %{hour}
+      back_at: tornada cap a les %{hour}
+      always_same_way: Sempre pel mateix camí
+      same_way: "Mateix camí %{usual} de %{total} vegades"
+      no_usual_way: Un camí diferent cada vegada
+      last_trip: Últim trajecte
+      previous: Ruta anterior
+      next: Ruta següent
+      other_ways:
+        one: "%{count} vegada per un altre camí"
+        other: "%{count} vegades per un altre camí"
+      go_to_route: "Ruta %{number}: %{origin} – %{destination}"
+      empty:
+        one: Encara no s’ha repetit cap trajecte aquest any.
+        other: Encara no s’ha repetit cap trajecte %{count} vegades aquest any.
+      empty_hint: Les rutes surten de les teves visites, així que apareixen quan es detecten visites.
+      days:
+        weekdays: Entre setmana
+        weekends: Caps de setmana
+        any_day: Qualsevol dia
     travel_story:
       your_travel_story: La teva història de viatge
       summer_2024: Estiu de 2024

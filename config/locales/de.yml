@@ -880,6 +880,37 @@ de:
       day_of_week: Wochentag
       seasonality: Saisonalität
       insight: Erkenntnis
+    regular_routes:
+      title: Regelmäßige Strecken
+      subtitle:
+        one: Fahrten, die du mindestens einmal zwischen denselben zwei Orten gemacht hast
+        other: Fahrten, die du mindestens %{count}-mal zwischen denselben zwei Orten gemacht hast
+      trips:
+        one: "%{count} Fahrt"
+        other: "%{count} Fahrten"
+      minutes:
+        one: "%{count} Min."
+        other: "%{count} Min."
+      there_at: hin gegen %{hour}
+      back_at: zurück gegen %{hour}
+      always_same_way: Immer derselbe Weg
+      same_way: "%{usual} von %{total} Mal derselbe Weg"
+      no_usual_way: Jedes Mal ein anderer Weg
+      last_trip: Letzte Fahrt
+      previous: Vorherige Strecke
+      next: Nächste Strecke
+      other_ways:
+        one: "%{count}-mal anders"
+        other: "%{count}-mal anders"
+      go_to_route: "Strecke %{number}: %{origin} – %{destination}"
+      empty:
+        one: Noch keine Fahrt in diesem Jahr wiederholt.
+        other: Noch keine Fahrt in diesem Jahr %{count}-mal wiederholt.
+      empty_hint: Strecken entstehen aus deinen Aufenthalten und erscheinen, sobald Aufenthalte erkannt wurden.
+      days:
+        weekdays: Werktags
+        weekends: Am Wochenende
+        any_day: An jedem Tag
     travel_story:
       your_travel_story: Deine Reiseerzählung
       summer_2024: Sommer 2024
