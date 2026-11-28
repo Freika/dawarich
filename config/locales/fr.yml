@@ -1485,6 +1485,31 @@ fr:
       day_of_week: Jour de la semaine
       seasonality: Saisonnalité
       insight: Analyse
+    regular_routes:
+      title: Trajets réguliers
+      subtitle:
+        one: Les trajets faits au moins une fois entre les deux mêmes lieux
+        other: Les trajets faits au moins %{count} fois entre les deux mêmes lieux
+      trips:
+        one: "%{count} trajet"
+        other: "%{count} trajets"
+      minutes:
+        one: "%{count} min"
+        other: "%{count} min"
+      there_at: aller vers %{hour}
+      back_at: retour vers %{hour}
+      always_same_way: Toujours le même chemin
+      same_way: "Même chemin %{usual} fois sur %{total}"
+      no_usual_way: Un chemin différent à chaque fois
+      last_trip: Dernier trajet
+      empty:
+        one: Aucun trajet répété cette année pour l’instant.
+        other: Aucun trajet répété %{count} fois cette année pour l’instant.
+      empty_hint: "Les trajets viennent de vos visites : ils apparaissent une fois les visites détectées."
+      days:
+        weekdays: En semaine
+        weekends: Le week-end
+        any_day: Tous les jours
     travel_story:
       your_travel_story: VOTRE HISTOIRE DE DÉPLACEMENT
       summer_2024: ÉTÉ 2024

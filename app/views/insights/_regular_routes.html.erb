@@ -1,0 +1,61 @@
+<% rows = regular_route_rows(routes, distance_unit: current_user.safe_settings.distance_unit) %>
+<div class="card bg-base-200" data-testid="regular-routes-card">
+  <div class="card-body p-5">
+    <h2 class="card-title text-lg font-medium flex items-center gap-2">
+      <%= icon 'route', class: 'w-4 h-4 text-base-content/60' %>
+      <%= t('.title') %>
+    </h2>
+    <p class="text-sm text-base-content/60"><%= t('.subtitle', count: RegularRoutes::Detector::MIN_TRIPS) %></p>
+
+    <% if rows.any? %>
+      <ul class="mt-2 divide-y divide-base-300">
+        <% rows.each do |row| %>
+          <li class="py-3 flex items-start gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-medium [overflow-wrap:anywhere]">
+                <%= row.origin %>
+                <%= icon 'arrow-left-right', class: 'inline-block w-3.5 h-3.5 mx-1 align-[-2px] text-base-content/50' %>
+                <%= row.destination %>
+              </div>
+              <div class="mt-1 text-xs text-base-content/60 tabular-nums">
+                <span class="font-medium text-base-content"><%= t('.trips', count: row.trip_count) %></span>
+                <span aria-hidden="true">·</span> <%= t('.minutes', count: row.minutes) %>
+                <span aria-hidden="true">·</span> <%= number_with_precision(row.distance, precision: 1) %> <%= current_user.safe_settings.distance_unit %>
+              </div>
+              <div class="text-xs text-base-content/60 tabular-nums">
+                <span class="whitespace-nowrap"><%= row.days %></span>
+                <% if row.there_hour %>
+                  <span aria-hidden="true">·</span>
+                  <span class="whitespace-nowrap"><%= t('.there_at', hour: format('%02d:00', row.there_hour)) %></span>
+                <% end %>
+                <% if row.back_hour %>
+                  <span aria-hidden="true">·</span>
+                  <span class="whitespace-nowrap"><%= t('.back_at', hour: format('%02d:00', row.back_hour)) %></span>
+                <% end %>
+              </div>
+              <div class="text-xs text-base-content/60 tabular-nums">
+                <% if row.variant_count.zero? %>
+                  <%= t('.no_usual_way') %>
+                <% elsif row.usual_share == row.trip_count %>
+                  <%= t('.always_same_way') %>
+                <% else %>
+                  <%= t('.same_way', usual: row.usual_share, total: row.trip_count) %>
+                <% end %>
+              </div>
+            </div>
+            <%= link_to t('.last_trip'), map_path(date: row.last_date.iso8601),
+                        class: 'btn btn-ghost btn-xs shrink-0', data: { turbo: false } %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <div class="text-center py-8 text-base-content/60">
+        <div class="flex flex-col items-center gap-2">
+          <%= icon 'route', class: 'w-8 h-8 opacity-50' %>
+          <p class="text-sm"><%= t('.empty', count: RegularRoutes::Detector::MIN_TRIPS) %></p>
+          <p class="text-xs"><%= t('.empty_hint') %></p>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>
