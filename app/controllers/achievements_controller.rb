@@ -4,11 +4,12 @@ class AchievementsController < ApplicationController
   ROWS_PER_PAGE = 12
 
   before_action :authenticate_user!
+  before_action :ensure_achievements_enabled!
   before_action :load_exploration, only: %i[index show]
 
   def index
     @sets = @continents
-    mark_celebrated(@continents + @orphans)
+    mark_celebrated(@continents + @orphans + @themes)
   end
 
   def show
@@ -78,12 +79,14 @@ class AchievementsController < ApplicationController
   def load_exploration
     @exploration = Achievements::Progress.exploration_for(current_user)
     @state = @exploration.state
+    @awards = current_user.user_achievements.pluck(:achievement_key, :earned_at).to_h
     @carriers = current_user.achievement_progresses
                             .where.not(achievement_key: Achievements::Progress::EXPLORATION_KEY)
                             .index_by(&:achievement_key)
 
     by_kind = Achievements::Registry.all.group_by(&:kind)
     @continents = presenters_for(by_kind.fetch('continent', []))
+    @themes = presenters_for(by_kind.fetch('thematic_set', []))
     @orphans = presenters_for(by_kind.fetch('country', []).select { |set| set.parent_key.nil? })
     @summary = Achievements::SummaryPresenter.new(state: @state)
   end
@@ -92,7 +95,7 @@ class AchievementsController < ApplicationController
     definitions.map do |definition|
       Achievements::SetPresenter.new(
         definition: definition, state: @state, sharing: @carriers[definition.key],
-        timezone: current_user.safe_settings.timezone
+        timezone: current_user.safe_settings.timezone, awards: @awards
       )
     end
   end

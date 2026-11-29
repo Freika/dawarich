@@ -23,6 +23,10 @@ module Achievements
     def flat?
       kind == 'country' && level == :country
     end
+
+    def thematic?
+      kind == 'thematic_set'
+    end
   end
 
   class Registry
@@ -40,10 +44,6 @@ module Achievements
     class << self
       def all
         @all ||= hand_definitions + continent_definitions + country_definitions
-      end
-
-      def region_sets
-        all
       end
 
       def subdivision_sets

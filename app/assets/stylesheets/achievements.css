@@ -303,7 +303,8 @@
   overflow: visible;
 }
 
-.ach-silhouette-svg path {
+.ach-silhouette-svg
+  path:not([data-detail]):not([data-color]):not([data-unvisited]) {
   fill: #28303a;
   stroke: #414b57;
   stroke-width: 1.5px;
@@ -1184,7 +1185,7 @@
 }
 .ach-section-heading h2 {
   font-size: 1.125rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 .ach-section-heading p {
   margin-top: 0.25rem;

@@ -150,13 +150,13 @@ RSpec.describe 'Api::V1::Mcp', type: :request do
 
       call_tool('get_latest_location', {})
 
-      expect(Rails.logger).to have_received(:error).with(a_string_including('tool exploded'))
+      expect(Rails.logger).to have_received(:error).with(a_string_including('tool exploded')).at_least(:once)
     end
 
     it 'logs transport exceptions reported through the global MCP configuration' do
       MCP.configuration.exception_reporter.call(RuntimeError.new('transport exploded'), { request: '{}' })
 
-      expect(Rails.logger).to have_received(:error).with(a_string_including('transport exploded'))
+      expect(Rails.logger).to have_received(:error).with(a_string_including('transport exploded')).at_least(:once)
     end
   end
 
@@ -219,6 +219,36 @@ RSpec.describe 'Api::V1::Mcp', type: :request do
       entry = result.dig('result', 'structuredContent', 'days', 0, 'entries', 0)
       expect(entry).to include('type' => 'visit', 'name' => 'Home', 'duration_minutes' => 120.0)
       expect(entry).not_to include('editable_name', 'place_id', 'suggested_places')
+    end
+
+    it 'carries the map notes and the facts line of the day' do
+      create(:note, user: user, body: 'Rain started here', noted_at: day + 11.hours, latitude: 52.5, longitude: 13.4)
+
+      result = timeline
+      first_day = result.dig('result', 'structuredContent', 'days', 0)
+
+      expect(result.dig('result', 'isError')).to be(false)
+      expect(first_day['notes']).to contain_exactly(
+        include('body' => 'Rain started here', 'latitude' => 52.5, 'longitude' => 13.4)
+      )
+      expect(first_day['notes'].first.keys).not_to include('note_id')
+      expect(first_day.dig('summary', 'facts')).to eq('Home')
+    end
+
+    it 'names the time zone of the place' do
+      Timezone.create!(tzid: 'Europe/Berlin', geom: 'SRID=4326;POLYGON((6 47, 15 47, 15 55, 6 55, 6 47))')
+
+      entry = timeline.dig('result', 'structuredContent', 'days', 0, 'entries', 0)
+
+      expect(entry).to include('local_timezone' => 'Europe/Berlin')
+    end
+
+    it 'includes the Visit Radius of the visit place' do
+      place.update!(visit_radius: 120)
+
+      entry = timeline.dig('result', 'structuredContent', 'days', 0, 'entries', 0)
+
+      expect(entry.dig('place', 'visit_radius')).to eq(120)
     end
 
     it 'reports journey durations in minutes' do
@@ -318,6 +348,20 @@ RSpec.describe 'Api::V1::Mcp', type: :request do
                                                 'duration_minutes' => 120.0, 'distance' => 2.0)
     end
 
+    it 'reports the per-day share of a visit that continues past midnight' do
+      user.update!(settings: user.settings.merge('timezone' => 'UTC'))
+      create(:visit, user: user, started_at: Time.utc(2025, 4, 27, 22), ended_at: Time.utc(2025, 4, 28, 6),
+                     duration: 480)
+
+      days = timeline(start_at: '2025-04-27', end_at: '2025-04-28').dig('result', 'structuredContent', 'days')
+      visits = days.to_h do |timeline_day|
+        [timeline_day['date'], timeline_day['entries'].find { |entry| entry['type'] == 'visit' }]
+      end
+
+      expect(visits['2025-04-27']).to include('continuation_of_date' => nil, 'duration_minutes' => 480.0)
+      expect(visits['2025-04-28']).to include('continuation_of_date' => '2025-04-27', 'duration_minutes' => 360.0)
+    end
+
     it 'allows exactly 250 entries' do
       insert_visits(249, started_at: day + 8.hours)
 
@@ -380,6 +424,32 @@ RSpec.describe 'Api::V1::Mcp', type: :request do
       expect(search(query: 'riquet').dig('structuredContent', 'total_count')).to eq(1)
       expect(search(query: 'austria').dig('structuredContent', 'total_count')).to eq(1)
       expect(search(query: 'office').dig('structuredContent', 'total_count')).to eq(1)
+    end
+
+    it 'names a visit without a custom name after its place' do
+      visit_at(1.day.ago, name: nil, status: :suggested, place: leipzig)
+
+      visit = search(query: 'leipzig').dig('structuredContent', 'visits', 0)
+
+      expect(visit['name']).to eq('Hauptbahnhof')
+    end
+
+    it 'includes the Visit Radius of the visit place' do
+      leipzig.update!(visit_radius: 80)
+      visit_at(1.day.ago, place: leipzig)
+
+      visit = search(query: 'leipzig').dig('structuredContent', 'visits', 0)
+
+      expect(visit.dig('place', 'visit_radius')).to eq(80)
+    end
+
+    it 'finds a visit without a place by its location label' do
+      visit_at(1.day.ago, name: nil, status: :suggested, location_label: 'Karl-Liebknecht-Strasse 12')
+
+      result = search(query: 'liebknecht')
+
+      expect(result.dig('structuredContent', 'total_count')).to eq(1)
+      expect(result.dig('structuredContent', 'visits', 0, 'name')).to eq('Karl-Liebknecht-Strasse 12')
     end
 
     it 'excludes declined visits and other users visits' do

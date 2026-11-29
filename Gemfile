@@ -9,11 +9,12 @@ gem 'activerecord-postgis-adapter', '11.1.1'
 # https://meta.discourse.org/t/cant-rebuild-due-to-aws-sdk-gem-bump-and-new-aws-data-integrity-protections/354217/40
 gem 'addressable', '>= 2.9.0'
 gem 'apple_id', '~> 1.2'
-gem 'aws-sdk-core', '~> 3.257', require: false
-gem 'aws-sdk-kms', '~> 1.132', require: false
-gem 'aws-sdk-s3', '~> 1.232', require: false
+gem 'aws-sdk-core', '~> 3.271', require: false
+gem 'aws-sdk-kms', '~> 1.145', require: false
+gem 'aws-sdk-s3', '~> 1.245', require: false
 gem 'bcrypt', '>= 3.1.22'
 gem 'bootsnap', require: false
+gem 'cgi'
 gem 'chartkick'
 gem 'connection_pool', '< 4' # Pin to 2.x - version 3.0+ has breaking API changes with Rails RedisCacheStore
 gem 'data_migrate'
@@ -34,7 +35,7 @@ gem 'json', '>= 2.19.2'
 gem 'jwt', '~> 3.3.0'
 gem 'kaminari'
 gem 'lograge'
-gem 'mcp', '~> 1.6'
+gem 'mcp', '~> 1.11'
 gem 'net-imap', '>= 0.5.14'
 gem 'oj'
 gem 'omniauth-github', '~> 2.0.0'
@@ -61,7 +62,9 @@ gem 'rgeo-geojson'
 gem 'rqrcode', '~> 3.2'
 gem 'rswag-api'
 gem 'rswag-ui'
-gem 'rubyzip', '~> 3.6'
+# rswag-ui requires ostruct, no longer a default gem in Ruby 4.0, and oj stopped depending on it.
+gem 'ostruct'
+gem 'rubyzip', '~> 3.7'
 gem 'sentry-rails', '>= 5.27.0'
 gem 'sentry-ruby'
 gem 'sidekiq', '8.1.7' # Pin to 8.0.x - sidekiq 8.1+ requires connection_pool 3.0+ breaking Rails
@@ -71,6 +74,7 @@ gem 'sprockets-rails'
 gem 'stimulus-rails'
 gem 'tailwindcss-rails', '= 3.3.2'
 gem 'turbo-rails', '>= 2.0.17'
+gem 'tzf2', '~> 0.0.1'
 gem 'tzinfo-data', platforms: %i[mingw mswin x64_mingw jruby]
 gem 'webrick' # Required by Yabeda::Prometheus::Exporter.start_metrics_server! on Ruby 3.0+
 gem 'with_advisory_lock'
@@ -88,6 +92,7 @@ group :development, :test, :staging do
   gem 'dotenv-rails'
   gem 'factory_bot_rails'
   gem 'ffaker'
+  gem 'parallel_tests'
   gem 'pry-byebug'
   gem 'pry-rails'
   gem 'rspec-rails', '>= 8.0.1'
@@ -95,6 +100,7 @@ group :development, :test, :staging do
 end
 
 group :test do
+  gem 'benchmark'
   gem 'capybara'
   gem 'fakeredis'
   gem 'selenium-webdriver'
