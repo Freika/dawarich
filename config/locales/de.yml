@@ -880,6 +880,37 @@ de:
       day_of_week: Wochentag
       seasonality: Saisonalität
       insight: Erkenntnis
+    regular_routes:
+      title: Regelmäßige Strecken
+      subtitle:
+        one: Fahrten, die du mindestens einmal zwischen denselben zwei Orten gemacht hast
+        other: Fahrten, die du mindestens %{count}-mal zwischen denselben zwei Orten gemacht hast
+      trips:
+        one: "%{count} Fahrt"
+        other: "%{count} Fahrten"
+      minutes:
+        one: "%{count} Min."
+        other: "%{count} Min."
+      there_at: hin gegen %{hour}
+      back_at: zurück gegen %{hour}
+      always_same_way: Immer derselbe Weg
+      same_way: "%{usual} von %{total} Mal derselbe Weg"
+      no_usual_way: Jedes Mal ein anderer Weg
+      last_trip: Letzte Fahrt
+      previous: Vorherige Strecke
+      next: Nächste Strecke
+      other_ways:
+        one: "%{count}-mal anders"
+        other: "%{count}-mal anders"
+      go_to_route: "Strecke %{number}: %{origin} – %{destination}"
+      empty:
+        one: Noch keine Fahrt in diesem Jahr wiederholt.
+        other: Noch keine Fahrt in diesem Jahr %{count}-mal wiederholt.
+      empty_hint: Strecken entstehen aus deinen Aufenthalten und erscheinen, sobald Aufenthalte erkannt wurden.
+      days:
+        weekdays: Werktags
+        weekends: Am Wochenende
+        any_day: An jedem Tag
     travel_story:
       your_travel_story: Deine Reiseerzählung
       summer_2024: Sommer 2024
@@ -4067,6 +4098,9 @@ de:
         weekday_preference: Du reist mehr an Werktagen als an Wochenenden
         with_suggestion: "%{insight} %{suggestion}"
   jobs:
+    enhanced_import:
+      extract_job:
+        invalid_json: Die Datei ist kein gültiges JSON. Exportiere deine Daten erneut und importiere die neue Datei.
     tesla_mate:
       sync_job:
         teslamate_sync_failed: TeslaMateApi-Synchronisation fehlgeschlagen
@@ -4075,6 +4109,9 @@ de:
       import_flights_job:
         airtrail_sync_failed: AirTrail-Synchronisation fehlgeschlagen
         your_airtrail_flight_sync_failed_with_error_message_check_your: 'Deine AirTrail-Flugdatensynchronisation ist fehlgeschlagen mit Fehler: %{message}. Prüfe deine AirTrail-Einstellungen und versuche es erneut.'
+    points:
+      anomaly_backfill_user_job:
+        nothing_changed: "Deine Punkte wurden erneut mit dem GPS-Rauschfilter geprüft. Es hat sich nichts geändert, daher wurden deine Tracks, Statistiken und Zusammenfassungen nicht neu erstellt."
     data_migrations:
       recalculate_anomalies_user_job:
         gps_noise_re_check_finished: GPS-Rauschprüfung abgeschlossen
