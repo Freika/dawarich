@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_02_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_25_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -150,6 +150,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_02_120000) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "analytics_events", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.integer "event", null: false
+    t.string "dedup_key", null: false
+    t.jsonb "properties", default: {}, null: false
+    t.datetime "delivered_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["dedup_key"], name: "index_analytics_events_on_dedup_key", unique: true
+    t.index ["user_id"], name: "index_analytics_events_on_user_id"
   end
 
   create_table "areas", force: :cascade do |t|
@@ -442,6 +454,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_02_120000) do
     t.index ["user_id", "occurred_at"], name: "index_geofence_events_on_user_id_and_occurred_at", order: { occurred_at: :desc }
   end
 
+  create_table "homes", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "place_id", null: false
+    t.date "started_on"
+    t.date "ended_on"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["place_id"], name: "index_homes_on_place_id"
+    t.index ["user_id"], name: "index_homes_on_user_id"
+    t.check_constraint "ended_on IS NULL OR started_on IS NULL OR ended_on >= started_on", name: "homes_end_not_before_start"
+  end
+
   create_table "imports", force: :cascade do |t|
     t.jsonb "additional_data_extraction", default: {}, null: false
     t.integer "additional_data_extraction_status", default: 0, null: false
@@ -459,7 +483,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_02_120000) do
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
+    t.bigint "archive_import_id"
     t.index ["additional_data_extraction_status"], name: "index_imports_on_additional_data_extraction_status"
+    t.index ["archive_import_id"], name: "index_imports_on_archive_import_id", where: "(archive_import_id IS NOT NULL)"
     t.index ["source"], name: "index_imports_on_source"
     t.index ["status"], name: "index_imports_on_status"
     t.index ["user_id"], name: "index_imports_on_user_id"
@@ -502,6 +528,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_02_120000) do
   end
 
   create_table "notifications", force: :cascade do |t|
+    t.string "action_path"
     t.text "content", null: false
     t.datetime "created_at", null: false
     t.integer "kind", default: 0, null: false
@@ -557,6 +584,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_02_120000) do
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.integer "visit_radius", default: 50, null: false
+    t.date "started_on"
+    t.date "ended_on"
     t.index "(((geodata -> 'properties'::text) ->> 'osm_id'::text))", name: "index_places_on_geodata_osm_id"
     t.index "user_id, ((geodata ->> 'external_place_id'::text))", name: "idx_places_user_external_place_id", unique: true, where: "((geodata ->> 'external_place_id'::text) IS NOT NULL)"
     t.index ["demo"], name: "index_places_on_demo_true", where: "(demo = true)"
@@ -947,6 +976,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_02_120000) do
     t.index ["user_id"], name: "index_tracks_on_user_id"
   end
 
+  create_table "trip_detection_dismissals", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.datetime "started_at", null: false
+    t.datetime "ended_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_trip_detection_dismissals_on_user_id"
+  end
+
   create_table "trip_sources", force: :cascade do |t|
     t.text "api_key"
     t.string "base_url", null: false
@@ -982,9 +1020,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_02_120000) do
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.jsonb "visited_countries", default: {}, null: false
+    t.integer "origin", default: 0, null: false
+    t.datetime "user_edited_at"
     t.index ["demo"], name: "index_trips_on_demo_true", where: "(demo = true)"
     t.index ["trip_source_id", "source_identifier"], name: "index_trips_on_source_identifier", unique: true, where: "((trip_source_id IS NOT NULL) AND (source_identifier IS NOT NULL))"
     t.index ["trip_source_id"], name: "index_trips_on_trip_source_id"
+    t.index ["user_id", "started_at", "ended_at"], name: "index_trips_on_detected_period", unique: true, where: "((origin = 1) AND (user_edited_at IS NULL))"
     t.index ["user_id"], name: "index_trips_on_user_id"
   end
 
@@ -1129,6 +1170,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_02_120000) do
   add_foreign_key "achievement_unlock_events", "users", on_delete: :cascade
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "analytics_events", "users", on_delete: :cascade
   add_foreign_key "areas", "users"
   add_foreign_key "digests", "users"
   add_foreign_key "exploration_cell_coverages", "exploration_cells", column: "cell_id"
@@ -1152,6 +1194,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_02_120000) do
   add_foreign_key "flights", "users"
   add_foreign_key "geofence_events", "places", on_delete: :nullify
   add_foreign_key "geofence_events", "users", on_delete: :cascade
+  add_foreign_key "homes", "places", on_delete: :cascade
+  add_foreign_key "homes", "users"
   add_foreign_key "legacy_area_place_mappings", "areas", on_delete: :cascade
   add_foreign_key "legacy_area_place_mappings", "places", on_delete: :cascade
   add_foreign_key "notes", "users"
@@ -1181,6 +1225,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_02_120000) do
   add_foreign_key "tags", "users"
   add_foreign_key "track_segments", "tracks"
   add_foreign_key "tracks", "users"
+  add_foreign_key "trip_detection_dismissals", "users", on_delete: :cascade
   add_foreign_key "trip_sources", "users"
   add_foreign_key "trips", "trip_sources"
   add_foreign_key "trips", "users"

@@ -10,7 +10,7 @@ class PlacesController < ApplicationController
   before_action :authenticate_user!
   before_action :set_place, only: %i[edit confirm destroy update merge]
 
-  helper_method :place_list_context
+  helper_method :place_list_params
 
   def index
     @tags = current_user.tags.ordered
@@ -35,7 +35,10 @@ class PlacesController < ApplicationController
   end
 
   def new
-    @place = current_user.places.new
+    name = if params[:home].present? then I18n.t('trip_detection.home_place_name')
+           elsif params[:work].present? then I18n.t('places.shortcuts.work_place_name')
+           end
+    @place = current_user.places.new(name:)
   end
 
   def edit; end
@@ -56,7 +59,7 @@ class PlacesController < ApplicationController
 
       respond_to do |format|
         format.html do
-          redirect_to place_path(@place, place_list_context), notice: I18n.t('controllers.places.created'),
+          redirect_to place_path(@place, place_list_params), notice: I18n.t('controllers.places.created'),
                                                             status: :see_other
         end
         format.turbo_stream do
@@ -77,14 +80,16 @@ class PlacesController < ApplicationController
   end
 
   def update
-    if @place.update(place_params.except(:tag_ids))
+    # A Home keeps its period in its Home periods; date fields left on an open edit form are ignored.
+    ignored = @place.homes.exists? ? %i[tag_ids started_on ended_on] : %i[tag_ids]
+    if @place.update(place_params.except(*ignored))
       @place.adopt!
       set_tags if params[:place]&.key?(:tag_ids)
       @place = current_user.places.includes(:tags, :active_visits).find(@place.id)
 
       respond_to do |format|
         format.html do
-          redirect_to place_path(@place, place_list_context), notice: I18n.t('controllers.places.updated'),
+          redirect_to place_path(@place, place_list_params), notice: I18n.t('controllers.places.updated'),
                                                             status: :see_other
         end
         format.turbo_stream do
@@ -95,7 +100,6 @@ class PlacesController < ApplicationController
         end
       end
     else
-      prepare_drawer
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: [drawer_stream, stream_flash(:error, @place.errors.full_messages.join(', '))],
@@ -136,7 +140,7 @@ class PlacesController < ApplicationController
         stream_flash(:success, message)
       ]
     else
-      redirect_to places_url(place_list_context), notice: message, status: :see_other
+      redirect_to places_url(place_list_params), notice: message, status: :see_other
     end
   end
 
@@ -144,7 +148,7 @@ class PlacesController < ApplicationController
     @place.update!(source: :manual, name_locked_at: (Time.current unless @place.name == Place::DEFAULT_NAME))
     @place.adopt!
 
-    redirect_to places_url(place_list_context),
+    redirect_to places_url(place_list_params),
                 notice: I18n.t('controllers.places.updated'), status: :see_other
   end
 
@@ -179,26 +183,15 @@ class PlacesController < ApplicationController
       end
     end
   rescue Places::Merge::VisitConflict => e
-    conflict = e.conflicts.first
-    message = I18n.t(
-      'controllers.places.merge_visit_conflict',
-      first_id: conflict[:survivor_id],
-      second_id: conflict[:duplicate_id],
-      started_at: I18n.l(conflict[:started_at], format: :long)
-    )
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: stream_flash(:error, message), status: :unprocessable_content
+        render turbo_stream: stream_flash(:error, e.user_message), status: :unprocessable_content
       end
-      format.html { redirect_to places_url, alert: message, status: :see_other }
+      format.html { redirect_to places_url, alert: e.user_message, status: :see_other }
     end
   end
 
   private
-
-  def place_list_context
-    place_list_params
-  end
 
   def set_place
     @place = current_user.places.find(params[:id])
@@ -222,7 +215,7 @@ class PlacesController < ApplicationController
 
   def place_params
     params.require(:place).permit(:name, :latitude, :longitude, :source, :note, :visit_radius, :geofence, :archived,
-                                  tag_ids: [])
+                                  :started_on, :ended_on, tag_ids: [])
   end
 
   def tag_ids
@@ -278,6 +271,11 @@ class PlacesController < ApplicationController
       return false unless @place.save
 
       add_tags if tag_ids.present?
+      @place.tags |= [Tag.work_tag!(current_user)] if params.dig(:place, :work) == '1'
+      # A new Home takes the dates of the form as its period.
+      if params.dig(:place, :home) == '1'
+        current_user.homes.create!(place: @place, started_on: @place.started_on, ended_on: @place.ended_on)
+      end
       visit&.clear_echoed_name
       visit&.update!(place: @place, area: nil, location_label: @place.name, status: :confirmed)
     end

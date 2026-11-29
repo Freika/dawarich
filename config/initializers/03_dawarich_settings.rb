@@ -117,7 +117,13 @@ class DawarichSettings
       {
         reverse_geocoding: Geocoding::Config.for(user).enabled?,
         family: family_feature_available_for?(user),
-        achievements: user.nil? || user.feature_enabled?(:achievements)
+        # What this server can do, not what the user may do: the apps show family
+        # management only on servers that have the endpoints.
+        family_management: true,
+        achievements: user.nil? || user.feature_enabled?(:achievements),
+        # The mobile achievements endpoints exist. `achievements` alone only says
+        # the user has the feature on; servers before this key had no mobile API.
+        achievements_api: true
       }
     end
 
