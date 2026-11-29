@@ -123,6 +123,12 @@ RSpec.describe Gpx::TrackImporter do
         expect { parser }.to change { Point.count }.by(1)
         expect(user.points.last.timestamp).to eq(Time.zone.parse('2026-08-06T15:56:21Z').to_i)
       end
+
+      it 'records how many points were skipped for their time on the import' do
+        parser
+
+        expect(import.reload.raw_data['unreadable_times_skipped']).to eq(3)
+      end
     end
 
     context 'when timestamps use a space separator or no UTC offset' do

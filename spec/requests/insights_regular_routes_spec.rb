@@ -116,14 +116,16 @@ RSpec.describe 'Regular routes on /insights', :regular_routes, type: :request do
     expect(response).to have_http_status(:ok)
   end
 
-  it 'shows the routes on the next view after a failed detection, with page caching on' do
+  it 'shows the routes an hour after a failed detection, with page caching on' do
     commute_week(from: home, to: office)
     allow(RegularRoutes::Detector).to receive(:new).and_raise(ActiveRecord::StatementInvalid, 'GEOSIntersects')
     ActionController::Base.perform_caching = true
     expect(slides).to be_empty
 
     allow(RegularRoutes::Detector).to receive(:new).and_call_original
+    expect(slides).to be_empty
 
+    travel 61.minutes
     expect(slides.size).to eq(1)
   ensure
     ActionController::Base.perform_caching = false

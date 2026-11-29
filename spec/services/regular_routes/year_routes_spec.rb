@@ -3,6 +3,8 @@
 require 'rails_helper'
 
 RSpec.describe RegularRoutes::YearRoutes, :regular_routes do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:user) { create(:user) }
   let(:home) { create(:place, user:, latitude: 52.50, longitude: 13.40, lonlat: 'POINT(13.40 52.50)') }
   let(:work) { create(:place, user:, latitude: 52.50, longitude: 13.44, lonlat: 'POINT(13.44 52.50)') }
@@ -52,6 +54,28 @@ RSpec.describe RegularRoutes::YearRoutes, :regular_routes do
     user.update!(settings: user.settings.merge('timezone' => 'Asia/Tokyo'))
 
     expect(routes(year: 2026).size).to eq(1)
+  end
+
+  it 'gives up on a detection that runs past the time limit and shows no routes' do
+    stub_const('RegularRoutes::YearRoutes::QUERY_TIMEOUT_MS', 50)
+    allow_any_instance_of(RegularRoutes::Detector).to receive(:call) do
+      ActiveRecord::Base.connection.select_value('SELECT pg_sleep(1)')
+      [:finished_too_late]
+    end
+
+    expect(routes).to eq([])
+  end
+
+  it 'shows no routes for an hour after a failed detection, then detects again' do
+    trips(5, year: 2026)
+    allow_any_instance_of(RegularRoutes::Detector).to receive(:call)
+      .and_raise(ActiveRecord::StatementInvalid, 'GEOS topology error')
+    expect(routes).to be_empty
+
+    allow_any_instance_of(RegularRoutes::Detector).to receive(:call).and_call_original
+    expect(routes).to be_empty
+
+    travel(61.minutes) { expect(routes.size).to eq(1) }
   end
 
   it 'does not read routes cached by an older version of the code' do

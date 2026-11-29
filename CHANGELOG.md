@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 - Insights: a "Regular routes" card for the selected year shows the trips you make again and again between two places, five times or more, each on a small map in your track color with the usual way and the detours. Trips are built from detected visits and respect privacy zones.
 
+### Changed
+
+- rack-protection is updated to 4.2.2, which fixes three security advisories.
+
 ### Fixed
 
 - GPX imports skip track points with an unreadable time instead of failing the whole import.
