@@ -840,6 +840,47 @@ pl:
       day_of_week: Dzień tygodnia
       seasonality: Sezonowość
       insight: Wniosek
+    regular_routes:
+      title: Stałe trasy
+      subtitle:
+        one: Przejazdy wykonane co najmniej raz między tymi samymi dwoma miejscami
+        few: Przejazdy wykonane co najmniej %{count} razy między tymi samymi dwoma miejscami
+        many: Przejazdy wykonane co najmniej %{count} razy między tymi samymi dwoma miejscami
+        other: Przejazdy wykonane co najmniej %{count} razy między tymi samymi dwoma miejscami
+      trips:
+        one: "%{count} przejazd"
+        few: "%{count} przejazdy"
+        many: "%{count} przejazdów"
+        other: "%{count} przejazdu"
+      minutes:
+        one: "%{count} min"
+        few: "%{count} min"
+        many: "%{count} min"
+        other: "%{count} min"
+      there_at: tam około %{hour}
+      back_at: z powrotem około %{hour}
+      always_same_way: Zawsze tą samą drogą
+      same_way: "Tą samą drogą %{usual} z %{total} razy"
+      no_usual_way: Za każdym razem inną drogą
+      last_trip: Ostatni przejazd
+      previous: Poprzednia trasa
+      next: Następna trasa
+      other_ways:
+        one: "%{count} raz inną drogą"
+        few: "%{count} razy inną drogą"
+        many: "%{count} razy inną drogą"
+        other: "%{count} razy inną drogą"
+      go_to_route: "Trasa %{number}: %{origin} – %{destination}"
+      empty:
+        one: W tym roku żaden przejazd jeszcze się nie powtórzył.
+        few: W tym roku żaden przejazd nie powtórzył się jeszcze %{count} razy.
+        many: W tym roku żaden przejazd nie powtórzył się jeszcze %{count} razy.
+        other: W tym roku żaden przejazd nie powtórzył się jeszcze %{count} razy.
+      empty_hint: Trasy powstają z twoich wizyt, więc pojawią się, gdy wizyty zostaną wykryte.
+      days:
+        weekdays: W dni robocze
+        weekends: W weekendy
+        any_day: W dowolny dzień
     travel_story:
       your_travel_story: Twoja historia podróży
       summer_2024: Lato 2024
@@ -4134,6 +4175,9 @@ pl:
         weekday_preference: Podróżujesz częściej w dni robocze niż w weekendy
         with_suggestion: "%{insight} %{suggestion}"
   jobs:
+    enhanced_import:
+      extract_job:
+        invalid_json: plik nie jest prawidłowym plikiem JSON. Wyeksportuj dane ponownie i zaimportuj nowy plik.
     tesla_mate:
       sync_job:
         teslamate_sync_failed: Synchronizacja TeslaMateApi nie powiodła się

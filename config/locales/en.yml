@@ -830,6 +830,37 @@ en:
       day_of_week: Day of week
       seasonality: Seasonality
       insight: Insight
+    regular_routes:
+      title: Regular routes
+      subtitle:
+        one: Trips you made at least once between the same two places
+        other: Trips you made at least %{count} times between the same two places
+      trips:
+        one: "%{count} trip"
+        other: "%{count} trips"
+      minutes:
+        one: "%{count} min"
+        other: "%{count} min"
+      there_at: there around %{hour}
+      back_at: back around %{hour}
+      always_same_way: Always the same way
+      same_way: Same way %{usual} of %{total} times
+      no_usual_way: A different way every time
+      last_trip: Last trip
+      previous: Previous route
+      next: Next route
+      other_ways:
+        one: "%{count} trip another way"
+        other: "%{count} trips another way"
+      go_to_route: "Route %{number}: %{origin} – %{destination}"
+      empty:
+        one: No trip repeated yet this year.
+        other: No trip repeated %{count} times yet this year.
+      empty_hint: Routes come from your visits, so they appear once visits are detected.
+      days:
+        weekdays: Weekdays
+        weekends: Weekends
+        any_day: Any day
     travel_story:
       your_travel_story: Your Travel Story
       summer_2024: Summer 2024
@@ -3993,6 +4024,9 @@ en:
         weekday_preference: You travel more on weekdays than weekends
         with_suggestion: "%{insight} %{suggestion}"
   jobs:
+    enhanced_import:
+      extract_job:
+        invalid_json: the file is not valid JSON. Export your data again and import the new file.
     tesla_mate:
       sync_job:
         teslamate_sync_failed: TeslaMateApi sync failed

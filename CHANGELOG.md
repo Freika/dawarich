@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.24.1] - Unreleased
+
+### Added
+
+- Insights: a "Regular routes" card for the selected year shows the trips you make again and again between two places, five times or more, each on a small map in your track color with the usual way and the detours. Trips are built from detected visits and respect privacy zones.
+
+### Changed
+
+- rack-protection is updated to 4.2.2, which fixes three security advisories.
+
+### Fixed
+
+- GPX imports skip track points with an unreadable time instead of failing the whole import.
+- Real-time track generation retries up to three times after a database timeout or deadlock, instead of leaving recent points without a track until the next upload.
+- A malformed JSON import file now fails visit and place extraction with a "not valid JSON" message, and the file's contents are no longer stored in the error.
+
 ## [1.24.0] - 2026-11-28, Berlin
 
 ### ⚠️ Upgrade notes
