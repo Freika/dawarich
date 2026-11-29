@@ -8,17 +8,18 @@ services:
     # CasaOS cannot generate per-install secrets, so the first start writes them to the
     # storage volume and every later start reuses them. A secret shared by every install
     # would let anyone forge sessions.
+    # No shell variables here: CasaOS interpolates the file once when it stores it and
+    # Compose interpolates it again, so `$$f` would end up empty. `$$(...)` survives both.
     entrypoint: ["sh", "-c"]
     command:
       - |
-        f=/var/app/storage/.dawarich-secrets
-        if [ ! -s "$$f" ]; then
+        if [ ! -s /var/app/storage/.dawarich-secrets ]; then
           umask 077
           printf 'SECRET_KEY_BASE=%s\nARCHIVE_ENCRYPTION_KEY=%s\n' \
             "$$(head -c 64 /dev/urandom | od -An -tx1 | tr -d ' \n')" \
-            "$$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" > "$$f"
+            "$$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" > /var/app/storage/.dawarich-secrets
         fi
-        set -a; . "$$f"; set +a
+        set -a; . /var/app/storage/.dawarich-secrets; set +a
         exec web-entrypoint.sh bin/rails server -p 3000 -b ::
     restart: unless-stopped
     stop_grace_period: 60s
