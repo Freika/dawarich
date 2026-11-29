@@ -837,6 +837,37 @@ zh:
       day_of_week: 星期几
       seasonality: 季节性
       insight: 洞察
+    regular_routes:
+      title: 常走路线
+      subtitle:
+        one: 在同两个地点之间至少往返过 1 次的行程
+        other: 在同两个地点之间至少往返过 %{count} 次的行程
+      trips:
+        one: "%{count} 次行程"
+        other: "%{count} 次行程"
+      minutes:
+        one: "%{count} 分钟"
+        other: "%{count} 分钟"
+      there_at: 去程约 %{hour}
+      back_at: 返程约 %{hour}
+      always_same_way: 每次都走同一条路
+      same_way: "%{total} 次中有 %{usual} 次走同一条路"
+      no_usual_way: 每次走的路都不同
+      last_trip: 最近一次
+      previous: 上一条路线
+      next: 下一条路线
+      other_ways:
+        one: "%{count} 次走其他路"
+        other: "%{count} 次走其他路"
+      go_to_route: "路线 %{number}：%{origin} – %{destination}"
+      empty:
+        one: 今年还没有重复过的行程。
+        other: 今年还没有重复 %{count} 次的行程。
+      empty_hint: 路线来自你的到访记录，检测到到访后才会出现。
+      days:
+        weekdays: 工作日
+        weekends: 周末
+        any_day: 任意一天
     travel_story:
       your_travel_story: 您的旅行故事
       summer_2024: 2024 年夏季
@@ -4069,6 +4100,9 @@ zh:
         weekday_preference: 您在工作日出行的次数比周末多
         with_suggestion: "%{insight} %{suggestion}"
   jobs:
+    enhanced_import:
+      extract_job:
+        invalid_json: 文件不是有效的 JSON。请重新导出数据并导入新文件。
     tesla_mate:
       sync_job:
         teslamate_sync_failed: TeslaMateApi 同步失败
@@ -4077,6 +4111,9 @@ zh:
       import_flights_job:
         airtrail_sync_failed: AirTrail 同步失败
         your_airtrail_flight_sync_failed_with_error_message_check_your: 您的 AirTrail 航班同步失败：%{message}。请检查 AirTrail 设置后重试。
+    points:
+      anomaly_backfill_user_job:
+        nothing_changed: "已使用 GPS 噪声过滤器重新检查您的轨迹点。没有任何变化，因此您的轨迹、统计数据和摘要保持不变。"
     data_migrations:
       recalculate_anomalies_user_job:
         gps_noise_re_check_finished: GPS 噪声重新检查已完成
