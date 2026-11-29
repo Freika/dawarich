@@ -28,6 +28,18 @@ RSpec.describe 'Shared achievements' do
       expect(response).to redirect_to(root_path)
     end
 
+    it 'keeps a set unlocked for an award earned before it gained a region' do
+      regions = Achievements::Registry.find('country_it').region_codes.excluding('IT-23')
+      exploration.update!(state: { 'earned' => regions.index_with { '2026-05-01T10:00:00Z' } })
+      create(:user_achievement, user: user, achievement_key: 'country_it', earned_at: Time.utc(2026, 6, 1, 12))
+      shared = create(:achievement_progress, user: user, achievement_key: 'country_it',
+                                             sharing_enabled: true, sharing_uuid: SecureRandom.uuid)
+
+      get shared_achievement_path(shared.sharing_uuid)
+
+      expect(response.body).to include('Unlocked · 1 Jun 2026')
+    end
+
     it 'renders the badge page without authentication' do
       get shared_achievement_path(progress.sharing_uuid)
 
@@ -47,6 +59,27 @@ RSpec.describe 'Shared achievements' do
       expect(card).to be_present
       expect(card['data-action']).not_to include('pointermove->achievement-card#move')
       expect(card.at_css('.ach-spectral--locked')).to be_present
+    end
+
+    it 'stages the card with its rarity, a card call to action and share actions' do
+      get shared_achievement_path(progress.sharing_uuid)
+
+      stage = Nokogiri::HTML(response.body).at_css('[data-testid="public-card-stage"]')
+      expect(stage['data-rarity']).to be_present
+      expect(stage.at_css('h1').text).to include('Germany Explorer')
+      expect(stage.at_css('a[data-testid="public-card-cta"]')['href']).to include('utm_content=card_cta')
+      expect(stage.at_css('[data-clipboard-text-value]')['data-clipboard-text-value'])
+        .to eq(shared_achievement_url(progress.sharing_uuid))
+      expect(stage.at_css('a[download]')['href']).to eq(shared_achievement_image_path(progress.sharing_uuid))
+      expect(stage.at_css('a[download]')['download']).to end_with('.png')
+      expect(stage.at_css('[data-testid="public-card-ladder"]')).to be_nil
+      expect(Nokogiri::HTML(response.body).css('main').size).to eq(1)
+    end
+
+    it 'keeps the embed free of the stage' do
+      get shared_achievement_path(progress.sharing_uuid), params: { embed: 1 }
+
+      expect(Nokogiri::HTML(response.body).at_css('[data-testid="public-card-stage"]')).to be_nil
     end
 
     it 'is embeddable in third-party iframes' do

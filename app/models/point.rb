@@ -44,7 +44,17 @@ class Point < ApplicationRecord
   scope :visited, -> { where.not(visit_id: nil) }
   scope :not_visited, -> { where(visit_id: nil) }
   scope :complete, -> { where.not(timestamp: nil).where.not(lonlat: nil) }
+  # Native presence observations retain real coordinates/time for visits, but are
+  # not movement vertices. Do not classify all sensor-reported still fixes this way.
+  ROUTE_OBSERVATION_SQL = "COALESCE(points.motion_data->>'action', '') <> 'stationary_presence'"
+  scope :route_observations, -> { where(ROUTE_OBSERVATION_SQL) }
+
+  def stationary_presence?
+    has_attribute?(:motion_data) && motion_data&.fetch('action', nil) == 'stationary_presence'
+  end
+
   scope :not_anomaly, -> { where(anomaly: [false, nil]) }
+  scope :not_flyover, -> { where(CountriesAndCities.not_flyover_sql) }
   scope :anomaly, -> { where(anomaly: true) }
   # Ingest, cleanup and the anomaly filter must all agree on what counts as a
   # broken coordinate; Points::NullIsland owns that definition.
@@ -129,6 +139,11 @@ class Point < ApplicationRecord
     reverse_geocoded_at.present?
   end
 
+  def address_line
+    props = Geocoding::ResultNormalizer.from_data(geodata)[:properties]
+    props.values_at('street', 'city', 'country').compact_blank.join(', ').presence
+  end
+
   def lon
     lonlat.x
   end
@@ -174,7 +189,7 @@ class Point < ApplicationRecord
 
   # Metrics/AbcSize
   def broadcast_coordinates
-    if user.safe_settings.live_map_enabled
+    if user.safe_settings.live_map_enabled && !Maps::PrivacyZoneMasker.new(user).in_zone?(lon, lat)
       PointsChannel.broadcast_to(
         user,
         [

@@ -4,6 +4,12 @@ module Achievements
   class CheckJob < ApplicationJob
     queue_as :achievements
 
+    # A dwell query past PlannedRows::STATEMENT_TIMEOUT would time out again on retry.
+    # Pending timestamps stay queued for the next scheduled check.
+    discard_on ActiveRecord::QueryCanceled do |job, error|
+      Rails.logger.warn("Achievements::CheckJob discarded for user #{job.arguments.first}: #{error.class}")
+    end
+
     DEBOUNCE_DELAY = 1.minute
     LOCK_TTL = 1.hour
     PENDING_TTL = 3.days
@@ -46,10 +52,16 @@ module Achievements
       user = User.find_by(id: user_id)
       return unless user
 
+      unless user.feature_enabled?(:achievements)
+        Sidekiq.redis { |redis| redis.del(self.class.pending_key(user_id)) }
+        return
+      end
+
       pending = self.class.pending_members(user_id)
       notify &&= Progress.current_exploration.exists?(user_id: user_id)
       oldest_timestamp = [oldest_timestamp, *pending.map(&:to_i)].compact.min
       Achievements::RegionSetChecker.new(user, notify: notify, oldest_timestamp: oldest_timestamp).call
+      Achievements::CollectionSchedule.call(user, notify: notify)
 
       Sidekiq.redis { |redis| redis.zrem(self.class.pending_key(user_id), pending) } if pending.any?
     end

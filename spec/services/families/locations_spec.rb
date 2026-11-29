@@ -55,6 +55,15 @@ RSpec.describe Families::Locations do
       expect(result.first[:name]).to eq(other_user.email)
     end
 
+    it 'hides members who turned the family feature off' do
+      other_user.update_family_location_sharing!(true, duration: 'permanent', share_history: true)
+      other_user.update!(settings: other_user.settings.merge('family_enabled' => false))
+      create(:point, user: other_user, timestamp: now.to_i)
+
+      expect(described_class.new(user).call).to be_empty
+      expect(described_class.new(user).history(start_at: now - 1.hour, end_at: now + 1.hour)).to be_empty
+    end
+
     it 'uses profile names for the location and history payloads' do
       other_user.update!(first_name: 'Ada', last_name: 'Lovelace')
       other_user.update_family_location_sharing!(true, duration: 'permanent', share_history: true)
@@ -78,6 +87,25 @@ RSpec.describe Families::Locations do
       expect(result.length).to eq(1)
       expect(result.first[:timestamp]).to eq(real_point.timestamp)
       expect(result.first[:updated_at]).to eq(Time.zone.at(real_point.timestamp))
+    end
+
+    describe 'last known address' do
+      before do
+        other_user.update_family_location_sharing!(true, duration: 'permanent')
+        create(:point, user: other_user, timestamp: 1.hour.ago.to_i, geodata: {
+                 'properties' => { 'street' => 'Karl-Heine-Straße', 'city' => 'Leipzig', 'country' => 'Germany' }
+               })
+      end
+
+      it 'is included when reverse geocoding is enabled' do
+        configure_instance_geocoding
+
+        expect(described_class.new(user).call.first[:address]).to eq('Karl-Heine-Straße, Leipzig, Germany')
+      end
+
+      it 'is left out when reverse geocoding is off' do
+        expect(described_class.new(user).call.first[:address]).to be_nil
+      end
     end
 
     it 'excludes a member the caller asked to skip' do

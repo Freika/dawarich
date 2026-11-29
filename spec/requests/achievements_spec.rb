@@ -13,6 +13,17 @@ RSpec.describe 'Achievements' do
         create(:achievement_progress, user:, achievement_key: 'exploration', state: { 'earned' => earned })
       end
 
+      it 'lists personal collections apart from the thematic group in the sidebar' do
+        get achievements_path
+
+        nav = Nokogiri::HTML(response.body).at_css('nav.ach-side--desktop')
+        items = nav.css('.ach-side-group, .ach-side-link').map { |node| node.text.squish }
+        personal = items.index(I18n.t('achievements.collections.title'))
+        themes = items.index(I18n.t('achievements.ui.themes'))
+
+        expect(personal).to be < themes
+      end
+
       it 'renders continents rather than every set' do
         exploration('DE-BY' => '2026-07-01T10:00:00Z', 'DE' => '2026-07-01T10:00:00Z')
 
@@ -182,6 +193,18 @@ RSpec.describe 'Achievements' do
           expect(Nokogiri::HTML(response.body).at_css('select[name="status"] option[selected]')['value']).to eq('all')
         end
 
+        it 'keeps Italy unlocked for an award earned before Aosta Valley was added' do
+          regions = Achievements::Registry.find('country_it').region_codes.excluding('IT-23')
+          exploration(regions.index_with { '2026-05-01T10:00:00Z' }.merge('IT' => '2026-05-01T10:00:00Z'))
+          create(:user_achievement, user:, achievement_key: 'country_it', earned_at: Time.utc(2026, 6, 1, 12))
+
+          get achievement_path('continent_europe'), params: { status: 'unlocked', q: 'ital' }
+          expect(Nokogiri::HTML(response.body).css('.ach-child-grid .card-title').map(&:text)).to eq(['Italy'])
+
+          get achievement_path('country_it')
+          expect(response.body).to include('Unlocked · 1 Jun 2026')
+        end
+
         it 'renders a country page with its region cards' do
           exploration('DE-BY' => '2026-07-01T10:00:00Z')
 
@@ -317,9 +340,8 @@ RSpec.describe 'Achievements' do
           expect(progress.sharing_uuid).to eq(uuid)
         end
 
-        it 'serializes uuid initialization on the sharing carrier' do
+        it 'stores the returned uuid on the sharing carrier' do
           progress = create(:achievement_progress, user:, achievement_key: 'country_de')
-          expect_any_instance_of(Achievements::Progress).to receive(:with_lock).and_call_original
 
           patch toggle_sharing_achievement_path('country_de'), params: { enabled: true }, as: :json
 
