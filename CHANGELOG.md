@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - GPX imports skip track points with an unreadable time instead of failing the whole import.
 - Real-time track generation retries up to three times after a database timeout or deadlock, instead of leaving recent points without a track until the next upload.
 - A malformed JSON import file now fails visit and place extraction with a "not valid JSON" message, and the file's contents are no longer stored in the error.
+- The timezone list in Settings, General now includes every IANA zone in use by a country, such as America/Vancouver and America/Edmonton, not only the zones Rails names. A saved timezone missing from the list no longer shows as the first option and gets replaced by it when the page is saved.
 
 ## [1.24.0] - 2026-11-28, Berlin
 
