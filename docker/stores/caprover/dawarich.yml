@@ -1,0 +1,109 @@
+captainVersion: 4
+
+services:
+    $$cap_appname:
+        caproverExtra:
+            # CapRover does not read `entrypoint`, and the image's own ENTRYPOINT is
+            # `bundle exec`, which would skip database setup and migrations.
+            dockerfileLines:
+                - FROM freikin/dawarich:$$cap_dawarich_version
+                - ENTRYPOINT ["web-entrypoint.sh"]
+                - CMD ["bin/rails", "server", "-p", "3000", "-b", "::"]
+            containerHttpPort: '3000'
+            websocketSupport: 'true'
+        environment:
+            RAILS_ENV: production
+            SELF_HOSTED: 'true'
+            STORE_GEODATA: 'true'
+            RAILS_LOG_TO_STDOUT: 'true'
+            SIDEKIQ_EMBEDDED: 'true'
+            WEB_CONCURRENCY: '0'
+            BACKGROUND_PROCESSING_CONCURRENCY: '2'
+            DATABASE_HOST: srv-captain--$$cap_appname-db
+            DATABASE_PORT: '5432'
+            DATABASE_USERNAME: dawarich
+            DATABASE_PASSWORD: $$cap_db_password
+            DATABASE_NAME: dawarich
+            REDIS_URL: redis://srv-captain--$$cap_appname-redis:6379/0
+            APPLICATION_HOSTS: $$cap_appname.$$cap_root_domain
+            APPLICATION_PROTOCOL: http
+            TIME_ZONE: $$cap_time_zone
+            SECRET_KEY_BASE: $$cap_secret_key_base
+            ARCHIVE_ENCRYPTION_KEY: $$cap_archive_encryption_key
+        volumes:
+            - $$cap_appname-storage:/var/app/storage
+            - $$cap_appname-watched:/var/app/tmp/imports/watched
+        depends_on:
+            - $$cap_appname-db
+            - $$cap_appname-redis
+
+    $$cap_appname-db:
+        image: imresamu/postgis:$$cap_postgis_version
+        environment:
+            POSTGRES_USER: dawarich
+            POSTGRES_PASSWORD: $$cap_db_password
+            POSTGRES_DB: dawarich
+        volumes:
+            - $$cap_appname-db-data:/var/lib/postgresql/data
+        caproverExtra:
+            notExposeAsWebApp: 'true'
+
+    $$cap_appname-redis:
+        image: redis:$$cap_redis_version
+        command: redis-server --save 900 1 --save 300 10 --appendonly no
+        volumes:
+            - $$cap_appname-redis-data:/data
+        caproverExtra:
+            notExposeAsWebApp: 'true'
+
+caproverOneClickApp:
+    variables:
+        - id: $$cap_dawarich_version
+          label: Dawarich version
+          defaultValue: '1.24.0'
+          description: Check the releases at https://github.com/Freika/dawarich/releases
+          validRegex: /^([^\s^\/])+$/
+        - id: $$cap_postgis_version
+          label: PostGIS image version
+          defaultValue: '17-3.5-alpine'
+          description: A multi-architecture PostGIS build. Tags are listed at https://hub.docker.com/r/imresamu/postgis/tags
+          validRegex: /^([^\s^\/])+$/
+        - id: $$cap_redis_version
+          label: Redis version
+          defaultValue: '8-alpine'
+          description: Check the tags at https://hub.docker.com/_/redis/tags
+          validRegex: /^([^\s^\/])+$/
+        - id: $$cap_time_zone
+          label: Time zone
+          defaultValue: 'Etc/UTC'
+          description: Used to group your points into days, for example Europe/Berlin.
+          validRegex: /^.{1,}$/
+        - id: $$cap_db_password
+          label: Database password
+          defaultValue: $$cap_gen_random_hex(32)
+          validRegex: /^[a-zA-Z0-9]{16,}$/
+        - id: $$cap_secret_key_base
+          label: Secret key base
+          defaultValue: $$cap_gen_random_hex(128)
+          description: Signs sessions and derives the 2FA encryption keys. Keep it; changing it logs everyone out and breaks 2FA.
+          validRegex: /^[a-zA-Z0-9]{64,}$/
+        - id: $$cap_archive_encryption_key
+          label: Archive encryption key
+          defaultValue: $$cap_gen_random_hex(64)
+          description: Encrypts archived raw point data. Keep it; archives written with it cannot be read without it.
+          validRegex: /^[a-zA-Z0-9]{32,}$/
+    instructions:
+        start: |-
+            Dawarich is a self-hosted alternative to Google Timeline. It needs at least 2 GB of RAM.
+
+            Google Takeout and GPX files can be hundreds of megabytes. Raise the upload limit by adding `client_max_body_size 1G;` under HTTP Settings > Edit Default Nginx Configurations of the app after it is deployed.
+        end: |-
+            Dawarich is deployed at http://$$cap_appname.$$cap_root_domain. The first start runs database setup and takes one to two minutes.
+
+            Log in with email demo@dawarich.app and password safepassword, then change the password under Account right away: the app is reachable by anyone who knows its address.
+
+            Enable HTTPS under HTTP Settings. If you add a custom domain, add it to APPLICATION_HOSTS in App Configs, separated by a comma, or Rails will reject requests to it.
+    displayName: Dawarich
+    isOfficial: false
+    description: Self-hosted alternative to Google Timeline. Track, import and explore your location history on a map.
+    documentation: https://dawarich.app/docs/intro
