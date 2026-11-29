@@ -1,8 +1,11 @@
-name: Mirror master to OneDev
+name: Mirror master and tags to OneDev
 
 on:
   push:
     branches: [master]
+    tags: ['*']
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -14,18 +17,18 @@ concurrency:
 
 jobs:
   mirror:
-    if: github.repository == 'Freika/dawarich' && github.ref == 'refs/heads/master'
+    if: github.repository == 'Freika/dawarich'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Check out master with its history
+      - name: Check out master with its history and tags
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: master
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Push master to OneDev
+      - name: Push master and tags to OneDev
         env:
           ONEDEV_MIRROR_TOKEN: ${{ secrets.ONEDEV_MIRROR_TOKEN }}
         shell: bash
@@ -49,8 +52,10 @@ jobs:
           chmod 700 "$askpass"
           export GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0
 
-          # Fast-forward only: a diverged OneDev master fails the push instead
-          # of being overwritten. The OneDev master trigger builds the image.
+          # No force: a diverged OneDev master, or a tag that points elsewhere
+          # on OneDev, fails the push instead of being overwritten. Tags that
+          # already match are skipped, so reruns and the first backfill are safe.
+          # The OneDev master trigger builds the image; tags trigger nothing.
           git -c credential.helper= push \
             https://onedev.dwri.xyz/dawarich.git \
-            HEAD:refs/heads/master
+            HEAD:refs/heads/master 'refs/tags/*:refs/tags/*'
