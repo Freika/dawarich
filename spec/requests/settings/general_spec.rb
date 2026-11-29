@@ -77,6 +77,18 @@ RSpec.describe 'settings/general', type: :request do
         expect(select['value']).to eq(effective_timezone)
       end
 
+      it 'keeps a saved timezone that Rails does not name selected through a form submit' do
+        user.update!(settings: { 'timezone' => 'America/Vancouver' })
+        get settings_general_index_url
+
+        select = Nokogiri::HTML(response.body).at_css('select[name="timezone"]')
+        expect(select.at_css('option[selected]')['value']).to eq('America/Vancouver')
+
+        patch settings_general_path, params: { timezone: select.at_css('option[selected]')['value'] }
+
+        expect(user.reload.settings['timezone']).to eq('America/Vancouver')
+      end
+
       it 'shows a not-configured notice instead of preferences when SMTP is unset' do
         allow(ENV).to receive(:[]).with('SMTP_SERVER').and_return(nil)
 
