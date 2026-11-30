@@ -36,8 +36,8 @@ RSpec.describe Tcx::Importer do
           .to eq([{ 'activity_type' => 'running' }])
       end
 
-      it 'leaves tracker_id nil when no <Creator> element is present' do
-        expect(Point.where(import_id: import.id).pluck(:tracker_id).uniq).to eq([nil])
+      it 'keeps the points of a file without a <Creator> element on their own tracker' do
+        expect(Point.where(import_id: import.id).pluck(:tracker_id).uniq).to eq(["import-#{import.id}"])
       end
     end
 
@@ -127,7 +127,23 @@ RSpec.describe Tcx::Importer do
       end
 
       it 'stamps a point source for the tracker' do
-        expect(Point.where(import_id: import.id).pluck(:source_id).uniq).to all(be_present)
+        source_ids = Point.where(import_id: import.id).distinct.pluck(:source_id)
+
+        expect(PointSource.where(id: source_ids).pluck(:tracker_id)).to eq(['Polar Grit X'])
+      end
+    end
+
+    context 'with a <Creator> whose name is blank' do
+      let(:file) { Tempfile.new(['creator', '.tcx']) }
+
+      after { file.unlink }
+
+      it 'keeps the points on the import tracker' do
+        file.write(build_tcx(device: '   '))
+        file.close
+        described_class.new(import, user.id, file.path).call
+
+        expect(Point.where(import_id: import.id).pluck(:tracker_id).uniq).to eq(["import-#{import.id}"])
       end
     end
   end
@@ -135,7 +151,7 @@ RSpec.describe Tcx::Importer do
   def build_tcx(id: 'Morning Run', notes: nil, device: nil)
     notes_xml = notes ? "<Extensions><TPX><Notes>#{notes}</Notes></TPX></Extensions>" : ''
     creator_xml = if device
-                    %(<Creator xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="Device_t">) +
+                    %(<Creator xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="Device_t">) \
                       "<Name>#{device}</Name><ProductID>217</ProductID></Creator>"
                   else
                     ''

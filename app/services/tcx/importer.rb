@@ -40,7 +40,7 @@ class Tcx::Importer
     return [] if activity.blank?
 
     sport = activity['Sport']
-    tracker_id = tracker_id_for(activity)
+    tracker_id = tracker_id_for(activity) || "import-#{import.id}"
     laps = Array.wrap(activity['Lap'])
 
     laps.flat_map { |lap| parse_lap(lap, sport, tracker_id) }.compact
