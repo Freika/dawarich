@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - GPX imports skip track points with an unreadable time instead of failing the whole import.
 - Real-time track generation retries up to three times after a database timeout or deadlock, instead of leaving recent points without a track until the next upload.
 - A malformed JSON import file now fails visit and place extraction with a "not valid JSON" message, and the file's contents are no longer stored in the error.
+- TCX imports keep the device named in the file (for example a Polar or Garmin watch) as the points' tracker, and a file without one gets a tracker of its own, so they are no longer merged into one track with phone tracking from the same time. Thanks @qosch! (#3780)
 
 ## [1.24.0] - 2026-11-28, Berlin
 
