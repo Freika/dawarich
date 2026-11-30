@@ -54,7 +54,7 @@ RSpec.describe Immich::ConnectionTester do
 
   it 'asks for one asset from today' do
     stub_thumbnail
-    expected = { 'size' => 1, 'page' => 1, 'order' => 'asc', 'withExif' => true }
+    expected = { 'size' => 1, 'page' => 1, 'order' => 'asc', 'withExif' => true, 'visibility' => 'timeline' }
     metadata = stub_metadata.with do |request|
       body = JSON.parse(request.body)
       body.slice(*expected.keys) == expected && body['takenAfter'].present?
