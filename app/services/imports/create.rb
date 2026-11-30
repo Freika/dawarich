@@ -135,7 +135,11 @@ class Imports::Create
   end
 
   def update_import_points_count(import)
-    Import::UpdatePointsCountJob.perform_later(import.id)
+    if import.fit?
+      import.update!(processed: import.points.count)
+    else
+      Import::UpdatePointsCountJob.perform_later(import.id)
+    end
   end
 
   def notify_if_all_skipped(import)
