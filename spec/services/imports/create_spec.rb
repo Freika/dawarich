@@ -477,6 +477,23 @@ RSpec.describe Imports::Create do
       end
     end
 
+    context 'when FIT records span multiple batches' do
+      let(:import) { create(:import, user:, source: 'fit') }
+
+      it 'shows all stored points as soon as the import completes' do
+        stub_const('Fit::Importer::BATCH_SIZE', 2)
+        Tempfile.create(['cycling', '.fit']) do |file|
+          generate_fit_fixture(file.path)
+          File.open(file.path, 'rb') do |fixture|
+            import.file.attach(io: fixture, filename: 'cycling.fit', content_type: 'application/octet-stream')
+          end
+        end
+
+        expect { service.call }.to change { import.points.count }.from(0).to(3)
+        expect(import.reload).to have_attributes(status: 'completed', processed: 3)
+      end
+    end
+
     describe 'archive dispatch' do
       let(:gpx_content) do
         File.read(Rails.root.join('spec/fixtures/files/gpx/gpx_track_single_segment.gpx'))
