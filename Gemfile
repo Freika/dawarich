@@ -9,7 +9,7 @@ gem 'activerecord-postgis-adapter', '11.1.1'
 # https://meta.discourse.org/t/cant-rebuild-due-to-aws-sdk-gem-bump-and-new-aws-data-integrity-protections/354217/40
 gem 'addressable', '>= 2.9.0'
 gem 'apple_id', '~> 1.2'
-gem 'aws-sdk-core', '~> 3.271', require: false
+gem 'aws-sdk-core', '~> 3.272', require: false
 gem 'aws-sdk-kms', '~> 1.145', require: false
 gem 'aws-sdk-s3', '~> 1.245', require: false
 gem 'bcrypt', '>= 3.1.22'
@@ -32,7 +32,7 @@ gem 'h3', '~> 3.7'
 gem 'httparty', '>= 0.24.0'
 gem 'importmap-rails'
 gem 'json', '>= 2.19.2'
-gem 'jwt', '~> 3.3.0'
+gem 'jwt', '~> 3.3.1'
 gem 'kaminari'
 gem 'lograge'
 gem 'mcp', '~> 1.11'
