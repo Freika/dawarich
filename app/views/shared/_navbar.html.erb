@@ -62,7 +62,8 @@
       </ul>
     </details>
     <% end %>
-    <%= link_to (user_signed_in? ? preferred_map_path : root_path), class: 'btn btn-ghost normal-case text-xl gap-2' do %>
+    <%= link_to (user_signed_in? ? preferred_map_path : root_path), class: 'btn btn-ghost normal-case text-xl gap-2',
+                data: (user_signed_in? ? {} : { turbo: false }) do %>
       <%= image_tag 'logo.svg', alt: t('.dawarich_logo'), class: 'h-8 w-8 rounded-[20%]' %>
       <span><%= t('.dawarich') %><sup>β</sup></span>
     <% end %>
