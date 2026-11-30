@@ -45,7 +45,9 @@ services:
       SECRET_KEY_BASE: ${APP_DAWARICH_SECRET_KEY_BASE}
       ARCHIVE_ENCRYPTION_KEY: ${APP_DAWARICH_ARCHIVE_ENCRYPTION_KEY}
     volumes:
-      - ${APP_DATA_DIR}/data/storage:/var/app/storage
+      # Not data/storage: umbrelOS rewrites ${APP_DATA_DIR}/data/storage to the app's
+      # home folder, outside data/, so it would not move with the app's data.
+      - ${APP_DATA_DIR}/data/uploads:/var/app/storage
       - ${APP_DATA_DIR}/data/watched:/var/app/tmp/imports/watched
     healthcheck:
       test: ["CMD-SHELL", "wget -qO - http://127.0.0.1:3000/api/v1/health | grep -q '\"status\"\\s*:\\s*\"ok\"'"]
