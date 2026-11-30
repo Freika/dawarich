@@ -87,7 +87,7 @@ GEM
       securerandom (>= 0.3)
       tzinfo (~> 2.0, >= 2.0.5)
       uri (>= 0.13.1)
-    addressable (2.9.2)
+    addressable (2.10.0)
       public_suffix (>= 2.0.2, < 8.0)
     aes_key_wrap (1.1.0)
     anonymous_loader (0.1.3)
@@ -104,8 +104,8 @@ GEM
     auth-sanitizer (0.2.3)
       version_gem (~> 1.1, >= 1.1.14)
     aws-eventstream (1.4.1)
-    aws-partitions (1.1310.0)
-    aws-sdk-core (3.271.0)
+    aws-partitions (1.1313.0)
+    aws-sdk-core (3.272.0)
       aws-eventstream (~> 1, >= 1.4.1)
       aws-partitions (~> 1, >= 1.992.0)
       aws-sigv4 (~> 1.9)
@@ -117,7 +117,7 @@ GEM
     aws-sdk-kms (1.145.0)
       aws-sdk-core (~> 3, >= 3.270.0)
       aws-sigv4 (~> 1.5)
-    aws-sdk-s3 (1.245.0)
+    aws-sdk-s3 (1.245.2)
       aws-sdk-core (~> 3, >= 3.269.0)
       aws-sdk-kms (~> 1)
       aws-sigv4 (~> 1.5)
@@ -130,7 +130,7 @@ GEM
     bindata (2.4.15)
     bootsnap (1.26.2)
       msgpack (~> 1.5)
-    brakeman (8.1.0)
+    brakeman (8.1.1)
       racc
     builder (3.3.0)
     bundler-audit (0.9.3)
@@ -246,7 +246,7 @@ GEM
     hashdiff (1.3.0)
     hashie (5.1.0)
       logger
-    httparty (0.24.3)
+    httparty (0.25.1)
       csv
       mini_mime (>= 1.0.0)
       multi_xml (>= 0.5.2)
@@ -265,7 +265,7 @@ GEM
       rdoc (>= 4.0.0)
       reline (>= 0.4.2)
     jmespath (1.6.2)
-    json (3.1.0)
+    json (3.2.0)
     json-jwt (1.17.2)
       activesupport (>= 4.2)
       aes_key_wrap
@@ -280,7 +280,7 @@ GEM
       hana (~> 1.3)
       regexp_parser (~> 2.0)
       simpleidn (~> 0.2)
-    jwt (3.3.0)
+    jwt (3.3.1)
       base64
     kaminari (1.3.3)
       activesupport (>= 4.1.0)
@@ -415,10 +415,10 @@ GEM
     pg (1.7.0-arm64-darwin)
     pg (1.7.0-x86_64-darwin)
     pg (1.7.0-x86_64-linux)
-    posthog-rails (3.26.6)
-      posthog-ruby (= 3.34.3)
+    posthog-rails (3.27.3)
+      posthog-ruby (= 3.35.3)
       railties (>= 5.2.0)
-    posthog-ruby (3.34.3)
+    posthog-ruby (3.35.3)
       concurrent-ruby (~> 1)
     pp (0.6.4)
       prettyprint
@@ -440,8 +440,8 @@ GEM
       pry (>= 0.13, < 0.17)
     pry-rails (0.3.11)
       pry (>= 0.13.0)
-    public_suffix (7.0.5)
-    puma (8.1.2)
+    public_suffix (7.1.0)
+    puma (8.1.3)
       nio4r (~> 2.0)
     pundit (2.5.2)
       activesupport (>= 3.0.0)
@@ -602,7 +602,7 @@ GEM
       crass (~> 1.0.8)
       nokogiri (>= 1.19.7)
     securerandom (0.4.1)
-    selenium-webdriver (4.53.0)
+    selenium-webdriver (4.54.0)
       base64 (~> 0.2)
       logger (~> 1.4)
       rubyzip (>= 1.2.2, < 4.0)
@@ -691,7 +691,7 @@ GEM
       activesupport
       faraday (~> 2.0)
       faraday-follow_redirects
-    webmock (3.36.0)
+    webmock (3.42.0)
       addressable (>= 2.8.0)
       crack (>= 0.3.2)
       hashdiff (>= 0.4.0, < 2.0.0)
@@ -731,7 +731,7 @@ GEM
       sidekiq
       yabeda (~> 0.6)
     zeitwerk (2.8.3)
-    zlib (3.2.4)
+    zlib (3.3.0)
 
 PLATFORMS
   aarch64-linux
@@ -745,7 +745,7 @@ DEPENDENCIES
   activerecord-postgis-adapter (= 11.1.1)
   addressable (>= 2.9.0)
   apple_id (~> 1.2)
-  aws-sdk-core (~> 3.271)
+  aws-sdk-core (~> 3.272)
   aws-sdk-kms (~> 1.145)
   aws-sdk-s3 (~> 1.245)
   bcrypt (>= 3.1.22)
@@ -777,7 +777,7 @@ DEPENDENCIES
   httparty (>= 0.24.0)
   importmap-rails
   json (>= 2.19.2)
-  jwt (~> 3.3.0)
+  jwt (~> 3.3.1)
   kaminari
   lograge
   mcp (~> 1.11)
