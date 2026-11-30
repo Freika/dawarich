@@ -109,7 +109,7 @@ RSpec.describe Achievements::SetPresenter do
 
   describe 'a flat country' do
     it 'completes on a single country code' do
-      set = presenter('country_fr', earned: { 'FR' => '2026-05-01' })
+      set = presenter('country_lu', earned: { 'LU' => '2026-05-01' })
 
       expect(set).to be_flat
       expect(set.target).to eq(1)
@@ -166,26 +166,26 @@ RSpec.describe Achievements::SetPresenter do
     end
 
     it 'still completes a flat country on its own code' do
-      set = presenter('continent_europe', earned: { 'FR' => '2026-05-01' })
-      france = set.region_cards.find { |card| card[:name] == 'France' }
+      set = presenter('continent_europe', earned: { 'LU' => '2026-05-01' })
+      luxembourg = set.region_cards.find { |card| card[:name] == 'Luxembourg' }
 
-      expect(france[:completed]).to be(true)
-      expect(france[:percent]).to eq(100)
+      expect(luxembourg[:completed]).to be(true)
+      expect(luxembourg[:percent]).to eq(100)
     end
 
     it 'leaves flat countries unlinked' do
       set = presenter('continent_europe')
-      france = set.region_cards.find { |card| card[:name] == 'France' }
+      luxembourg = set.region_cards.find { |card| card[:name] == 'Luxembourg' }
 
-      expect(france[:key]).to be_nil
+      expect(luxembourg[:key]).to be_nil
     end
 
     it 'exposes the achievement key of a flat (leaf) country for sharing' do
       set = presenter('continent_europe')
-      france = set.region_cards.find { |card| card[:name] == 'France' }
+      luxembourg = set.region_cards.find { |card| card[:name] == 'Luxembourg' }
       germany = set.region_cards.find { |card| card[:name] == 'Germany' }
 
-      expect(france[:share_key]).to eq('country_fr')
+      expect(luxembourg[:share_key]).to eq('country_lu')
       expect(germany[:share_key]).to be_nil
     end
   end

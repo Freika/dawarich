@@ -2563,24 +2563,24 @@ continents:
           lon: 2.452
           zoom: 3.8
         subdivisions:
+          FR-20R: Corse
+          FR-971: Guadeloupe
+          FR-972: Martinique
+          FR-973: French Guiana
+          FR-974: Réunion
+          FR-976: Mayotte
           FR-ARA: Auvergne-Rhône-Alpes
           FR-BFC: Bourgogne-Franche-Comté
           FR-BRE: Bretagne
           FR-CVL: Centre-Val de Loire
-          FR-COR: Corse
           FR-GES: Grand Est
           FR-HDF: Hauts-de-France
           FR-IDF: Île-de-France
-          FR-NOR: Normandie
           FR-NAQ: Nouvelle-Aquitaine
+          FR-NOR: Normandie
           FR-OCC: Occitanie
-          FR-PDL: Pays de la Loire
           FR-PAC: Provence-Alpes-Côte d'Azur
-          FR-GP: Guadeloupe
-          FR-GF: Guyane
-          FR-MQ: Martinique
-          FR-RE: La Réunion
-          FR-YT: Mayotte
+          FR-PDL: Pays de la Loire
       DE:
         name: Germany
         art:
