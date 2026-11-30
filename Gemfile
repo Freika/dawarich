@@ -72,7 +72,7 @@ gem 'sidekiq-cron', '>= 2.4.0'
 gem 'sidekiq-limit_fetch'
 gem 'sprockets-rails'
 gem 'stimulus-rails'
-gem 'tailwindcss-rails', '= 3.3.2'
+gem 'tailwindcss-rails', '4.7.0'
 gem 'turbo-rails', '>= 2.0.17'
 gem 'tzf2', '~> 0.0.1'
 gem 'tzinfo-data', platforms: %i[mingw mswin x64_mingw jruby]
