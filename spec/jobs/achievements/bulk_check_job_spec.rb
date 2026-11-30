@@ -71,6 +71,15 @@ RSpec.describe Achievements::BulkCheckJob do
       .to have_been_enqueued.with(current.id, notify: false, force: false, oldest_timestamp: 0).once
   end
 
+  it 'passes awards to take back to every check' do
+    current = eligible_user
+
+    described_class.perform_now(notify: false, rebuild: true, revoke: ['country_fr'])
+
+    expect(Achievements::CheckJob).to have_been_enqueued
+      .with(current.id, notify: false, force: false, oldest_timestamp: 0, revoke: ['country_fr']).once
+  end
+
   it 'ignores users without usable points' do
     user = create(:user, status: :active)
 
