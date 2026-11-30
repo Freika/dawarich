@@ -35,7 +35,9 @@ services:
       - DATABASE_PASSWORD=${SERVICE_PASSWORD_POSTGRES}
       - DATABASE_NAME=${POSTGRES_DB:-dawarich}
       - REDIS_URL=redis://default:${SERVICE_PASSWORD_REDIS}@redis:6379/0
-      - APPLICATION_HOSTS=${SERVICE_FQDN_DAWARICH_3000}
+      # Not SERVICE_FQDN_DAWARICH_3000: Coolify appends ":3000" to it, and Rails would
+      # then block every request for the bare domain.
+      - APPLICATION_HOSTS=${SERVICE_FQDN_DAWARICH}
       # Coolify's proxy terminates TLS. "https" here would make Rails redirect the internal healthcheck.
       - APPLICATION_PROTOCOL=http
       - TIME_ZONE=${TIME_ZONE:-Etc/UTC}
