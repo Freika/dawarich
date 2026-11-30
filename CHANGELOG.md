@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Changed
 
 - rack-protection is updated to 4.2.2, which fixes three security advisories.
+- Ruby is updated to 4.0.10, which fixes a heap overflow in Ruby 4.0.0 to 4.0.9. Thanks @soffits! (#4055)
 
 ### Fixed
 
