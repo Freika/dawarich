@@ -18,7 +18,8 @@ RSpec.describe 'Language setting', type: :request do
   it 'offers every shipped language on the general settings page' do
     get settings_general_index_path
 
-    expect(choices(response.body).map { |c| c.at_css('input[name="locale"]')['value'] }).to eq(%w[en de es fr pl ca zh ru])
+    locales = choices(response.body).map { |c| c.at_css('input[name="locale"]')['value'] }
+    expect(locales).to eq(%w[en de es fr pl ca zh ru])
   end
 
   it 'names each language in its own words' do
