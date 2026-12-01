@@ -16,7 +16,7 @@ class Users::ImportData::Trips
   def call
     return 0 unless trips_data.is_a?(Array)
 
-    Rails.logger.info "Importing #{trips_data.size} trips for user: #{user.email}"
+    Rails.logger.info "Importing #{trips_data.size} trips for user #{user.id}"
 
     valid_trips = filter_and_prepare_trips
 

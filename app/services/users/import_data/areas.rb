@@ -19,7 +19,7 @@ class Users::ImportData::Areas
   def call
     return 0 unless areas_data.is_a?(Array)
 
-    Rails.logger.info "Importing #{areas_data.size} legacy areas as Places for user: #{user.email}"
+    Rails.logger.info "Importing #{areas_data.size} legacy areas as Places for user #{user.id}"
 
     created = areas_data.count { |area_data| import_area(area_data) == :created }
 
