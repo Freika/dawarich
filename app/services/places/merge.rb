@@ -72,22 +72,35 @@ module Places
     end
 
     def merge_visits
-      conflicting = duplicate.visits.where(<<~SQL.squish, survivor.id)
-        EXISTS (
-          SELECT 1
-          FROM visits survivor_visits
-          WHERE survivor_visits.user_id = visits.user_id
-            AND survivor_visits.started_at = visits.started_at
-            AND survivor_visits.place_id = ?
-        )
-      SQL
-      conflict_details = conflicting.order(:started_at).map do |visit|
-        other = survivor.visits.find_by(user_id: visit.user_id, started_at: visit.started_at)
+      collisions = visit_collisions
+      active = collisions.reject { |pair| pair.any?(&:soft_deleted?) }
+      conflict_details = active.map do |visit, other|
         { duplicate_id: visit.id, survivor_id: other.id, started_at: visit.started_at }
       end
       raise VisitConflict, conflict_details if conflict_details.any?
 
+      collisions.each do |visit, other|
+        visit.soft_deleted? ? drop_tombstone(visit, keep: other) : drop_tombstone(other, keep: visit)
+      end
       duplicate.visits.update_all(place_id: survivor.id)
+    end
+
+    # [duplicate visit, survivor visit] pairs that the unique
+    # (user_id, started_at, place_id) index would not allow on one place.
+    def visit_collisions
+      survivor_visits = survivor.visits.where(started_at: duplicate.visits.select(:started_at)).index_by(&:started_at)
+      duplicate.visits.order(:started_at).filter_map do |visit|
+        other = survivor_visits[visit.started_at]
+        [visit, other] if other
+      end
+    end
+
+    # A deleted visit is only a tombstone against re-detection; the other visit
+    # at the same start on the same place does that job, so the tombstone goes.
+    # Its notes move to the visit that stays.
+    def drop_tombstone(tombstone, keep:)
+      tombstone.notes.update_all(attachable_id: keep.id)
+      tombstone.destroy!
     end
 
     def merge_suggestions

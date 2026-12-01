@@ -163,6 +163,42 @@ RSpec.describe Places::Merge do
     expect(Place.exists?(duplicate.id)).to be(true)
   end
 
+  context 'when one of the colliding Visits was deleted' do
+    let(:started_at) { Time.zone.parse('2026-09-01 12:00:00') }
+
+    it 'drops the deleted duplicate Visit and merges' do
+      survivor_visit = create(:visit, user:, place: survivor, started_at:)
+      deleted_visit = create(:visit, user:, place: duplicate, started_at:, deleted_at: Time.current)
+
+      described_class.new(user:, survivor:, duplicate:).call
+
+      expect(Visit.exists?(deleted_visit.id)).to be(false)
+      expect(survivor_visit.reload.place).to eq(survivor)
+      expect(Place.exists?(duplicate.id)).to be(false)
+    end
+
+    it 'drops the deleted survivor Visit, moves the active one and keeps its notes' do
+      deleted_visit = create(:visit, user:, place: survivor, started_at:, deleted_at: Time.current)
+      note = create(:note, user:, attachable: deleted_visit)
+      duplicate_visit = create(:visit, user:, place: duplicate, started_at:)
+
+      described_class.new(user:, survivor:, duplicate:).call
+
+      expect(Visit.exists?(deleted_visit.id)).to be(false)
+      expect(duplicate_visit.reload.place).to eq(survivor)
+      expect(note.reload.attachable).to eq(duplicate_visit)
+    end
+
+    it 'keeps one deleted Visit when both were deleted' do
+      survivor_visit = create(:visit, user:, place: survivor, started_at:, deleted_at: Time.current)
+      create(:visit, user:, place: duplicate, started_at:, deleted_at: Time.current)
+
+      described_class.new(user:, survivor:, duplicate:).call
+
+      expect(survivor.visits.where(started_at:)).to contain_exactly(survivor_visit)
+    end
+  end
+
   it 'rejects Places belonging to another user' do
     other_place = create(:place, user: create(:user))
 
