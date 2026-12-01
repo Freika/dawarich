@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Added
 
 - Insights: a "Regular routes" card for the selected year shows the trips you make again and again between two places, five times or more, each on a small map in your track color with the usual way and the detours. Trips are built from detected visits and respect privacy zones.
+- Collect the Balkans achievement set by visiting Albania, Bosnia and Herzegovina, Bulgaria, Croatia, Greece, Montenegro, North Macedonia and Serbia. It works like the Benelux, Baltics and Scandinavia sets, and existing location history counts automatically.
 
 ### Changed
 
