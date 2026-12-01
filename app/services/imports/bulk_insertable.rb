@@ -43,13 +43,6 @@ module Imports
       0
     end
 
-    def fill_missing_velocities
-      filled = Points::VelocityFiller.new(import.id).call
-      return if filled.updated.zero?
-
-      Points::TileEpoch.bump_range(import.user_id, filled.first_timestamp, filled.last_timestamp)
-    end
-
     # Memoised across batches: one import usually carries a single
     # device/importer combo, so the resolver's cache turns the whole run into
     # one lookup instead of one per batch.
@@ -72,12 +65,13 @@ module Imports
 
     def create_import_error_notification(message)
       I18n.with_locale(import.user.locale) do
-        Notification.create!(
-          user_id: import.user_id,
+        Notifications::Create.new(
+          user: import.user,
+          kind: :error,
           title: I18n.t('services.imports.bulk_insertable.importer_name_import_error', importer_name: importer_name),
           content: message,
-          kind: :error
-        )
+          action_path: Notifications.paths.imports_path
+        ).call
       end
     end
 
