@@ -30,6 +30,24 @@ RSpec.describe '/settings/users', type: :request do
         end
       end
 
+      context 'when user is an admin whose account was disabled' do
+        let(:disabled_admin) { create(:user, :admin).tap { |user| user.update!(status: :inactive) } }
+
+        before { sign_in disabled_admin }
+
+        it 'cannot open the user list' do
+          get settings_users_url
+
+          expect(response).to redirect_to(root_url)
+        end
+
+        it 'cannot re-enable its own account' do
+          patch settings_user_url(disabled_admin), params: { user: { status: 'active' } }
+
+          expect(disabled_admin.reload).to be_inactive
+        end
+      end
+
       context 'when user is an admin' do
         describe 'GET /index' do
           before { sign_in admin }
