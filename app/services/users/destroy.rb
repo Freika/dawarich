@@ -9,7 +9,6 @@ class Users::Destroy
 
   def call
     user_id = user.id
-    user_email = user.email
 
     cancel_scheduled_jobs
 
@@ -102,7 +101,7 @@ class Users::Destroy
       attachment_owner_ids.each { |record_type, record_ids| purge_attachments_for(record_type, record_ids) }
     end
 
-    Rails.logger.info "User #{user_id} (#{user_email}) and all associated data deleted"
+    Rails.logger.info "User #{user_id} and all associated data deleted"
 
     cleanup_user_cache(user_id)
     forget_geofence_state

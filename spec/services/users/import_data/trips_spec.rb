@@ -158,7 +158,7 @@ RSpec.describe Users::ImportData::Trips, type: :service do
       end
 
       it 'logs the import process' do
-        expect(Rails.logger).to receive(:info).with("Importing 2 trips for user: #{user.email}")
+        expect(Rails.logger).to receive(:info).with("Importing 2 trips for user #{user.id}")
         expect(Rails.logger).to receive(:info).with('Trips import completed. Created: 2')
 
         service.call
@@ -261,7 +261,7 @@ RSpec.describe Users::ImportData::Trips, type: :service do
       end
 
       it 'logs the import process with 0 count' do
-        expect(Rails.logger).to receive(:info).with("Importing 0 trips for user: #{user.email}")
+        expect(Rails.logger).to receive(:info).with("Importing 0 trips for user #{user.id}")
         expect(Rails.logger).to receive(:info).with('Trips import completed. Created: 0')
 
         service.call

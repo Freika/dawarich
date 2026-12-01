@@ -59,7 +59,7 @@ class Users::ImportData
   end
 
   def import
-    @import_directory = Rails.root.join('tmp', "import_#{user.email.gsub(/[^0-9A-Za-z._-]/, '_')}_#{Time.current.to_i}")
+    @import_directory = Rails.root.join('tmp', "import_#{user.id}_#{Time.current.to_i}")
     FileUtils.mkdir_p(@import_directory)
 
     Revisions::ImportTransaction.call(user.id) do
@@ -145,7 +145,7 @@ class Users::ImportData
   end
 
   def process_archive_data
-    Rails.logger.info "Starting data import for user: #{user.email}"
+    Rails.logger.info "Starting data import for user #{user.id}"
 
     format_version = detect_format_version
     Rails.logger.info "Detected archive format version: #{format_version}"
@@ -176,7 +176,7 @@ class Users::ImportData
     # Leading :: is required — Users::ImportData::Points is the points handler
     # and would otherwise shadow the top-level Points namespace.
     flagged = ::Points::AnomalyFilter.new(user.id, min_timestamp, max_timestamp).call
-    Rails.logger.info "Flagged #{flagged} anomalous points after restore for user: #{user.email}"
+    Rails.logger.info "Flagged #{flagged} anomalous points after restore for user #{user.id}"
   rescue StandardError => e
     # A filtering failure must not discard an otherwise complete restore.
     ExceptionReporter.call(e, 'Anomaly filtering failed after data import')

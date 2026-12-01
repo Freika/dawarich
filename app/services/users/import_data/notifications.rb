@@ -14,7 +14,7 @@ class Users::ImportData::Notifications
   def call
     return 0 unless notifications_data.is_a?(Array)
 
-    Rails.logger.info "Importing #{notifications_data.size} notifications for user: #{user.email}"
+    Rails.logger.info "Importing #{notifications_data.size} notifications for user #{user.id}"
 
     valid_notifications = filter_and_prepare_notifications
 

@@ -26,7 +26,7 @@ class Users::ImportData::Points
   def call
     return 0 unless points_data.respond_to?(:each)
 
-    logger.info "Importing #{collection_description(points_data)} points for user: #{user.email}"
+    logger.info "Importing #{collection_description(points_data)} points for user #{user.id}"
 
     enumerate(points_data) do |point_data|
       add(point_data)
@@ -124,7 +124,6 @@ class Users::ImportData::Points
       @failed_count += @buffer.size
       logger.error "Failed to process point batch: #{e.message}"
       logger.error "Batch size: #{@buffer.size}"
-      logger.error "First point in failed batch: #{@buffer.first.inspect}"
       logger.error "Backtrace: #{e.backtrace.first(5).join('\n')}"
       ExceptionReporter.call(e, 'Failed to process point batch')
     ensure

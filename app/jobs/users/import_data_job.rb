@@ -28,7 +28,7 @@ class Users::ImportDataJob < ApplicationJob
     import_stats = Users::ImportData.new(user, archive_path).import
     User.where(id: user.id).update_all(points_count: user.points.count)
 
-    Rails.logger.info "Import completed successfully for user #{user.email}: #{import_stats}"
+    Rails.logger.info "Import completed successfully for user #{user.id}: #{import_stats}"
   rescue StandardError => e
     handle_import_failure(import, user, e)
 
