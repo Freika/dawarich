@@ -47,6 +47,16 @@ RSpec.describe Trips::Detection::Runner do
     end
   end
 
+  # Duplicate data: a point at home and a far point recorded in the same second.
+  it 'creates the trip when a point at home shares its timestamp with a far point' do
+    at_home(Time.utc(2026, 10, 10, 14))
+    in_lisbon(Time.utc(2026, 10, 10, 14))
+    in_lisbon(Time.utc(2026, 10, 14, 9))
+    at_home(Time.utc(2026, 10, 14, 18))
+
+    expect(run.sole).to have_attributes(started_at: Time.utc(2026, 10, 10, 14), ended_at: Time.utc(2026, 10, 14, 9))
+  end
+
   it 'does nothing for a user without a Home' do
     expect(described_class.new(create(:user)).call).to be_empty
   end

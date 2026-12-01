@@ -25,7 +25,8 @@ module Trips
             next
           end
 
-          span if night?(far)
+          # A lone far point at 03:00 has a night but no length.
+          span if span.started_at < span.ended_at && night?(far)
         end
 
         Result.new(periods:, long_absence:)
@@ -60,8 +61,10 @@ module Trips
         )
       end
 
+      # A point at home in the same second as a far point lands inside the run;
+      # joining to it would end the trip before its far points do.
       def within_road_join?(earlier, later)
-        earlier && later && later - earlier <= Policy::ROAD_JOIN_WINDOW.to_i
+        earlier && later && later >= earlier && later - earlier <= Policy::ROAD_JOIN_WINDOW.to_i
       end
 
       def night?(far)
