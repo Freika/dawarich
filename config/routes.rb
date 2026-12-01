@@ -73,7 +73,12 @@ Rails.application.routes.draw do
     end
     resources :background_jobs, only: %i[index create]
     patch 'background_jobs', to: 'background_jobs#update'
-    resource :visits, only: %i[show update]
+    resource :data_processing, only: %i[show update], controller: 'data_processing' do
+      post :recalculate
+      post :reapply_anomaly_filter
+      post :detect_trips
+    end
+    resource :visits, only: :show
     resources :users, only: %i[index show create destroy edit update] do
       member do
         post 'regenerate_api_key'
@@ -119,6 +124,8 @@ Rails.application.routes.draw do
   get 'trial/resume', to: 'trial/resume#show', as: :trial_resume
   get 'trial/welcome', to: 'trial/welcome#show', as: :trial_welcome
 
+  post 'analytics/first_map_view', to: 'analytics/first_map_views#create', as: :analytics_first_map_view
+
   resources :imports do
     get :download, on: :member
     resource :extraction, only: %i[create destroy], controller: 'imports/extractions'
@@ -158,10 +165,13 @@ Rails.application.routes.draw do
       post :bulk_merge
       get 'nearby'
     end
+    resources :homes, controller: 'places/homes', only: %i[create update destroy]
   end
+  resources :homes, only: :create
   resources :exports, only: %i[index create destroy]
   resources :posters, only: %i[create destroy]
   resources :route_videos, only: %i[create destroy]
+  resources :notes, only: %i[index new create edit update destroy]
   resources :trips do
     member do
       post :recalculate
@@ -202,7 +212,7 @@ Rails.application.routes.draw do
   # ApplicationController#ensure_family_feature_available!, since the routes are
   # built at boot and cannot depend on the current user's plan.
   resource :family, only: %i[show new create edit update destroy] do
-    resources :invitations, except: %i[edit update], controller: 'family/invitations'
+    resources :invitations, except: %i[new edit update], controller: 'family/invitations'
     resources :members, only: %i[destroy], controller: 'family/memberships'
     resources :location_requests, only: %i[show create], controller: 'family/location_requests' do
       member do
@@ -225,7 +235,9 @@ Rails.application.routes.draw do
       get :address
     end
   end
-  resources :notifications, only: %i[index show destroy]
+  resources :notifications, only: %i[index show destroy] do
+    get :open, on: :member
+  end
   post 'notifications/mark_as_read', to: 'notifications#mark_as_read', as: :mark_notifications_as_read
   post 'notifications/destroy_all', to: 'notifications#destroy_all', as: :delete_all_notifications
   resources :stats, only: :index do
@@ -295,6 +307,7 @@ Rails.application.routes.draw do
   devise_for :users, controllers: {
     registrations: 'users/registrations',
     sessions: 'users/sessions',
+    passwords: 'users/passwords',
     omniauth_callbacks: 'users/omniauth_callbacks'
   }
 
@@ -336,6 +349,13 @@ Rails.application.routes.draw do
 
   namespace :api do
     namespace :v1 do
+      post 'achievements/unlocks/next', to: 'achievements/unlocks#next'
+      post 'achievements/unlocks/:id/seen', to: 'achievements/unlocks#seen'
+      post 'achievements/unlocks/dismiss', to: 'achievements/unlocks#dismiss'
+      resources :achievements, only: %i[index show], param: :key do
+        patch :sharing, on: :member
+      end
+
       match 'mcp', to: 'mcp#handle', via: %i[get post delete]
       get   'photos', to: 'photos#index'
       get   'health', to: 'health#index'
@@ -477,8 +497,15 @@ Rails.application.routes.draw do
       end
 
       namespace :families do
-        resource :mine, only: [:show], controller: 'mine'
+        resource :mine, only: %i[show create update destroy], controller: 'mine'
         resource :sharing, only: [:update], controller: 'sharing'
+        resources :invitations, only: %i[create destroy] do
+          collection do
+            post :preview
+            post :accept
+          end
+        end
+        resources :members, only: :destroy, param: :user_id
         resources :locations, only: [:index] do
           collection do
             get :history
