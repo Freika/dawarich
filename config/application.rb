@@ -13,6 +13,11 @@ module Dawarich
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
 
+    # The 8.1 default, :json_allow_marshal, Marshal-loads any signed message
+    # that looks like Marshal, so a known SECRET_KEY_BASE becomes code
+    # execution. Messages have been written as JSON since 7.1 defaults.
+    config.active_support.message_serializer = :json
+
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
@@ -68,7 +73,7 @@ module Dawarich
     end
 
     config.active_record.encryption.primary_key =
-      env_or_dev_default('OTP_ENCRYPTION_PRIMARY_KEY',       'dawarich-dev-primary-key-not-for-production')
+      env_or_dev_default('OTP_ENCRYPTION_PRIMARY_KEY', 'dawarich-dev-primary-key-not-for-production')
     config.active_record.encryption.deterministic_key =
       env_or_dev_default('OTP_ENCRYPTION_DETERMINISTIC_KEY', 'dawarich-dev-deterministic-not-for-prod')
     config.active_record.encryption.key_derivation_salt =
