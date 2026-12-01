@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Added
 
 - Insights: a "Regular routes" card for the selected year shows the trips you make again and again between two places, five times or more, each on a small map in your track color with the usual way and the detours. Trips are built from detected visits and respect privacy zones.
+- Explore 27 Bulgarian cities with city cards, from Sofia, Plovdiv and Varna to every provincial capital, and collect Rila, Pirin and Central Balkan, Bulgaria's three national parks. Boundaries come from OpenStreetMap, like the German pilot catalog, in a separate regional file. Where OpenStreetMap has no boundary for the city itself, the card covers the city's municipality, including its villages. After the upgrade the updated boundary data installs in the background and exploration progress is recalculated once.
 
 ### Changed
 
