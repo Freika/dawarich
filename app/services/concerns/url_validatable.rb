@@ -36,8 +36,18 @@ module UrlValidatable
     IPAddr.new('224.0.0.0/4'),         # IPv4 multicast
     IPAddr.new('240.0.0.0/4'),         # IPv4 reserved
     IPAddr.new('fe80::/10'),           # IPv6 link-local (no scope-id support in URL form)
-    IPAddr.new('ff00::/8')             # IPv6 multicast
+    IPAddr.new('ff00::/8'),            # IPv6 multicast
+    IPAddr.new('2001::/32')            # Teredo: tunnels to an obfuscated IPv4 host
   ].freeze
+
+  # IPv6 prefixes that carry an IPv4 address, mapped to that address's bit
+  # offset from the right. A NAT64 gateway or 6to4 relay delivers traffic to
+  # the embedded IPv4 host, so it is checked against the IPv4 ranges too.
+  EMBEDDED_IPV4_PREFIXES = {
+    IPAddr.new('64:ff9b::/96') => 0,   # NAT64 well-known prefix
+    IPAddr.new('64:ff9b:1::/48') => 0, # NAT64 local-use prefix
+    IPAddr.new('2002::/16') => 80      # 6to4
+  }.freeze
 
   # Additional ranges blocked on cloud only. Self-hosters routinely point
   # at these (Docker bridge networks, LAN, loopback, Tailscale CGNAT,
@@ -91,7 +101,7 @@ module UrlValidatable
                         .map { |info| IPAddr.new(info.ip_address).native }.uniq
     raise SocketError if addresses.empty?
 
-    blocked = addresses.find { |ip| blocked_ranges.any? { |range| range.include?(ip) } }
+    blocked = addresses.find { |ip| [ip, *embedded_ipv4(ip)].any? { |candidate| blocked_address?(candidate) } }
     if blocked
       Rails.logger.warn("Integration URL #{uri.host} resolves to blocked address #{blocked}")
       raise BlockedUrlError, I18n.t('services.concerns.url_validatable.blocked_address')
@@ -101,6 +111,19 @@ module UrlValidatable
     raise BlockedUrlError, I18n.t('services.concerns.url_validatable.invalid_format')
   rescue SocketError
     raise BlockedUrlError, I18n.t('services.concerns.url_validatable.unresolvable_host', host: uri.host)
+  end
+
+  def blocked_address?(ip)
+    blocked_ranges.any? { |range| range.include?(ip) }
+  end
+
+  def embedded_ipv4(ip)
+    return unless ip.ipv6?
+
+    EMBEDDED_IPV4_PREFIXES.each do |prefix, shift|
+      return IPAddr.new((ip.to_i >> shift) & 0xFFFF_FFFF, Socket::AF_INET) if prefix.include?(ip)
+    end
+    nil
   end
 
   def blocked_ranges
