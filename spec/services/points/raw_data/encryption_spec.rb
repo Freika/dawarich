@@ -84,6 +84,31 @@ RSpec.describe Points::RawData::Encryption do
       expect(described_class.decrypt(legacy)).to eq('legacy data')
       expect(described_class.decrypt(described_class.encrypt('new data'))).to eq('new data')
     end
+
+    context 'when a placeholder SECRET_KEY_BASE was replaced by a generated key' do
+      let!(:legacy) do
+        ENV['ARCHIVE_ENCRYPTION_KEY'] = nil
+        described_class.encrypt('legacy data')
+      end
+
+      before do
+        Dawarich::SecretKeyBase.replaced = Rails.application.secret_key_base
+        allow(Rails.application).to receive(:secret_key_base).and_return('f' * 128)
+        described_class.reset!
+      end
+
+      after { Dawarich::SecretKeyBase.replaced = nil }
+
+      it 'keeps archives written with the placeholder readable' do
+        expect(described_class.decrypt(legacy)).to eq('legacy data')
+      end
+
+      it 'keeps them readable once ARCHIVE_ENCRYPTION_KEY is set' do
+        ENV['ARCHIVE_ENCRYPTION_KEY'] = 'a freshly generated key'
+
+        expect(described_class.decrypt(legacy)).to eq('legacy data')
+      end
+    end
   end
 
   describe '.decrypt_if_needed' do

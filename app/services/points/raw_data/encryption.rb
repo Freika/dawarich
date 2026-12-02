@@ -61,16 +61,17 @@ module Points
         rescue ActiveSupport::MessageEncryptor::InvalidMessage
           raise unless explicit_key
 
-          # Archives written before ARCHIVE_ENCRYPTION_KEY was set used SECRET_KEY_BASE.
+          # Archives written before ARCHIVE_ENCRYPTION_KEY was set used SECRET_KEY_BASE,
+          # or the placeholder it replaced (Dawarich::SecretKeyBase).
           legacy_encryptor.decrypt_and_verify(data)
         end
 
         def encryptor
-          @encryptor ||= build_encryptor(explicit_key || Rails.application.secret_key_base)
+          @encryptor ||= build_encryptor(explicit_key || Dawarich::SecretKeyBase.legacy)
         end
 
         def legacy_encryptor
-          @legacy_encryptor ||= build_encryptor(Rails.application.secret_key_base)
+          @legacy_encryptor ||= build_encryptor(Dawarich::SecretKeyBase.legacy)
         end
 
         # Not .presence: an instance that ran with an empty value encrypted with

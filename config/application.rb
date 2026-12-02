@@ -8,6 +8,8 @@ require 'rails/all'
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
+require_relative '../lib/dawarich/secret_key_base'
+
 module Dawarich
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
@@ -49,6 +51,24 @@ module Dawarich
     config.active_job.queue_adapter = :sidekiq
 
     config.action_mailer.preview_paths << Rails.root.join('spec/mailers/previews').to_s
+
+    # Replace the public Compose placeholder with a key generated on the
+    # storage volume. ENV keeps the placeholder on purpose: the Active Record
+    # encryption keys below still derive from it, so encrypted columns and
+    # 2FA secrets stay readable.
+    if Rails.env.production? && !ENV['SECRET_KEY_BASE_DUMMY'] &&
+       Dawarich::SecretKeyBase.placeholder?(ENV['SECRET_KEY_BASE'])
+      storage = config.root.join('storage').to_s
+      key = Dawarich::SecretKeyBase.volume?(storage) && Dawarich::SecretKeyBase.read_or_create(storage)
+
+      if key
+        config.secret_key_base = key
+        Dawarich::SecretKeyBase.replaced = ENV['SECRET_KEY_BASE']
+      else
+        warn "⚠️ SECRET_KEY_BASE is the public placeholder and no generated key could be kept in #{storage}. " \
+             'Mount a writable volume at that path.'
+      end
+    end
 
     # Reads `var` from ENV. Missing + production → raise. Missing + non-production
     # (or SECRET_KEY_BASE_DUMMY set during asset precompile) → returns the supplied
