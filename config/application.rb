@@ -64,9 +64,12 @@ module Dawarich
       if key
         config.secret_key_base = key
         Dawarich::SecretKeyBase.replaced = ENV['SECRET_KEY_BASE']
+        warn '⚠️ SECRET_KEY_BASE is still the default CHANGE_ME and should be changed. Until then Dawarich uses ' \
+             "the key it generated in #{storage}/secret_key_base. Set SECRET_KEY_BASE to the contents of " \
+             'that file: everything stays readable and nobody is signed out.'
       else
-        warn "⚠️ SECRET_KEY_BASE is the public placeholder and no generated key could be kept in #{storage}. " \
-             'Mount a writable volume at that path.'
+        warn '⚠️ SECRET_KEY_BASE is still the default CHANGE_ME and must be changed, but no generated key ' \
+             "could be kept in #{storage}. Mount a writable volume at that path."
       end
     end
 
