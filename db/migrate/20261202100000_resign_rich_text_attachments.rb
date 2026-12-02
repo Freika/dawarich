@@ -9,5 +9,7 @@ class ResignRichTextAttachments < ActiveRecord::Migration[8.1]
     RichTexts::ResignAttachments.new(old_secret).call if old_secret
   end
 
+  # Nothing to undo: rolling the image back also restores the placeholder secret,
+  # and these ids are only valid for the generated key.
   def down; end
 end
