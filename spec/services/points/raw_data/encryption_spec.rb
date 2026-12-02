@@ -85,6 +85,17 @@ RSpec.describe Points::RawData::Encryption do
       expect(described_class.decrypt(described_class.encrypt('new data'))).to eq('new data')
     end
 
+    it 'keeps archives written under the Compose placeholder readable after SECRET_KEY_BASE is changed' do
+      ENV['ARCHIVE_ENCRYPTION_KEY'] = nil
+      allow(Rails.application).to receive(:secret_key_base).and_return('"CHANGE_ME"')
+      legacy = described_class.encrypt('legacy data')
+
+      allow(Rails.application).to receive(:secret_key_base).and_return('f' * 128)
+      described_class.reset!
+
+      expect(described_class.decrypt(legacy)).to eq('legacy data')
+    end
+
     context 'when a placeholder SECRET_KEY_BASE was replaced by a generated key' do
       let!(:legacy) do
         ENV['ARCHIVE_ENCRYPTION_KEY'] = nil

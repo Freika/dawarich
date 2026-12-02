@@ -51,27 +51,30 @@ module Points
         # Call after changing ARCHIVE_ENCRYPTION_KEY to clear the cached encryptors.
         def reset!
           @encryptor = nil
-          @legacy_encryptor = nil
+          @decryptors = nil
         end
 
         private
 
         def decrypt_and_verify(data)
-          encryptor.decrypt_and_verify(data)
-        rescue ActiveSupport::MessageEncryptor::InvalidMessage
-          raise unless explicit_key
+          decryptors.each do |decryptor|
+            return decryptor.decrypt_and_verify(data)
+          rescue ActiveSupport::MessageEncryptor::InvalidMessage
+            next
+          end
+          raise ActiveSupport::MessageEncryptor::InvalidMessage
+        end
 
-          # Archives written before ARCHIVE_ENCRYPTION_KEY was set used SECRET_KEY_BASE,
-          # or the placeholder it replaced (Dawarich::SecretKeyBase).
-          legacy_encryptor.decrypt_and_verify(data)
+        # Archives written before ARCHIVE_ENCRYPTION_KEY was set used SECRET_KEY_BASE:
+        # the current one, the placeholder a generated key replaced, or the Compose
+        # placeholder an instance ran with before SECRET_KEY_BASE was changed.
+        def decryptors
+          @decryptors ||= [explicit_key, Dawarich::SecretKeyBase.legacy, *Dawarich::SecretKeyBase::PLACEHOLDER_VALUES]
+                          .compact.uniq.map { |secret| build_encryptor(secret) }
         end
 
         def encryptor
           @encryptor ||= build_encryptor(explicit_key || Dawarich::SecretKeyBase.legacy)
-        end
-
-        def legacy_encryptor
-          @legacy_encryptor ||= build_encryptor(Dawarich::SecretKeyBase.legacy)
         end
 
         # Not .presence: an instance that ran with an empty value encrypted with

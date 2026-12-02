@@ -92,11 +92,27 @@ module Dawarich
         .unpack1('H*')
     end
 
+    # Keys an instance used while SECRET_KEY_BASE was the Compose placeholder, so
+    # columns and 2FA secrets encrypted then stay readable after it is changed.
+    def self.placeholder_encryption_schemes
+      digest = config.active_record.encryption.hash_digest_class || OpenSSL::Digest::SHA1
+
+      Dawarich::SecretKeyBase::PLACEHOLDER_VALUES.map do |secret|
+        primary = derive_encryption_key('OTP_ENCRYPTION_PRIMARY_KEY', secret)
+        salt = derive_encryption_key('OTP_ENCRYPTION_KEY_DERIVATION_SALT', secret)
+        key = ActiveSupport::KeyGenerator.new(primary, hash_digest_class: digest).generate_key(salt, 32)
+        { key_provider: ActiveRecord::Encryption::KeyProvider.new(ActiveRecord::Encryption::Key.new(key)) }
+      end
+    end
+
     config.active_record.encryption.primary_key =
       env_or_dev_default('OTP_ENCRYPTION_PRIMARY_KEY', 'dawarich-dev-primary-key-not-for-production')
     config.active_record.encryption.deterministic_key =
       env_or_dev_default('OTP_ENCRYPTION_DETERMINISTIC_KEY', 'dawarich-dev-deterministic-not-for-prod')
     config.active_record.encryption.key_derivation_salt =
       env_or_dev_default('OTP_ENCRYPTION_KEY_DERIVATION_SALT', 'dawarich-dev-salt-not-for-production')
+    if Rails.env.production? && !ENV['SECRET_KEY_BASE_DUMMY']
+      config.active_record.encryption.previous = placeholder_encryption_schemes
+    end
   end
 end

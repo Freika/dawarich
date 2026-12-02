@@ -13,6 +13,8 @@ module Dawarich
   # (raw data archives, rich text attachments) use `.legacy`.
   module SecretKeyBase
     PLACEHOLDER = 'CHANGE_ME'
+    # The values SECRET_KEY_BASE held under the placeholder; Compose keeps the quotes.
+    PLACEHOLDER_VALUES = [PLACEHOLDER, %("#{PLACEHOLDER}")].freeze
     FILE_NAME = 'secret_key_base'
 
     class << self
