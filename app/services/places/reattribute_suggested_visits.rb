@@ -46,6 +46,9 @@ module Places
         Visit.machine_detected.where(id: visit.id).update_all(attributes).positive?
       end
     rescue ActiveRecord::RecordNotUnique
+      Rails.logger.info(
+        "Visit #{visit.id} kept its Place: Place #{attributes[:place_id]} already has a Visit at that start"
+      )
       false
     end
 

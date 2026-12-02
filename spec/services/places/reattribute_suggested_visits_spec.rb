@@ -92,8 +92,12 @@ RSpec.describe Places::ReattributeSuggestedVisits do
     duplicate = visit_at(10, place: broad, location_label: broad.name, started_at:)
     unplaced = visit_at(15, started_at: started_at - 1.day, ended_at: started_at - 1.day + 1.hour)
 
-    expect { described_class.new(user: user, changed_place: specific).call }.not_to raise_error
+    allow(Rails.logger).to receive(:info).and_call_original
 
+    count = described_class.new(user: user, changed_place: specific).call
+
+    expect(count).to eq(1)
+    expect(Rails.logger).to have_received(:info).with(a_string_including("Visit #{duplicate.id}"))
     expect(duplicate.reload.place).to eq(broad)
     expect(already_there.reload.place).to eq(specific)
     expect(unplaced.reload.place).to eq(specific)
