@@ -8,8 +8,8 @@ module Points
 
       class KeyNotConfigured < StandardError
         def initialize(msg = 'ARCHIVE_ENCRYPTION_KEY must be set in production before raw data is archived. ' \
-                             'If this instance already has archives, set it to the current SECRET_KEY_BASE value ' \
-                             'so they keep the same key; otherwise generate one with `bin/rails secret`.')
+                             'Generate one with `bin/rails secret`. Archives written before it was set ' \
+                             'stay readable.')
           super
         end
       end
