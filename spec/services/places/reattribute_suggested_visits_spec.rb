@@ -84,6 +84,21 @@ RSpec.describe Places::ReattributeSuggestedVisits do
     expect(visit.reload).to have_attributes(place_id: specific.id, location_label: 'Cafe')
   end
 
+  it 'skips a Visit whose move would duplicate another Visit at that Place and start' do
+    broad = create(:place, user: user, name: 'Campus', latitude: lat, longitude: lon, visit_radius: 200)
+    started_at = 2.days.ago.change(usec: 0)
+    specific = create(:place, user: user, name: 'Cafe', latitude: lat, longitude: lon, visit_radius: 25)
+    already_there = visit_at(10, place: specific, location_label: specific.name, started_at:)
+    duplicate = visit_at(10, place: broad, location_label: broad.name, started_at:)
+    unplaced = visit_at(15, started_at: started_at - 1.day, ended_at: started_at - 1.day + 1.hour)
+
+    expect { described_class.new(user: user, changed_place: specific).call }.not_to raise_error
+
+    expect(duplicate.reload.place).to eq(broad)
+    expect(already_there.reload.place).to eq(specific)
+    expect(unplaced.reload.place).to eq(specific)
+  end
+
   it 'checks the Place a Suggested Visit leaves for orphaning' do
     discovered = create(:place, user: user, name: 'Somewhere', source: :photon, latitude: lat, longitude: lon,
                                 visit_radius: 200)
