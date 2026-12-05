@@ -1,0 +1,69 @@
+ar:
+  devise:
+    confirmations:
+      confirmed: تم تأكيد بريدك الإلكتروني بنجاح.
+      send_instructions: ستصلك رسالة بريد إلكتروني تتضمن تعليمات تأكيد بريدك الإلكتروني خلال دقائق.
+      send_paranoid_instructions: إذا كان بريدك الإلكتروني موجودًا في قاعدة بياناتنا، فستصلك رسالة تتضمن تعليمات تأكيده خلال دقائق.
+    failure:
+      already_authenticated: أنت مسجّل الدخول بالفعل.
+      inactive: لم يتم تفعيل حسابك بعد.
+      invalid: '%{authentication_keys} أو كلمة المرور غير صحيحة.'
+      locked: حسابك مقفل.
+      last_attempt: تبقّت لك محاولة واحدة قبل قفل حسابك.
+      not_found_in_database: '%{authentication_keys} أو كلمة المرور غير صحيحة.'
+      timeout: انتهت جلستك. يرجى تسجيل الدخول مرة أخرى للمتابعة.
+      unauthenticated: يجب تسجيل الدخول أو إنشاء حساب قبل المتابعة.
+      unconfirmed: يجب تأكيد بريدك الإلكتروني قبل المتابعة.
+      deleted: تم حذف حسابك.
+    mailer:
+      confirmation_instructions:
+        subject: تعليمات التأكيد
+      reset_password_instructions:
+        subject: تعليمات إعادة تعيين كلمة المرور
+      unlock_instructions:
+        subject: تعليمات إلغاء القفل
+      email_changed:
+        subject: تم تغيير البريد الإلكتروني
+      password_change:
+        subject: تم تغيير كلمة المرور
+    omniauth_callbacks:
+      failure: تعذّرت مصادقتك عبر %{kind} بسبب «%{reason}».
+      success: تمت المصادقة بنجاح عبر حساب %{kind}.
+    passwords:
+      no_token: لا يمكنك الوصول إلى هذه الصفحة دون الانتقال من رسالة إعادة تعيين كلمة المرور. إذا جئت من تلك الرسالة، فتأكد من استخدام عنوان URL الكامل المرسل إليك.
+      send_instructions: ستصلك رسالة بريد إلكتروني تتضمن تعليمات إعادة تعيين كلمة المرور خلال دقائق.
+      send_paranoid_instructions: إذا كان بريدك الإلكتروني موجودًا في قاعدة بياناتنا، فسيصلك رابط استعادة كلمة المرور على بريدك الإلكتروني خلال دقائق.
+      updated: تم تغيير كلمة المرور بنجاح. أنت الآن مسجّل الدخول.
+      updated_not_active: تم تغيير كلمة المرور بنجاح.
+    registrations:
+      destroyed: تمت جدولة حسابك للحذف. وداعًا!
+      cannot_delete: تعذّر حذف حسابك أثناء امتلاكك عائلة تضم أفرادًا آخرين.
+      signed_up: مرحبًا! تم إنشاء حسابك بنجاح.
+      signed_up_but_inactive: تم إنشاء حسابك بنجاح. لكن تعذّر تسجيل دخولك لأن حسابك لم يُفعَّل بعد.
+      signed_up_but_locked: تم إنشاء حسابك بنجاح. لكن تعذّر تسجيل دخولك لأن حسابك مقفل.
+      signed_up_but_unconfirmed: تم إرسال رسالة تتضمن رابط التأكيد إلى بريدك الإلكتروني. يرجى اتباع الرابط لتفعيل حسابك.
+      update_needs_confirmation: تم تحديث حسابك بنجاح، لكننا بحاجة إلى التحقق من بريدك الإلكتروني الجديد. يرجى مراجعة بريدك واتباع رابط التأكيد لتأكيد بريدك الإلكتروني الجديد.
+      updated: تم تحديث حسابك بنجاح.
+      updated_but_not_signed_in: تم تحديث حسابك بنجاح، ولكن بما أنه تم تغيير كلمة المرور، عليك تسجيل الدخول مرة أخرى.
+    sessions:
+      signed_in: تم تسجيل الدخول بنجاح.
+      signed_out: تم تسجيل الخروج بنجاح.
+      already_signed_out: تم تسجيل الخروج بنجاح.
+    unlocks:
+      send_instructions: ستصلك رسالة بريد إلكتروني تتضمن تعليمات إلغاء قفل حسابك خلال دقائق.
+      send_paranoid_instructions: إذا كان حسابك موجودًا، فستصلك رسالة بريد إلكتروني تتضمن تعليمات إلغاء قفله خلال دقائق.
+      unlocked: تم إلغاء قفل حسابك بنجاح. يرجى تسجيل الدخول للمتابعة.
+  errors:
+    messages:
+      already_confirmed: تم تأكيده بالفعل، يرجى محاولة تسجيل الدخول
+      confirmation_period_expired: يجب تأكيده خلال %{period}، يرجى طلب تأكيد جديد
+      expired: انتهت صلاحيته، يرجى طلب تأكيد جديد
+      not_found: غير موجود
+      not_locked: لم يكن مقفلًا
+      not_saved:
+        zero: 'لا توجد أخطاء تمنع حفظ %{resource}:'
+        one: 'حال خطأ واحد دون حفظ %{resource}:'
+        two: 'حال خطآن دون حفظ %{resource}:'
+        few: 'حالت %{count} أخطاء دون حفظ %{resource}:'
+        many: 'حال %{count} خطأً دون حفظ %{resource}:'
+        other: 'حال %{count} خطأ دون حفظ %{resource}:'

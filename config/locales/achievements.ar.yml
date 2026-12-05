@@ -1,0 +1,149 @@
+ar:
+  achievements:
+    unlocks:
+      kicker: اكتشاف جديد
+      announcement: تم فتح بطاقة
+      remaining:
+        zero: لا توجد بطاقات في هذه المجموعة
+        one: آخر بطاقة في هذه المجموعة
+        two: بطاقتان في هذه المجموعة
+        few: '%{count} بطاقات في هذه المجموعة'
+        many: '%{count} بطاقةً في هذه المجموعة'
+        other: '%{count} بطاقة في هذه المجموعة'
+      next: البطاقة التالية
+      done: تم
+      dismiss: إغلاق هذه المجموعة
+      view: عرض %{name} في مجموعتك
+    ui:
+      themes: مجموعات موضوعية
+      themes_hint: مجموعات صغيرة من الدول تجمعها فكرة مشتركة.
+      theme_visit_note: تُحتسب الدولة التي زرتها ضمن هذه المجموعة حتى لو كانت مناطقها غير مكتملة.
+      title: الإنجازات
+      summary: الملخص
+      continents: القارات
+      countries: الدول
+      regions: المناطق
+      world_explored: العالم المستكشَف
+      collection_hint: استكشف مجموعتك حسب القارة والدولة والمنطقة.
+      collection_navigation: مجموعات الإنجازات
+      browse: تصفح المجموعة
+      breadcrumb: مسار التنقل
+      getting_started: سجّل بيانات المواقع أو استوردها لبدء استكشاف هذه البطاقات.
+      import_data: استيراد البيانات
+      collection_progress: تم استكشاف %{collection}
+      completed_on: تم الفتح في %{date}
+      remaining:
+        zero: لا شيء متبقٍ للاستكشاف
+        one: عنصر واحد متبقٍ للاستكشاف
+        two: عنصران متبقيان للاستكشاف
+        few: '%{count} عناصر متبقية للاستكشاف'
+        many: '%{count} عنصرًا متبقيًا للاستكشاف'
+        other: '%{count} عنصر متبقٍ للاستكشاف'
+      share: مشاركة
+      enable_sharing: إنشاء رابط عام
+      countries_progress: 'الدول التي تمت زيارتها: %{count} من %{total}'
+      regions_progress: 'المناطق التي تم استكشافها: %{count} من %{total}'
+      browse_children: تصفح %{collection}
+      search_children: بحث في %{collection}
+      collection_pages: صفحات المجموعة
+      prev_page: الصفحة السابقة
+      next_page: الصفحة التالية
+      disable_sharing: إيقاف المشاركة
+      public_link: الرابط العام
+      preview_hint: حدد البطاقة لإلقاء نظرة أقرب.
+      search_cards: بحث في البطاقات
+      card_status: حالة البطاقة
+      apply: تطبيق
+      clear: مسح عوامل التصفية
+      page_range: '%{first}–%{last} من %{total} بطاقة'
+      no_results: لا توجد بطاقات مطابقة
+      no_results_hint: جرّب اسمًا آخر أو امسح عوامل التصفية لعرض المجموعة كاملة.
+      about_boundaries: حول بيانات الحدود
+      boundaries_note: 'يعتمد رصد المناطق على حدود تقريبية. المصادر:'
+      threshold_note:
+        zero: يُحتسب المكان فور بدء البقاء.
+        one: يُحتسب المكان بعد دقيقة واحدة من البقاء.
+        two: يُحتسب المكان بعد دقيقتين من البقاء.
+        few: يُحتسب المكان بعد %{count} دقائق من البقاء.
+        many: يُحتسب المكان بعد %{count} دقيقةً من البقاء.
+        other: يُحتسب المكان بعد %{count} دقيقة من البقاء.
+      status:
+        all: كل البطاقات
+        unlocked: تم الفتح
+        in_progress: قيد التقدم
+        locked: مقفلة
+    cards:
+      themes:
+        thematic_benelux_v1: بنلوكس
+        thematic_baltics_v1: دول البلطيق
+        thematic_scandinavia_v1: إسكندنافيا
+      explorer_name: مستكشف %{place}
+      description:
+        thematic_set: 'اقضِ وقتًا في جميع دول %{place} (العدد: %{count}).'
+        continent: 'اقضِ وقتًا في جميع الدول والأقاليم في %{place} (العدد: %{count}).'
+        regions: 'اقضِ وقتًا في جميع المناطق في %{place} (العدد: %{count}).'
+        country: اقضِ وقتًا في %{place}.
+      status:
+        visited_on: تمت الزيارة · %{date}
+        locked: مقفلة
+        unlocked: تم الفتح
+        unlocked_on: تم الفتح · %{date}
+        in_progress: قيد التقدم
+        visited: تمت الزيارة
+      metric:
+        explored: تم الاستكشاف
+        not_yet_explored: لم يُستكشف بعد
+        percent_explored: تم استكشاف %{percent}%
+        countries: 'الدول: %{count}/%{total}'
+        regions: 'المناطق: %{count}/%{total}'
+      rarity:
+        common: شائعة
+        rare: نادرة
+        epic: ملحمية
+        legendary: أسطورية
+      boundary_unavailable: الحدود غير متاحة
+      open_label: فتح %{name} — %{status}
+      progress_label: تقدم الاستكشاف
+      details_regions: 'المناطق: %{count}/%{total}'
+    modal:
+      detail: تفاصيل الإنجاز
+      close: إغلاق
+      share: مشاركة
+      embed: تضمين
+      public_link: الرابط العام
+      embed_code: رمز التضمين
+      iframe_title: إنجاز Dawarich
+      copy: نسخ
+      copied: تم النسخ
+      stop_sharing: إيقاف المشاركة
+      share_error: تعذّر تحديث المشاركة. يرجى المحاولة مرة أخرى.
+      copy_error: تعذّر النسخ تلقائيًا. حدد الرابط أو الرمز وانسخه يدويًا.
+    public:
+      not_found: الإنجاز المشارَك غير موجود أو لم يعد متاحًا
+      social_description: تم استكشاف %{progress}. تم التتبع باستخدام Dawarich.
+      tracked_with_html: تم التتبع باستخدام %{link}
+      city_headline: تم استكشاف %{percent}% من %{city}
+      levels: المستويات
+      next_level: المستوى التالي عند %{percent}%
+      cta_title: ربما حصل سجلك على هذا بالفعل.
+      cta_body: استورد سجل مواقعك وتعرّف على البطاقات التي ستُفتح، دون تسجيل الوصول في أي مكان.
+      cta_button: عرض بطاقاتي
+      copy_link: نسخ الرابط
+      download_share_image: تنزيل صورة المشاركة
+      ladder_state:
+        done: تم بلوغه
+        current: المستوى الحالي
+        next: لم يُبلغ بعد
+      tracked_footnote: مفتوح المصدر، قابل للاستضافة الذاتية أو Cloud
+    notifications:
+      region_title: تم استكشاف %{region}!
+      region_content: '%{achievement}: المناطق المزارة %{count}/%{total}.'
+      country_content: '%{achievement}: الدول المزارة %{count}/%{total}.'
+      digest_title: 'عدد المناطق الجديدة المستكشفة: %{count}!'
+      digest_content: فتحت أحدث بياناتك مناطق جديدة — شاهدها كلها في صفحة الإنجازات.
+      completion_title: تم إكمال %{achievement}!
+      completion_country: لقد استكشفت هذه الدولة.
+      completion_target_regions: 'عدد المناطق التي استكشفتها: %{count}.'
+      completion_all_regions: لقد استكشفت جميع المناطق (%{count}).
+      completion_target_countries: 'عدد الدول التي استكشفتها: %{count}.'
+      completion_all_countries: لقد استكشفت جميع الدول (%{count}).
