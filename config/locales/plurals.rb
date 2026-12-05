@@ -18,5 +18,29 @@
         end
       }
     }
+  },
+  ar: {
+    i18n: {
+      plural: {
+        rule: lambda do |count|
+          next :other unless count.is_a?(Integer)
+
+          n = count.abs
+          if n.zero?
+            :zero
+          elsif n == 1
+            :one
+          elsif n == 2
+            :two
+          elsif (3..10).cover?(n % 100)
+            :few
+          elsif (11..99).cover?(n % 100)
+            :many
+          else
+            :other
+          end
+        end
+      }
+    }
   }
 }

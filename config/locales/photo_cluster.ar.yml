@@ -1,0 +1,15 @@
+ar:
+  javascript:
+    photo_cluster:
+      title: الصور في هذه المجموعة
+      close: إغلاق
+      previous: السابق
+      next: التالي
+      loading: جارٍ تحميل الصور…
+      range: '%{start}–%{end} من %{total} صورة'
+      empty: لا توجد صور في هذه المجموعة.
+      error: تعذّر تحميل الصور. يرجى المحاولة مرة أخرى.
+      retry: إعادة المحاولة
+      back: العودة إلى الصور المصغرة
+      image_error: الصورة المصغرة غير متاحة
+      keyboard_hint: اضغط Enter لتصفح مجموعة الصور الأقرب إلى وسط الخريطة.

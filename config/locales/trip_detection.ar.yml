@@ -1,0 +1,72 @@
+ar:
+  trip_detection:
+    name: '%{places}، %{month}'
+    list_separator: '، '
+    fallback_name: رحلة، %{range}
+    formats:
+      month_year: '%b %Y'
+    range:
+      same_month:
+        pattern: '%{start}–%{end}'
+        start: '%-d'
+        end: '%-d %b %Y'
+      same_year:
+        pattern: '%{start} – %{end}'
+        start: '%-d %b'
+        end: '%-d %b %Y'
+      cross_year:
+        pattern: '%{start} – %{end}'
+        start: '%-d %b %Y'
+        end: '%-d %b %Y'
+    notifications:
+      one:
+        title: 'تم العثور على رحلة: %{name}'
+        content: عثر Dawarich على رحلة جديدة في سجلك. <a href="%{url}">فتح الرحلة</a>
+      many:
+        title:
+          zero: لم يتم العثور على رحلات
+          one: تم العثور على رحلة واحدة
+          two: تم العثور على رحلتين
+          few: تم العثور على %{count} رحلات
+          many: تم العثور على %{count} رحلةً
+          other: تم العثور على %{count} رحلة
+        content: عثر Dawarich على رحلات جديدة في سجلك. <a href="%{url}">عرض الرحلات المكتشفة تلقائيًا</a>
+    homes:
+      title: أسكن هنا / كنت أسكن هنا
+      help: ترك «من» فارغًا يعني منذ أول تسجيل لك هنا، وترك «حتى» فارغًا يعني أنك ما زلت تسكن هنا.
+      from: من
+      until: حتى
+      save: حفظ
+      remove: إزالة
+      remove_confirm: هل تريد إزالة هذه الفترة؟ سيتم حذف تواريخها، وقد تتم إزالة الرحلات المكتشفة تلقائيًا لهذه الفترة.
+      add: إضافة فترة
+      end_before_start: لا يمكن أن يكون تاريخ «حتى» قبل تاريخ «من».
+      live_here: أسكن هنا
+      live_here_at: أسكن في %{place}
+      live_here_help: يستخدم Dawarich منزلك لاكتشاف رحلاتك تلقائيًا.
+      open_home_note_html: 'لديك بالفعل منزل بلا تاريخ انتهاء: %{places}. إذا انتقلت منه، فحدّد هناك متى غادرته.'
+    filter:
+      label: عرض
+      all: كل الرحلات
+      manual: أنشأتها بنفسي
+      detected: مكتشفة تلقائيًا
+    hints:
+      no_home: أضف منزلك ليتمكن Dawarich من اكتشاف رحلاتك تلقائيًا.
+      tagged_home: المكان «%{place}» موسوم بـ «%{tag}»، لكن الوسم لا يحدد منزلك. انقر «أسكن هنا» بجانبه.
+      tagged_home_link: عرض الأماكن الموسومة بـ «%{tag}»
+      long_absence: تخطى Dawarich فترة غياب عن المنزل أطول من %{days} يومًا. إذا كنت تسكن في مكان آخر حينها، فأضف ذلك المنزل السابق.
+      add_home: أضف منزلًا في صفحة الأماكن
+      pick_home: انقر «أسكن هنا» بجانب منزلك في القائمة.
+      new_home_place: غير موجود في القائمة؟ أضفه كمكان جديد.
+    home_place_name: المنزل
+    onboarding:
+      title: أضف منزلك
+      intro: يستخدم Dawarich منزلك لاكتشاف رحلاتك تلقائيًا. شارك موقعك أو انقر على الخريطة، ثم أكّد.
+      use_my_location: استخدام موقعي
+      confirm: هذا هو منزلي
+      skip: تخطي
+      location_denied: تعذّرت قراءة موقعك. انقر على الخريطة لتحديد منزلك بدلًا من ذلك، أو حدده لاحقًا في صفحة الأماكن.
+      home_saved: تم حفظ منزلك. سيبحث Dawarich عن رحلاتك.
+      invalid_location: اختر موقعًا على الخريطة أولًا.
+      home_exists: لديك بالفعل منزل. يمكنك تغييره في صفحة الأماكن.
+      continue: متابعة

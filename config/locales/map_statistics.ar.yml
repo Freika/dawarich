@@ -1,0 +1,12 @@
+ar:
+  javascript:
+    range_statistics:
+      scope: نقاطك في الفترة المحددة؛ لا تشمل مناطق الخصوصية ولا سجل العائلة.
+      unavailable: الإحصائيات غير متاحة
+      summary:
+        zero: 'النقاط: %{points} · %{distance} %{unit}'
+        one: 'النقاط: %{points} · %{distance} %{unit}'
+        two: 'النقاط: %{points} · %{distance} %{unit}'
+        few: '%{points} نقاط · %{distance} %{unit}'
+        many: '%{points} نقطةً · %{distance} %{unit}'
+        other: '%{points} نقطة · %{distance} %{unit}'

@@ -119,10 +119,10 @@ RSpec.describe 'Tag management pages', type: :request do
     expect(response).to redirect_to(new_user_session_path)
   end
 
-  it 'renders the new warning and places list in all seven locales without fallback' do
+  it 'renders the new warning and places list in all eight locales without fallback' do
     attach_place
 
-    %i[en de es fr pl ca zh].each do |locale|
+    %i[en de es fr pl ca zh ar].each do |locale|
       get edit_tag_path(tag, confirm_delete: '1', locale: locale)
       expect(document.at_css('[data-testid="privacy-tag-warning"]')).to be_present
       %w[title covered_places visibility shared_links].each do |key|
