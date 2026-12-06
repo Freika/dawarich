@@ -3496,7 +3496,7 @@ zh:
       created: 地点创建成功！
       updated: 地点更新成功！
       merged: '已将“%{duplicate}”合并到“%{survivor}”。'
-      merge_visit_conflict: "这些地点无法合并，因为到访 #%{first_id} 和到访 #%{second_id} 都开始于 %{started_at}。请先处理这些到访记录。"
+      merge_visit_conflict: "这些地点无法合并，因为到访 #%{first_id} 和到访 #%{second_id} 都开始于 %{started_at}。请先删除其中一个到访记录。"
     points:
       no_points_selected: 未选择轨迹点。
       points_were_successfully_destroyed: 轨迹点已成功删除。

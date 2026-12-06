@@ -166,36 +166,48 @@ RSpec.describe Places::Merge do
   context 'when one of the colliding Visits was deleted' do
     let(:started_at) { Time.zone.parse('2026-09-01 12:00:00') }
 
-    it 'drops the deleted duplicate Visit and merges' do
+    it 'takes the deleted duplicate Visit off the place and merges' do
       survivor_visit = create(:visit, user:, place: survivor, started_at:)
       deleted_visit = create(:visit, user:, place: duplicate, started_at:, deleted_at: Time.current)
 
       described_class.new(user:, survivor:, duplicate:).call
 
-      expect(Visit.exists?(deleted_visit.id)).to be(false)
+      expect(deleted_visit.reload).to have_attributes(place_id: nil, soft_deleted?: true)
       expect(survivor_visit.reload.place).to eq(survivor)
       expect(Place.exists?(duplicate.id)).to be(false)
     end
 
-    it 'drops the deleted survivor Visit, moves the active one and keeps its notes' do
+    it 'keeps the deleted Visit with its points and notes, so detection still skips its time' do
       deleted_visit = create(:visit, user:, place: survivor, started_at:, deleted_at: Time.current)
+      point = create(:point, user:, visit: deleted_visit)
       note = create(:note, user:, attachable: deleted_visit)
       duplicate_visit = create(:visit, user:, place: duplicate, started_at:)
 
       described_class.new(user:, survivor:, duplicate:).call
 
-      expect(Visit.exists?(deleted_visit.id)).to be(false)
       expect(duplicate_visit.reload.place).to eq(survivor)
-      expect(note.reload.attachable).to eq(duplicate_visit)
+      expect(deleted_visit.reload.place_id).to be_nil
+      expect(point.reload.visit_id).to eq(deleted_visit.id)
+      expect(note.reload.attachable).to eq(deleted_visit)
     end
 
-    it 'keeps one deleted Visit when both were deleted' do
+    it 'keeps the survivor Visit on the place when both were deleted' do
       survivor_visit = create(:visit, user:, place: survivor, started_at:, deleted_at: Time.current)
       create(:visit, user:, place: duplicate, started_at:, deleted_at: Time.current)
 
       described_class.new(user:, survivor:, duplicate:).call
 
       expect(survivor.visits.where(started_at:)).to contain_exactly(survivor_visit)
+    end
+
+    it 'treats a declined Visit like a deleted one' do
+      survivor_visit = create(:visit, user:, place: survivor, started_at:)
+      declined_visit = create(:visit, user:, place: duplicate, started_at:, status: :declined)
+
+      described_class.new(user:, survivor:, duplicate:).call
+
+      expect(declined_visit.reload.place_id).to be_nil
+      expect(survivor_visit.reload.place).to eq(survivor)
     end
   end
 

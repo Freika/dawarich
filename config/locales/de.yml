@@ -3511,7 +3511,7 @@ de:
       created: Ort erfolgreich erstellt!
       updated: Ort erfolgreich aktualisiert!
       merged: '„%{duplicate}“ wurde mit „%{survivor}“ zusammengeführt.'
-      merge_visit_conflict: "Diese Orte können nicht zusammengeführt werden, weil Besuch #%{first_id} und Besuch #%{second_id} beide um %{started_at} beginnen. Löse zuerst diese Besuche auf."
+      merge_visit_conflict: "Diese Orte können nicht zusammengeführt werden, weil Besuch #%{first_id} und Besuch #%{second_id} beide um %{started_at} beginnen. Lösche zuerst einen davon."
     points:
       no_points_selected: Keine Punkte ausgewählt.
       points_were_successfully_destroyed: Punkte wurden erfolgreich gelöscht.

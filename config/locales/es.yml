@@ -3456,7 +3456,7 @@ es:
       created: Se creó el lugar con éxito!
       updated: Se actualizó el lugar con éxito!
       merged: 'Se unió "%{duplicate}" con "%{survivor}".'
-      merge_visit_conflict: "Estos lugares no se pueden unir porque la visita #%{first_id} y la visita #%{second_id} empiezan a las %{started_at}. Resuelve primero esas visitas."
+      merge_visit_conflict: "Estos lugares no se pueden unir porque la visita #%{first_id} y la visita #%{second_id} empiezan a las %{started_at}. Elimina primero una de ellas."
     points:
       no_points_selected: No se seleccionaron puntos.
       points_were_successfully_destroyed: Se destruyeron los puntos con éxito.

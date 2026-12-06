@@ -73,14 +73,14 @@ module Places
 
     def merge_visits
       collisions = visit_collisions
-      active = collisions.reject { |pair| pair.any?(&:soft_deleted?) }
+      active = collisions.reject { |pair| pair.any?(&:tombstone?) }
       conflict_details = active.map do |visit, other|
         { duplicate_id: visit.id, survivor_id: other.id, started_at: visit.started_at }
       end
       raise VisitConflict, conflict_details if conflict_details.any?
 
       collisions.each do |visit, other|
-        visit.soft_deleted? ? drop_tombstone(visit, keep: other) : drop_tombstone(other, keep: visit)
+        detach_tombstone(visit.tombstone? ? visit : other)
       end
       duplicate.visits.update_all(place_id: survivor.id)
     end
@@ -89,18 +89,15 @@ module Places
     # (user_id, started_at, place_id) index would not allow on one place.
     def visit_collisions
       survivor_visits = survivor.visits.where(started_at: duplicate.visits.select(:started_at)).index_by(&:started_at)
-      duplicate.visits.order(:started_at).filter_map do |visit|
-        other = survivor_visits[visit.started_at]
-        [visit, other] if other
+      duplicate.visits.where(started_at: survivor_visits.keys).order(:started_at).map do |visit|
+        [visit, survivor_visits[visit.started_at]]
       end
     end
 
-    # A deleted visit is only a tombstone against re-detection; the other visit
-    # at the same start on the same place does that job, so the tombstone goes.
-    # Its notes move to the visit that stays.
-    def drop_tombstone(tombstone, keep:)
-      tombstone.notes.update_all(attachable_id: keep.id)
-      tombstone.destroy!
+    # A deleted or declined visit stays as it is, with its points and notes, so
+    # visit detection keeps skipping its time; it only leaves the place.
+    def detach_tombstone(tombstone)
+      tombstone.update_columns(place_id: nil)
     end
 
     def merge_suggestions
