@@ -37,8 +37,8 @@ module Achievements
     # At least 75% inside DisputedArea; the remainder is boundary mismatch
     # between the two sources, so these count toward no set at all.
     DISPUTED_SUBDIVISIONS = %w[
-      ES-CE ES-ML GE-AB GY-BA GY-CU GY-PM GY-PT GY-UD IN-AR IN-JK
-      IN-LA MD-BD MD-SN PK-GB PK-JK UA-40 UA-43 UM-76 UM-79
+      ES-CE ES-ML FR-976 GE-AB GY-BA GY-CU GY-PM GY-PT GY-UD IN-AR
+      IN-JK IN-LA MD-BD MD-SN PK-GB PK-JK UA-40 UA-43 UM-76 UM-79
     ].freeze
 
     class << self
