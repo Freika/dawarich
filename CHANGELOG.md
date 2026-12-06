@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - The Immich connection test no longer fails when today's first photo is a hidden asset, such as the video part of a Live Photo. Thanks @alexander-akhmetov! (#4045)
 - TCX imports keep the device named in the file (for example a Polar or Garmin watch) as the points' tracker, and a file without one gets a tracker of its own, so they are no longer merged into one track with phone tracking from the same time. Thanks @qosch! (#3780)
 - Password managers such as 1Password recognise the login form when you open it from a link in the app. Thanks @michidk! (#3705)
+- Trip Detection no longer fails every night when a point at home and a point far away share a timestamp, for example after overlapping imports.
+- A deleted or declined visit no longer blocks merging two places; when two active visits collide, the message asks to delete one of them.
+- "Try it out" in the API docs sends requests to the instance that serves the docs instead of localhost.
+- Demo data statistics fall on the same days as the demo points, so removing demo data on the first of a month no longer leaves a statistic behind.
 
 ## [1.24.0] - 2026-11-28, Berlin
 

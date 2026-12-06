@@ -3445,7 +3445,7 @@ ca:
       created: El lloc s'ha creat correctament!
       updated: El lloc s'ha actualitzat correctament!
       merged: "S'ha fusionat \"%{duplicate}\" amb \"%{survivor}\"."
-      merge_visit_conflict: "Aquests llocs no es poden fusionar perquè la visita #%{first_id} i la visita #%{second_id} comencen a les %{started_at}. Resol primer aquestes visites."
+      merge_visit_conflict: "Aquests llocs no es poden fusionar perquè la visita #%{first_id} i la visita #%{second_id} comencen a les %{started_at}. Elimina'n primer una."
     points:
       no_points_selected: No s'ha seleccionat cap punt.
       points_were_successfully_destroyed: Els punts s'han suprimit correctament.

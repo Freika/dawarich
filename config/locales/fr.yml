@@ -4387,7 +4387,7 @@ fr:
       created: Lieu créé avec succès !
       updated: Lieu mis à jour avec succès
       merged: '« %{duplicate} » a été fusionné avec « %{survivor} ».'
-      merge_visit_conflict: "Ces lieux ne peuvent pas être fusionnés car la visite #%{first_id} et la visite #%{second_id} commencent toutes deux à %{started_at}. Résolvez d'abord ces visites."
+      merge_visit_conflict: "Ces lieux ne peuvent pas être fusionnés car la visite #%{first_id} et la visite #%{second_id} commencent toutes deux à %{started_at}. Supprimez d'abord l'une d'elles."
     points:
       no_points_selected: Aucun point sélectionné.
       points_were_successfully_destroyed: Les points ont été supprimés avec succès.
