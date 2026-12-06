@@ -209,6 +209,17 @@ RSpec.describe Places::Merge do
       expect(declined_visit.reload.place_id).to be_nil
       expect(survivor_visit.reload.place).to eq(survivor)
     end
+
+    it 'leaves every Visit in place when another collision is between two active Visits' do
+      create(:visit, user:, place: survivor, started_at:)
+      deleted_visit = create(:visit, user:, place: duplicate, started_at:, deleted_at: Time.current)
+      active_started_at = started_at + 1.day
+      create(:visit, user:, place: survivor, started_at: active_started_at)
+      create(:visit, user:, place: duplicate, started_at: active_started_at)
+
+      expect { described_class.new(user:, survivor:, duplicate:).call }.to raise_error(Places::Merge::VisitConflict)
+      expect(deleted_visit.reload.place).to eq(duplicate)
+    end
   end
 
   it 'rejects Places belonging to another user' do

@@ -54,7 +54,7 @@ RSpec.describe Trips::Detection::Runner do
     in_lisbon(Time.utc(2026, 10, 14, 9))
     at_home(Time.utc(2026, 10, 14, 18))
 
-    expect(run.sole).to have_attributes(started_at: Time.utc(2026, 10, 10, 14), ended_at: Time.utc(2026, 10, 14, 9))
+    expect(run.sole).to have_attributes(started_at: Time.utc(2026, 10, 10, 14), ended_at: Time.utc(2026, 10, 14, 18))
   end
 
   it 'does nothing for a user without a Home' do
