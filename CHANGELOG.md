@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - A malformed JSON import file now fails visit and place extraction with a "not valid JSON" message, and the file's contents are no longer stored in the error.
 - Raw data archiving no longer stops for good at a point dated 1970 or earlier, such as one with a zero timestamp; that month is archived and the rest of the history follows.
 - Creating or changing a Place no longer fails when moving a suggested visit there would duplicate another visit at that Place with the same start time; that one visit stays where it was and the others still move.
+- The Immich connection test no longer fails when today's first photo is a hidden asset, such as the video part of a Live Photo. Thanks @alexander-akhmetov! (#4045)
 
 ## [1.24.0] - 2026-11-28, Berlin
 
