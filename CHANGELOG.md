@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- Until you have recorded or imported points, the map opens on the home you set during onboarding, with a marker, instead of the zoomed-out globe. The home picker no longer starts with a pin in the ocean off West Africa.
 - GPX imports skip track points with an unreadable time instead of failing the whole import.
 - Real-time track generation retries up to three times after a database timeout or deadlock, instead of leaving recent points without a track until the next upload.
 - A malformed JSON import file now fails visit and place extraction with a "not valid JSON" message, and the file's contents are no longer stored in the error.
