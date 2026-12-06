@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Changed
 
 - rack-protection is updated to 4.2.2, which fixes three security advisories.
+- oauth2 is updated to 2.1.0 and websocket-driver to 0.9.2, which fix two security advisories: OAuth credentials could leak across cross-origin redirects, and a closed WebSocket could exhaust memory.
 
 ### Fixed
 
