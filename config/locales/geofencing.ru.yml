@@ -1,0 +1,127 @@
+ru:
+  activerecord:
+    errors:
+      models:
+        webhook:
+          attributes:
+            url:
+              https_required: должен использовать https
+            base:
+              too_many: Можно создать не больше %{count} вебхуков.
+  webhooks:
+    notifications:
+      deactivated:
+        title: Вебхук выключен
+        content: Вебхук «%{name}» пять раз подряд не смог доставить событие и был выключен. Проверьте URL получателя и снова включите вебхук в «Настройки → Геозоны».
+  settings:
+    navigation:
+      geofencing: Геозоны
+    geofencing:
+      show:
+        title: Геозоны
+        intro: Dawarich записывает, когда вы входите в место или покидаете место с включённым «Уведомлять о входе и выходе» — по данным телефона или по полученным точкам — и может отправлять каждое событие в ваши сервисы.
+        webhooks: Вебхуки
+        webhooks_intro: Каждое событие отправляется подписанным JSON-запросом POST. Сравните заголовок X-Dawarich-Signature с HMAC-SHA256 тела запроса, вычисленным с вашим секретом.
+        no_webhooks: Вебхуков пока нет.
+        new_webhook: Новый вебхук
+        upgrade_title: Вебхуки входят в Pro
+        upgrade_text: Отправляйте события входа и выхода в Home Assistant, Node-RED, n8n или свой сервис.
+        upgrade: Перейти на Pro
+        events: События
+        no_events: Событий входа и выхода пока нет. Они появляются, когда телефон или приложение для записи передаёт точку внутри одного из этих мест.
+        no_places: Пока ни одно место не сообщает о входе и выходе. Откройте место и включите «Уведомлять о входе и выходе».
+        open_places: Открыть «Места»
+        place: Место
+        all_places: Все места
+        from: С
+        to: По
+        filter: Фильтр
+        time: Время
+        event: Событие
+        source: Источник
+        deliveries: Доставки
+        event_types:
+          enter: Вход
+          leave: Выход
+        sources:
+          native_app: Телефон
+          server_inferred: Точки местоположения
+          owntracks_native: OwnTracks
+        delivered: 'доставлено: %{count}'
+        failed: 'не доставлено: %{count}'
+        in_progress: 'в процессе: %{count}'
+        not_sent_late: 'Не отправлено: пришло с опозданием больше чем на %{minutes} мин'
+        not_sent_throttled: 'Не отправлено: больше %{count} событий входа и выхода за час'
+    webhooks:
+      form:
+        name: Название
+        url: URL
+        events: События
+        places: Места
+        places_hint: Не отмечайте ни одного, чтобы получать события по всем местам с уведомлениями.
+        home_assistant_hint: 'Home Assistant отвечает 200 на любой запрос, даже если ID вебхука неверный, поэтому «Доставлено» здесь не доказывает, что автоматизация сработала: проверьте её трассировку в Home Assistant. Home Assistant не умеет проверять подпись; приватность обеспечивает только ID вебхука в URL.'
+        home_assistant_cloud_hint: По умолчанию Home Assistant принимает вебхуки только из своей сети. Используйте URL вебхука Nabu Casa или отключите local_only в настройках вебхука у триггера.
+        active: Активен
+        save: Сохранить
+        create: Добавить вебхук
+      webhook:
+        active: Активен
+        inactive: Выключен
+        failing: Ошибки доставки
+        every_place: Все места
+        places_count:
+          one: "%{count} место"
+          few: "%{count} места"
+          many: "%{count} мест"
+          other: "%{count} места"
+        last_success: Последняя доставка %{time} назад
+        never_delivered: Ещё ничего не доставлено
+        failures:
+          one: "%{count} неудачная доставка подряд"
+          few: "%{count} неудачные доставки подряд"
+          many: "%{count} неудачных доставок подряд"
+          other: "%{count} неудачные доставки подряд"
+        test: Отправить тест
+        deliveries: Доставки
+        regenerate: Новый секрет
+        delete: Удалить
+        edit: Изменить
+        confirm_regenerate: Создать новый секрет? Старый сразу перестанет работать.
+        confirm_delete: Удалить этот вебхук?
+      secret:
+        title: Секрет подписи для %{name}
+        text: Скопируйте его сейчас — он больше не будет показан.
+        copy: Скопировать
+      show:
+        title: 'Доставки: %{name}'
+        back: Назад к геозонам
+        empty: Доставок пока нет.
+        time: Время
+        event: Событие
+        status: Статус
+        attempts: Попытки
+        response: Ответ
+        retry: Повторить
+        test: Тест
+        statuses:
+          pending: Ожидает
+          success: Доставлено
+          failure: Не доставлено
+          retrying: Повторная попытка
+      create:
+        created: Вебхук добавлен.
+      update:
+        updated: Вебхук сохранён.
+      destroy:
+        deleted: Вебхук удалён.
+      test:
+        sent: Тестовое событие отправлено.
+        no_place: Чтобы отправить тестовое событие, сначала включите «Уведомлять о входе и выходе» для какого-нибудь места.
+        rate_limited: Слишком много тестовых отправок. Подождите минуту и попробуйте снова.
+      retry_delivery:
+        queued: Доставка снова поставлена в очередь.
+  places:
+    drawer:
+      geofence: Уведомлять о входе и выходе
+      geofence_hint: Используется радиус посещения (%{radius} м).
+      geofence_link: События и вебхуки
