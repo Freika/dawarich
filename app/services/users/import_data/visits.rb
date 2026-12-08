@@ -106,8 +106,6 @@ class Users::ImportData::Visits
 
     return nil unless name.present? && latitude.present? && longitude.present?
 
-    Rails.logger.debug "Looking for place reference: #{name} at (#{latitude}, #{longitude})"
-
     place = user.places.find_by(
       name: name,
       latitude: latitude,

@@ -150,7 +150,7 @@ class Users::ImportData::Stats
 
     true
   rescue StandardError => e
-    Rails.logger.debug "Stat validation failed: #{e.message} for data: #{stat_data.inspect}"
+    Rails.logger.debug "Stat validation failed: #{e.message}"
     false
   end
 end

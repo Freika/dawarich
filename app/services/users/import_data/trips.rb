@@ -162,7 +162,7 @@ class Users::ImportData::Trips
 
     true
   rescue StandardError => e
-    Rails.logger.debug "Trip validation failed: #{e.message} for data: #{trip_data.inspect}"
+    Rails.logger.debug "Trip validation failed: #{e.message}"
     false
   end
 
