@@ -47,6 +47,13 @@ RSpec.describe 'Bulk point insertion rejects records with blank lonlat' do
     expect(inserter.insert([valid_record, nil_lonlat_record])).to eq(1)
   end
 
+  it 'does not persist points whose lonlat string has no coordinates' do
+    empty_point = { lonlat: 'POINT( )', timestamp: 1_700_000_002, user_id: user.id }
+
+    expect(inserter.insert([valid_record, empty_point])).to eq(1)
+    expect(Point.where(user_id: user.id, lonlat: nil)).to be_empty
+  end
+
   it 'returns 0 when every record has a blank lonlat' do
     expect(inserter.insert([nil_lonlat_record, { lonlat: '', timestamp: 1, user_id: user.id }])).to eq(0)
   end

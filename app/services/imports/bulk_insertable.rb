@@ -59,10 +59,13 @@ module Imports
       false
     end
 
+    # upsert_all casts lonlat itself and turns a string it can't parse, such as
+    # "POINT( )" built from missing coordinates, into NULL, so cast the same way here.
     def reject_blank_lonlat(records)
-      valid, invalid = records.partition { |record| record[:lonlat].present? }
+      lonlat_type = Point.type_for_attribute(:lonlat)
+      valid, invalid = records.partition { |record| lonlat_type.cast(record[:lonlat]) }
 
-      Rails.logger.warn("#{importer_name}: skipped #{invalid.size} point(s) with blank lonlat") if invalid.any?
+      Rails.logger.warn("[#{importer_name}] skipped #{invalid.size} point(s) without coordinates") if invalid.any?
 
       valid
     end
