@@ -8,6 +8,8 @@ services:
   dawarich_redis:
     image: redis:8-alpine
     container_name: dawarich_redis
+    # To reduce writes on an SD card, you can replace both save rules below with a single --save 3600 1.
+    # An unexpected shutdown can then lose queue updates since the last successful snapshot, potentially an hour of changes.
     command: >
       redis-server
       --save 900 1

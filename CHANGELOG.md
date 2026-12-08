@@ -1847,7 +1847,7 @@ The Timeline Feature in Map V2 is now a feature capable to fully replace Google 
 - Fix reverse geocoding job failing on points with nil timestamp or lonlat.
 - Fix unsupported archive format generating Sentry noise instead of a user-friendly notification.
 - Fix deadlock in reverse geocoding places upsert under concurrent Sidekiq workers.
-- Reduce Redis disk I/O by relaxing RDB snapshot frequency. Previously the default `save 60 10000` rule caused a snapshot every ~60 seconds due to Sidekiq polling, generating tens of terabytes of disk writes over weeks. New defaults: snapshots every 15 minutes (10+ changes) or 5 minutes (100+ changes).
+- Reduce Redis disk I/O by relaxing RDB snapshot frequency. Redis can take a snapshot after 900 seconds with at least 1 change or after 300 seconds with at least 10 changes since the last save. Sidekiq bookkeeping and the Compose healthcheck can reach the 10-change threshold even without user activity.
 - Reduce default Sidekiq concurrency from 10 to 5 threads. Most self-hosted instances don't need 10 workers and the extra threads increase Redis polling traffic.
 - Migration bug for version skippers. #2362
 
