@@ -20,9 +20,6 @@
     <%= render 'application/favicon' %>
     <%= Sentry.get_trace_propagation_meta.html_safe if Sentry.initialized? %>
     <%= product_analytics_head_tags %>
-    <% if !DawarichSettings.self_hosted? %>
-      <script async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
-    <% end %>
   </head>
 
   <body class='h-screen !h-[100dvh] overflow-hidden relative'>

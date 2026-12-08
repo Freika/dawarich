@@ -49,6 +49,16 @@ RSpec.describe 'Product analytics consent', type: :request do
     end
   end
 
+  it 'never loads Simple Analytics, which the privacy policy no longer lists' do
+    user.update!(product_analytics_consent: true)
+
+    [imports_path, map_v2_path].each do |path|
+      get path
+
+      expect(response.body).not_to include('simpleanalytics')
+    end
+  end
+
   it 'keeps Rybbit off pages whose title carries a trip or place name' do
     user.update!(product_analytics_consent: true)
 
