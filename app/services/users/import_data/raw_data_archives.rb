@@ -10,7 +10,7 @@ class Users::ImportData::RawDataArchives
   def call
     return [0, 0] unless archives_data.is_a?(Array)
 
-    Rails.logger.info "Importing #{archives_data.size} raw data archives for user: #{user.email}"
+    Rails.logger.info "Importing #{archives_data.size} raw data archives for user #{user.id}"
 
     archives_created = 0
     files_restored = 0

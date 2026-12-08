@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - "Try it out" in the API docs sends requests to the instance that serves the docs instead of localhost.
 - Demo data statistics fall on the same days as the demo points, so removing demo data on the first of a month no longer leaves a statistic behind.
 - Imports skip points whose coordinates can't be read instead of saving them without a location, which made the points API fail.
+- Background job arguments are no longer written to the log, so photo coordinates from Immich enrichment and the email address of a deleted account stay out of it. Account deletion and data import log the user's id instead of their email, and importing points, visits and places no longer logs their coordinates.
 
 ## [1.24.0] - 2026-11-28, Berlin
 

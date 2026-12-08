@@ -36,7 +36,7 @@ class Users::ImportData::V1Handler
   end
 
   def process
-    Rails.logger.info "Processing v1 format archive for user: #{user.email}"
+    Rails.logger.info "Processing v1 format archive for user #{user.id}"
 
     json_path = import_directory.join('data.json')
     raise StandardError, I18n.t('services.users.import_data.v1_handler.data_file_missing') unless File.exist?(json_path)
