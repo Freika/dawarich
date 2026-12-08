@@ -38,7 +38,7 @@
           <%= t('.forgot_your_password') %>
           <%= link_to t('.reset_it'), new_user_password_path, class: 'link' %>
           <%= t('.or') %>
-          <%= link_to t('.go_back_to_sign_in'), new_user_session_path, class: 'link' %>.
+          <%= link_to t('.go_back_to_sign_in'), new_user_session_path, class: 'link', data: { turbo: false } %>.
         </p>
       </div>
     </div>

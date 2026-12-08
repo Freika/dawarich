@@ -9,16 +9,30 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Added
 
 - Insights: a "Regular routes" card for the selected year shows the trips you make again and again between two places, five times or more, each on a small map in your track color with the usual way and the detours. Trips are built from detected visits and respect privacy zones.
+- Achievements: France is a grid of its 17 regions, overseas regions included, instead of a single country card. Mayotte is left out because its border is disputed. After the upgrade a background job credits the regions you have already visited, and France counts as completed only once you have visited all of them. Thanks @benoitjpnet! (#4053)
+- Russian interface language. Thanks @AlexGrossName! (#4018)
 
 ### Changed
 
 - rack-protection is updated to 4.2.2, which fixes three security advisories.
+- oauth2 is updated to 2.1.0 and websocket-driver to 0.9.2, which fix two security advisories: OAuth credentials could leak across cross-origin redirects, and a closed WebSocket could exhaust memory.
+- Ruby is updated to 4.0.10, which fixes a heap overflow in Ruby 4.0.0 to 4.0.9. Thanks @soffits! (#4055)
 
 ### Fixed
 
+- Until you have recorded or imported points, the map opens on the home you set during onboarding, with a marker, instead of the zoomed-out globe. The home picker no longer starts with a pin in the ocean off West Africa.
 - GPX imports skip track points with an unreadable time instead of failing the whole import.
 - Real-time track generation retries up to three times after a database timeout or deadlock, instead of leaving recent points without a track until the next upload.
 - A malformed JSON import file now fails visit and place extraction with a "not valid JSON" message, and the file's contents are no longer stored in the error.
+- Raw data archiving no longer stops for good at a point dated 1970 or earlier, such as one with a zero timestamp; that month is archived and the rest of the history follows.
+- Creating or changing a Place no longer fails when moving a suggested visit there would duplicate another visit at that Place with the same start time; that one visit stays where it was and the others still move.
+- The Immich connection test no longer fails when today's first photo is a hidden asset, such as the video part of a Live Photo. Thanks @alexander-akhmetov! (#4045)
+- TCX imports keep the device named in the file (for example a Polar or Garmin watch) as the points' tracker, and a file without one gets a tracker of its own, so they are no longer merged into one track with phone tracking from the same time. Thanks @qosch! (#3780)
+- Password managers such as 1Password recognise the login form when you open it from a link in the app. Thanks @michidk! (#3705)
+- Trip Detection no longer fails every night when a point at home and a point far away share a timestamp, for example after overlapping imports.
+- A deleted or declined visit no longer blocks merging two places; when two active visits collide, the message asks to delete one of them.
+- "Try it out" in the API docs sends requests to the instance that serves the docs instead of localhost.
+- Demo data statistics fall on the same days as the demo points, so removing demo data on the first of a month no longer leaves a statistic behind.
 - Background job arguments are no longer written to the log, so photo coordinates from Immich enrichment and the email address of a deleted account stay out of it. Account deletion and data import log the user's id instead of their email, and importing points, visits and places no longer logs their coordinates.
 
 ## [1.24.0] - 2026-11-28, Berlin
