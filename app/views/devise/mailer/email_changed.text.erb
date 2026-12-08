@@ -1,0 +1,7 @@
+<%= t('.hello') %> <%= @email %>!
+
+<% if @resource.try(:unconfirmed_email?) -%>
+<%= t('.we_re_contacting_you_to_notify_you_that_your_email') %> <%= @resource.unconfirmed_email %>.
+<% else -%>
+<%= t('.we_re_contacting_you_to_notify_you_that_your_email_2') %> <%= @resource.email %>.
+<% end -%>

@@ -40,6 +40,7 @@ export default class MapController extends Controller {
     importId: { type: String, default: "" },
     privacyZonesFingerprint: { type: String, default: "" },
     currentPosition: Object,
+    homePosition: Object,
     explorationBounds: Array,
     explorationSnapshot: String,
     explorationMessages: Object,

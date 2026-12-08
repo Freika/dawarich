@@ -69,6 +69,26 @@ RSpec.describe Achievements::CheckJob do
     expect(described_class.pending_members(user.id)).to be_empty
   end
 
+  it 'takes back the given awards before checking, so only a complete set earns them again' do
+    create(:point, user:, longitude: 13.4, latitude: 52.5, timestamp: 1_767_225_600)
+    france = create(:user_achievement, user:, achievement_key: 'country_fr')
+    germany = create(:user_achievement, user:, achievement_key: 'country_de')
+
+    described_class.perform_now(user.id, notify: false, revoke: ['country_fr'])
+
+    expect(UserAchievement.exists?(france.id)).to be(false)
+    expect(UserAchievement.exists?(germany.id)).to be(true)
+  end
+
+  it 'keeps the given awards when nothing was recalculated' do
+    with_current_progress
+    award = create(:user_achievement, user:, achievement_key: 'country_fr')
+
+    described_class.perform_now(user.id, notify: false, revoke: ['country_fr'])
+
+    expect(UserAchievement.exists?(award.id)).to be(true)
+  end
+
   it 'does nothing for a missing user' do
     expect { described_class.perform_now(-1) }.not_to raise_error
   end
