@@ -134,8 +134,10 @@ class Imports::Create
     end
   end
 
+  # Progress broadcasts are throttled and some importers report one batch at a
+  # time, so write the real count before the import is marked completed.
   def update_import_points_count(import)
-    Import::UpdatePointsCountJob.perform_later(import.id)
+    import.update_column(:processed, import.points.count)
   end
 
   def notify_if_all_skipped(import)
