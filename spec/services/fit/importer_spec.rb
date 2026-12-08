@@ -67,14 +67,13 @@ RSpec.describe Fit::Importer do
       end
     end
 
-    it 'reports the running count across batches' do
+    it 'reports the running count across batches as progress' do
       stub_const('Fit::Importer::BATCH_SIZE', 2)
-      importer = described_class.new(import, user.id, fit_fixture_path)
+      stub_const('Imports::Broadcaster::BROADCAST_POINT_INTERVAL', 1)
 
-      expect(importer).to receive(:broadcast_import_progress).with(import, 2).ordered.and_call_original
-      expect(importer).to receive(:broadcast_import_progress).with(import, 3).ordered.and_call_original
+      described_class.new(import, user.id, fit_fixture_path).call
 
-      importer.call
+      expect(import.reload.processed).to eq(3)
     end
 
     context 'with flat-record FIT file (sessions may have no laps, as observed with Garmin Connect exports)' do

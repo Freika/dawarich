@@ -189,8 +189,10 @@ RSpec.describe Imports::Create do
         expect(import.reload.status).to eq('completed')
       end
 
-      it 'updates the import points count' do
-        expect { service.call }.to have_enqueued_job(Import::UpdatePointsCountJob).with(import.id)
+      it 'stores the import points count before the import completes' do
+        service.call
+
+        expect(import.reload.processed).to eq(import.points.count)
       end
     end
 
@@ -223,6 +225,15 @@ RSpec.describe Imports::Create do
         expect { service.call }.to change { import.points.count }.from(0)
 
         expect(import.reload.status).to eq('completed')
+      end
+
+      it 'shows every stored point once the import completes, not the size of one batch' do
+        stub_const('OwnTracks::Importer::BATCH_SIZE', 2)
+
+        service.call
+
+        expect(import.points.count).to be > 2
+        expect(import.reload).to have_attributes(status: 'completed', processed: import.points.count)
       end
 
       context 'when import is successful' do
