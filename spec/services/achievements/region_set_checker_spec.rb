@@ -91,26 +91,26 @@ RSpec.describe Achievements::RegionSetChecker do
   end
 
   describe 'flat countries' do
-    let(:normandy) { 'MULTIPOLYGON (((2.0 48.0, 2.0 49.0, 3.0 49.0, 3.0 48.0, 2.0 48.0)))' }
+    let(:luxembourg_geom) { 'MULTIPOLYGON (((5.8 49.4, 5.8 50.2, 6.5 50.2, 6.5 49.4, 5.8 49.4)))' }
 
     before do
-      france = create(:country, name: 'France', iso_a2: 'FR', iso_a3: 'FRA', geom: normandy)
-      create_dwell_points(lon: 2.5, lat: 48.5)
-      user.points.update_all(country_id: france.id)
+      luxembourg = create(:country, name: 'Luxembourg', iso_a2: 'LU', iso_a3: 'LUX', geom: luxembourg_geom)
+      create_dwell_points(lon: 6.1, lat: 49.6)
+      user.points.update_all(country_id: luxembourg.id)
     end
 
     it 'awards a flat country as soon as it is visited' do
       described_class.new(user, notify: true).call
 
-      expect(user.user_achievements.pluck(:achievement_key)).to include('country_fr')
-      expect(user.achievement_unlock_events.pending.pluck(:kind, :key)).to include(%w[geography FR])
-      expect(user.achievement_unlock_events.where(kind: 'set', key: 'country_fr')).to be_empty
+      expect(user.user_achievements.pluck(:achievement_key)).to include('country_lu')
+      expect(user.achievement_unlock_events.pending.pluck(:kind, :key)).to include(%w[geography LU])
+      expect(user.achievement_unlock_events.where(kind: 'set', key: 'country_lu')).to be_empty
     end
 
     it 'awards silently without queueing reveal cards' do
       described_class.new(user, notify: false).call
 
-      expect(user.user_achievements.pluck(:achievement_key)).to include('country_fr')
+      expect(user.user_achievements.pluck(:achievement_key)).to include('country_lu')
       expect(user.achievement_unlock_events).to be_empty
     end
 
@@ -122,6 +122,29 @@ RSpec.describe Achievements::RegionSetChecker do
   end
 
   describe 'completed collection reveals' do
+    it 'awards and announces a thematic set once using country visits alone' do
+      earned = %w[EE LV LT].index_with { '2026-05-01T10:00:00Z' }
+      create(:achievement_progress, user: user, achievement_key: 'exploration', state: { 'earned' => earned })
+
+      2.times { described_class.new(user, notify: true).call }
+
+      expect(user.user_achievements.where(achievement_key: 'thematic_baltics_v1').count).to eq(1)
+      expect(user.achievement_unlock_events.where(kind: 'set', key: 'thematic_baltics_v1').count).to eq(1)
+      expect(user.notifications.where(title: 'Baltics completed!').count).to eq(1)
+      expect(user.notifications.find_by!(title: 'Baltics completed!').action_path).to eq('/achievements')
+    end
+
+    it 'backfills thematic awards without announcements or reveal events' do
+      earned = %w[EE LV LT].index_with { '2026-05-01T10:00:00Z' }
+      create(:achievement_progress, user: user, achievement_key: 'exploration', state: { 'earned' => earned })
+
+      described_class.new(user, notify: false).call
+
+      expect(user.user_achievements.where(achievement_key: 'thematic_baltics_v1')).to exist
+      expect(user.achievement_unlock_events).to be_empty
+      expect(user.notifications).to be_empty
+    end
+
     it 'queues the completed country card only once' do
       earned = Achievements::Registry.find('country_de').region_codes.index_with { Time.current.iso8601 }
       create(:achievement_progress, user: user, achievement_key: 'exploration', state: { 'earned' => earned })
@@ -170,6 +193,12 @@ RSpec.describe Achievements::RegionSetChecker do
       expect(user.notifications.pluck(:content)).to include('Europe Explorer: 1/50 countries visited.')
     end
 
+    it 'leads from every achievement notification to the achievements page' do
+      described_class.new(user, notify: true).call
+
+      expect(user.notifications.pluck(:action_path).uniq).to eq(['/achievements'])
+    end
+
     it 'collapses a bulk earn into one digest instead of a notification flood' do
       stub_const("#{described_class}::REGION_NOTIFY_CAP", 1)
 
@@ -178,6 +207,7 @@ RSpec.describe Achievements::RegionSetChecker do
       titles = user.notifications.pluck(:title)
       expect(titles).to include('2 new areas explored!')
       expect(titles).not_to include('Bavaria explored!')
+      expect(user.notifications.find_by!(title: '2 new areas explored!').action_path).to eq('/achievements')
     end
 
     it 'sends nothing when notifications are off' do

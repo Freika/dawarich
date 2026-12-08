@@ -132,10 +132,14 @@ class Track < ApplicationRecord
 
   # Splits on time gaps only, ignoring distance for map parity, as in Tracks::Segmentation.
   def self.segment_points_in_sql(user_id, start_timestamp, end_timestamp, time_threshold_minutes,
-                                 untracked_only: false)
+                                 untracked_only: false, stop_radius_meters: nil)
     time_threshold_seconds = time_threshold_minutes * 60
+    user = User.find(user_id)
+    stop_thresholds = Tracks::StationaryStops.thresholds_for(user, time_threshold_seconds)
+    day_boundary_timezone = Tracks::DayBoundary.new(user).timezone
 
-    stop_break_ids = stationary_break_point_ids(user_id, start_timestamp, end_timestamp, time_threshold_seconds)
+    stop_break_ids = stationary_break_point_ids(user_id, start_timestamp, end_timestamp, stop_thresholds,
+                                                stop_radius_meters)
 
     # Tracked points keep realtime boundaries in place: without them, untracked points
     # on both sides of an already tracked stretch would join into one segment.
@@ -159,6 +163,7 @@ class Track < ApplicationRecord
           (timestamp - LAG(timestamp) OVER (PARTITION BY tracker_id ORDER BY timestamp)) as time_diff_seconds
         FROM points
         WHERE user_id = $1 AND timestamp BETWEEN $2 AND $3 AND (anomaly IS NOT TRUE)
+          AND #{Point::ROUTE_OBSERVATION_SQL}
       ),
       segment_breaks AS (
         SELECT points_with_gaps.*,
@@ -166,6 +171,8 @@ class Track < ApplicationRecord
             WHEN prev_lonlat IS NULL THEN 1
             WHEN time_diff_seconds > $4 THEN 1
             WHEN stop_breaks.id IS NOT NULL THEN 1
+            WHEN (to_timestamp(timestamp) AT TIME ZONE $6::text)::date
+              <> (to_timestamp(prev_timestamp) AT TIME ZONE $6::text)::date THEN 1
             #{'WHEN track_id IS DISTINCT FROM prev_track_id THEN 1' if untracked_only}
             ELSE 0
           END as is_break
@@ -195,7 +202,8 @@ class Track < ApplicationRecord
     results = Point.connection.exec_query(
       sql,
       'segment_points_in_sql',
-      [user_id, start_timestamp, end_timestamp, time_threshold_seconds, "{#{stop_break_ids.join(',')}}"]
+      [user_id, start_timestamp, end_timestamp, time_threshold_seconds, "{#{stop_break_ids.join(',')}}",
+       day_boundary_timezone]
     )
 
     # Convert results to segment data
@@ -217,8 +225,10 @@ class Track < ApplicationRecord
 
   # Stop detection reads tracked points and the history before the window too, so a
   # stop is recognized however the realtime lookback window cuts it.
-  def self.stationary_break_point_ids(user_id, start_timestamp, end_timestamp, threshold_seconds)
+  def self.stationary_break_point_ids(user_id, start_timestamp, end_timestamp, threshold_seconds,
+                                      radius_meters = nil)
     history_start = start_timestamp - Tracks::StationaryStops.history_seconds(threshold_seconds)
+    radius_meters ||= Tracks::StationaryStops.radius_for(User.find(user_id))
 
     Point.not_anomaly
          .where(user_id: user_id, timestamp: history_start..end_timestamp)
@@ -226,20 +236,21 @@ class Track < ApplicationRecord
          .pluck(:tracker_id, :id, :timestamp, Arel.sql('ST_X(lonlat::geometry)'), Arel.sql('ST_Y(lonlat::geometry)'))
          .chunk_while { |previous, row| previous[0] == row[0] }
          .flat_map do |rows|
-           Tracks::StationaryStops.break_indexes(rows.map { |row| row[2..] }, threshold_seconds)
+           Tracks::StationaryStops.break_indexes(rows.map { |row| row[2..] }, threshold_seconds, radius_meters)
                                   .map { |index| rows[index][1] }
          end
   end
 
   # Get actual Point objects for each segment with pre-calculated distances
   def self.get_segments_with_points(user_id, start_timestamp, end_timestamp, time_threshold_minutes,
-                                    untracked_only: false)
+                                    untracked_only: false, stop_radius_meters: nil)
     segments_data = segment_points_in_sql(
       user_id,
       start_timestamp,
       end_timestamp,
       time_threshold_minutes,
-      untracked_only: untracked_only
+      untracked_only: untracked_only,
+      stop_radius_meters: stop_radius_meters
     )
 
     point_ids = segments_data.flat_map { |seg| seg[:point_ids] }
@@ -300,7 +311,9 @@ class Track < ApplicationRecord
 
   def broadcast_geojson_updated
     Rails.logger.info "[Track#broadcast_geojson_updated] Broadcasting track #{id} to user #{user_id}"
-    geojson_feature = Tracks::GeojsonSerializer.new(self).call[:features].first
+    geojson = Tracks::GeojsonSerializer.new(self).call
+    geojson_feature = Maps::PrivacyZoneMasker.new(user).mask_track_features(geojson)[:features].first
+    return if geojson_feature.nil?
 
     Rails.logger.info "[Track#broadcast_geojson_updated] GeoJSON feature id: #{geojson_feature[:properties][:id]}"
 
@@ -360,10 +373,14 @@ class Track < ApplicationRecord
   end
 
   def broadcast_track_update(action)
+    payload = TrackSerializer.new(self).call
+    original_path = Maps::PrivacyZoneMasker.new(user).clip_wkt(payload[:original_path])
+    return if original_path.nil?
+
     TracksChannel.broadcast_to(
       user, {
         action: action,
-        track: TrackSerializer.new(self).call
+        track: payload.merge(original_path:)
       }
     )
   rescue StandardError => e

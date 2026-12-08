@@ -47,3 +47,10 @@ zh:
       automatic_download: "文件准备就绪后将自动开始下载。你也可以在下方下载原始压缩包。"
       original_archive: "下载原始压缩包"
       back: "返回导入列表"
+ru:
+  imports:
+    download:
+      preparing: Готовим загрузку
+      automatic_download: Скачивание начнётся автоматически, когда файл будет готов. Также ниже можно скачать исходный архив.
+      original_archive: Скачать исходный архив
+      back: Назад к импорту

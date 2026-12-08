@@ -1,4 +1,4 @@
-import { translate } from "i18n"
+import { formatDateTime, translate } from "i18n"
 import * as maplibregl from "maplibre-gl"
 import { escapeHtml } from "../utils/geojson_transformers"
 import { HtmlLabelManager } from "../utils/html_label_manager"
@@ -66,16 +66,7 @@ export class FamilyLayer extends BaseLayer {
 
     const rawTs = props.updatedAt || props.lastUpdate
     const lastSeen = rawTs
-      ? new Date(
-          typeof rawTs === "number" ? rawTs : Date.parse(rawTs),
-        ).toLocaleString(undefined, {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-        })
+      ? formatDateTime(typeof rawTs === "number" ? rawTs : Date.parse(rawTs))
       : translate("common.unknown")
 
     const name = props.name || translate("family.member")
@@ -305,19 +296,6 @@ export class FamilyLayer extends BaseLayer {
   }
 
   /**
-   * Remove family member
-   */
-  removeMember(memberId) {
-    const features = this.data?.features || []
-    const filtered = features.filter((f) => f.properties.id !== memberId)
-
-    this.update({
-      type: "FeatureCollection",
-      features: filtered,
-    })
-  }
-
-  /**
    * Load all family members from API
    * @param {Object} locations - Array of family member locations
    */
@@ -431,13 +409,5 @@ export class FamilyLayer extends BaseLayer {
         duration: 1500,
       })
     }
-  }
-
-  /**
-   * Get all current family members
-   * @returns {Array} Array of member features
-   */
-  getMembers() {
-    return this.data?.features || []
   }
 }
