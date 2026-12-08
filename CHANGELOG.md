@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - A deleted or declined visit no longer blocks merging two places; when two active visits collide, the message asks to delete one of them.
 - "Try it out" in the API docs sends requests to the instance that serves the docs instead of localhost.
 - Demo data statistics fall on the same days as the demo points, so removing demo data on the first of a month no longer leaves a statistic behind.
+- Imports skip points whose coordinates can't be read instead of saving them without a location, which made the points API fail.
 
 ## [1.24.0] - 2026-11-28, Berlin
 
