@@ -54,7 +54,7 @@ class Imports::Create
       broadcast_status_update
     end
 
-    Analytics::ImportSucceeded.new(import).call unless import.destroyed? || import.user_data_archive?
+    Analytics::ImportOutcome.new(import).call unless import.destroyed? || import.user_data_archive?
   end
 
   private

@@ -6,6 +6,9 @@
 <div class="w-full my-5">
   <%# A year switch reloads this page with ?year=, which is not another opening. %>
   <%= analytics_event_tag('insights_viewed', state: @viewed_state) if params[:year].blank? %>
+  <% @insights_after_import_uploads.each do |upload_id| %>
+    <%= analytics_event_tag('insights_viewed_after_import', upload_id:) %>
+  <% end %>
   <%= render 'header' %>
   <%= render 'shared/plan_data_window_alert', utm_content: 'insights' %>
 

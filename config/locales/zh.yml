@@ -1701,6 +1701,12 @@ zh:
         disable: 禁用
         enable: 启用
     general:
+      product_analytics:
+        title: "产品分析"
+        allowed: "你已允许产品分析。"
+        not_allowed: "产品分析已关闭。"
+        turn_on: "允许产品分析"
+        turn_off: "关闭产品分析"
       changelog_consent:
         what_s_new_notices: 新增功能通知
         a_what_s_new_notice_is_shown_when_a_new: 新 Dawarich 版本发布时会显示“新增功能”通知，包括安全修复。该通知从
@@ -2032,6 +2038,12 @@ zh:
       new:
         share_a_date_range: 共享日期范围
   shared:
+    product_analytics_choice:
+      title: "帮助改进 Dawarich Cloud？"
+      body: "经你允许，我们会统计应用的使用情况：页面访问，以及导入完成、导入的点首次出现在地图上等步骤。我们使用自行托管的 Rybbit，它会在你的浏览器中保存一个随机访客 ID。与任何网站一样，Rybbit 也会看到你的 IP 地址，并据此推断大致所在城市。你的位置历史、文件名、电子邮件和 API 密钥绝不会被发送。你可以随时在设置中更改。"
+      privacy_details: "隐私详情"
+      allow: "允许"
+      decline: "不允许"
     flash_message:
       close: 关闭
     footer:

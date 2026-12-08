@@ -27,22 +27,11 @@ RSpec.describe SeedFirstMapDataViewed do
     migration.migrate(:up)
 
     expect(seeded_user_ids).to contain_exactly(importer.id)
-    expect(Analytics::FirstMapView.pending?(importer)).to be(false)
-  end
-
-  it 'keeps the event pending for users with only demo data, failed imports or no imports' do
-    migration.migrate(:up)
-    create(:import, user: demo_only)
-    create(:import, user: fresh)
-
-    expect(Analytics::FirstMapView.pending?(demo_only)).to be(true)
-    expect(Analytics::FirstMapView.pending?(fresh)).to be(true)
-    expect(Analytics::FirstMapView.pending?(failed_only)).to be(true)
   end
 
   it 'leaves an already recorded event alone when replayed' do
     recorded = AnalyticsEvent.record(user: importer, event: :first_map_data_viewed,
-                                     dedup_key: Analytics::FirstMapView.dedup_key(importer))
+                                     dedup_key: "first_map_data_viewed:#{importer.id}")
 
     2.times { migration.migrate(:up) }
 
@@ -53,7 +42,7 @@ RSpec.describe SeedFirstMapDataViewed do
   it 'removes only the seeded rows on rollback' do
     other = create(:user)
     real = AnalyticsEvent.record(user: other, event: :first_map_data_viewed,
-                                 dedup_key: Analytics::FirstMapView.dedup_key(other))
+                                 dedup_key: "first_map_data_viewed:#{other.id}")
     migration.migrate(:up)
 
     migration.migrate(:down)

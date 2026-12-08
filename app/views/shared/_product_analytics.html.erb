@@ -1,0 +1,6 @@
+<% unless DawarichSettings.self_hosted? %>
+  <% unless current_user&.analytics_tracked? %>
+    <div hidden data-controller="analytics-storage-cleanup"></div>
+  <% end %>
+  <%= render 'shared/product_analytics_choice', floating: true if current_user&.analytics_choice_pending? %>
+<% end %>

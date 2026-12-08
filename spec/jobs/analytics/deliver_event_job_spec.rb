@@ -3,12 +3,14 @@
 require 'rails_helper'
 
 RSpec.describe Analytics::DeliverEventJob, type: :job do
-  let(:user) { create(:user) }
+  let(:user) { create(:user, :analytics_consented) }
   let(:event) do
     AnalyticsEvent.record(user:, event: :import_succeeded, dedup_key: 'import_succeeded:1',
                           properties: { result: 'complete', files: 1 })
   end
   let(:track_url) { "#{Rybbit::HOST}/api/track" }
+
+  before { allow(DawarichSettings).to receive(:self_hosted?).and_return(false) }
 
   it 'sends the event to the Rybbit track API and marks it delivered' do
     request = stub_request(:post, track_url).with do |req|
@@ -22,6 +24,16 @@ RSpec.describe Analytics::DeliverEventJob, type: :job do
 
     expect(request).to have_been_requested.once
     expect(event.reload.delivered_at).to be_present
+  end
+
+  it 'sends nothing once the user withdrew consent after the event was recorded' do
+    request = stub_request(:post, track_url)
+    event
+    user.update!(product_analytics_consent: false)
+
+    described_class.perform_now(event.id)
+
+    expect(request).not_to have_been_requested
   end
 
   it 'logs a warning when Rybbit accepts the request but does not store the event' do
