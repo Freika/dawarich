@@ -165,7 +165,8 @@ es:
         we_re_contacting_you_to_notify_you_that_your_password: Estamos contactándote para notificarte que tu contraseña ha sido cambiada.
       reset_password_instructions:
         hello: Hola
-        someone_has_requested_a_link_to_change_your_password_you: Alguien ha solicitado un enlace para cambiar tu contraseña. Puedes hacer esto a través del enlace debajo.
+        we_received_a_request_to_reset_your_password: "Hemos recibido una solicitud para restablecer la contraseña de tu cuenta de Dawarich. Usa el enlace de abajo para elegir una nueva."
+        link_expires_in: "Este enlace caduca en %{hours} horas."
         if_you_didn_t_request_this_please_ignore_this_email: Si no solicitaste esto, ignora este correo electrónico.
         your_password_won_t_change_until_you_access_the_link: Tu contraseña no cambiará hasta que accedas al enlace arriba y crees una nueva.
         change_my_password: Cambiar mi contraseña

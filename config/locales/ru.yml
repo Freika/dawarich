@@ -118,7 +118,8 @@ ru:
         we_re_contacting_you_to_notify_you_that_your_password: Мы связываемся с вами, чтобы сообщить, что ваш пароль был изменён.
       reset_password_instructions:
         hello: Здравствуйте
-        someone_has_requested_a_link_to_change_your_password_you: Кто-то запросил ссылку для смены вашего пароля. Вы можете сделать это по ссылке ниже.
+        we_received_a_request_to_reset_your_password: "Мы получили запрос на сброс пароля для вашего аккаунта Dawarich. Чтобы задать новый пароль, воспользуйтесь ссылкой ниже."
+        link_expires_in: "Ссылка действует %{hours} часов."
         if_you_didn_t_request_this_please_ignore_this_email: Если вы этого не запрашивали, проигнорируйте это письмо.
         your_password_won_t_change_until_you_access_the_link: Ваш пароль не изменится, пока вы не перейдёте по ссылке выше и не создадите новый.
         change_my_password: Изменить мой пароль

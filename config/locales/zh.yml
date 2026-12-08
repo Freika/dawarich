@@ -109,7 +109,8 @@ zh:
         we_re_contacting_you_to_notify_you_that_your_password: 我们通知您，您的密码已更改。
       reset_password_instructions:
         hello: 您好
-        someone_has_requested_a_link_to_change_your_password_you: 有人请求更改您的密码。您可以通过下面的链接进行操作。
+        we_received_a_request_to_reset_your_password: "我们收到了重置您 Dawarich 账户密码的请求。请使用下面的链接设置新密码。"
+        link_expires_in: "此链接将在 %{hours} 小时后失效。"
         if_you_didn_t_request_this_please_ignore_this_email: 如果您未请求此操作，请忽略此邮件。
         your_password_won_t_change_until_you_access_the_link: 在您点击上面的链接并设置新密码之前，您的密码不会更改。
         change_my_password: 更改我的密码
