@@ -53,7 +53,7 @@ RSpec.describe Users::Digests::Yearly::WrappedNudgeUserJob, type: :job do
       described_class.perform_now(user.id)
 
       expect(digest.sharing_settings['wrapped_nudge_sent_at']).to be_present
-      expect(user.notifications.last.content).to include("/users/digests/#{year}/wrapped")
+      expect(user.notifications.last.action_path).to eq("/users/digests/#{year}/wrapped")
     end
 
     it 'attaches the summary card inline' do

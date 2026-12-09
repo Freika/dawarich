@@ -76,19 +76,7 @@ class Shared::DigestsController < ApplicationController
     end
   rescue StandardError => e
     ExceptionReporter.call(e, 'Failed to update digest sharing settings')
-    respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: stream_flash(
-          :error,
-          I18n.t('controllers.shared.digests.failed_to_update_sharing_settings')
-        )
-      end
-      format.json do
-        message = I18n.t('controllers.shared.digests.failed_to_update_sharing_settings')
-        render json: { success: false, message: message },
-               status: :unprocessable_content
-      end
-    end
+    render_sharing_failure(I18n.t('controllers.shared.digests.failed_to_update_sharing_settings'))
   end
 
   private

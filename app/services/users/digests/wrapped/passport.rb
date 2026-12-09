@@ -86,8 +86,10 @@ module Users
           rows = digest.daily_distances.select { |month, _| (1..12).cover?(month.to_i) }
           peak = rows.map { |_, meters| meters.to_i }.max.to_i
           rows.map do |month, meters|
+            # A month that rounds to zero gets no bar; any other month gets at least a visible one.
+            moved = ::Users::Digest.convert_distance(meters.to_i, distance_unit).round.positive?
             { name: I18n.t('date.month_names')[month.to_i], distance: format_distance(meters),
-              ratio: peak.positive? ? meters.to_f / peak : 0, peak: peak.positive? && meters.to_i == peak }
+              ratio: moved && peak.positive? ? meters.to_f / peak : 0, peak: peak.positive? && meters.to_i == peak }
           end
         end
 

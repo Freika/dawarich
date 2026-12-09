@@ -41,14 +41,12 @@ class Users::Digests::Yearly::WrappedNudgeUserJob < ApplicationJob
   end
 
   def notify(user, digest)
-    path = Rails.application.routes.url_helpers.users_digest_wrapped_path(digest.year)
-
     Notifications::Create.new(
       user:,
       kind: :info,
       title: I18n.t('wrapped.nudge.title', year: digest.year),
-      content: ActionController::Base.helpers.link_to(I18n.t('wrapped.nudge.content'), path),
-      deduplicate: true
+      content: I18n.t('wrapped.nudge.content'),
+      action_path: Notifications.paths.users_digest_wrapped_path(digest.year)
     ).call
   end
 end

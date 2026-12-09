@@ -55,7 +55,7 @@
             <% passport.months.each do |month| %>
               <li class="pp-month <%= 'pp-month--peak' if month[:peak] %>" style="--share: <%= month[:ratio].round(3) %>">
                 <span class="pp-month__name"><%= month[:name] %><% if month[:peak] %> <span class="pp-month__peak pp-ink--red"><%= t('wrapped.passport.peak') %></span><% end %></span>
-                <span class="pp-month__bar" aria-hidden="true"></span>
+                <span class="pp-month__track"><% if month[:ratio].positive? %><span class="pp-month__bar" aria-hidden="true"></span><% end %></span>
                 <span class="pp-month__value"><%= month[:distance] %></span>
               </li>
             <% end %>

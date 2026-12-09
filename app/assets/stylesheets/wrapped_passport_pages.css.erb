@@ -101,10 +101,12 @@
   position: relative;
 }
 .pp-month__name { font-weight: 600; font-size: 0.95rem; overflow-wrap: anywhere; }
+.pp-month__track { display: block; min-width: 0; }
 .pp-month__bar {
+  display: block;
   height: 0.6rem;
   width: calc(var(--share) * 100%);
-  min-width: 2px;
+  min-width: 5px;
   background: var(--pp-ink);
   border-radius: 1px;
 }
