@@ -1731,6 +1731,12 @@ es:
         disable: Deshabilitar
         enable: Habilitar
     general:
+      product_analytics:
+        title: "Analítica de producto"
+        allowed: "Permites la analítica de producto."
+        not_allowed: "La analítica de producto está desactivada."
+        turn_on: "Permitir la analítica de producto"
+        turn_off: "Desactivar la analítica de producto"
       changelog_consent:
         what_s_new_notices: Noticias "Qué hay de nuevo"
         a_what_s_new_notice_is_shown_when_a_new: Una noticia "Qué hay de nuevo" se muestra cuando una nueva versión de Dawarich se lanza, incluyendo correcciones de seguridad. Carga un pequeño widget desde
@@ -2012,6 +2018,12 @@ es:
       new:
         share_a_date_range: Compartir una fecha rango
   shared:
+    product_analytics_choice:
+      title: "¿Nos ayudas a mejorar Dawarich Cloud?"
+      body: "Con tu permiso medimos cómo se usa la aplicación: visitas a páginas y pasos como que una importación termine o que sus puntos aparezcan por primera vez en el mapa. Usamos Rybbit, alojado por nosotros mismos; guarda un identificador de visitante aleatorio en tu navegador. Como cualquier sitio web, Rybbit también ve tu dirección IP, de la que deduce una ciudad aproximada. Nunca se envían tu historial de ubicaciones, nombres de archivo, correo electrónico ni claves de API. Puedes cambiarlo en cualquier momento en Ajustes."
+      privacy_details: "Detalles de privacidad"
+      allow: "Permitir"
+      decline: "No permitir"
     studio_switcher:
       studios: "Estudios"
       poster: "Póster"

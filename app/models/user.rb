@@ -5,6 +5,7 @@ class User < ApplicationRecord
   include Omniauthable
   include PlanScopable
   include VisitedPlaces
+  include ConsentChoices
   include SoftDeletable # introduces default_scope and soft-delete methods
 
   # Per-record opt-out for the auto-trial / auto-activate after_commit hooks.
@@ -91,10 +92,6 @@ class User < ApplicationRecord
   # conditional chains. Callers use `user.sub_source_none?` etc.
   enum :subscription_source, { none: 0, paddle: 1, apple_iap: 2, google_play: 3 }, default: :none, prefix: :sub_source
   enum :plan, { lite: 0, pro: 1, family: 2 }, default: :pro
-  # No default: nil means the user has not yet been prompted about the
-  # changelog widget. prefix avoids `granted?`/`declined?` collisions.
-  attribute :changelog_consent, :integer
-  enum :changelog_consent, { declined: 0, granted: 1 }, prefix: :changelog_consent
 
   MAX_FAILED_OTP_ATTEMPTS = 10
   OTP_LOCK_DURATION = 30.minutes
@@ -214,11 +211,6 @@ class User < ApplicationRecord
     return false if settings.blank?
 
     settings_hash[job::QUEUED_SETTINGS_KEY].present? && settings_hash[job::RECALCULATED_SETTINGS_KEY].blank?
-  end
-
-  # nil changelog_consent => user has not been shown the opt-in prompt yet.
-  def changelog_prompt_pending?
-    changelog_consent.nil?
   end
 
   def total_reverse_geocoded_points

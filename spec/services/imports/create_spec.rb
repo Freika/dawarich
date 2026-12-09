@@ -43,6 +43,7 @@ RSpec.describe Imports::Create do
 
         it 'records import_succeeded for Dawarich Cloud with the import' do
           allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+          import.user.update!(product_analytics_consent: true)
 
           expect { service.call }.to have_enqueued_job(Analytics::DeliverEventJob)
           expect(AnalyticsEvent.sole).to have_attributes(event: 'import_succeeded',
@@ -169,6 +170,14 @@ RSpec.describe Imports::Create do
         it 'sets the error message' do
           service.call
           expect(import.reload.error_message).to eq('StandardError')
+        end
+
+        it 'records import_failed for Dawarich Cloud, delivered from the server' do
+          allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+          import.user.update!(product_analytics_consent: true)
+
+          expect { service.call }.to have_enqueued_job(Analytics::DeliverEventJob)
+          expect(AnalyticsEvent.sole).to have_attributes(event: 'import_failed', upload_id: import.id)
         end
       end
     end

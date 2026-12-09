@@ -1728,6 +1728,12 @@ ca:
         disable: Desactiva
         enable: Activa
     general:
+      product_analytics:
+        title: "Analítica de producte"
+        allowed: "Permets l’analítica de producte."
+        not_allowed: "L’analítica de producte està desactivada."
+        turn_on: "Permetre l’analítica de producte"
+        turn_off: "Desactivar l’analítica de producte"
       changelog_consent:
         what_s_new_notices: Avisos de novetats
         a_what_s_new_notice_is_shown_when_a_new: Es mostra un avís de "Novetats" quan es publica una versió nova de Dawarich, incloses les correccions de seguretat. Carrega un petit widget des de
@@ -2009,6 +2015,12 @@ ca:
       new:
         share_a_date_range: Comparteix un interval de dates
   shared:
+    product_analytics_choice:
+      title: "Ens ajudes a millorar Dawarich Cloud?"
+      body: "Amb el teu permís mesurem com s’utilitza l’aplicació: visites a pàgines i passos com que una importació acabi o que els seus punts apareguin per primera vegada al mapa. Fem servir Rybbit, allotjat per nosaltres mateixos; desa un identificador de visitant aleatori al teu navegador. Com qualsevol lloc web, Rybbit també veu la teva adreça IP, de la qual dedueix una ciutat aproximada. Mai no s’envien el teu historial d’ubicacions, noms de fitxer, correu electrònic ni claus d’API. Pots canviar-ho en qualsevol moment a Configuració."
+      privacy_details: "Detalls de privadesa"
+      allow: "Permetre"
+      decline: "No permetre"
     flash_message:
       close: Tanca
     studio_switcher:

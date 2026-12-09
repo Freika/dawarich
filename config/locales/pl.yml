@@ -1760,6 +1760,12 @@ pl:
         disable: Wyłącz
         enable: Włącz
     general:
+      product_analytics:
+        title: "Analityka produktu"
+        allowed: "Zezwalasz na analitykę produktu."
+        not_allowed: "Analityka produktu jest wyłączona."
+        turn_on: "Zezwól na analitykę produktu"
+        turn_off: "Wyłącz analitykę produktu"
       changelog_consent:
         what_s_new_notices: Powiadomienia „Co nowego”
         a_what_s_new_notice_is_shown_when_a_new: Powiadomienie „Co nowego” pojawia się po wydaniu nowej wersji Dawarich, także przy aktualizacjach bezpieczeństwa. Wczytuje mały widget z
@@ -2041,6 +2047,12 @@ pl:
       new:
         share_a_date_range: Udostępnij zakres dat
   shared:
+    product_analytics_choice:
+      title: "Pomożesz ulepszyć Dawarich Cloud?"
+      body: "Za Twoją zgodą mierzymy, jak używana jest aplikacja: odwiedziny stron i kroki, takie jak zakończenie importu czy pierwsze pojawienie się jego punktów na mapie. Używamy Rybbit, który hostujemy sami; zapisuje on losowy identyfikator odwiedzającego w Twojej przeglądarce. Jak każda strona internetowa, Rybbit widzi też Twój adres IP i ustala na jego podstawie przybliżone miasto. Twoja historia lokalizacji, nazwy plików, e-mail i klucze API nigdy nie są wysyłane. Możesz to zmienić w każdej chwili w Ustawieniach."
+      privacy_details: "Szczegóły prywatności"
+      allow: "Zezwól"
+      decline: "Nie zezwalaj"
     flash_message:
       close: Zamknij
     studio_switcher:
