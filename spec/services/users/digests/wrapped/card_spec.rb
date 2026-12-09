@@ -19,8 +19,8 @@ RSpec.describe Users::Digests::Wrapped::Card do
     svg = card.svg
     doc = Nokogiri::XML(svg)
     expect(doc.errors).to be_empty
-    expect(doc.css('path[data-code="DE"]').attr('fill').value).to eq('#ffd166')
-    expect(doc.css('path[data-code="US"]').attr('fill-opacity').value).to eq('0.18')
+    expect(doc.css('path[data-code="DE"]').attr('fill').value).to eq(described_class::VISITED_FILL)
+    expect(doc.css('path[data-code="US"]').attr('fill').value).to eq(described_class::LAND_FILL)
     expect(svg).to include('dawarich.app')
   end
 
@@ -52,6 +52,16 @@ RSpec.describe Users::Digests::Wrapped::Card do
   it 'hides the distance when the toggle is off' do
     svg = card(visibility: defaults.merge('distance' => false)).svg
     expect(svg).not_to include('500 km')
+  end
+
+  it 'stamps country names only while the map is public', :aggregate_failures do
+    %i[story og].each do |format|
+      shown = described_class.new(digest, format:, distance_unit: 'km', visibility: defaults).svg
+      hidden = described_class.new(digest, format:, distance_unit: 'km', visibility: defaults.merge('map' => false)).svg
+
+      expect(shown.upcase).to include('GERMANY')
+      expect(hidden.upcase).not_to include('GERMANY')
+    end
   end
 
   it 'leaves the map out when the map toggle is off' do

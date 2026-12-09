@@ -13,8 +13,17 @@ module Users
           og: { width: 1200, height: 630 }
         }.freeze
         STAT_KEYS = %i[distance countries cities].freeze
-        VISITED_FILL = '#ffd166'
-        FONT = 'DejaVu Sans, Noto Sans CJK SC, sans-serif'
+        VISITED_FILL = '#b3262b'
+        LAND_FILL = '#c9d6cb'
+        COVER = '#5b1a2a'
+        FOIL = '#d6b160'
+        INK = '#1d2733'
+        INK_SOFT = '#4a5562'
+        STAMP_INKS = %w[#b3262b #2846a6 #1e7a4b #6a3c9c].freeze
+        STAMP_LIMIT = 3
+        # Oswald and JetBrains Mono come from vendor/fonts/wrapped through config/fontconfig/fonts.conf.
+        FONT = 'Oswald, Noto Sans CJK SC, DejaVu Sans, sans-serif'
+        MONO = 'JetBrains Mono, DejaVu Sans Mono, monospace'
         LENGTH_THRESHOLD = 18
         FIT_MARGIN = 0.95
         WIDE_CHAR = Regexp.union(
@@ -58,10 +67,6 @@ module Users
           scene_key == :summary
         end
 
-        def eyebrow
-          I18n.t('wrapped.card.eyebrow', year: digest.year).upcase
-        end
-
         def stats
           scenes.select { |item| STAT_KEYS.include?(item[:key]) }
         end
@@ -73,18 +78,77 @@ module Users
         def map_paths
           visited = digest.visited_country_codes.to_set
           WorldMap.paths.map do |code, path|
-            paint = visited.include?(code) ? %(fill="#{VISITED_FILL}") : 'fill="#ffffff" fill-opacity="0.18"'
-            %(<path data-code="#{escape(code)}" d="#{escape(path)}" #{paint}/>)
+            land = %(<path data-code="#{escape(code)}" d="#{escape(path)}" fill="#{LAND_FILL}"/>)
+            next land unless visited.include?(code)
+
+            main, rest = WorldMap.split_main(path)
+            visited_path = %(<path data-code="#{escape(code)}" d="#{escape(main)}" fill="#{VISITED_FILL}"/>)
+            rest.present? ? %(#{visited_path}<path d="#{escape(rest)}" fill="#{LAND_FILL}"/>) : visited_path
           end.join("\n")
         end
 
-        def text(value, left:, top:, font_size:, max_width:, bold: false, fill: '#ffffff', opacity: 1, spacing: 0)
+        # Country names only appear where the public map already shows them.
+        def stamp_countries
+          return [] unless visibility['map']
+
+          Array(digest.toponyms).filter_map { |entry| entry['country'].presence }.first(STAMP_LIMIT)
+        end
+
+        def stamp_ink(index)
+          STAMP_INKS[index % STAMP_INKS.size]
+        end
+
+        # A stamp outline in one of three shapes, so a row of stamps never repeats itself.
+        def stamp_frame(index, center_x:, center_y:, width:, height:, stroke:)
+          ink = stamp_ink(index)
+          left = center_x - (width / 2.0)
+          top = center_y - (height / 2.0)
+          outline = %(fill="none" stroke="#{ink}" stroke-width="#{stroke}")
+          case index % 3
+          when 1
+            radii = %(rx="#{(width * 0.54).round}" ry="#{(height * 0.61).round}")
+            %(<ellipse cx="#{center_x}" cy="#{center_y}" #{radii} #{outline}/>)
+          when 2
+            inset = stroke * 2
+            inner = %(fill="none" stroke="#{ink}" stroke-width="#{(stroke * 0.45).round(1)}")
+            %(<rect x="#{left}" y="#{top}" width="#{width}" height="#{height}" rx="6" #{outline}/>) +
+              %(<rect x="#{left + inset}" y="#{top + inset}" width="#{width - (inset * 2)}" ) +
+              %(height="#{height - (inset * 2)}" rx="4" #{inner}/>)
+          else
+            corner = (height * 0.13).round
+            %(<rect x="#{left}" y="#{top}" width="#{width}" height="#{height}" rx="#{corner}" #{outline}/>)
+          end
+        end
+
+        # Fine wavy security-paper lines across a page.
+        def guilloche(left:, top:, width:, height:, color:, lines: 18)
+          step = height.to_f / lines
+          (0...lines).map do |line|
+            points = (0..width).step(24).map do |x|
+              wave = (9 * Math.sin((x / 46.0) + line)) + (4 * Math.sin((x / 13.0) + (line * 2)))
+              y = top + (step * (line + 0.5)) + wave
+              "#{left + x},#{y.round(1)}"
+            end
+            attributes = %(fill="none" stroke="#{color}" stroke-width="1" stroke-opacity="0.45")
+            %(<polyline points="#{points.join(' ')}" #{attributes}/>)
+          end.join("\n")
+        end
+
+        def mrz
+          parts = ["P<DAW#{digest.year}"]
+          parts << "#{digest.distance.to_i / 1000}KM" if visibility['distance']
+          parts.join('<<').ljust(44, '<')
+        end
+
+        def text(value, left:, top:, font_size:, max_width:, bold: false, fill: INK, opacity: 1, spacing: 0,
+                 anchor: 'start', font: FONT)
           content = clean(value)
-          measure = ->(size) { estimated_width(content, font_size: size, bold:, spacing:) }
+          measure = ->(size) { estimated_width(content, font_size: size, bold:, spacing:, mono: font == MONO) }
           natural = measure.call(font_size)
           font_size = (font_size * max_width * FIT_MARGIN / natural).floor if natural > max_width
           attributes = {
-            x: left, y: top, fill:, 'fill-opacity': opacity, 'font-family': FONT, 'font-size': font_size,
+            x: left, y: top, fill:, 'fill-opacity': opacity, 'font-family': font, 'font-size': font_size,
+            'text-anchor': anchor,
             'font-weight': (bold ? 700 : 400), 'letter-spacing': spacing
           }
           if content.length > LENGTH_THRESHOLD || natural > max_width
@@ -94,17 +158,18 @@ module Users
           "<text #{rendered}>#{escape(content)}</text>"
         end
 
-        def estimated_width(content, font_size:, bold:, spacing:)
-          ems = content.each_char.sum { |char| char_width(char, bold) }
+        def estimated_width(content, font_size:, bold:, spacing:, mono:)
+          ems = content.each_char.sum { |char| mono ? 0.6 : char_width(char, bold) }
           (ems * font_size + spacing * content.length).round
         end
 
         def char_width(char, bold)
           return 1.0 if char.match?(WIDE_CHAR)
-          return 0.35 if char == ' '
+          return 0.25 if char == ' '
 
-          base = char.match?(/[[:upper:][:digit:]]/) ? 0.7 : 0.6
-          bold ? base + 0.08 : base
+          # Oswald is condensed: its capitals and figures run about half an em.
+          base = char.match?(/[[:upper:][:digit:]]/) ? 0.48 : 0.42
+          bold ? base + 0.04 : base
         end
 
         def clean(value)

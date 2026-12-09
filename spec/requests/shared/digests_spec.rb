@@ -23,7 +23,7 @@ RSpec.describe 'Shared::Digests', type: :request do
           expect(response).to have_http_status(:success)
           expect(response.body).to include('2024')
           expect(response.body).to include('Distance traveled')
-          expect(response.body).to include(shared_users_digest_story_path(digest.sharing_uuid))
+          expect(response.body).to include('data-controller="passport"')
         end
 
         it 'renders in the owner locale with German month abbreviations in the chart' do
@@ -88,20 +88,20 @@ RSpec.describe 'Shared::Digests', type: :request do
 
         it 'shows time per country only when the owner turned it on' do
           get shared_users_digest_path(digest.sharing_uuid)
-          expect(response.body).not_to include('7d 0h')
+          expect(response.body).not_to include('pp-stamp__days')
 
           digest.update_wrapped_visibility!('time_by_country' => '1')
           get shared_users_digest_path(digest.sharing_uuid)
-          expect(response.body).to include('7d 0h')
+          expect(response.body).to include(I18n.t('wrapped.passport.days', count: 7))
         end
 
-        it 'shows the monthly chart only when the owner turned it on' do
+        it 'shows the monthly log only when the owner turned it on' do
           get shared_users_digest_path(digest.sharing_uuid)
-          expect(response.body).not_to include('ColumnChart')
+          expect(response.body).not_to include('pp-months')
 
           digest.update_wrapped_visibility!('monthly' => '1')
           get shared_users_digest_path(digest.sharing_uuid)
-          expect(response.body).to include('ColumnChart')
+          expect(response.body).to include('pp-months')
         end
 
         it 'shows the content regardless of the owner plan' do

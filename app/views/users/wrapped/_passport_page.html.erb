@@ -1,0 +1,101 @@
+<%# Locals: passport, kind (:stamps, :entries, :cities, :log), data, number, paper ('peach' or 'mint') %>
+<% title = { stamps: t('wrapped.passport.visas'), entries: t('wrapped.passport.visas'),
+             cities: t('wrapped.public.cities_heading'), log: t('wrapped.passport.log') }.fetch(kind) %>
+<div class="pp-page pp-paper--<%= paper %>">
+  <header class="pp-page__head">
+    <h2 class="pp-page__title"><%= title %></h2>
+    <span class="pp-page__number"><%= t('wrapped.passport.page', number: number) %></span>
+  </header>
+
+  <% case kind %>
+  <% when :stamps %>
+    <ul class="pp-stamps">
+      <% data.each do |stamp| %>
+        <li class="pp-stamp pp-stamp--<%= stamp[:shape] %> pp-ink--<%= stamp[:ink] %>"
+            style="--tilt: <%= stamp[:tilt] %>deg" data-passport-target="stamp">
+          <span class="pp-stamp__year"><%= passport.year %></span>
+          <span class="pp-stamp__country"><%= stamp[:country] %></span>
+          <% if stamp[:cities].any? %>
+            <span class="pp-stamp__cities"><%= stamp[:cities].join(' · ') %></span>
+          <% end %>
+          <% if stamp[:days] %>
+            <span class="pp-stamp__days"><%= t('wrapped.passport.days', count: stamp[:days]) %></span>
+          <% end %>
+          <% if stamp[:first] %>
+            <span class="pp-stamp__first"><%= t('wrapped.passport.first_entry') %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% when :entries %>
+    <ol class="pp-entries">
+      <% data.each do |stamp| %>
+        <li class="pp-entry">
+          <span class="pp-entry__country"><%= stamp[:country] %></span>
+          <span class="pp-entry__meta">
+            <% if stamp[:first] %><span class="pp-entry__first"><%= t('wrapped.passport.first_entry') %></span><% end %>
+            <% if stamp[:days] %><%= t('wrapped.passport.days', count: stamp[:days]) %><% end %>
+          </span>
+          <% if stamp[:cities].any? %><span class="pp-entry__cities"><%= stamp[:cities].join(' · ') %></span><% end %>
+        </li>
+      <% end %>
+    </ol>
+  <% when :cities %>
+    <ul class="pp-city-list">
+      <% data.each do |city| %><li><%= city %></li><% end %>
+    </ul>
+  <% when :log %>
+    <% busiest = passport.busiest_month %>
+    <% year_over_year = passport.year_over_year %>
+    <div class="pp-log">
+      <% if passport.months.any? %>
+        <div class="pp-log__months">
+          <h3 class="pp-label"><%= t('wrapped.passport.by_month') %></h3>
+          <ol class="pp-months">
+            <% passport.months.each do |month| %>
+              <li class="pp-month <%= 'pp-month--peak' if month[:peak] %>" style="--share: <%= month[:ratio].round(3) %>">
+                <span class="pp-month__name"><%= month[:name] %><% if month[:peak] %> <span class="pp-month__peak pp-ink--red"><%= t('wrapped.passport.peak') %></span><% end %></span>
+                <span class="pp-month__bar" aria-hidden="true"></span>
+                <span class="pp-month__value"><%= month[:distance] %></span>
+              </li>
+            <% end %>
+          </ol>
+        </div>
+      <% end %>
+      <div class="pp-log__stamps">
+        <% if passport.months.empty? && busiest %>
+          <div class="pp-stamp pp-stamp--box pp-ink--red pp-stamp--solo" style="--tilt: -4deg" data-passport-target="stamp">
+            <span class="pp-stamp__year"><%= t('wrapped.passport.fields.busiest_month') %></span>
+            <span class="pp-stamp__country"><%= busiest[:name] %></span>
+            <% if busiest[:distance] %><span class="pp-stamp__cities"><%= busiest[:distance] %></span><% end %>
+          </div>
+        <% end %>
+        <% if year_over_year %>
+          <div class="pp-stamp pp-stamp--double pp-ink--violet pp-stamp--solo" style="--tilt: 5deg" data-passport-target="stamp">
+            <span class="pp-stamp__year"><%= t('wrapped.scenes.year_over_year.title', year: year_over_year[:year]) %></span>
+            <span class="pp-stamp__country"><%= year_over_year[:change] %>%</span>
+            <% if year_over_year[:countries] && year_over_year[:cities] %>
+              <span class="pp-stamp__cities">
+                <%= t('wrapped.scenes.year_over_year.detail', countries: year_over_year[:countries], cities: year_over_year[:cities]) %>
+              </span>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+      <% if passport.transport.any? %>
+        <div class="pp-log__modes">
+          <h3 class="pp-label"><%= t('wrapped.passport.transport') %></h3>
+          <ul class="pp-modes">
+            <% passport.transport.each do |mode| %>
+              <li class="pp-mode" style="--share: <%= mode[:percentage] / 100.0 %>">
+                <span class="pp-mode__value"><%= mode[:percentage] %>%</span>
+                <span class="pp-mode__name"><%= mode[:name] %></span>
+                <span class="pp-mode__bar" aria-hidden="true"></span>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

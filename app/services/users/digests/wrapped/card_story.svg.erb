@@ -1,31 +1,57 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
   <defs>
-    <linearGradient id="background" x1="0" y1="0" x2="0.6" y2="1">
-      <stop offset="0" stop-color="#0f766e"/>
-      <stop offset="1" stop-color="#0b3d5c"/>
-    </linearGradient>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise"/>
+      <feColorMatrix in="noise" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.5" result="grain"/>
+      <feComposite in="SourceGraphic" in2="grain" operator="in"/>
+    </filter>
   </defs>
-  <rect width="1080" height="1920" fill="url(#background)"/>
-  <%= text(eyebrow, left: 80, top: 180, font_size: 38, max_width: 920, bold: true, fill: VISITED_FILL, spacing: 4) %>
+  <rect width="1080" height="1920" fill="<%= COVER %>"/>
+  <rect x="48" y="48" width="984" height="1824" rx="28" fill="#e3eee2"/>
+  <%= guilloche(left: 48, top: 48, width: 984, height: 1824, color: '#8fb7a0', lines: 34) %>
+  <rect x="48" y="48" width="984" height="1824" rx="28" fill="none" stroke="<%= INK %>" stroke-opacity="0.25" stroke-width="2"/>
   <% if summary? %>
-    <%= text(scene[:value], left: 72, top: 430, font_size: 240, max_width: 920, bold: true) %>
-    <%= text(scene[:title], left: 80, top: 530, font_size: 60, max_width: 920, opacity: 0.85) %>
+    <%= text(scene[:value], left: 96, top: 350, font_size: 290, max_width: 880, bold: true, fill: COVER) %>
+    <line x1="104" y1="384" x2="976" y2="384" stroke="<%= INK %>" stroke-opacity="0.35" stroke-width="2"/>
     <% if map? %>
-      <svg x="40" y="610" width="1000" height="394" viewBox="<%= WorldMap::VIEWBOX %>" preserveAspectRatio="xMidYMid meet">
-        <g stroke="#0b3d5c" stroke-width="0.15" stroke-linejoin="round" fill-rule="evenodd">
+      <svg x="64" y="420" width="952" height="376" viewBox="<%= WorldMap::VIEWBOX %>" preserveAspectRatio="xMidYMid meet">
+        <g stroke="#9db1a3" stroke-width="0.15" stroke-linejoin="round" fill-rule="evenodd">
           <%= map_paths %>
         </g>
       </svg>
+      <g filter="url(#ink)">
+        <% stamp_countries.each_with_index do |country, index| %>
+          <% x = 110 + index * 290 %>
+          <% cx = x + 140 %>
+          <% ink = stamp_ink(index) %>
+          <g transform="rotate(<%= [-9, 7, -4][index] %> <%= cx %> 935)">
+            <%= stamp_frame(index, center_x: cx, center_y: 935, width: 280, height: 170, stroke: 7) %>
+            <%= text(digest.year, left: cx, top: 905, font_size: 28, max_width: 230, fill: ink, anchor: 'middle', font: MONO, spacing: 5) %>
+            <%= text(country.upcase, left: cx, top: 968, font_size: 50, max_width: 236, bold: true, fill: ink, anchor: 'middle') %>
+          </g>
+        <% end %>
+      </g>
     <% end %>
+    <% top = map? ? 1130 : 520 %>
+    <line x1="104" y1="<%= top %>" x2="976" y2="<%= top %>" stroke="<%= INK %>" stroke-opacity="0.35" stroke-width="2"/>
     <% stats.each_with_index do |stat, index| %>
-      <% top = (map? ? 1170 : 720) + index * 210 %>
-      <%= text(stat[:value], left: 80, top: top, font_size: 110, max_width: 920, bold: true) %>
-      <%= text(stat[:title], left: 80, top: top + 64, font_size: 44, max_width: 920, opacity: 0.8) %>
+      <% left = index.zero? ? 104 : (index == 1 ? 104 : 560) %>
+      <% row_top = index.zero? ? top + 70 : top + 300 %>
+      <%= text(stat[:title].upcase, left: left, top: row_top, font_size: 30, max_width: index.zero? ? 870 : 410, bold: true, fill: INK_SOFT, spacing: 3) %>
+      <%= text(stat[:value], left: left - 4, top: row_top + (index.zero? ? 150 : 120), font_size: index.zero? ? 150 : 120, max_width: index.zero? ? 870 : 410, bold: true, fill: index.zero? ? COVER : INK) %>
     <% end %>
   <% else %>
-    <%= text(scene[:title], left: 80, top: 760, font_size: 64, max_width: 920, opacity: 0.85) %>
-    <%= text(scene[:value], left: 76, top: 980, font_size: 180, max_width: 920, bold: true, fill: VISITED_FILL) %>
-    <%= text(scene[:detail], left: 80, top: 1090, font_size: 50, max_width: 920) %>
+    <%= text(scene[:title], left: 104, top: 260, font_size: 64, max_width: 870, bold: true, fill: INK) %>
+    <line x1="104" y1="310" x2="976" y2="310" stroke="<%= INK %>" stroke-opacity="0.35" stroke-width="2"/>
+    <g filter="url(#ink)" transform="rotate(-5 540 860)">
+      <rect x="120" y="580" width="840" height="560" rx="40" fill="none" stroke="<%= VISITED_FILL %>" stroke-width="12"/>
+      <rect x="146" y="606" width="788" height="508" rx="26" fill="none" stroke="<%= VISITED_FILL %>" stroke-width="4"/>
+      <%= text(digest.year, left: 540, top: 700, font_size: 40, max_width: 600, fill: VISITED_FILL, anchor: 'middle', font: MONO, spacing: 8) %>
+      <%= text(scene[:value], left: 540, top: 900, font_size: 190, max_width: 720, bold: true, fill: VISITED_FILL, anchor: 'middle') %>
+      <%= text(scene[:detail], left: 540, top: 1030, font_size: 46, max_width: 720, fill: VISITED_FILL, anchor: 'middle') %>
+    </g>
   <% end %>
-  <%= text('dawarich.app', left: 80, top: 1820, font_size: 48, max_width: 920, bold: true, opacity: 0.9) %>
+  <line x1="104" y1="1690" x2="976" y2="1690" stroke="<%= INK %>" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="10 8"/>
+  <%= text(mrz, left: 104, top: 1752, font_size: 38, max_width: 872, fill: INK, font: MONO, spacing: 2) %>
+  <%= text('dawarich.app', left: 104, top: 1824, font_size: 40, max_width: 600, bold: true, fill: COVER) %>
 </svg>

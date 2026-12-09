@@ -6,11 +6,16 @@ require 'timeout'
 module SvgRasterizer
   CONVERTER = 'rsvg-convert'
   RENDER_TIMEOUT = 10
+  # Pango on macOS defaults to CoreText and ignores FONTCONFIG_FILE; Linux only has fontconfig.
+  FONT_ENV = {
+    'FONTCONFIG_FILE' => Rails.root.join('config/fontconfig/fonts.conf').to_s,
+    'PANGOCAIRO_BACKEND' => 'fc'
+  }.freeze
   CLOSED_STREAM_ERRORS = [IOError, Errno::EPIPE].freeze
 
   def self.call(svg, width:, height:)
     command = [CONVERTER, '-f', 'png', '-w', width.to_s, '-h', height.to_s]
-    Open3.popen3(*command, pgroup: true) do |stdin, stdout, stderr, wait_thr|
+    Open3.popen3(FONT_ENV, *command, pgroup: true) do |stdin, stdout, stderr, wait_thr|
       writer = quiet_thread do
         stdin.write(svg)
         stdin.close

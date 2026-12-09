@@ -13,6 +13,17 @@ RSpec.describe SvgRasterizer do
     expect(png.byteslice(16, 8).unpack('NN')).to eq([40, 20])
   end
 
+  it 'renders text in the bundled card fonts, not a system fallback' do
+    text = lambda do |family|
+      '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="50">' \
+        "<text x=\"5\" y=\"40\" font-family=\"#{family}\" font-size=\"40\">2026</text></svg>"
+    end
+    fallback = described_class.call(text.call('No Such Font'), width: 200, height: 50)
+
+    expect(described_class.call(text.call('Oswald'), width: 200, height: 50)).not_to eq(fallback)
+    expect(described_class.call(text.call('JetBrains Mono'), width: 200, height: 50)).not_to eq(fallback)
+  end
+
   it 'raises when the converter fails' do
     expect { described_class.call('not svg', width: 40, height: 20) }.to raise_error(RuntimeError, /SVG render failed/)
   end

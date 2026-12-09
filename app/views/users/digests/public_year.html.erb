@@ -4,6 +4,7 @@
 <% description = summary&.dig(:detail).presence || t('wrapped.public.description') %>
 <% content_for :title, title %>
 <% content_for :head do %>
+  <%= stylesheet_link_tag 'wrapped_passport', 'wrapped_passport_pages', 'data-turbo-track': 'reload' %>
   <meta name="robots" content="noindex">
   <meta property="og:type" content="website">
   <meta property="og:title" content="<%= title %>">
@@ -18,94 +19,22 @@
     <meta name="twitter:image" content="<%= shared_users_digest_og_url(@digest.sharing_uuid) %>">
   <% end %>
 <% end %>
-<%= render 'shared/chartkick_scripts' if @digest.wrapped_visible?('monthly') %>
-
-<div class="w-full min-w-0 max-w-xl mx-auto px-4 py-8 space-y-8" data-testid="wrapped-public">
-  <h1 class="text-3xl font-medium tracking-tight text-center [overflow-wrap:anywhere]"><%= title %></h1>
-
+<% passport = Users::Digests::Wrapped::Passport.new(@digest, distance_unit: @distance_unit, visibility: @digest.wrapped_visibility) %>
+<div class="pp-desk" data-testid="wrapped-public">
+  <h1 class="sr-only"><%= title %></h1>
   <% if @scenes.eligible? %>
-    <img src="<%= shared_users_digest_story_path(@digest.sharing_uuid) %>" width="1080" height="1920"
-         alt="<%= [title, description].join(' — ') %>"
-         class="block w-full max-w-xs h-auto mx-auto rounded-2xl shadow-xl">
-  <% end %>
-
-  <ul class="grid gap-3">
-    <% scenes.each do |scene| %>
-      <li class="card bg-base-100 shadow">
-        <div class="card-body p-4 text-center items-center gap-1 min-w-0">
-          <span class="text-sm opacity-70 [overflow-wrap:anywhere]"><%= scene[:title] %></span>
-          <span class="text-2xl font-bold [overflow-wrap:anywhere]"><%= scene[:value] %></span>
-          <% if scene[:detail].present? %>
-            <span class="text-sm [overflow-wrap:anywhere]"><%= scene[:detail] %></span>
-          <% end %>
+    <%= render 'users/wrapped/passport', passport: passport, cta: true %>
+  <% else %>
+    <div class="pp">
+      <section class="pp-closed pp-closed--back">
+        <div class="pp-cover pp-cover--back">
+          <%= icon 'passport-emblem', library: 'wrapped', class: 'pp-cover__emblem pp-cover__emblem--small' %>
+          <h2 class="pp-cover__cta-title"><%= t('wrapped.public.cta_heading') %></h2>
+          <p class="pp-cover__cta-body"><%= t('wrapped.public.cta_body') %></p>
+          <a href="https://dawarich.app/wrapped?utm_source=wrapped&amp;utm_medium=shared_page&amp;utm_campaign=wrapped_2026"
+             class="pp-cta" data-testid="wrapped-cta" target="_blank" rel="noopener"><%= t('wrapped.public.cta_button') %></a>
         </div>
-      </li>
-    <% end %>
-  </ul>
-
-  <% city_names = @digest.wrapped_visible?('city_names') ? wrapped_city_names(@digest) : [] %>
-  <% if city_names.any? %>
-    <section class="card bg-base-100 shadow">
-      <div class="card-body p-4 items-center text-center">
-        <h2 class="card-title"><%= icon 'building' %> <%= t('wrapped.public.cities_heading') %></h2>
-        <ul class="flex flex-wrap gap-2 justify-center w-full min-w-0">
-          <% city_names.each do |city| %>
-            <li class="badge badge-outline h-auto py-1 [overflow-wrap:anywhere]"><%= city %></li>
-          <% end %>
-        </ul>
-      </div>
-    </section>
-  <% end %>
-
-  <% if @digest.wrapped_visible?('time_by_country') && @digest.top_countries_by_time.any? %>
-    <section class="card bg-base-100 shadow">
-      <div class="card-body p-4 items-center text-center">
-        <h2 class="card-title"><%= icon 'map-pin' %> <%= t('wrapped.public.time_by_country_heading') %></h2>
-        <ul class="space-y-2 w-full">
-          <% @digest.top_countries_by_time.each do |country| %>
-            <li class="flex justify-between items-center gap-3 p-3 bg-base-200 rounded-lg">
-              <span class="font-semibold min-w-0 text-left [overflow-wrap:anywhere]">
-                <%= country_flag(country['name']) %> <%= country['name'] %>
-              </span>
-              <span class="shrink-0"><%= format_time_spent(country['minutes'].to_i) %></span>
-            </li>
-          <% end %>
-        </ul>
-      </div>
-    </section>
-  <% end %>
-
-  <% if @digest.wrapped_visible?('monthly') && @digest.monthly_distances.present? %>
-    <section class="card bg-base-100 shadow">
-      <div class="card-body p-4 items-center text-center">
-        <h2 class="card-title"><%= icon 'activity' %> <%= t('wrapped.public.monthly_heading') %></h2>
-        <div class="w-full h-48 bg-base-200 rounded-lg p-4 relative">
-          <%= column_chart(
-            @digest.monthly_distances.sort_by { |month, _| month.to_i }.map { |month, distance_meters|
-              [I18n.t('date.abbr_month_names')[month.to_i], Users::Digest.convert_distance(distance_meters.to_i, @distance_unit).round]
-            },
-            height: '200px',
-            suffix: " #{@distance_unit}",
-            xtitle: t('wrapped.public.month'),
-            ytitle: t('wrapped.public.distance'),
-            colors: [
-              '#397bb5', '#5A4E9D', '#3B945E',
-              '#7BC96F', '#FFD54F', '#FFA94D',
-              '#FF6B6B', '#FF8C42', '#C97E4F',
-              '#8B4513', '#5A2E2E', '#265d7d'
-            ]
-          ) %>
-        </div>
-      </div>
-    </section>
-  <% end %>
-
-  <section class="card bg-base-200 shadow">
-    <div class="card-body p-6 items-center text-center gap-3">
-      <h2 class="card-title [overflow-wrap:anywhere]"><%= t('wrapped.public.cta_heading') %></h2>
-      <p class="[overflow-wrap:anywhere]"><%= t('wrapped.public.cta_body') %></p>
-      <a href="https://dawarich.app/wrapped?utm_source=wrapped&amp;utm_medium=shared_page&amp;utm_campaign=wrapped_2026"
-         class="btn btn-primary" data-testid="wrapped-cta" target="_blank" rel="noopener"><%= t('wrapped.public.cta_button') %></a>
+      </section>
     </div>
-  </section>
+  <% end %>
 </div>

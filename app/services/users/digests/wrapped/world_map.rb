@@ -26,6 +26,14 @@ module Users
           GROUP BY iso_a2
         SQL
 
+        # Splits a country into its main outline and the rest, so a visited country lights up where
+        # people go rather than across every overseas territory (France without French Guiana).
+        def self.split_main(path)
+          outlines = path.split(/(?=M)/)
+          main = outlines.max_by(&:length)
+          [main.strip, (outlines - [main]).join(' ').strip]
+        end
+
         def self.paths
           Rails.cache.fetch(CACHE_KEY, expires_in: 1.week, skip_nil: true) do
             ApplicationRecord.connection.select_rows(QUERY).to_h.presence

@@ -1,0 +1,241 @@
+/* Wrapped passport pages: stamps, travel log and the back cover. */
+
+/* Stamps */
+.pp-stamps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: clamp(1rem, 3vw, 2rem) 0.5rem;
+  align-items: center;
+  justify-items: center;
+  padding-top: 0.5rem;
+}
+
+.pp-stamp {
+  --ink: var(--pp-red);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.2rem;
+  width: 100%;
+  max-width: 15rem;
+  min-height: 12rem;
+  padding: 1rem 1.1rem;
+  color: var(--ink);
+  border: 3px solid currentColor;
+  text-align: center;
+  transform: rotate(var(--tilt, 0deg));
+  -webkit-mask: url(<%= asset_path("wrapped/ink-grain.svg") %>) center / 260px repeat;
+  mask: url(<%= asset_path("wrapped/ink-grain.svg") %>) center / 260px repeat;
+}
+
+.pp-stamp--box { border-radius: 0.9rem; }
+.pp-stamp--round { border-radius: 50%; aspect-ratio: 1; max-width: 12.5rem; border-width: 4px; }
+.pp-stamps > .pp-stamp:nth-child(even) { translate: -0.5rem 1.25rem; }
+.pp-stamps > .pp-stamp:nth-child(3n) { translate: 0.5rem -0.5rem; }
+.pp-stamp--oval { border-radius: 50% / 42%; }
+.pp-stamp--double { border-style: double; border-width: 7px; border-radius: 0.3rem; }
+.pp-stamp--solo { margin: 1.5rem auto 0; max-width: 18rem; }
+
+.pp-ink--red { --ink: var(--pp-red); }
+.pp-ink--blue { --ink: var(--pp-blue); }
+.pp-ink--green { --ink: var(--pp-green); }
+.pp-ink--violet { --ink: var(--pp-violet); }
+
+.pp-stamp__year,
+.pp-stamp__days {
+  font-family: var(--pp-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.pp-stamp__country {
+  font-family: var(--pp-display);
+  font-weight: 700;
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.pp-stamp__cities {
+  font-family: var(--pp-display);
+  font-weight: 400;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+
+.pp-stamp__first {
+  margin-top: 0.3rem;
+  padding: 0.12rem 0.55rem;
+  background: var(--ink);
+  color: var(--pp-peach);
+  font-family: var(--pp-display);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.pp-city-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.4rem;
+  font-family: var(--pp-display);
+  font-size: 1.4rem;
+  text-transform: uppercase;
+}
+
+/* Travel log */
+.pp-months { display: grid; gap: 0.45rem; }
+.pp-month {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 9.5rem) 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  position: relative;
+}
+.pp-month__name { font-weight: 600; font-size: 0.95rem; overflow-wrap: anywhere; }
+.pp-month__bar {
+  height: 0.6rem;
+  width: calc(var(--share) * 100%);
+  min-width: 2px;
+  background: var(--pp-ink);
+  border-radius: 1px;
+}
+.pp-month--peak .pp-month__bar { background: var(--pp-red); }
+.pp-month__value {
+  font-family: var(--pp-mono);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--pp-ink-soft);
+}
+.pp-month__peak {
+  display: inline-block;
+  margin-left: 0.35rem;
+  rotate: -8deg;
+  color: var(--ink);
+  border: 2px solid currentColor;
+  padding: 0 0.4rem;
+  font-family: var(--pp-display);
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.pp-log { display: grid; gap: 1.75rem; }
+.pp-log__months,
+.pp-log__modes { display: grid; gap: 0.75rem; }
+.pp-log__stamps { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem 2rem; }
+.pp-log__stamps:empty { display: none; }
+.pp-log__stamps .pp-stamp--solo { margin: 0.5rem 0 0; flex: 1 1 13rem; max-width: 16rem; min-height: 10rem; }
+
+.pp-modes { display: grid; gap: 1rem; }
+.pp-mode {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px dotted rgb(29 39 51 / 0.4);
+}
+.pp-mode__value {
+  font-family: var(--pp-display);
+  font-weight: 700;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  min-width: 4.5ch;
+  color: var(--pp-blue);
+}
+.pp-mode__name { font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
+.pp-mode__bar {
+  grid-column: 1 / -1;
+  height: 0.55rem;
+  width: calc(var(--share) * 100%);
+  background: var(--pp-blue);
+  border-radius: 1px;
+}
+
+.pp-entries { display: grid; gap: 0; }
+.pp-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px dotted rgb(29 39 51 / 0.4);
+}
+.pp-entry__country {
+  font-family: var(--pp-display);
+  font-weight: 700;
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.pp-entry__meta { font-family: var(--pp-mono); font-size: 0.8rem; color: var(--pp-ink-soft); text-align: right; }
+.pp-entry__cities { grid-column: 1 / -1; font-size: 0.95rem; color: var(--pp-ink-soft); overflow-wrap: anywhere; }
+.pp-entry__first { color: var(--pp-green); font-weight: 700; }
+
+/* Back cover */
+.pp-closed--back { min-height: auto; }
+.pp-cover--back {
+  align-content: center;
+  gap: 1.1rem;
+  width: min(92vw, 34rem);
+  aspect-ratio: auto;
+  padding: 2.5rem clamp(1.5rem, 5vw, 3rem);
+}
+.pp-cover__issued { font-size: 0.85rem; color: var(--pp-foil-light); max-width: 34ch; }
+.pp-cover__cta-title {
+  font-family: var(--pp-display);
+  font-weight: 700;
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--pp-foil-light);
+}
+.pp-cover__cta-body { color: #f3e6d2; max-width: 40ch; }
+.pp-cta {
+  font-family: var(--pp-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--pp-cover-deep);
+  background: var(--pp-foil);
+  padding: 0.95rem 1.9rem;
+  border-radius: 999px;
+  transition: background 200ms ease-out;
+}
+.pp-cta:hover { background: var(--pp-foil-light); }
+
+/* Motion: stamps land one by one once JS is on; content stays visible without it. */
+.pp.is-animated .pp-stamp:not(.is-stamped) { opacity: 0; transform: rotate(var(--tilt, 0deg)) scale(1.35); }
+.pp.is-animated .pp-stamp {
+  transition: opacity 260ms ease-out, transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-cover,
+  .pp.is-animated .pp-stamp { transition: none; }
+}
+
+@media (max-width: 640px) {
+  /* Stamps stay stamp-sized on a phone and sit in alternating columns instead of colliding. */
+  .pp-stamps { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .pp-stamps > .pp-stamp,
+  .pp-stamps > .pp-stamp:nth-child(even),
+  .pp-stamps > .pp-stamp:nth-child(3n) { translate: none; justify-self: start; }
+  .pp-stamps > .pp-stamp:nth-child(even) { justify-self: end; }
+  .pp-stamp { max-width: 14rem; min-height: 9rem; padding: 0.8rem 0.9rem; }
+  .pp-stamp--round { max-width: 11.5rem; }
+  .pp-stamp__country { font-size: 1.55rem; }
+  .pp-stamp__cities { font-size: 0.85rem; }
+}

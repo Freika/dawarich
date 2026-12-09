@@ -7,7 +7,7 @@ module WrappedCardCache
 
   def wrapped_card_png(digest, format:, scene:, distance_unit:)
     visibility = digest.wrapped_visibility
-    cache_key = "wrapped/#{format}/v1/#{digest.cache_key_with_version}/#{I18n.locale}/#{distance_unit}/#{scene}/" \
+    cache_key = "wrapped/#{format}/v3/#{digest.cache_key_with_version}/#{I18n.locale}/#{distance_unit}/#{scene}/" \
                 "#{::Digest::SHA256.hexdigest(visibility.to_json)}"
 
     Rails.cache.fetch(cache_key, expires_in: 1.hour) do
