@@ -97,7 +97,7 @@ module Users
           month, meters = digest.daily_distances.max_by { |_month, value| value.to_i }
           return unless meters.to_i.positive?
 
-          { name: I18n.t('date.month_names')[month.to_i], distance: (format_distance(meters) if shown?(:distance)) }
+          { name: I18n.t('date.month_names')[month.to_i] }
         end
 
         def transport

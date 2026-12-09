@@ -67,7 +67,6 @@
           <div class="pp-stamp pp-stamp--box pp-ink--red pp-stamp--solo" style="--tilt: -4deg" data-passport-target="stamp">
             <span class="pp-stamp__year"><%= t('wrapped.passport.fields.busiest_month') %></span>
             <span class="pp-stamp__country"><%= busiest[:name] %></span>
-            <% if busiest[:distance] %><span class="pp-stamp__cities"><%= busiest[:distance] %></span><% end %>
           </div>
         <% end %>
         <% if year_over_year %>

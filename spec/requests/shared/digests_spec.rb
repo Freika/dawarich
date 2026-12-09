@@ -95,6 +95,15 @@ RSpec.describe 'Shared::Digests', type: :request do
           expect(response.body).to include(I18n.t('wrapped.passport.days', count: 7))
         end
 
+        it 'keeps the busiest month distance private while the monthly log is off' do
+          digest.update!(monthly_distances: { '1' => '150000', '12' => '1800000' })
+
+          get shared_users_digest_path(digest.sharing_uuid)
+
+          expect(page_text).to include('December')
+          expect(page_text).not_to include('1,800 km')
+        end
+
         it 'shows the monthly log only when the owner turned it on' do
           get shared_users_digest_path(digest.sharing_uuid)
           expect(response.body).not_to include('pp-months')

@@ -224,6 +224,10 @@
   transition-delay: var(--delay, 0ms);
 }
 
+@media print {
+  .pp.is-animated .pp-stamp { opacity: 1; transform: rotate(var(--tilt, 0deg)); transition: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pp-cover,
   .pp.is-animated .pp-stamp { transition: none; }

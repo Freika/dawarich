@@ -34,7 +34,7 @@
           <g transform="rotate(<%= [-9, 7, -4][index] %> <%= cx %> <%= cy %>)">
             <%= stamp_frame(index, center_x: cx, center_y: cy, width: 150, height: 96, stroke: 4) %>
             <%= text(digest.year, left: cx, top: cy - 16, font_size: 14, max_width: 120, fill: stamp_ink(index), anchor: 'middle', font: MONO, spacing: 3) %>
-            <%= text(country.upcase, left: cx, top: cy + 22, font_size: 30, max_width: 124, bold: true, fill: stamp_ink(index), anchor: 'middle') %>
+            <%= stamp_label(country.upcase, left: cx, top: cy + 22, font_size: 30, max_width: 124, min_font_size: 18, fill: stamp_ink(index)) %>
           </g>
         <% end %>
       </g>

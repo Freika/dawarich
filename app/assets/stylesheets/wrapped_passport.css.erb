@@ -145,10 +145,17 @@ body:has(.pp-desk) { overflow-x: clip; }
 .pp-open:focus-visible,
 .pp-cta:focus-visible { outline: 3px solid var(--pp-foil-light); outline-offset: 4px; }
 
+.pp-closed:not(.pp-closed--back) .pp-cover { backface-visibility: hidden; }
+/* The cover swings until it is edge-on, accelerating like a page let go, then the passport is open. */
 .pp.is-opening .pp-cover:not(.pp-cover--back) {
-  transform: rotateY(-62deg) translateX(-4%);
-  filter: brightness(0.75);
+  transform: rotateY(-95deg);
+  filter: brightness(0.6);
+  transition-duration: 600ms;
+  transition-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
 }
+.pp.is-opening .pp-open { opacity: 0; pointer-events: none; }
+/* Opened: the front cover is gone, so the passport starts at the map spread. */
+.pp.is-open > .pp-closed:not(.pp-closed--back) { display: none; }
 
 /* Spreads and pages */
 .pp-spread {

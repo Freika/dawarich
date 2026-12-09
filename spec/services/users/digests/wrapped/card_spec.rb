@@ -64,6 +64,17 @@ RSpec.describe Users::Digests::Wrapped::Card do
     end
   end
 
+  it 'breaks a long country name on the preview card instead of shrinking it out of sight' do
+    digest.update!(toponyms: [{ 'country' => 'Saint Vincent and the Grenadines', 'cities' => [] }])
+
+    doc = Nokogiri::XML(described_class.new(digest, format: :og, distance_unit: 'km', visibility: defaults).svg)
+    lines = doc.css('text').select { |node| node.text.match?(/SAINT VINCENT|GRENADINES/) }
+
+    expect(lines.map(&:text).join(' ')).to eq('SAINT VINCENT AND THE GRENADINES')
+    expect(lines.size).to eq(2)
+    expect(lines.map { |node| node['font-size'].to_i }).to all(be >= 18)
+  end
+
   it 'leaves the map out when the map toggle is off' do
     doc = Nokogiri::XML(card(visibility: defaults.merge('map' => false)).svg)
     expect(doc.css('path[data-code]')).to be_empty

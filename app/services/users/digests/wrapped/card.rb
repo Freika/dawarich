@@ -140,12 +140,13 @@ module Users
           parts.join('<<').ljust(44, '<')
         end
 
+        # Shrinks text to fit max_width, never below min_font_size; past that the glyphs are condensed instead.
         def text(value, left:, top:, font_size:, max_width:, bold: false, fill: INK, opacity: 1, spacing: 0,
-                 anchor: 'start', font: FONT)
+                 anchor: 'start', font: FONT, min_font_size: 0)
           content = clean(value)
           measure = ->(size) { estimated_width(content, font_size: size, bold:, spacing:, mono: font == MONO) }
           natural = measure.call(font_size)
-          font_size = (font_size * max_width * FIT_MARGIN / natural).floor if natural > max_width
+          font_size = [(font_size * max_width * FIT_MARGIN / natural).floor, min_font_size].max if natural > max_width
           attributes = {
             x: left, y: top, fill:, 'fill-opacity': opacity, 'font-family': font, 'font-size': font_size,
             'text-anchor': anchor,
@@ -156,6 +157,22 @@ module Users
           end
           rendered = attributes.map { |name, attribute| %(#{name}="#{escape(attribute)}") }.join(' ')
           "<text #{rendered}>#{escape(content)}</text>"
+        end
+
+        # A stamp label that would shrink below min_font_size breaks into two lines at the middle space.
+        def stamp_label(value, left:, top:, font_size:, max_width:, min_font_size:, fill:)
+          content = clean(value)
+          options = { left:, font_size:, max_width:, bold: true, fill:, anchor: 'middle' }
+          width = estimated_width(content, font_size:, bold: true, spacing: 0, mono: false)
+          fitted = (font_size * max_width * FIT_MARGIN / width).floor
+          return text(content, top:, **options) if fitted >= min_font_size || !content.include?(' ')
+
+          middle = content.length / 2
+          split = content.each_char.with_index.filter_map { |char, index| index if char == ' ' }
+                         .min_by { |index| (index - middle).abs }
+          gap = (min_font_size * 0.6).round
+          options[:min_font_size] = min_font_size
+          text(content[0...split], top: top - gap, **options) + text(content[(split + 1)..], top: top + gap, **options)
         end
 
         def estimated_width(content, font_size:, bold:, spacing:, mono:)

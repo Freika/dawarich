@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-const OPEN_SCROLL_DELAY = 420
+const COVER_SWING = 600
 const STAMP_STAGGER = 140
 const COUNT_DURATION = 1100
 const NARROW = "(max-width: 640px)"
@@ -13,20 +13,33 @@ export default class extends Controller {
   connect() {
     this.reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     this.focusMap()
-    if (this.reduced) return
+    if (this.reduced) {
+      this.element.classList.add("is-open")
+      return
+    }
 
     this.element.classList.add("is-animated")
+    this.stampAll = () =>
+      this.stampTargets.forEach((stamp) => this.stamp(stamp))
+    window.addEventListener("beforeprint", this.stampAll)
     this.observer = new IntersectionObserver(
       (entries) => this.reveal(entries),
       { threshold: 0.35 },
     )
-    for (const element of [...this.stampTargets, ...this.countTargets]) {
-      this.observer.observe(element)
+    for (const stamp of this.stampTargets) {
+      // Stamps already on screen are printed; only those further down land as they arrive.
+      if (stamp.getBoundingClientRect().top < window.innerHeight) {
+        this.stamp(stamp)
+      } else {
+        this.observer.observe(stamp)
+      }
     }
+    for (const count of this.countTargets) this.observer.observe(count)
   }
 
   disconnect() {
     this.observer?.disconnect()
+    window.removeEventListener("beforeprint", this.stampAll)
     clearTimeout(this.openTimer)
     this.element.classList.remove("is-animated", "is-opening")
   }
@@ -39,14 +52,18 @@ export default class extends Controller {
 
     event.preventDefault()
     if (this.reduced) {
+      this.element.classList.add("is-open")
       target.scrollIntoView()
       return
     }
 
+    // Once the cover has swung edge-on the passport is open and starts at the map.
     this.element.classList.add("is-opening")
     this.openTimer = setTimeout(() => {
-      target.scrollIntoView({ behavior: "smooth", block: "start" })
-    }, OPEN_SCROLL_DELAY)
+      this.element.classList.add("is-open")
+      this.element.classList.remove("is-opening")
+      target.scrollIntoView({ block: "start" })
+    }, COVER_SWING)
   }
 
   reveal(entries) {
@@ -59,10 +76,14 @@ export default class extends Controller {
         this.countUp(entry.target)
         continue
       }
-      entry.target.style.setProperty("--delay", `${order * STAMP_STAGGER}ms`)
-      entry.target.classList.add("is-stamped")
+      this.stamp(entry.target, order * STAMP_STAGGER)
       order += 1
     }
+  }
+
+  stamp(element, delay = 0) {
+    element.style.setProperty("--delay", `${delay}ms`)
+    element.classList.add("is-stamped")
   }
 
   // Counts the first number in the text up from zero, keeping its separators.
