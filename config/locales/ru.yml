@@ -2101,8 +2101,8 @@ ru:
       impressum: Выходные данные
       blog: Блог
     locale_suggestion:
-      message: Dawarich также доступен на английском.
-      switch: Переключиться на английский
+      message: Dawarich также доступен на русском.
+      switch: Переключиться на русский
       dismiss: Закрыть
     navbar:
       family: Семья

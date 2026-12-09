@@ -29,6 +29,14 @@ RSpec.describe 'Browser language suggestion', type: :request do
     expect(banner.at_css('a')['href']).to eq('/users/sign_in?locale=de')
   end
 
+  it 'names Russian, not English, when it offers Russian' do
+    get new_user_session_path, headers: { 'Accept-Language' => 'ru-RU,ru;q=0.9' }
+
+    banner = suggestion(response.body)
+    expect(banner.text).to include('на русском')
+    expect(banner.at_css('a').text).to include('на русский')
+  end
+
   it 'writes the suggestion in the language being offered' do
     get new_user_session_path, headers: { 'Accept-Language' => 'de-DE,de;q=0.9' }
 
