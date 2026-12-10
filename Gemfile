@@ -9,9 +9,9 @@ gem 'activerecord-postgis-adapter', '11.1.1'
 # https://meta.discourse.org/t/cant-rebuild-due-to-aws-sdk-gem-bump-and-new-aws-data-integrity-protections/354217/40
 gem 'addressable', '>= 2.9.0'
 gem 'apple_id', '~> 1.2'
-gem 'aws-sdk-core', '~> 3.271', require: false
-gem 'aws-sdk-kms', '~> 1.145', require: false
-gem 'aws-sdk-s3', '~> 1.245', require: false
+gem 'aws-sdk-core', '~> 3.275', require: false
+gem 'aws-sdk-kms', '~> 1.146', require: false
+gem 'aws-sdk-s3', '~> 1.247', require: false
 gem 'bcrypt', '>= 3.1.22'
 gem 'bootsnap', require: false
 gem 'cgi'
@@ -22,7 +22,7 @@ gem 'devise', '>= 5.0.4'
 gem 'devise-two-factor'
 gem 'faraday', '>= 2.14.2'
 gem 'fit4ruby', '~> 3.13'
-gem 'flipper', '~> 1.4'
+gem 'flipper', '~> 1.5'
 gem 'flipper-active_record', '~> 1.4'
 gem 'flipper-ui', '~> 1.4'
 gem 'foreman'
@@ -32,10 +32,10 @@ gem 'h3', '~> 3.7'
 gem 'httparty', '>= 0.24.0'
 gem 'importmap-rails'
 gem 'json', '>= 2.19.2'
-gem 'jwt', '~> 3.3.0'
+gem 'jwt', '~> 3.4.0'
 gem 'kaminari'
 gem 'lograge'
-gem 'mcp', '~> 1.11'
+gem 'mcp', '~> 1.13'
 gem 'net-imap', '>= 0.5.14'
 gem 'oj'
 gem 'omniauth-github', '~> 2.0.0'
@@ -67,7 +67,7 @@ gem 'ostruct'
 gem 'rubyzip', '~> 3.7'
 gem 'sentry-rails', '>= 5.27.0'
 gem 'sentry-ruby'
-gem 'sidekiq', '8.1.7' # Pin to 8.0.x - sidekiq 8.1+ requires connection_pool 3.0+ breaking Rails
+gem 'sidekiq', '8.1.8' # Pin to 8.0.x - sidekiq 8.1+ requires connection_pool 3.0+ breaking Rails
 gem 'sidekiq-cron', '>= 2.4.0'
 gem 'sidekiq-limit_fetch'
 gem 'sprockets-rails'
