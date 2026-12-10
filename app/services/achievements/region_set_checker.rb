@@ -2,7 +2,7 @@
 
 module Achievements
   class RegionSetChecker
-    CALCULATION_VERSION = 6
+    CALCULATION_VERSION = 7
 
     # Above this many newly earned regions in one run (a big import backfill),
     # collapse the per-region announcements into a single digest notification.
@@ -10,10 +10,12 @@ module Achievements
 
     COMMIT_ATTEMPTS = 2
 
-    def initialize(user, notify: true, oldest_timestamp: nil)
+    # revoke: award keys to take back right before awarding, see CheckJob.
+    def initialize(user, notify: true, oldest_timestamp: nil, revoke: [])
       @user = user
       @notify = notify
       @oldest_timestamp = oldest_timestamp
+      @revoke = revoke
     end
 
     def call
@@ -39,7 +41,10 @@ module Achievements
                    collect_deltas(replace ? 0 : previous)
                  end
         @first_seen = collect_first_seen(state, deltas, replace: replace)
-        break if commit(deltas, replace: replace, expected: previous, expected_inserted: previous_inserted)
+        if commit(deltas, replace: replace, expected: previous, expected_inserted: previous_inserted)
+          @rebuilt = replace
+          break
+        end
 
         @newly_earned.clear
       end
@@ -58,7 +63,7 @@ module Achievements
       Progress.find_by!(user_id: user.id, achievement_key: Progress::EXPLORATION_KEY)
     end
 
-    attr_reader :user, :notify, :oldest_timestamp
+    attr_reader :user, :notify, :oldest_timestamp, :revoke
 
     def settled?(previous, previous_inserted, state)
       previous.positive? && @cursor <= previous && @inserted_through == previous_inserted &&
@@ -200,6 +205,8 @@ module Achievements
 
     def award_and_notify(progress, newly_earned)
       earned = progress.state.fetch('earned', {})
+      # Only a full recalculation knows whether the set is still complete.
+      user.user_achievements.where(achievement_key: revoke).delete_all if revoke.any? && @rebuilt
       awarded = user.user_achievements.pluck(:achievement_key).to_set
       completed = Registry.all.filter_map { |definition| definition if award?(definition, earned, awarded) }
 

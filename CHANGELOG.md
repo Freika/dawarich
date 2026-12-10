@@ -4,6 +4,84 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.25.0] - 2026-12-10, Berlin
+
+### ⚠️ Upgrade notes
+
+- Self-hosted: a background job rebuilds achievements for the new France regions; until it runs, French regions you already visited stay uncredited. If the upgrade log shows "job=BulkCheckJob enqueued=false", start it with `Achievements::BulkCheckJob.perform_later(notify: false, rebuild: true, revoke: ['country_fr'])`.
+- A low-priority background job permanently deletes points saved without a location; they have no coordinates to restore. If the upgrade log says it could not be enqueued, start it with `DataMigrations::DeletePointsWithoutCoordinatesJob.perform_later`.
+
+### Added
+
+- Insights: a "Regular routes" card for the selected year shows the trips you make again and again between two places, five times or more, each on a small map in your track color with the usual way and the detours. Trips are built from detected visits and respect privacy zones.
+- Achievements: France is a grid of its 17 regions, overseas regions included, instead of a single country card. Mayotte is left out because its border is disputed. After the upgrade a background job credits the regions you have already visited, and France counts as completed only once you have visited all of them. Thanks @benoitjpnet! (#4053)
+- Russian interface language. Thanks @AlexGrossName! (#4018)
+
+### Changed
+
+- rack-protection is updated to 4.2.2, which fixes three security advisories.
+- oauth2 is updated to 2.1.0 and websocket-driver to 0.9.2, which fix two security advisories: OAuth credentials could leak across cross-origin redirects, and a closed WebSocket could exhaust memory.
+- Ruby is updated to 4.0.10, which fixes a heap overflow in Ruby 4.0.0 to 4.0.9. Thanks @soffits! (#4055)
+- addressable is updated to 2.10.0, which fixes several advisories about slow or misread URI templates.
+- Password reset and other account emails use the mail layout and carry a plain-text part, and the reset email says when its link expires.
+
+### Fixed
+
+- Until you have recorded or imported points, the map opens on the home you set during onboarding, with a marker, instead of the zoomed-out globe. The home picker no longer starts with a pin in the ocean off West Africa.
+- GPX imports skip track points with an unreadable time instead of failing the whole import.
+- Real-time track generation retries up to three times after a database timeout or deadlock, instead of leaving recent points without a track until the next upload.
+- A malformed JSON import file now fails visit and place extraction with a "not valid JSON" message, and the file's contents are no longer stored in the error.
+- Raw data archiving no longer stops for good at a point dated 1970 or earlier, such as one with a zero timestamp; that month is archived and the rest of the history follows.
+- Creating or changing a Place no longer fails when moving a suggested visit there would duplicate another visit at that Place with the same start time; that one visit stays where it was and the others still move.
+- The Immich connection test no longer fails when today's first photo is a hidden asset, such as the video part of a Live Photo. Thanks @alexander-akhmetov! (#4045)
+- TCX imports keep the device named in the file (for example a Polar or Garmin watch) as the points' tracker, and a file without one gets a tracker of its own, so they are no longer merged into one track with phone tracking from the same time. Thanks @qosch! (#3780)
+- Password managers such as 1Password recognise the login form when you open it from a link in the app. Thanks @michidk! (#3705)
+- Trip Detection no longer fails every night when a point at home and a point far away share a timestamp, for example after overlapping imports.
+- A deleted or declined visit no longer blocks merging two places; when two active visits collide, the message asks to delete one of them.
+- "Try it out" in the API docs sends requests to the instance that serves the docs instead of localhost.
+- Demo data statistics fall on the same days as the demo points, so removing demo data on the first of a month no longer leaves a statistic behind.
+- Imports skip points whose coordinates can't be read instead of saving them without a location, which made the points API fail. A background job deletes the points already saved without a location after the upgrade.
+- Background job arguments are no longer written to the log, so photo coordinates from Immich enrichment and the email address of a deleted account stay out of it. Account deletion and data import log the user's id instead of their email, and importing points, visits and places no longer logs their coordinates.
+- A finished import shows every point it stored. FIT, OwnTracks, GPX and other imports larger than one batch could show only one batch's points. Thanks @Golden007-prog! (#4094)
+- The imports page says why it rejected an upload, for example one without files, instead of showing nothing.
+- A ZIP upload without any supported file fails with "No supported files in archive" instead of disappearing from the imports list.
+
+## [1.24.0] - 2026-11-28, Berlin
+
+### ⚠️ Upgrade notes
+
+- Self-hosted: a background job re-checks imports without speed data, so countries you only flew over drop out of stats, trips and digests. It doesn't start with `SKIP_POINT_DIMENSION_BACKFILL=1` or if the upgrade log shows "Could not enqueue BackfillMissingVelocitiesJob"; start it later with `DataMigrations::BackfillMissingVelocitiesJob.perform_later`.
+- Self-hosted: a second job links points stored under a country name in another language, such as "Deutschland", to their country. It reads the points table twice, so it is slow on a large history. `SKIP_POINT_DIMENSION_BACKFILL=1` skips it; start it later with `DataMigrations::LinkCountryNamesJob.perform_later`. Stats catch up over a few days; digests already built stay as they are.
+
+### Added
+
+- Achievements in the mobile app: collections with search and filters, unlock celebrations, and public links that are off until you turn one on. `GET /api/v1/users/me` advertises them as `features.achievements_api`; they answer 404 when achievements are off. Thanks @kpriemchenko! (#3796)
+- Places: "Add home" and "Add work" buttons, an "I live here" button while you have no Home, and optional "From" and "Until" dates. A Place whose period has ended is dimmed; a new Home's dates become the time you lived there.
+
+### Fixed
+
+- A GPS noise re-check rebuilds tracks, stats and digests only for the years that changed, and says so when nothing did.
+- Trip routes are drawn like map tracks: no break at midnight or at a pause on a single-device trip, and a preview whose only segment crosses midnight is no longer empty. Thanks @binnichtaktiv! (#4026, #4027)
+- The nightly stats cache no longer scans every point of a user to count geocoded points. Thanks @sylvainmetayer! (#4028)
+- Small bars stay visible next to large ones in the Daily Activity and year-digest distance charts; a day or month without movement has no bar. Thanks @binnichtaktiv! (#4029)
+- Two short stops next to each other no longer become overlapping visits. Thanks @Mason10198! (#4023)
+- A stop during which Android smart tracking turned GPS off becomes one visit instead of a gap (Android app 2.9.155 or newer). Thanks @Toastie! (#3989)
+- The "link your account" email after an OAuth sign-in starts its one-hour resend limit only once it was actually queued. Thanks @fernandezbaptiste! (#4060)
+- Countries only flown over no longer count as visited for imports without speed data: KML (including Flightradar24), GPX, GeoJSON, CSV, TCX, FIT, Google Takeout, OwnTracks and Polarsteps. Only flight speeds are derived now.
+- Digests leave out points flagged as anomalies, as stats and trips already do.
+- `/metrics` answers with web metrics only when the Sidekiq exporter takes longer than 3 seconds, instead of outlasting Prometheus' scrape timeout.
+- Trips explains that a tag named Home doesn't set your Home and links to the places with that tag.
+- Sidekiq logs at the level `RAILS_LOG_LEVEL` sets. At `warn`, failed jobs appear only under Retries and Dead in the Sidekiq dashboard. Thanks @benc-git! (#4040)
+- Trip route tiles on multi-day trips no longer time out. Thanks @A82FF! (#4024)
+- A selected track that crosses the 180° meridian is drawn the short way. Thanks @peterbess! (#4022)
+- The timeline shows the arrival time on the first day of a visit lasting 23 hours or more, instead of "All day". Thanks @lomky! (#4044)
+- Setting a user's password in Settings → Users unlocks an account locked after failed sign-ins. Thanks @sim642! (#4013)
+- Achievements count countries visited on a small island or near a coast. Thanks @TheRealNox! (#4012)
+- A day's distance and its per-mode chips no longer count "stayed" tracks. Thanks @lomky! (#4057)
+- Points stored under a country name in another language are linked to their country when the points that already have a country agree on it, so they no longer count as a separate country.
+- Printed posters get the 4 mm bleed the print service requires; downloaded PDFs are unchanged.
+- "Back to trips" returns to the trips list page, search, filters and sort order you came from. Thanks @binnichtaktiv! (#4058)
+
 ## [1.23.0] - 2026-11-14, Berlin
 
 ### ⚠️ Upgrade notes

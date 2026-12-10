@@ -24,7 +24,7 @@ module Places
         winner = user.places.attribution_for(*centers.fetch(visit.id), search_radius:)
         attributes = attributes_for(visit, winner)
         next if attributes.empty?
-        next if Visit.machine_detected.where(id: visit.id).update_all(attributes).zero?
+        next unless apply(visit, attributes)
 
         changed_at << visit.started_at
         left_place_ids << visit.place_id if attributes.key?(:place_id) && visit.place_id
@@ -38,6 +38,19 @@ module Places
     private
 
     attr_reader :user, :changed_place
+
+    # Another Visit with the same start may already sit at the winning Place;
+    # that one represents the stay, so this one keeps its current Place.
+    def apply(visit, attributes)
+      Visit.transaction(requires_new: true) do
+        Visit.machine_detected.where(id: visit.id).update_all(attributes).positive?
+      end
+    rescue ActiveRecord::RecordNotUnique
+      Rails.logger.info(
+        "Visit #{visit.id} kept its Place: Place #{attributes[:place_id]} already has a Visit at that start"
+      )
+      false
+    end
 
     # A create can claim previously unplaced visits in its new radius. A
     # reshape must additionally reconsider every Suggested Visit currently

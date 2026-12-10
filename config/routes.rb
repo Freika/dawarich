@@ -112,6 +112,8 @@ Rails.application.routes.draw do
   get 'settings/theme', to: 'settings#theme'
   post 'settings/generate_api_key', to: 'settings#generate_api_key', as: :generate_api_key
   patch 'settings/changelog_consent', to: 'settings#changelog_consent', as: :changelog_consent
+  patch 'settings/product_analytics_consent', to: 'settings#product_analytics_consent',
+                                              as: :product_analytics_consent
 
   get  'auth/account_link', to: 'auth/account_links#show', as: :auth_account_link
   get  'auth/account_link/challenge', to: 'auth/account_links#challenge', as: :auth_account_link_challenge
@@ -123,6 +125,8 @@ Rails.application.routes.draw do
   get 'trial/upgrade', to: 'trial/upgrades#show', as: :trial_upgrade
   get 'trial/resume', to: 'trial/resume#show', as: :trial_resume
   get 'trial/welcome', to: 'trial/welcome#show', as: :trial_welcome
+
+  post 'analytics/first_map_view', to: 'analytics/first_map_views#create', as: :analytics_first_map_view
 
   resources :imports do
     get :download, on: :member
@@ -347,6 +351,13 @@ Rails.application.routes.draw do
 
   namespace :api do
     namespace :v1 do
+      post 'achievements/unlocks/next', to: 'achievements/unlocks#next'
+      post 'achievements/unlocks/:id/seen', to: 'achievements/unlocks#seen'
+      post 'achievements/unlocks/dismiss', to: 'achievements/unlocks#dismiss'
+      resources :achievements, only: %i[index show], param: :key do
+        patch :sharing, on: :member
+      end
+
       match 'mcp', to: 'mcp#handle', via: %i[get post delete]
       get   'photos', to: 'photos#index'
       get   'health', to: 'health#index'

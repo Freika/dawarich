@@ -109,7 +109,8 @@ zh:
         we_re_contacting_you_to_notify_you_that_your_password: 我们通知您，您的密码已更改。
       reset_password_instructions:
         hello: 您好
-        someone_has_requested_a_link_to_change_your_password_you: 有人请求更改您的密码。您可以通过下面的链接进行操作。
+        we_received_a_request_to_reset_your_password: "我们收到了重置您 Dawarich 账户密码的请求。请使用下面的链接设置新密码。"
+        link_expires_in: "此链接将在 %{hours} 小时后失效。"
         if_you_didn_t_request_this_please_ignore_this_email: 如果您未请求此操作，请忽略此邮件。
         your_password_won_t_change_until_you_access_the_link: 在您点击上面的链接并设置新密码之前，您的密码不会更改。
         change_my_password: 更改我的密码
@@ -838,6 +839,37 @@ zh:
       day_of_week: 星期几
       seasonality: 季节性
       insight: 洞察
+    regular_routes:
+      title: 常走路线
+      subtitle:
+        one: 在同两个地点之间至少往返过 1 次的行程
+        other: 在同两个地点之间至少往返过 %{count} 次的行程
+      trips:
+        one: "%{count} 次行程"
+        other: "%{count} 次行程"
+      minutes:
+        one: "%{count} 分钟"
+        other: "%{count} 分钟"
+      there_at: 去程约 %{hour}
+      back_at: 返程约 %{hour}
+      always_same_way: 每次都走同一条路
+      same_way: "%{total} 次中有 %{usual} 次走同一条路"
+      no_usual_way: 每次走的路都不同
+      last_trip: 最近一次
+      previous: 上一条路线
+      next: 下一条路线
+      other_ways:
+        one: "%{count} 次走其他路"
+        other: "%{count} 次走其他路"
+      go_to_route: "路线 %{number}：%{origin} – %{destination}"
+      empty:
+        one: 今年还没有重复过的行程。
+        other: 今年还没有重复 %{count} 次的行程。
+      empty_hint: 路线来自你的到访记录，检测到到访后才会出现。
+      days:
+        weekdays: 工作日
+        weekends: 周末
+        any_day: 任意一天
     travel_story:
       your_travel_story: 您的旅行故事
       summer_2024: 2024 年夏季
@@ -1670,6 +1702,12 @@ zh:
         disable: 禁用
         enable: 启用
     general:
+      product_analytics:
+        title: "产品分析"
+        allowed: "你已允许产品分析。"
+        not_allowed: "产品分析已关闭。"
+        turn_on: "允许产品分析"
+        turn_off: "关闭产品分析"
       changelog_consent:
         what_s_new_notices: 新增功能通知
         a_what_s_new_notice_is_shown_when_a_new: 新 Dawarich 版本发布时会显示“新增功能”通知，包括安全修复。该通知从
@@ -2001,6 +2039,12 @@ zh:
       new:
         share_a_date_range: 共享日期范围
   shared:
+    product_analytics_choice:
+      title: "帮助改进 Dawarich Cloud？"
+      body: "经你允许，我们会统计应用的使用情况：页面访问，以及导入完成、导入的点首次出现在地图上等步骤。我们使用自行托管的 Rybbit，它会在你的浏览器中保存一个随机访客 ID。与任何网站一样，Rybbit 也会看到你的 IP 地址，并据此推断大致所在城市。你的位置历史、文件名、电子邮件和 API 密钥绝不会被发送。你可以随时在设置中更改。"
+      privacy_details: "隐私详情"
+      allow: "允许"
+      decline: "不允许"
     flash_message:
       close: 关闭
     footer:
@@ -3466,7 +3510,7 @@ zh:
       created: 地点创建成功！
       updated: 地点更新成功！
       merged: '已将“%{duplicate}”合并到“%{survivor}”。'
-      merge_visit_conflict: "这些地点无法合并，因为到访 #%{first_id} 和到访 #%{second_id} 都开始于 %{started_at}。请先处理这些到访记录。"
+      merge_visit_conflict: "这些地点无法合并，因为到访 #%{first_id} 和到访 #%{second_id} 都开始于 %{started_at}。请先删除其中一个到访记录。"
     points:
       no_points_selected: 未选择轨迹点。
       points_were_successfully_destroyed: 轨迹点已成功删除。
@@ -4070,6 +4114,9 @@ zh:
         weekday_preference: 您在工作日出行的次数比周末多
         with_suggestion: "%{insight} %{suggestion}"
   jobs:
+    enhanced_import:
+      extract_job:
+        invalid_json: 文件不是有效的 JSON。请重新导出数据并导入新文件。
     tesla_mate:
       sync_job:
         teslamate_sync_failed: TeslaMateApi 同步失败
@@ -4078,6 +4125,9 @@ zh:
       import_flights_job:
         airtrail_sync_failed: AirTrail 同步失败
         your_airtrail_flight_sync_failed_with_error_message_check_your: 您的 AirTrail 航班同步失败：%{message}。请检查 AirTrail 设置后重试。
+    points:
+      anomaly_backfill_user_job:
+        nothing_changed: "已使用 GPS 噪声过滤器重新检查您的轨迹点。没有任何变化，因此您的轨迹、统计数据和摘要保持不变。"
     data_migrations:
       recalculate_anomalies_user_job:
         gps_noise_re_check_finished: GPS 噪声重新检查已完成

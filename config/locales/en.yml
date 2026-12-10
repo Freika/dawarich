@@ -118,7 +118,8 @@ en:
         we_re_contacting_you_to_notify_you_that_your_password: We're contacting you to notify you that your password has been changed.
       reset_password_instructions:
         hello: Hello
-        someone_has_requested_a_link_to_change_your_password_you: Someone has requested a link to change your password. You can do this through the link below.
+        we_received_a_request_to_reset_your_password: "We received a request to reset the password for your Dawarich account. Use the link below to choose a new one."
+        link_expires_in: "This link expires in %{hours} hours."
         if_you_didn_t_request_this_please_ignore_this_email: If you didn't request this, please ignore this email.
         your_password_won_t_change_until_you_access_the_link: Your password won't change until you access the link above and create a new one.
         change_my_password: Change my password
@@ -831,6 +832,37 @@ en:
       day_of_week: Day of week
       seasonality: Seasonality
       insight: Insight
+    regular_routes:
+      title: Regular routes
+      subtitle:
+        one: Trips you made at least once between the same two places
+        other: Trips you made at least %{count} times between the same two places
+      trips:
+        one: "%{count} trip"
+        other: "%{count} trips"
+      minutes:
+        one: "%{count} min"
+        other: "%{count} min"
+      there_at: there around %{hour}
+      back_at: back around %{hour}
+      always_same_way: Always the same way
+      same_way: Same way %{usual} of %{total} times
+      no_usual_way: A different way every time
+      last_trip: Last trip
+      previous: Previous route
+      next: Next route
+      other_ways:
+        one: "%{count} trip another way"
+        other: "%{count} trips another way"
+      go_to_route: "Route %{number}: %{origin} – %{destination}"
+      empty:
+        one: No trip repeated yet this year.
+        other: No trip repeated %{count} times yet this year.
+      empty_hint: Routes come from your visits, so they appear once visits are detected.
+      days:
+        weekdays: Weekdays
+        weekends: Weekends
+        any_day: Any day
     travel_story:
       your_travel_story: Your Travel Story
       summer_2024: Summer 2024
@@ -1676,6 +1708,12 @@ en:
         disable: Disable
         enable: Enable
     general:
+      product_analytics:
+        title: "Product analytics"
+        allowed: "You allow product analytics."
+        not_allowed: "Product analytics is off."
+        turn_on: "Allow product analytics"
+        turn_off: "Turn off product analytics"
       changelog_consent:
         what_s_new_notices: What's New notices
         a_what_s_new_notice_is_shown_when_a_new: A "What's New" notice is shown when a new Dawarich version ships, including security fixes. It loads a small widget from
@@ -1978,6 +2016,12 @@ en:
       new:
         share_a_date_range: Share a date range
   shared:
+    product_analytics_choice:
+      title: "Help improve Dawarich Cloud?"
+      body: "With your permission we measure how the app is used: page visits and steps such as an import finishing or its points first appearing on the map. We use Rybbit, which we host ourselves; it stores a random visitor ID in your browser. Like any website, Rybbit also sees your IP address, from which it derives an approximate city. Your location history, file names, email and API keys are never sent. You can change this at any time in Settings."
+      privacy_details: "Privacy details"
+      allow: "Allow"
+      decline: "Don't allow"
     flash_message:
       close: Close
     studio_switcher:
@@ -3403,7 +3447,7 @@ en:
       created: Place created successfully!
       updated: Place updated successfully!
       merged: 'Merged "%{duplicate}" into "%{survivor}".'
-      merge_visit_conflict: "These places cannot be merged because Visit #%{first_id} and Visit #%{second_id} both start at %{started_at}. Resolve those visits first."
+      merge_visit_conflict: "These places cannot be merged because Visit #%{first_id} and Visit #%{second_id} both start at %{started_at}. Delete one of them first."
     points:
       no_points_selected: No points selected.
       points_were_successfully_destroyed: Points were successfully destroyed.
@@ -3994,6 +4038,9 @@ en:
         weekday_preference: You travel more on weekdays than weekends
         with_suggestion: "%{insight} %{suggestion}"
   jobs:
+    enhanced_import:
+      extract_job:
+        invalid_json: the file is not valid JSON. Export your data again and import the new file.
     tesla_mate:
       sync_job:
         teslamate_sync_failed: TeslaMateApi sync failed
@@ -4002,6 +4049,9 @@ en:
       import_flights_job:
         airtrail_sync_failed: AirTrail sync failed
         your_airtrail_flight_sync_failed_with_error_message_check_your: 'Your AirTrail flight sync failed with error: %{message}. Check your AirTrail settings and try again.'
+    points:
+      anomaly_backfill_user_job:
+        nothing_changed: "Your points were re-checked against the GPS noise filter. Nothing changed, so your tracks, stats and digests were left as they were."
     data_migrations:
       recalculate_anomalies_user_job:
         gps_noise_re_check_finished: GPS noise re-check finished

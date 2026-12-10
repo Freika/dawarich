@@ -14,6 +14,7 @@ module Map
       @end_at = parsed_end_at
       @import_id = import_record&.id
       @current_position = current_position
+      @home_position = home_position
       @latest_data_date = latest_data_date
       @data_outside_view = @latest_data_date.nil? && current_user.points.exists?
       @exploration_bounds = exploration_bounds
@@ -79,6 +80,17 @@ module Map
       return if point.nil? || current_privacy_zone_masker.in_zone?(point.lon, point.lat)
 
       { longitude: point.lon, latitude: point.lat, timestamp: point.timestamp }
+    end
+
+    # Without points the map has nothing to fit and would reopen on the last,
+    # often zoomed-out, view; the Home picked during onboarding is a better start.
+    def home_position
+      return if current_user.points.exists?
+
+      place = current_user.homes.in_effect_on(Time.zone.today).order(:id).last&.place
+      return if place.nil? || current_privacy_zone_masker.in_zone?(place.lon, place.lat)
+
+      { longitude: place.lon, latitude: place.lat, name: place.name }
     end
 
     def start_at

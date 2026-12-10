@@ -4,7 +4,7 @@ This file contains essential information for Claude to work effectively with the
 
 ## Project Overview
 
-**Dawarich** is a self-hostable web application built with Ruby on Rails 8.0 that serves as a replacement for Google Timeline (Google Location History). It allows users to track, visualize, and analyze their location data through an interactive web interface.
+**Dawarich** is a self-hostable web application built with Ruby on Rails 8.1 that serves as a replacement for Google Timeline (Google Location History). It allows users to track, visualize, and analyze their location data through an interactive web interface.
 
 ### Key Features
 - Location history tracking and visualization
@@ -20,7 +20,7 @@ This file contains essential information for Claude to work effectively with the
 ## Technology Stack
 
 ### Backend
-- **Framework**: Ruby on Rails 8.0
+- **Framework**: Ruby on Rails 8.1
 - **Database**: PostgreSQL with PostGIS extension
 - **Background Jobs**: Sidekiq with Redis
 - **Authentication**: Devise
@@ -38,7 +38,7 @@ This file contains essential information for Claude to work effectively with the
 ## Conventions
 - **Enums over strings:** Prefer Rails enums (integer columns) over string columns for status/type fields. Use `enum :field_name, { ... }, prefix: :field_name` to get scoped predicate methods and avoid name collisions.
 - **Turbo first:** Follow Rails 8 conventions — use Turbo Frames and Turbo Streams/broadcasts wherever appropriate to avoid full page reloads and provide smooth, in-place UI updates.
-- **SVGs as files:** Never inline SVG markup in views. Instead, save SVGs to `app/assets/svg/icons` and use `inline_svg_tag "name.svg"` to render them. This keeps views clean and SVGs reusable. Use `rails_icons` to manage SVG assets and ensure consistent styling.
+- **SVGs as files:** Never inline SVG markup in views. Render icons with the `rails_icons` helper: `icon 'name'` uses Lucide by default, and `icon 'name', library: 'brands'` picks another library (`brands`, `flags`). Custom SVGs go under `app/assets/svg/icons/<library>/`; libraries are configured in `config/initializers/rails_icons.rb`.
 
 ## Code Style
 
@@ -121,6 +121,8 @@ This file contains essential information for Claude to work effectively with the
 ### Test Commands
 ```bash
 bundle exec rspec                    # Run all specs
+bundle exec parallel_rspec -n 8      # All specs in 8 processes, at most 8 (once and after schema changes: RAILS_ENV=test bundle exec rake "parallel:create[8]" "parallel:load_schema[8]")
+                                     # it takes over Redis dbs 0–15 of REDIS_URL: run no other suite against that Redis
 bundle exec rspec spec/models/       # Model specs only
 npm test                             # JavaScript unit tests
 ```
@@ -226,7 +228,7 @@ Dawarich includes a comprehensive public sharing system that allows users to sha
 ## Configuration
 
 ### Environment Variables
-See `.env.template` for available configuration options including:
+See `.env.example` for available configuration options including:
 - Database configuration
 - Redis settings
 - AWS S3 credentials
@@ -242,7 +244,6 @@ See `.env.template` for available configuration options including:
 ## Deployment
 
 ### Docker
-- Production: `docker/docker-compose.production.yml`
 - Development: `docker/docker-compose.yml`
 - Multi-stage Docker builds supported
 
@@ -414,9 +415,9 @@ The map's route drawing contains an **intentional unit mismatch** (inherited fro
 - This creates longer, more continuous routes that users expect
 
 **Code Location**:
-- `app/javascript/maps_maplibre/layers/routes_layer.js:82-104`
-  - Built-in `haversineDistance()` method (returns km)
-  - Intentionally skips the `/1000` conversion; a comment explains the historical mismatch
+- `app/javascript/maps_maplibre/utils/route_segmenter.js`
+  - `RouteSegmenter.haversineDistance()` returns km
+  - `pointsToRoutes()` passes the meters setting on as `distanceThresholdKm` without the `/1000` conversion; a comment there explains the historical mismatch
 
 **Critical Rules**:
 1. ❌ **DO NOT "fix" the unit mismatch** - this would break user expectations

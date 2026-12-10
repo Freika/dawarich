@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { DirectUpload } from "@rails/activestorage"
 import { translate } from "i18n"
+import { queueAnalyticsEvent } from "services/analytics_event"
 import { shouldZip, zipSingleFile } from "services/zip_file"
 import Flash from "./flash_controller"
 
@@ -31,6 +32,7 @@ export default class extends Controller {
     maxImports: { type: Number, default: 0 },
     currentImportsCount: { type: Number, default: 0 },
     preserveOriginalFilename: { type: Boolean, default: false },
+    analytics: { type: Boolean, default: false },
   }
 
   connect() {
@@ -168,6 +170,7 @@ export default class extends Controller {
         "error",
         translate("upload.unsupported_type", { names, accepted }),
       )
+      this.reportUploadFailed("unsupported_file_type")
       this.inputTarget.value = ""
       return false
     }
@@ -181,6 +184,7 @@ export default class extends Controller {
         "error",
         translate("upload.import_limit", { count: this.maxImportsValue }),
       )
+      this.reportUploadFailed("import_limit")
       this.inputTarget.value = ""
       return false
     }
@@ -195,6 +199,7 @@ export default class extends Controller {
           "error",
           translate("messages.please_select_a_valid_zip_file"),
         )
+        this.reportUploadFailed("invalid_zip")
         this.inputTarget.value = ""
         return false
       }
@@ -204,12 +209,21 @@ export default class extends Controller {
       const oversized = files.filter((f) => f.size > MAX_FILE_SIZE)
       if (oversized.length > 0) {
         Flash.show("error", translate("upload.file_size_limit"))
+        this.reportUploadFailed("file_too_large")
         this.inputTarget.value = ""
         return false
       }
     }
 
     return true
+  }
+
+  // import_upload_failed for a failure the server never sees; the server
+  // reports its own rejections, so an attempt is counted once.
+  reportUploadFailed(category) {
+    if (this.analyticsValue) {
+      queueAnalyticsEvent("import_upload_failed", { category })
+    }
   }
 
   createProgressBar() {
@@ -236,6 +250,7 @@ export default class extends Controller {
 
     if (count === 0) {
       Flash.show("error", translate("upload.none_uploaded"))
+      this.reportUploadFailed("upload_failed")
     } else {
       Flash.show("notice", translate("upload.complete", { count }))
       this.markProgressComplete()

@@ -67,6 +67,15 @@ RSpec.describe Fit::Importer do
       end
     end
 
+    it 'reports the running count across batches as progress' do
+      stub_const('Fit::Importer::BATCH_SIZE', 2)
+      stub_const('Imports::Broadcaster::BROADCAST_POINT_INTERVAL', 1)
+
+      described_class.new(import, user.id, fit_fixture_path).call
+
+      expect(import.reload.processed).to eq(3)
+    end
+
     context 'with flat-record FIT file (sessions may have no laps, as observed with Garmin Connect exports)' do
       let(:flat_fit_fixture_path) do
         path = Rails.root.join('tmp', "test_flat_#{SecureRandom.hex(4)}.fit").to_s
