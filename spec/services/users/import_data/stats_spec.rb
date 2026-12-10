@@ -48,7 +48,7 @@ RSpec.describe Users::ImportData::Stats, type: :service do
           distance: 456
         )
         expect(jan_stats.daily_distance).to eq([[1, 15.2], [2, 23.5], [3, 18.1]])
-        expect(jan_stats.toponyms).to eq([{ 'country' => 'United States', 'cities' => [{ 'city' => 'New York' }] }])
+        expect(jan_stats[:toponyms]).to eq([{ 'country' => 'United States', 'cities' => [{ 'city' => 'New York' }] }])
 
         feb_stats = user.stats.find_by(year: 2024, month: 2)
         expect(feb_stats).to have_attributes(
@@ -66,7 +66,7 @@ RSpec.describe Users::ImportData::Stats, type: :service do
       end
 
       it 'logs the import process' do
-        expect(Rails.logger).to receive(:info).with("Importing 2 stats for user: #{user.email}")
+        expect(Rails.logger).to receive(:info).with("Importing 2 stats for user #{user.id}")
         expect(Rails.logger).to receive(:info).with('Stats import completed. Created: 2')
 
         service.call
@@ -204,7 +204,7 @@ RSpec.describe Users::ImportData::Stats, type: :service do
       end
 
       it 'logs the import process with 0 count' do
-        expect(Rails.logger).to receive(:info).with("Importing 0 stats for user: #{user.email}")
+        expect(Rails.logger).to receive(:info).with("Importing 0 stats for user #{user.id}")
         expect(Rails.logger).to receive(:info).with('Stats import completed. Created: 0')
 
         service.call

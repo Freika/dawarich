@@ -12,6 +12,12 @@ RSpec.describe Users::Destroy do
     end
 
     context 'with minimal user data' do
+      it 'holds an exclusive user-data lock while deleting associated records' do
+        expect(Users::DataLock).to receive(:with_exclusive).with(user.id).and_call_original
+
+        service.call
+      end
+
       it 'hard deletes the user record' do
         expect { service.call }.to change { User.unscoped.count }.by(-1)
       end
@@ -25,7 +31,51 @@ RSpec.describe Users::Destroy do
 
         service.call
 
-        expect(Rails.logger).to have_received(:info).with(/User \d+ \(.+\) and all associated data deleted/)
+        expect(Rails.logger).to have_received(:info).with("User #{user.id} and all associated data deleted")
+      end
+    end
+
+    context 'with trip detection dismissals' do
+      it 'deletes the dismissals with the user' do
+        user.trip_detection_dismissals.create!(started_at: 2.months.ago, ended_at: 1.month.ago)
+
+        service.call
+
+        expect(User.exists?(user.id)).to be(false)
+        expect(TripDetectionDismissal.where(user_id: user.id)).to be_empty
+      end
+    end
+
+    context 'with geofencing records' do
+      it 'deletes events, webhooks and deliveries with the user' do
+        delivery = create(:webhook_delivery, webhook: create(:webhook, user:))
+
+        service.call
+
+        expect(GeofenceEvent.where(user_id: user.id)).to be_empty
+        expect(Webhook.where(user_id: user.id)).to be_empty
+        expect(WebhookDelivery.where(id: delivery.id)).to be_empty
+      end
+
+      it 'forgets the user\'s geofence state' do
+        GeofenceEvents::StateStore.new(user).advance_evaluated_at!(Time.current.to_i)
+
+        service.call
+
+        expect(Sidekiq.redis_pool.with { |redis| redis.call('EXISTS', "geofence:evaluated_at:#{user.id}") }).to eq(0)
+      end
+    end
+
+    context 'when points span several deletion batches' do
+      before do
+        stub_const('Users::Destroy::POINT_BATCH_SIZE', 2)
+        create_list(:point, 5, user:)
+      end
+
+      it 'deletes every point' do
+        service.call
+
+        expect(Point.where(user_id: user.id)).to be_empty
       end
     end
 
@@ -85,6 +135,20 @@ RSpec.describe Users::Destroy do
         allow(user).to receive(:delete).and_raise(StandardError, 'Database error')
 
         expect { service.call }.to raise_error(StandardError)
+      end
+    end
+
+    context 'with point and track revisions' do
+      before do
+        create(:point, user:, timestamp: Time.utc(2026, 9, 10).to_i)
+        create(:track, user:, start_at: Time.utc(2026, 9, 10), end_at: Time.utc(2026, 9, 10, 1))
+      end
+
+      it 'leaves no revision rows for the deleted user' do
+        service.call
+
+        expect(Points::Revision.where(user_id: user.id)).to be_empty
+        expect(Tracks::Revision.where(user_id: user.id)).to be_empty
       end
     end
 
@@ -300,8 +364,8 @@ RSpec.describe Users::Destroy do
         # Populate cache with user data
         Rails.cache.write("dawarich/user_#{user.id}_countries_visited", %w[US CA])
         Rails.cache.write("dawarich/user_#{user.id}_cities_visited", %w[NYC SF])
-        Rails.cache.write("dawarich/user_#{user.id}_total_distance", 1000)
         Rails.cache.write("dawarich/user_#{user.id}_years_tracked", [2023, 2024])
+        Rails.cache.write("dawarich/user_#{user.id}_points_geocoded_stats", { geocoded: 1 })
       end
 
       it 'clears all user-specific cache keys' do
@@ -309,8 +373,8 @@ RSpec.describe Users::Destroy do
 
         expect(Rails.cache.read("dawarich/user_#{user.id}_countries_visited")).to be_nil
         expect(Rails.cache.read("dawarich/user_#{user.id}_cities_visited")).to be_nil
-        expect(Rails.cache.read("dawarich/user_#{user.id}_total_distance")).to be_nil
         expect(Rails.cache.read("dawarich/user_#{user.id}_years_tracked")).to be_nil
+        expect(Rails.cache.read("dawarich/user_#{user.id}_points_geocoded_stats")).to be_nil
       end
 
       it 'logs cache cleanup' do
@@ -409,6 +473,24 @@ RSpec.describe Users::Destroy do
           # Family and memberships should still exist
           expect(Family.where(id: family.id).count).to eq(1)
           expect(Family::Membership.where(family_id: family.id).count).to eq(2)
+        end
+
+        it 'keeps every point when deletion is aborted' do
+          create_list(:point, 3, user:)
+
+          expect { service.call }.to raise_error(ActiveRecord::RecordInvalid)
+
+          expect(Point.where(user_id: user.id).count).to eq(3)
+        end
+
+        it 'keeps archive files when deletion is aborted' do
+          archive = create(:points_raw_data_archive, user: user)
+          blob = archive.file.blob
+
+          expect { service.call }.to raise_error(ActiveRecord::RecordInvalid)
+
+          expect(ActiveStorage::Blob.exists?(blob.id)).to be true
+          expect(blob.service.exist?(blob.key)).to be true
         end
 
         it 'logs the validation failure' do
@@ -615,5 +697,17 @@ RSpec.describe Users::Destroy do
         expect(User.unscoped.find_by(id: user.id)).to be_nil
       end
     end
+  end
+
+  it 'deletes retained placeless events and deliveries with their user', :place_retention do
+    user = create(:user)
+    event = create(:geofence_event, user:, place: nil, place_name: 'Former home')
+    delivery = create(:webhook_delivery, webhook: create(:webhook, user:), geofence_event: event)
+    user.mark_as_deleted!
+
+    described_class.new(user).call
+
+    expect(GeofenceEvent.exists?(event.id)).to be(false)
+    expect(WebhookDelivery.exists?(delivery.id)).to be(false)
   end
 end

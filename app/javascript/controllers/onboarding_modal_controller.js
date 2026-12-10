@@ -8,6 +8,12 @@ export default class extends Controller {
     "choiceScreen",
     "importScreen",
     "trackScreen",
+    "homeScreen",
+    "homeMap",
+    "homeLatitude",
+    "homeLongitude",
+    "homeSubmit",
+    "homeDeniedHint",
     "demoButton",
   ]
   static values = {
@@ -17,11 +23,21 @@ export default class extends Controller {
     userTrial: Boolean,
     importsCount: Number,
     demoDataUrl: String,
+    demoDescription: String,
     hasDemoData: Boolean,
+    hasHome: Boolean,
     userId: Number,
   }
 
   connect() {
+    if (
+      new URLSearchParams(window.location.search).get("onboarding") ===
+        "track" &&
+      this.hasModalTarget
+    ) {
+      this.modalTarget.showModal()
+      this.showTrack()
+    }
     // Auto-open is gated to the map page (auto=true is set only by the map
     // layout's render). Other pages still render the dialog for the navbar's
     // manual "Getting started" trigger, but never pop it open on load.
@@ -64,7 +80,6 @@ export default class extends Controller {
       if (!this.modalTarget.open) return
 
       localStorage.setItem(storageKey, "true")
-      this.trackEvent("onboarding_shown")
 
       this._handleDialogClose = () => this.completeOnboarding()
       this.modalTarget.addEventListener("close", this._handleDialogClose)
@@ -73,22 +88,75 @@ export default class extends Controller {
 
   showImport() {
     this.switchScreen("importScreen")
-    this.trackEvent("onboarding_import_selected")
   }
 
   showTrack() {
     this.switchScreen("trackScreen")
-    this.trackEvent("onboarding_track_selected")
   }
 
   showChoice() {
     this.switchScreen("choiceScreen")
   }
 
+  finish() {
+    if (!this.hasHomeValue && this.hasHomeScreenTarget) {
+      this.showHome()
+    } else {
+      this.dismiss()
+    }
+  }
+
+  showHome() {
+    this.switchScreen("homeScreen")
+    // Attached only now, so the modal (rendered on every page) starts no map until this step is shown.
+    this.homeMapTarget.dataset.controller ||= "place-location"
+  }
+
+  locateHome() {
+    if (!navigator.geolocation) {
+      this.toggleHomeDeniedHint(true)
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        if (!this.hasHomeLatitudeTarget) return
+        this.toggleHomeDeniedHint(false)
+        this.homeLatitudeTarget.value = coords.latitude.toFixed(6)
+        this.homeLongitudeTarget.value = coords.longitude.toFixed(6)
+        for (const field of [
+          this.homeLatitudeTarget,
+          this.homeLongitudeTarget,
+        ]) {
+          field.dispatchEvent(new Event("change", { bubbles: true }))
+        }
+      },
+      () => this.toggleHomeDeniedHint(true),
+      { timeout: 10000 },
+    )
+  }
+
+  toggleHomeDeniedHint(visible) {
+    if (!this.hasHomeDeniedHintTarget) return
+    this.homeDeniedHintTarget.classList.toggle("hidden", !visible)
+  }
+
+  homeLocationChanged() {
+    const fields = [this.homeLatitudeTarget, this.homeLongitudeTarget]
+    this.homeSubmitTarget.disabled = !fields.every(
+      (field) => field.value !== "" && field.checkValidity(),
+    )
+  }
+
+  homeSaved(event) {
+    if (!event.detail.success) return
+    this.hasHomeValue = true
+    // A reopened dialog (navbar "Getting started") must not offer the filled form again.
+    this.showChoice()
+    this.dismiss()
+  }
+
   loadDemoData() {
     if (this.hasDemoDataValue) return
-
-    this.trackEvent("onboarding_demo_selected")
     this.showDemoLoading()
 
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
@@ -129,7 +197,7 @@ export default class extends Controller {
           <span class="loading loading-spinner loading-md text-accent"></span>
           <div>
             <h4 class="text-lg font-semibold">${translate("demo.creating")}</h4>
-            <p class="text-sm opacity-70">${translate("demo.creating_help")}</p>
+            <p class="text-sm opacity-70">${this.demoDescriptionValue}</p>
           </div>
         </div>
       </div>
@@ -171,7 +239,12 @@ export default class extends Controller {
   }
 
   switchScreen(targetName) {
-    const screens = ["choiceScreen", "importScreen", "trackScreen"]
+    const screens = [
+      "choiceScreen",
+      "importScreen",
+      "trackScreen",
+      "homeScreen",
+    ]
     for (const screen of screens) {
       if (
         this[`has${screen.charAt(0).toUpperCase() + screen.slice(1)}Target`]
@@ -185,8 +258,6 @@ export default class extends Controller {
   }
 
   completeOnboarding() {
-    this.trackEvent("onboarding_completed")
-
     if (this.onboardingUrlValue) {
       fetch(this.onboardingUrlValue, {
         method: "PATCH",
@@ -198,12 +269,6 @@ export default class extends Controller {
       }).catch((error) => {
         console.warn("[Onboarding] Failed to persist completion:", error)
       })
-    }
-  }
-
-  trackEvent(eventName) {
-    if (typeof window.sa_event === "function") {
-      window.sa_event(eventName)
     }
   }
 }

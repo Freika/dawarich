@@ -47,6 +47,11 @@ FactoryBot.define do
       plan { :pro }
     end
 
+    trait :analytics_consented do
+      product_analytics_consent { true }
+      product_analytics_consented_at { Time.current }
+    end
+
     trait :with_immich_integration do
       settings do
         {

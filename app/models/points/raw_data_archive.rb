@@ -12,7 +12,7 @@ module Points
     after_commit :remove_attached_file, on: :destroy
 
     validates :year, :month, :chunk_number, :point_count, presence: true
-    validates :year, numericality: { greater_than: 1970, less_than: 2100 }
+    validates :year, numericality: { greater_than_or_equal_to: 1900, less_than: 2100 }
     validates :month, numericality: { greater_than_or_equal_to: 1, less_than_or_equal_to: 12 }
     validates :chunk_number, numericality: { greater_than: 0 }
     validates :point_count, numericality: { greater_than: 0 }
@@ -42,19 +42,10 @@ module Points
       (file.blob.byte_size / 1024.0 / 1024.0).round(2)
     end
 
-    def verified?
-      verified_at.present?
-    end
-
-    def count_mismatch?
-      return false if metadata.blank?
-
-      expected = metadata['expected_count']
-      actual = metadata['actual_count']
-
-      return false if expected.nil? || actual.nil?
-
-      expected != actual
+    # The attachment row survives when the storage object itself is lost, so
+    # ask the storage service before relying on this archive as the only copy.
+    def file_stored?
+      file.attached? && file.blob.service.exist?(file.key)
     end
 
     private

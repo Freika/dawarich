@@ -34,12 +34,12 @@ RSpec.describe 'planet achievement data' do
 
   it 'dissolves finer Natural Earth subdivisions up to the ISO first level' do
     expect(countries.fetch('GB')['subdivisions'].keys).to match_array(%w[GB-ENG GB-NIR GB-SCT GB-WLS])
-    expect(countries.fetch('IT')['subdivisions'].size).to eq(19)
+    expect(countries.fetch('IT')['subdivisions'].size).to eq(20)
     expect(countries.fetch('ES')['subdivisions'].size).to eq(19)
   end
 
   it 'leaves poorly covered countries flat' do
-    %w[MK MC PL FR].each do |code|
+    %w[MK MC PL LU].each do |code|
       expect(countries.fetch(code)['subdivisions']).to be_empty, "expected #{code} to be flat"
     end
   end

@@ -2,7 +2,7 @@
 
 module Achievements
   class RegionSetChecker
-    CALCULATION_VERSION = 3
+    CALCULATION_VERSION = 7
 
     # Above this many newly earned regions in one run (a big import backfill),
     # collapse the per-region announcements into a single digest notification.
@@ -10,10 +10,12 @@ module Achievements
 
     COMMIT_ATTEMPTS = 2
 
-    def initialize(user, notify: true, oldest_timestamp: nil)
+    # revoke: award keys to take back right before awarding, see CheckJob.
+    def initialize(user, notify: true, oldest_timestamp: nil, revoke: [])
       @user = user
       @notify = notify
       @oldest_timestamp = oldest_timestamp
+      @revoke = revoke
     end
 
     def call
@@ -31,13 +33,18 @@ module Achievements
         break if @cursor.nil?
         break if settled?(previous, previous_inserted, state)
 
+        @country_calculator = nil
         replace = recompute?(previous, previous_inserted) || calculation_changed?(state)
         deltas = if threshold_changed?(state) && @cursor <= previous && !replace
                    {}
                  else
                    collect_deltas(replace ? 0 : previous)
                  end
-        break if commit(deltas, replace: replace, expected: previous, expected_inserted: previous_inserted)
+        @first_seen = collect_first_seen(state, deltas, replace: replace)
+        if commit(deltas, replace: replace, expected: previous, expected_inserted: previous_inserted)
+          @rebuilt = replace
+          break
+        end
 
         @newly_earned.clear
       end
@@ -56,7 +63,7 @@ module Achievements
       Progress.find_by!(user_id: user.id, achievement_key: Progress::EXPLORATION_KEY)
     end
 
-    attr_reader :user, :notify, :oldest_timestamp
+    attr_reader :user, :notify, :oldest_timestamp, :revoke
 
     def settled?(previous, previous_inserted, state)
       previous.positive? && @cursor <= previous && @inserted_through == previous_inserted &&
@@ -129,21 +136,26 @@ module Achievements
     end
 
     def collect_deltas(since)
-      CountryDwellCalculator.new(user, since: since, through: @cursor).call
-                            .merge(GridDwellCalculator.new(user, table: 'regions', since: since,
-                                                                through: @cursor).call)
+      @country_calculator = CountryDwellCalculator.new(user, since: since, through: @cursor)
+      region_dwell = GridDwellCalculator.new(user, table: 'regions', since: since, through: @cursor).call
+      @country_calculator.call.merge(region_dwell)
     end
 
     def merged_state(state, deltas, newly_earned, replace:, cursor:, inserted_through:)
-      dwell = replace ? {} : state.fetch('dwell', {})
-      earned = state.fetch('earned', {})
+      dwell = merged_dwell(state, deltas, replace: replace)
+      earned = state.fetch('earned', {}).dup
 
-      deltas.each { |code, delta| dwell[code] = dwell.fetch(code, 0) + delta }
+      if replace
+        earned.each_key do |code|
+          visited_at = first_seen_at(code)
+          earned[code] = [Time.iso8601(earned[code]), visited_at].min.utc.iso8601 if visited_at
+        end
+      end
 
       dwell.each do |code, seconds|
         next if earned.key?(code) || seconds < threshold_seconds
 
-        earned[code] = Time.current.iso8601
+        earned[code] = (first_seen_at(code) || Time.current).utc.iso8601
         newly_earned << code
       end
 
@@ -155,6 +167,28 @@ module Achievements
         'threshold_seconds' => threshold_seconds,
         'calculation_version' => CALCULATION_VERSION
       )
+    end
+
+    def merged_dwell(state, deltas, replace:)
+      current = replace ? {} : state.fetch('dwell', {})
+      current.merge(deltas) { |_code, total, delta| total + delta }
+    end
+
+    def collect_first_seen(state, deltas, replace:)
+      earned = state.fetch('earned', {})
+      dwell = merged_dwell(state, deltas, replace: replace)
+      needs_dates = (replace && earned.any?) ||
+                    dwell.any? { |code, seconds| !earned.key?(code) && seconds >= threshold_seconds }
+      return {} unless needs_dates
+
+      country_calculator = @country_calculator || CountryDwellCalculator.new(user, through: @cursor)
+      region_dates = GridDwellCalculator.new(user, table: 'regions', through: @cursor).first_seen
+      country_calculator.first_seen(since: 0).merge(region_dates)
+    end
+
+    def first_seen_at(code)
+      timestamp = @first_seen[code]
+      Time.at(timestamp).utc if timestamp
     end
 
     def threshold_changed?(state)
@@ -171,6 +205,8 @@ module Achievements
 
     def award_and_notify(progress, newly_earned)
       earned = progress.state.fetch('earned', {})
+      # Only a full recalculation knows whether the set is still complete.
+      user.user_achievements.where(achievement_key: revoke).delete_all if revoke.any? && @rebuilt
       awarded = user.user_achievements.pluck(:achievement_key).to_set
       completed = Registry.all.filter_map { |definition| definition if award?(definition, earned, awarded) }
 
@@ -213,7 +249,8 @@ module Achievements
             achievement: achievement_name(definition),
             count: [(definition.region_codes & earned.keys).size, definition.target].min,
             total: definition.target
-          )
+          ),
+          action_path: ::Notifications.paths.achievements_path
         ).call
       end
     end
@@ -222,7 +259,8 @@ module Achievements
       ::Notifications::Create.new(
         user: user, kind: :info,
         title: I18n.t('achievements.notifications.digest_title', count: newly_earned.size),
-        content: I18n.t('achievements.notifications.digest_content')
+        content: I18n.t('achievements.notifications.digest_content'),
+        action_path: ::Notifications.paths.achievements_path
       ).call
     end
 
@@ -234,7 +272,8 @@ module Achievements
       ::Notifications::Create.new(
         user: user, kind: :info,
         title: I18n.t('achievements.notifications.completion_title', achievement: achievement_name(definition)),
-        content: completion_content(definition)
+        content: completion_content(definition),
+        action_path: ::Notifications.paths.achievements_path
       ).call
     end
 
