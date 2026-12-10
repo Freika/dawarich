@@ -2,6 +2,9 @@
 
 class Users::ImportData::Notifications
   BATCH_SIZE = 1000
+  # The file is untrusted and upsert_all skips validations, so only these
+  # columns are taken from it.
+  IMPORTABLE = %w[kind title content read_at created_at].freeze
 
   def initialize(user, notifications_data)
     @user = user
@@ -11,7 +14,7 @@ class Users::ImportData::Notifications
   def call
     return 0 unless notifications_data.is_a?(Array)
 
-    Rails.logger.info "Importing #{notifications_data.size} notifications for user: #{user.email}"
+    Rails.logger.info "Importing #{notifications_data.size} notifications for user #{user.id}"
 
     valid_notifications = filter_and_prepare_notifications
 
@@ -60,7 +63,7 @@ class Users::ImportData::Notifications
   end
 
   def prepare_notification_attributes(notification_data)
-    attributes = notification_data.except('updated_at')
+    attributes = notification_data.slice(*IMPORTABLE)
 
     attributes['user_id'] = user.id
 
@@ -71,7 +74,6 @@ class Users::ImportData::Notifications
     attributes.symbolize_keys
   rescue StandardError => e
     Rails.logger.error "Failed to prepare notification attributes: #{e.message}"
-    Rails.logger.error "Notification data: #{notification_data.inspect}"
     nil
   end
 
@@ -161,7 +163,7 @@ class Users::ImportData::Notifications
 
     true
   rescue StandardError => e
-    Rails.logger.debug "Notification validation failed: #{e.message} for data: #{notification_data.inspect}"
+    Rails.logger.debug "Notification validation failed: #{e.message}"
     false
   end
 end

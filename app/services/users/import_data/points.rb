@@ -26,7 +26,7 @@ class Users::ImportData::Points
   def call
     return 0 unless points_data.respond_to?(:each)
 
-    logger.info "Importing #{collection_description(points_data)} points for user: #{user.email}"
+    logger.info "Importing #{collection_description(points_data)} points for user #{user.id}"
 
     enumerate(points_data) do |point_data|
       add(point_data)
@@ -52,7 +52,7 @@ class Users::ImportData::Points
       end
     else
       @skipped_count += 1
-      logger.debug "Skipped point: invalid data - #{point_data.inspect}"
+      logger.debug 'Skipped point: invalid data'
     end
   end
 
@@ -91,7 +91,6 @@ class Users::ImportData::Points
     return if @buffer.empty?
 
     logger.debug "Processing batch of #{@buffer.size} points"
-    logger.debug "First point in batch: #{@buffer.first.inspect}"
 
     normalized_batch = normalize_point_keys(@buffer)
 
@@ -124,7 +123,6 @@ class Users::ImportData::Points
       @failed_count += @buffer.size
       logger.error "Failed to process point batch: #{e.message}"
       logger.error "Batch size: #{@buffer.size}"
-      logger.error "First point in failed batch: #{@buffer.first.inspect}"
       logger.error "Backtrace: #{e.backtrace.first(5).join('\n')}"
       ExceptionReporter.call(e, 'Failed to process point batch')
     ensure
@@ -152,14 +150,23 @@ class Users::ImportData::Points
     logger.debug "Loaded #{user.imports.size} imports with #{@imports_lookup.size} lookup keys"
 
     @countries_lookup = {}
-    Country.all.find_each do |country|
+    Country.without_geom.find_each do |country|
       @countries_lookup[[country.name, country.iso_a2, country.iso_a3]] = country
       @countries_lookup[country.name] = country
     end
     logger.debug "Loaded #{Country.count} countries for lookup"
 
-    @visits_lookup = user.visits.reload.index_by do |visit|
-      [visit.name, visit.started_at.utc.iso8601, visit.ended_at.utc.iso8601]
+    @visits_lookup = {}
+    user.visits.includes(:place).find_each do |visit|
+      started_at = visit.started_at.utc.iso8601
+      ended_at = visit.ended_at.utc.iso8601
+      exact_key = [visit.name, visit.location_label, started_at, ended_at, place_identity(visit.place)]
+      labeled_legacy_key = [visit.name, visit.location_label, started_at, ended_at]
+      legacy_key = [visit.name.presence || visit.location_label, started_at, ended_at]
+
+      @visits_lookup[exact_key] = visit
+      add_unambiguous_visit_key(labeled_legacy_key, visit)
+      add_unambiguous_visit_key(legacy_key, visit)
     end
     logger.debug "Loaded #{@visits_lookup.size} visits for lookup"
 
@@ -187,7 +194,7 @@ class Users::ImportData::Points
 
     has_lonlat || has_coordinates
   rescue StandardError => e
-    logger.debug "Point validation failed: #{e.message} for data: #{point_data.inspect}"
+    logger.debug "Point validation failed: #{e.message}"
     false
   end
 
@@ -198,7 +205,15 @@ class Users::ImportData::Points
       'import_reference',
       'country_info',
       'visit_reference',
-      'country'
+      'country',
+      # Never trust archive-supplied identity/foreign keys: they are resolved from
+      # *_reference hashes below, so a raw id here would point at another tenant's
+      # rows. Mirrors the visits importer, which already strips these.
+      'id',
+      'visit_id',
+      'import_id',
+      'track_id',
+      'raw_data_archive_id'
     )
 
     ensure_lonlat_field(attributes, point_data)
@@ -224,10 +239,7 @@ class Users::ImportData::Points
     resolve_country_reference(attributes, point_data['country_info'])
     resolve_visit_reference(attributes, point_data['visit_reference'])
 
-    result = attributes.slice(*Point.column_names).symbolize_keys
-
-    logger.debug "Prepared point attributes: #{result.slice(:lonlat, :timestamp, :import_id, :country_id, :visit_id)}"
-    result
+    attributes.slice(*Point.column_names).symbolize_keys
   rescue StandardError => e
     ExceptionReporter.call(e, 'Failed to prepare point attributes')
     nil
@@ -249,8 +261,7 @@ class Users::ImportData::Points
       attributes['import_id'] = import.id
       logger.debug "Resolved import reference: #{import_reference['name']} -> #{import.id}"
     else
-      logger.debug "Import not found for reference: #{import_reference.inspect}"
-      logger.debug "Available imports: #{imports_lookup.keys.inspect}"
+      logger.debug "Import not found for reference (#{imports_lookup.size} imports available)"
     end
   end
 
@@ -276,20 +287,42 @@ class Users::ImportData::Points
     started_at = normalize_timestamp_for_lookup(visit_reference['started_at'])
     ended_at = normalize_timestamp_for_lookup(visit_reference['ended_at'])
 
-    visit_key = [
-      visit_reference['name'],
-      started_at,
-      ended_at
-    ]
+    name = visit_reference['name']
+    label = visit_reference['location_label']
+    visit_keys = []
+    if visit_reference.key?('place_reference')
+      visit_keys << [name, label, started_at, ended_at, place_identity(visit_reference['place_reference'])]
+    end
+    visit_keys << [name, label, started_at, ended_at] if visit_reference.key?('location_label')
+    visit_keys << [name.presence || label, started_at, ended_at]
 
-    visit = visits_lookup[visit_key]
+    visit = visit_keys.lazy.filter_map { |key| visits_lookup[key] }.first
     if visit
       attributes['visit_id'] = visit.id
       logger.debug "Resolved visit reference: #{visit_reference['name']} -> #{visit.id}"
     else
-      logger.debug "Visit not found for reference: #{visit_reference.inspect}"
-      logger.debug "Available visits: #{visits_lookup.keys.inspect}"
+      logger.debug "Visit not found for reference (#{visits_lookup.size} visits available)"
     end
+  end
+
+  def add_unambiguous_visit_key(key, visit)
+    @visits_lookup[key] = @visits_lookup.key?(key) ? nil : visit
+  end
+
+  def place_identity(place_or_reference)
+    return unless place_or_reference
+
+    if place_or_reference.is_a?(Place)
+      name = place_or_reference.name
+      latitude = place_or_reference.lat
+      longitude = place_or_reference.lon
+    else
+      name = place_or_reference['name']
+      latitude = place_or_reference['latitude']
+      longitude = place_or_reference['longitude']
+    end
+
+    [name.to_s.strip.downcase, format('%.6f', latitude.to_f), format('%.6f', longitude.to_f)]
   end
 
   # Export dumps carry the array columns as Postgres literals ('{home}'),
@@ -307,7 +340,7 @@ class Users::ImportData::Points
   # SQL-backed exports encode these JSONB values as JSON text inside JSONL.
   # Decode before upsert_all, otherwise its serializer stores string scalars.
   def deserialize_jsonb_columns(attributes)
-    %w[geodata raw_data].each do |column|
+    %w[geodata raw_data motion_data].each do |column|
       value = attributes[column]
       attributes[column] = Point.type_for_attribute(column).deserialize(value) if value.is_a?(String)
     end
@@ -319,7 +352,6 @@ class Users::ImportData::Points
     longitude = point_data['longitude'].to_f
     latitude = point_data['latitude'].to_f
     attributes['lonlat'] = "POINT(#{longitude} #{latitude})"
-    logger.debug "Reconstructed lonlat: #{attributes['lonlat']}"
   end
 
   def normalize_timestamp_for_lookup(timestamp)

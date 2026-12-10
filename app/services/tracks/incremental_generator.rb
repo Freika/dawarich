@@ -45,6 +45,7 @@ class Tracks::IncrementalGenerator
         merge_with_recent_track(track) if track
       end
 
+      Tracks::HandoffSplitter.new(user).call
       Tracks::BoundaryDetector.new(user).resolve_cross_chunk_tracks
     end
   end
@@ -59,7 +60,8 @@ class Tracks::IncrementalGenerator
       lookback_start,
       Time.current.to_i,
       time_threshold_minutes,
-      untracked_only: true
+      untracked_only: true,
+      stop_radius_meters: stop_radius_meters
     )
   end
 
@@ -71,12 +73,18 @@ class Tracks::IncrementalGenerator
     user.safe_settings.minutes_between_routes.to_i
   end
 
-  def threshold_seconds
-    time_threshold_minutes * 60
+  def stop_thresholds
+    @stop_thresholds ||= Tracks::StationaryStops.thresholds_for(user, time_threshold_minutes * 60)
+  end
+
+  def stop_radius_meters
+    @stop_radius_meters ||= Tracks::StationaryStops.radius_for(user)
   end
 
   def merge_with_recent_track(new_track)
-    end_preceding_track_at_arrival(new_track) if Tracks::StationaryStops.departure?(new_track, threshold_seconds)
+    if Tracks::StationaryStops.departure?(new_track, stop_thresholds, stop_radius_meters)
+      return end_preceding_track_at_arrival(new_track)
+    end
 
     # Find a track that ended shortly before this one started
     # (within the time threshold, suggesting they're part of the same journey)
@@ -89,6 +97,8 @@ class Tracks::IncrementalGenerator
                     .first
 
     return unless preceding
+    return if Tracks::HandoffSplitter.handoff_between?(user, new_track.tracker_id, preceding.end_at,
+                                                       new_track.start_at)
 
     Tracks::Merger.new(preceding, new_track).call
   end
@@ -101,7 +111,8 @@ class Tracks::IncrementalGenerator
                         .first
     return unless arrival_track
 
-    dwell_ids = Tracks::StationaryStops.dwell_tail_point_ids(arrival_track, threshold_seconds)
+    dwell_ids = Tracks::StationaryStops.dwell_tail_point_ids(arrival_track, stop_thresholds,
+                                                             stop_radius_meters)
     return if dwell_ids.empty?
 
     ActiveRecord::Base.transaction do

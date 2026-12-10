@@ -2562,7 +2562,25 @@ continents:
           lat: 46.621
           lon: 2.452
           zoom: 3.8
-        subdivisions: {}
+        subdivisions:
+          FR-20R: Corse
+          FR-971: Guadeloupe
+          FR-972: Martinique
+          FR-973: French Guiana
+          FR-974: Réunion
+          FR-976: Mayotte
+          FR-ARA: Auvergne-Rhône-Alpes
+          FR-BFC: Bourgogne-Franche-Comté
+          FR-BRE: Bretagne
+          FR-CVL: Centre-Val de Loire
+          FR-GES: Grand Est
+          FR-HDF: Hauts-de-France
+          FR-IDF: Île-de-France
+          FR-NAQ: Nouvelle-Aquitaine
+          FR-NOR: Normandie
+          FR-OCC: Occitanie
+          FR-PAC: Provence-Alpes-Côte d'Azur
+          FR-PDL: Pays de la Loire
       DE:
         name: Germany
         art:
@@ -2717,6 +2735,7 @@ continents:
           zoom: 3.9
         subdivisions:
           IT-21: Piemonte
+          IT-23: Valle d'Aosta
           IT-25: Lombardia
           IT-32: Trentino-Alto Adige
           IT-34: Veneto

@@ -4,6 +4,11 @@ class TripsController < ApplicationController
   include FlashStreamable
   include VideoStudioContext
 
+  # The trips list state (pagination and filters) a trip page carries so its
+  # links can return to the same list. Only these keys, and only scalars, so
+  # nothing else in the request (host, anchor, ...) reaches a generated URL.
+  LIST_STATE_KEYS = %i[page family_page q sort year month country origin].freeze
+
   before_action :authenticate_user!
   before_action :authenticate_active_user!, only: %i[new create recalculate]
   before_action :set_trip, only: %i[show edit update destroy recalculate export]
@@ -58,16 +63,17 @@ class TripsController < ApplicationController
   end
 
   def update
-    if @trip.update(trip_params)
+    if @trip.update(trip_params.merge(user_edited_at: Time.current))
       @trip.adopt!
-      redirect_to @trip, notice: I18n.t('controllers.trips.trip_was_successfully_updated'), status: :see_other
+      redirect_to trip_path(@trip, trip_list_state),
+                  notice: I18n.t('controllers.trips.trip_was_successfully_updated'), status: :see_other
     else
       render :edit, status: :unprocessable_content
     end
   end
 
   def destroy
-    @trip.destroy!
+    @trip.destroy_by_user!
     redirect_to trips_url, notice: I18n.t('controllers.trips.trip_was_successfully_destroyed'), status: :see_other
   end
 
@@ -126,7 +132,7 @@ class TripsController < ApplicationController
       return
     end
 
-    tz = current_user.safe_settings.timezone.presence || 'UTC'
+    tz = current_user.timezone_or_utc
     start_date = @trip.started_at.in_time_zone(tz).to_date
     export_name = "trip_#{@trip.name.to_s.parameterize.presence || @trip.id}_#{start_date}.#{file_format}"
 
@@ -159,6 +165,11 @@ class TripsController < ApplicationController
     params.require(:trip).permit(:name, :started_at, :ended_at, :description)
   end
 
+  def trip_list_state
+    params.slice(*LIST_STATE_KEYS).permit(*LIST_STATE_KEYS).compact_blank.to_h
+  end
+  helper_method :trip_list_state
+
   def show_plan_map?
     return false if @trip.route_present?
 
@@ -166,11 +177,24 @@ class TripsController < ApplicationController
   end
 
   def compute_day_stats
-    window = (current_user.data_window_start.to_date if current_user.plan_restricted?)
-    cache_key = ['trip_day_stats/v5', @trip.updated_at.to_i, @timezone, window, *@trip.recording_devices_cache_key]
+    window = current_user.data_window_start&.to_date
+    masker = current_privacy_zone_masker
+    cache_key = ['trip_day_stats/v6', @trip.updated_at.to_i, @timezone, window, *@trip.recording_devices_cache_key,
+                 masker.fingerprint]
 
     Rails.cache.fetch(cache_key, expires_in: 1.hour) do
-      @trip.day_stats(@timezone, points_scope: @trip.plan_scoped_route_points)
+      @trip.day_stats(@timezone, points_scope: masker.mask_points(@trip.plan_scoped_route_points))
     end
   end
+
+  def trip_full_bounds
+    return @trip.route_bounds unless current_privacy_zone_masker.any?
+
+    corners = @day_stats.values.filter_map { |stats| stats[:bounds] }.flatten(1)
+    return [] if corners.empty?
+
+    lons, lats = corners.transpose
+    [[lons.min, lats.min], [lons.max, lats.max]]
+  end
+  helper_method :trip_full_bounds
 end

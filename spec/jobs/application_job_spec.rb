@@ -3,6 +3,34 @@
 require 'rails_helper'
 
 RSpec.describe ApplicationJob do
+  describe 'logging' do
+    let(:job_class) do
+      Class.new(ApplicationJob) do
+        self.queue_adapter = :test
+
+        def perform(_user_id, _email); end
+
+        def self.name
+          'TestJob'
+        end
+      end
+    end
+
+    it 'leaves job arguments out of the enqueue and perform logs' do
+      log = StringIO.new
+      original_logger = ActiveJob::Base.logger
+      ActiveJob::Base.logger = ActiveSupport::Logger.new(log)
+
+      job_class.perform_later(1, 'someone@example.com')
+      job_class.perform_now(1, 'someone@example.com')
+
+      expect(log.string).to include('TestJob')
+      expect(log.string).not_to include('someone@example.com')
+    ensure
+      ActiveJob::Base.logger = original_logger
+    end
+  end
+
   describe '#find_user_or_skip' do
     # Create a concrete job class to test the helper
     let(:job_class) do

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import test from "node:test"
+import { strippedSource } from "./support/stripped_source.mjs"
 
 const moduleUrl = (source) =>
   `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
@@ -14,15 +15,21 @@ const mask = await read("maps_maplibre/utils/flight_mask.js")
 const arcs = await import(
   moduleUrl(await read("maps_maplibre/utils/flight_arcs.js"))
 )
-const controllerSource = (
-  await read("controllers/trip_maplibre_controller.js")
-).replace(/^import[\s\S]*?from "[^"]+"\n/gm, "")
-const { default: TripController } = await import(
-  moduleUrl(`class Controller {}\n${providers}\n${mask}\n${controllerSource}`)
+const stripImports = (source) =>
+  source.replace(/^import[\s\S]*?from "[^"]+"\n/gm, "")
+const pointsSource = stripImports(await read("maps_maplibre/trip/points.js"))
+const controllerSource = stripImports(
+  await read("controllers/trip_maplibre_controller.js"),
 )
-const editorSource = (
-  await read("controllers/poster_studio_editor_controller.js")
-).replace(/^import[\s\S]*?from "[^"]+"\n/gm, "")
+const { default: TripController } = await import(
+  moduleUrl(
+    `class Controller {}
+class ReplayHost extends Controller {}\n${providers}\n${mask}\n${pointsSource}\n${controllerSource}`,
+  )
+)
+const editorSource = await strippedSource(
+  "controllers/poster_studio_editor_controller.js",
+)
 // Import constants stay inert until the editor connects; tests exercise the
 // public geometry getter with actual providers, not a mocked method under test.
 const previewSource = (await read("poster_studio/ui/preview.js")).replace(
@@ -33,7 +40,8 @@ const frameSource = await read("poster_studio/render/frame_geometry.js")
 const editorDependencies = `import { collectCoords } from "${moduleUrl(previewSource)}"; import { frameCovers } from "${moduleUrl(frameSource)}"; const translate = key => key;`
 const { TripProvider } = await import(moduleUrl(providers))
 const { default: Editor } = await import(
-  moduleUrl(`class Controller {}\n${editorDependencies}\n${editorSource}`)
+  moduleUrl(`class Controller {}
+class ReplayHost extends Controller {}\n${editorDependencies}\n${editorSource}`)
 )
 const fc = (features) => ({ type: "FeatureCollection", features })
 const line = (id, startTime, endTime) => ({

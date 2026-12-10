@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Points::VectorTileQuery
-  class InvalidTileCoordinatesError < StandardError; end
+  include TileCoordinates
 
   Result = Struct.new(:tile, :feature_count, :limit, keyword_init: true) do
     def truncated?
@@ -22,6 +22,11 @@ class Points::VectorTileQuery
   # Below this zoom tiles carry no per-point attributes: features are
   # centroid+count aggregates, so nothing can be popped up or identified.
   MIN_POINT_ATTRIBUTE_ZOOM = 5
+  # PostGIS can underestimate `lonlat &&` in a dense tile by five orders of
+  # magnitude and walk the GiST index for a one-day range (#3830). A scope this
+  # small is fenced so it is read through (user_id, timestamp) instead; larger
+  # scopes keep the geography index.
+  FENCE_MAX_ROWS = 50_000
   LAYER_NAME = 'points'
   TILE_PIXELS = 512
   WEB_MERCATOR_WORLD = 40_075_016.685578488
@@ -34,8 +39,11 @@ class Points::VectorTileQuery
   # PgBouncer-safe because SET LOCAL runs inside an explicit transaction
   # (see Visits::Detection::CandidateLoader for the pattern)
 
-  def initialize(scope:, z:, x:, y:) # rubocop:disable Naming/MethodParameterName
+  # fence_key: stable identity of the scope shared by every tile of a map view;
+  # without it the scope's SQL stands in.
+  def initialize(scope:, z:, x:, y:, fence_key: nil) # rubocop:disable Naming/MethodParameterName
     @scope = scope
+    @fence_key = fence_key
     @z = parse_integer(z)
     @x = parse_integer(x)
     @y = parse_integer(y)
@@ -69,7 +77,10 @@ class Points::VectorTileQuery
   end
 
   # Strictly above the maximum distinct grid cells in a margin-expanded tile —
-  # a pure bug-guard; a reachable LIMIT would drop an arbitrary subset of cells.
+  # a pure bug-guard below MAX_ZOOM; a reachable LIMIT would drop an arbitrary
+  # subset of cells.
+  # ponytail: at MAX_ZOOM one feature per point, so ~333k points inside one
+  # ~10 m tile get truncated; group exact duplicates there if that ever happens.
   def tile_feature_limit
     cells_per_axis = ((TILE_PIXELS * (1 + (2 * MARGIN))) / grid_px).ceil + 1
     (cells_per_axis**2) + 1
@@ -77,7 +88,7 @@ class Points::VectorTileQuery
 
   private
 
-  attr_reader :scope, :z, :x, :y
+  attr_reader :scope, :z, :x, :y, :fence_key
 
   # z/x/y are validated Integers and every other interpolated value is program-
   # computed — the only user-influenced SQL is the tile_scope relation.
@@ -189,7 +200,7 @@ class Points::VectorTileQuery
     <<~SQL.squish
       SELECT points.timestamp AS timestamp, #{columns}
         #{translated_geom_expression(shift)} AS geom_3857
-      FROM (#{tile_scope.to_sql}) AS points
+      FROM (#{fenced_tile_scope.to_sql}) AS points
       WHERE points.lonlat IS NOT NULL
         #{spatial_prefilter(shift)}
         AND ST_Intersects(
@@ -238,6 +249,10 @@ class Points::VectorTileQuery
   end
 
   def snap_expression
+    # Points are not merged at this zoom: zooming cannot separate points that
+    # share a location, so each must stay selectable on its own (#3846).
+    return 'id' if z == MAX_ZOOM
+
     "ST_SnapToGrid(geom_3857, #{cell_size})"
   end
 
@@ -250,34 +265,34 @@ class Points::VectorTileQuery
   end
 
   def tile_scope
-    scope.except(:select, :order, :includes, :preload, :eager_load)
-         .select(:id, :timestamp, :battery, :altitude, :velocity, :lonlat,
-                 :track_id, :lock_version)
+    bare_scope.select(:id, :timestamp, :battery, :altitude, :velocity, :lonlat,
+                      :track_id, :lock_version)
   end
 
-  def with_statement_timeout
-    conn = Point.connection
-    conn.transaction do
-      conn.exec_query('SET LOCAL jit = off', 'VectorTileQuery JIT')
-      conn.exec_query("SET LOCAL statement_timeout = #{VectorTileTimeout.query_timeout_ms}",
-                      'VectorTileQuery Timeout')
-      yield conn
+  # OFFSET 0 stops PostgreSQL pushing the spatial filter into the subquery.
+  def fenced_tile_scope
+    fenced? ? tile_scope.offset(0) : tile_scope
+  end
+
+  # Every tile of a map view shares the scope, so the count runs once per view.
+  # A stale answer only changes the plan, never the points returned.
+  def fenced?
+    return @fenced if defined?(@fenced)
+
+    @fenced = prefilterable? && Rails.cache.fetch(fence_cache_key, expires_in: 10.minutes) do
+      bare_scope.limit(FENCE_MAX_ROWS + 1).count(:all) <= FENCE_MAX_ROWS
     end
   end
 
-  def parse_integer(value)
-    return value if value.is_a?(Integer)
-
-    Integer(value, 10)
-  rescue ArgumentError, TypeError
-    raise InvalidTileCoordinatesError
+  def fence_cache_key
+    ['points_tile_fence', FENCE_MAX_ROWS, fence_key || Digest::SHA256.hexdigest(bare_scope.to_sql)]
   end
 
-  def validate_tile_coordinates!
-    raise InvalidTileCoordinatesError if z.negative? || z > 22
+  def bare_scope
+    scope.except(:select, :order, :includes, :preload, :eager_load)
+  end
 
-    max_index = (1 << z) - 1
-    raise InvalidTileCoordinatesError if x.negative? || y.negative?
-    raise InvalidTileCoordinatesError if x > max_index || y > max_index
+  def with_statement_timeout(&)
+    VectorTileTimeout.within(Point.connection, 'VectorTileQuery', &)
   end
 end

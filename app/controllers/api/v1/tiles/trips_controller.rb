@@ -3,7 +3,7 @@
 class Api::V1::Tiles::TripsController < ApiController
   include TileCacheable
 
-  TILE_SCHEMA_VERSION = 1
+  TILE_SCHEMA_VERSION = 4
   MAX_EXCLUDE_WINDOWS = 50
   EXCLUDE_FORMAT = /\A\d+-\d+(,\d+-\d+)*\z/
 
@@ -42,12 +42,13 @@ class Api::V1::Tiles::TripsController < ApiController
   def tile_query
     Trips::RoutesTileQuery.new(
       trip: @trip, z: params[:z], x: params[:x], y: params[:y], timezone: current_api_user.timezone_iana,
-      points_scope: @trip.plan_scoped_route_points, exclude_windows:
+      points_scope: @trip.plan_scoped_route_points, exclude_windows:,
+      privacy_zones: map_read_masker.zones, clip_zones: tile_privacy_masker.zones
     )
   end
 
   def tile_schema_version
-    [TILE_SCHEMA_VERSION, current_api_user.timezone_iana, exclude_windows]
+    [TILE_SCHEMA_VERSION, current_api_user.timezone_iana, exclude_windows, map_read_masker.fingerprint]
   end
 
   def tile_epoch_component
