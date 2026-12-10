@@ -235,14 +235,14 @@ RSpec.describe 'Achievements' do
         end
 
         it 'renders a continent page with country cards, linking only gridded ones' do
-          exploration('DE' => '2026-07-01T10:00:00Z', 'FR' => '2026-07-02T10:00:00Z')
+          exploration('DE' => '2026-07-01T10:00:00Z', 'LU' => '2026-07-02T10:00:00Z')
 
           get achievement_path('continent_europe')
 
           expect(response.body).to include('Europe Explorer')
           expect(response.body).to include(%(href="#{achievement_path('country_de')}"))
-          expect(response.body).to include('France')
-          expect(response.body).not_to include(%(href="#{achievement_path('country_fr')}"))
+          expect(response.body).to include('Luxembourg')
+          expect(response.body).not_to include(%(href="#{achievement_path('country_lu')}"))
         end
 
         it 'renders locked regions as geometry silhouettes when shapes exist' do
@@ -294,7 +294,7 @@ RSpec.describe 'Achievements' do
         end
 
         it 'sends a flat country to its continent instead of 404ing' do
-          get achievement_path('country_fr')
+          get achievement_path('country_lu')
 
           expect(response).to redirect_to(achievement_path('continent_europe'))
         end

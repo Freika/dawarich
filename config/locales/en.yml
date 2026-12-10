@@ -118,7 +118,8 @@ en:
         we_re_contacting_you_to_notify_you_that_your_password: We're contacting you to notify you that your password has been changed.
       reset_password_instructions:
         hello: Hello
-        someone_has_requested_a_link_to_change_your_password_you: Someone has requested a link to change your password. You can do this through the link below.
+        we_received_a_request_to_reset_your_password: "We received a request to reset the password for your Dawarich account. Use the link below to choose a new one."
+        link_expires_in: "This link expires in %{hours} hours."
         if_you_didn_t_request_this_please_ignore_this_email: If you didn't request this, please ignore this email.
         your_password_won_t_change_until_you_access_the_link: Your password won't change until you access the link above and create a new one.
         change_my_password: Change my password
@@ -1706,6 +1707,12 @@ en:
         disable: Disable
         enable: Enable
     general:
+      product_analytics:
+        title: "Product analytics"
+        allowed: "You allow product analytics."
+        not_allowed: "Product analytics is off."
+        turn_on: "Allow product analytics"
+        turn_off: "Turn off product analytics"
       changelog_consent:
         what_s_new_notices: What's New notices
         a_what_s_new_notice_is_shown_when_a_new: A "What's New" notice is shown when a new Dawarich version ships, including security fixes. It loads a small widget from
@@ -2008,6 +2015,12 @@ en:
       new:
         share_a_date_range: Share a date range
   shared:
+    product_analytics_choice:
+      title: "Help improve Dawarich Cloud?"
+      body: "With your permission we measure how the app is used: page visits and steps such as an import finishing or its points first appearing on the map. We use Rybbit, which we host ourselves; it stores a random visitor ID in your browser. Like any website, Rybbit also sees your IP address, from which it derives an approximate city. Your location history, file names, email and API keys are never sent. You can change this at any time in Settings."
+      privacy_details: "Privacy details"
+      allow: "Allow"
+      decline: "Don't allow"
     flash_message:
       close: Close
     studio_switcher:
@@ -3433,7 +3446,7 @@ en:
       created: Place created successfully!
       updated: Place updated successfully!
       merged: 'Merged "%{duplicate}" into "%{survivor}".'
-      merge_visit_conflict: "These places cannot be merged because Visit #%{first_id} and Visit #%{second_id} both start at %{started_at}. Resolve those visits first."
+      merge_visit_conflict: "These places cannot be merged because Visit #%{first_id} and Visit #%{second_id} both start at %{started_at}. Delete one of them first."
     points:
       no_points_selected: No points selected.
       points_were_successfully_destroyed: Points were successfully destroyed.

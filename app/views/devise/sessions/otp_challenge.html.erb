@@ -23,7 +23,7 @@
       <% end %>
 
       <div class="text-center mt-4">
-        <%= link_to t('.back_to_login'), new_user_session_path, class: 'link link-hover text-sm' %>
+        <%= link_to t('.back_to_login'), new_user_session_path, class: 'link link-hover text-sm', data: { turbo: false } %>
       </div>
     </div>
   </div>

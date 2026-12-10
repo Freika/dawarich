@@ -118,7 +118,8 @@ pl:
         we_re_contacting_you_to_notify_you_that_your_password: Informujemy, że Twoje hasło zostało zmienione.
       reset_password_instructions:
         hello: Cześć
-        someone_has_requested_a_link_to_change_your_password_you: Ktoś poprosił o link do zmiany hasła. Możesz to zrobić, korzystając z poniższego linku.
+        we_received_a_request_to_reset_your_password: "Otrzymaliśmy prośbę o zresetowanie hasła do Twojego konta Dawarich. Skorzystaj z poniższego linku, aby ustawić nowe."
+        link_expires_in: "Link wygaśnie za %{hours} godzin."
         if_you_didn_t_request_this_please_ignore_this_email: Jeśli to nie Ty, po prostu zignoruj tę wiadomość.
         your_password_won_t_change_until_you_access_the_link: Hasło nie zostanie zmienione, dopóki nie otworzysz linku i nie ustawisz nowego.
         change_my_password: Zmień moje hasło
@@ -1759,6 +1760,12 @@ pl:
         disable: Wyłącz
         enable: Włącz
     general:
+      product_analytics:
+        title: "Analityka produktu"
+        allowed: "Zezwalasz na analitykę produktu."
+        not_allowed: "Analityka produktu jest wyłączona."
+        turn_on: "Zezwól na analitykę produktu"
+        turn_off: "Wyłącz analitykę produktu"
       changelog_consent:
         what_s_new_notices: Powiadomienia „Co nowego”
         a_what_s_new_notice_is_shown_when_a_new: Powiadomienie „Co nowego” pojawia się po wydaniu nowej wersji Dawarich, także przy aktualizacjach bezpieczeństwa. Wczytuje mały widget z
@@ -2040,6 +2047,12 @@ pl:
       new:
         share_a_date_range: Udostępnij zakres dat
   shared:
+    product_analytics_choice:
+      title: "Pomożesz ulepszyć Dawarich Cloud?"
+      body: "Za Twoją zgodą mierzymy, jak używana jest aplikacja: odwiedziny stron i kroki, takie jak zakończenie importu czy pierwsze pojawienie się jego punktów na mapie. Używamy Rybbit, który hostujemy sami; zapisuje on losowy identyfikator odwiedzającego w Twojej przeglądarce. Jak każda strona internetowa, Rybbit widzi też Twój adres IP i ustala na jego podstawie przybliżone miasto. Twoja historia lokalizacji, nazwy plików, e-mail i klucze API nigdy nie są wysyłane. Możesz to zmienić w każdej chwili w Ustawieniach."
+      privacy_details: "Szczegóły prywatności"
+      allow: "Zezwól"
+      decline: "Nie zezwalaj"
     flash_message:
       close: Zamknij
     studio_switcher:
@@ -3570,7 +3583,7 @@ pl:
       created: Miejsce utworzono pomyślnie!
       updated: Miejsce zaktualizowano pomyślnie!
       merged: Połączono „%{duplicate}” z „%{survivor}”.
-      merge_visit_conflict: "Tych miejsc nie można scalić, ponieważ wizyta #%{first_id} i wizyta #%{second_id} zaczynają się o %{started_at}. Najpierw rozwiąż te wizyty."
+      merge_visit_conflict: "Tych miejsc nie można scalić, ponieważ wizyta #%{first_id} i wizyta #%{second_id} zaczynają się o %{started_at}. Najpierw usuń jedną z nich."
     points:
       no_points_selected: Nie wybrano punktów.
       points_were_successfully_destroyed: Punkty zostały pomyślnie usunięte.

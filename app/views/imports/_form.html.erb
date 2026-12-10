@@ -10,6 +10,7 @@
       upload_max_imports_value: 5,
       upload_current_imports_count_value: current_user.imports.count,
       upload_preserve_original_filename_value: true,
+      upload_analytics_value: current_user.analytics_tracked?,
       upload_target: "form"
     } do |form| %>
       <p class="text-sm text-base-content/70"><%= t('.each_file_becomes_its_own_import') %></p>

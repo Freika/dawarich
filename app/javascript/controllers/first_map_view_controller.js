@@ -1,8 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
+import { queueAnalyticsEvent } from "services/analytics_event"
 
-// Asks the server whether the period the map just loaded is the user's first
-// look at their imported points, and if so sends first_map_data_viewed to
-// Rybbit from this browser session. Rendered only until that view is recorded.
+// Asks the server whether the period the map just loaded holds the points of
+// an upload not yet seen on the map, and sends first_map_data_viewed to
+// Rybbit from this browser session for each upload it recorded. Rendered only
+// while an upload is waiting to be seen.
 export default class extends Controller {
   static values = { url: String }
 
@@ -36,24 +38,17 @@ export default class extends Controller {
       })
       if (!response.ok) return
 
-      const { status } = await response.json()
+      const { recorded = [], pending } = await response.json()
       this.checkedPeriod = period
-      if (status === "recorded") this.sendEvent()
-      if (status !== "no_imported_data") {
+      for (const uploadId of recorded) {
+        queueAnalyticsEvent("first_map_data_viewed", { upload_id: uploadId })
+      }
+      if (!pending) {
         this.pendingPeriod = null
         this.element.remove()
       }
     } catch (error) {
       console.warn("[FirstMapView] Check failed:", error)
     }
-  }
-
-  // Hands the event to analytics-event, which waits for the Rybbit script.
-  sendEvent() {
-    const signal = document.createElement("div")
-    signal.hidden = true
-    signal.dataset.controller = "analytics-event"
-    signal.dataset.analyticsEventNameValue = "first_map_data_viewed"
-    document.body.appendChild(signal)
   }
 }

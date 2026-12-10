@@ -165,7 +165,8 @@ de:
         we_re_contacting_you_to_notify_you_that_your_password: Wir kontaktieren dich, um dich zu benachrichtigen, dass dein Passwort geändert wurde.
       reset_password_instructions:
         hello: Hallo
-        someone_has_requested_a_link_to_change_your_password_you: Jemand hat einen Link angefordert, um dein Passwort zu ändern. Du kannst dies über den Link unten tun.
+        we_received_a_request_to_reset_your_password: "Wir haben eine Anfrage erhalten, das Passwort für dein Dawarich-Konto zurückzusetzen. Über den Link unten kannst du ein neues festlegen."
+        link_expires_in: "Dieser Link ist %{hours} Stunden gültig."
         if_you_didn_t_request_this_please_ignore_this_email: Wenn du diesen Link nicht angefordert hast, ignoriere bitte diese E-Mail.
         your_password_won_t_change_until_you_access_the_link: Dein Passwort wird erst geändert, wenn du den Link oben öffnest und ein neues Passwort festlegst.
         change_my_password: Passwort ändern
@@ -1730,6 +1731,12 @@ de:
         disable: Deaktivieren
         enable: Aktivieren
     general:
+      product_analytics:
+        title: "Produktanalyse"
+        allowed: "Du erlaubst die Produktanalyse."
+        not_allowed: "Die Produktanalyse ist aus."
+        turn_on: "Produktanalyse erlauben"
+        turn_off: "Produktanalyse ausschalten"
       changelog_consent:
         what_s_new_notices: Neuigkeiten-Benachrichtigungen
         a_what_s_new_notice_is_shown_when_a_new: Bei einer neuen Dawarich-Version wird ein Hinweis zu den Neuerungen angezeigt, auch bei Sicherheitsupdates. Dafür wird ein kleines Widget von
@@ -2011,6 +2018,12 @@ de:
       new:
         share_a_date_range: Ein Datum bereich teilen
   shared:
+    product_analytics_choice:
+      title: "Dawarich Cloud verbessern helfen?"
+      body: "Mit deiner Erlaubnis messen wir, wie die App genutzt wird: Seitenaufrufe und Schritte wie ein abgeschlossener Import oder das erste Erscheinen seiner Punkte auf der Karte. Dafür nutzen wir Rybbit, das wir selbst hosten; es speichert eine zufällige Besucher-ID in deinem Browser. Wie jede Website sieht Rybbit außerdem deine IP-Adresse und leitet daraus eine ungefähre Stadt ab. Dein Standortverlauf, Dateinamen, deine E-Mail-Adresse und API-Schlüssel werden nie gesendet. Du kannst das jederzeit in den Einstellungen ändern."
+      privacy_details: "Details zum Datenschutz"
+      allow: "Erlauben"
+      decline: "Nicht erlauben"
     studio_switcher:
       studios: "Studios"
       poster: "Poster"
@@ -3511,7 +3524,7 @@ de:
       created: Ort erfolgreich erstellt!
       updated: Ort erfolgreich aktualisiert!
       merged: '„%{duplicate}“ wurde mit „%{survivor}“ zusammengeführt.'
-      merge_visit_conflict: "Diese Orte können nicht zusammengeführt werden, weil Besuch #%{first_id} und Besuch #%{second_id} beide um %{started_at} beginnen. Löse zuerst diese Besuche auf."
+      merge_visit_conflict: "Diese Orte können nicht zusammengeführt werden, weil Besuch #%{first_id} und Besuch #%{second_id} beide um %{started_at} beginnen. Lösche zuerst einen davon."
     points:
       no_points_selected: Keine Punkte ausgewählt.
       points_were_successfully_destroyed: Punkte wurden erfolgreich gelöscht.

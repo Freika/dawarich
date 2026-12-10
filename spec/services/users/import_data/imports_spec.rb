@@ -90,7 +90,7 @@ RSpec.describe Users::ImportData::Imports, type: :service do
 
       it 'logs the import process' do
         allow(Rails.logger).to receive(:info) # Allow all info logs (including ActiveStorage)
-        expect(Rails.logger).to receive(:info).with("Importing 2 imports for user: #{user.email}")
+        expect(Rails.logger).to receive(:info).with("Importing 2 imports for user #{user.id}")
         expect(Rails.logger).to receive(:info).with('Imports import completed. Created: 2, Files restored: 2')
 
         service.call
@@ -264,7 +264,7 @@ RSpec.describe Users::ImportData::Imports, type: :service do
       end
 
       it 'logs the import process with 0 count' do
-        expect(Rails.logger).to receive(:info).with("Importing 0 imports for user: #{user.email}")
+        expect(Rails.logger).to receive(:info).with("Importing 0 imports for user #{user.id}")
         expect(Rails.logger).to receive(:info).with('Imports import completed. Created: 0, Files restored: 0')
 
         service.call

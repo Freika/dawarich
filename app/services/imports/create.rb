@@ -54,7 +54,7 @@ class Imports::Create
       broadcast_status_update
     end
 
-    Analytics::ImportSucceeded.new(import).call unless import.destroyed? || import.user_data_archive?
+    Analytics::ImportOutcome.new(import).call unless import.destroyed? || import.user_data_archive?
   end
 
   private
@@ -134,8 +134,10 @@ class Imports::Create
     end
   end
 
+  # Progress broadcasts are throttled and some importers report one batch at a
+  # time, so write the real count before the import is marked completed.
   def update_import_points_count(import)
-    Import::UpdatePointsCountJob.perform_later(import.id)
+    import.update_column(:processed, import.points.count)
   end
 
   def notify_if_all_skipped(import)

@@ -565,9 +565,8 @@ fr:
           pour vous informer que votre mot de passe a été modifié.
       reset_password_instructions:
         hello: Bonjour
-        someone_has_requested_a_link_to_change_your_password_you: Quelqu'un a demandé
-          un lien pour réinitialiser votre mot de passe. Vous pouvez le faire en cliquant
-          sur le lien ci-dessous.
+        we_received_a_request_to_reset_your_password: "Nous avons reçu une demande de réinitialisation du mot de passe de votre compte Dawarich. Utilisez le lien ci-dessous pour en choisir un nouveau."
+        link_expires_in: "Ce lien expire dans %{hours} heures."
         if_you_didn_t_request_this_please_ignore_this_email: Si vous n'avez pas demandé
           cela, ignorez ce message.
         your_password_won_t_change_until_you_access_the_link: Votre mot de passe ne
@@ -2455,6 +2454,12 @@ fr:
         disable: Désactiver
         enable: Activer
     general:
+      product_analytics:
+        title: "Analyse d’utilisation"
+        allowed: "Vous autorisez l’analyse d’utilisation."
+        not_allowed: "L’analyse d’utilisation est désactivée."
+        turn_on: "Autoriser l’analyse d’utilisation"
+        turn_off: "Désactiver l’analyse d’utilisation"
       changelog_consent:
         what_s_new_notices: Avertissements sur les nouveautés
         a_what_s_new_notice_is_shown_when_a_new: Un avertissement sur les nouveautés
@@ -2802,6 +2807,12 @@ fr:
       new:
         share_a_date_range: Partager une plage de dates
   shared:
+    product_analytics_choice:
+      title: "Nous aider à améliorer Dawarich Cloud ?"
+      body: "Avec votre accord, nous mesurons l’utilisation de l’application : pages visitées et étapes comme la fin d’une importation ou la première apparition de ses points sur la carte. Nous utilisons Rybbit, que nous hébergeons nous-mêmes ; il enregistre un identifiant de visiteur aléatoire dans votre navigateur. Comme tout site web, Rybbit voit aussi votre adresse IP, dont il déduit une ville approximative. Votre historique de localisation, les noms de fichiers, votre e-mail et vos clés d’API ne sont jamais envoyés. Vous pouvez changer cela à tout moment dans les paramètres."
+      privacy_details: "Détails sur la confidentialité"
+      allow: "Autoriser"
+      decline: "Ne pas autoriser"
     studio_switcher:
       studios: "Studios"
       poster: "Affiche"
@@ -4387,7 +4398,7 @@ fr:
       created: Lieu créé avec succès !
       updated: Lieu mis à jour avec succès
       merged: '« %{duplicate} » a été fusionné avec « %{survivor} ».'
-      merge_visit_conflict: "Ces lieux ne peuvent pas être fusionnés car la visite #%{first_id} et la visite #%{second_id} commencent toutes deux à %{started_at}. Résolvez d'abord ces visites."
+      merge_visit_conflict: "Ces lieux ne peuvent pas être fusionnés car la visite #%{first_id} et la visite #%{second_id} commencent toutes deux à %{started_at}. Supprimez d'abord l'une d'elles."
     points:
       no_points_selected: Aucun point sélectionné.
       points_were_successfully_destroyed: Les points ont été supprimés avec succès.

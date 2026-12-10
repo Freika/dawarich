@@ -118,7 +118,8 @@ ca:
         we_re_contacting_you_to_notify_you_that_your_password: Et contactem per notificar-te que la teva contrasenya ha canviat.
       reset_password_instructions:
         hello: Hola
-        someone_has_requested_a_link_to_change_your_password_you: Algú ha sol·licitat un enllaç per canviar la teva contrasenya. Pots fer-ho mitjançant l'enllaç de sota.
+        we_received_a_request_to_reset_your_password: "Hem rebut una sol·licitud per restablir la contrasenya del teu compte de Dawarich. Fes servir l'enllaç de sota per triar-ne una de nova."
+        link_expires_in: "Aquest enllaç caduca d'aquí a %{hours} hores."
         if_you_didn_t_request_this_please_ignore_this_email: Si no ho has sol·licitat tu, ignora aquest correu electrònic.
         your_password_won_t_change_until_you_access_the_link: La teva contrasenya no canviarà fins que accedeixis a l'enllaç de sobre i en creïs una de nova.
         change_my_password: Canvia la meva contrasenya
@@ -1727,6 +1728,12 @@ ca:
         disable: Desactiva
         enable: Activa
     general:
+      product_analytics:
+        title: "Analítica de producte"
+        allowed: "Permets l’analítica de producte."
+        not_allowed: "L’analítica de producte està desactivada."
+        turn_on: "Permetre l’analítica de producte"
+        turn_off: "Desactivar l’analítica de producte"
       changelog_consent:
         what_s_new_notices: Avisos de novetats
         a_what_s_new_notice_is_shown_when_a_new: Es mostra un avís de "Novetats" quan es publica una versió nova de Dawarich, incloses les correccions de seguretat. Carrega un petit widget des de
@@ -2008,6 +2015,12 @@ ca:
       new:
         share_a_date_range: Comparteix un interval de dates
   shared:
+    product_analytics_choice:
+      title: "Ens ajudes a millorar Dawarich Cloud?"
+      body: "Amb el teu permís mesurem com s’utilitza l’aplicació: visites a pàgines i passos com que una importació acabi o que els seus punts apareguin per primera vegada al mapa. Fem servir Rybbit, allotjat per nosaltres mateixos; desa un identificador de visitant aleatori al teu navegador. Com qualsevol lloc web, Rybbit també veu la teva adreça IP, de la qual dedueix una ciutat aproximada. Mai no s’envien el teu historial d’ubicacions, noms de fitxer, correu electrònic ni claus d’API. Pots canviar-ho en qualsevol moment a Configuració."
+      privacy_details: "Detalls de privadesa"
+      allow: "Permetre"
+      decline: "No permetre"
     flash_message:
       close: Tanca
     studio_switcher:
@@ -3445,7 +3458,7 @@ ca:
       created: El lloc s'ha creat correctament!
       updated: El lloc s'ha actualitzat correctament!
       merged: "S'ha fusionat \"%{duplicate}\" amb \"%{survivor}\"."
-      merge_visit_conflict: "Aquests llocs no es poden fusionar perquè la visita #%{first_id} i la visita #%{second_id} comencen a les %{started_at}. Resol primer aquestes visites."
+      merge_visit_conflict: "Aquests llocs no es poden fusionar perquè la visita #%{first_id} i la visita #%{second_id} comencen a les %{started_at}. Elimina'n primer una."
     points:
       no_points_selected: No s'ha seleccionat cap punt.
       points_were_successfully_destroyed: Els punts s'han suprimit correctament.
