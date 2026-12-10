@@ -4,7 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
-## [1.24.1] - Unreleased
+## [1.25.0] - Unreleased
+
+### ⚠️ Upgrade notes
+
+- Self-hosted: a background job rebuilds achievements for the new France regions; until it runs, French regions you already visited stay uncredited. If the upgrade log shows "job=BulkCheckJob enqueued=false", start it with `Achievements::BulkCheckJob.perform_later(notify: false, rebuild: true, revoke: ['country_fr'])`.
 
 ### Added
 
@@ -17,6 +21,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - rack-protection is updated to 4.2.2, which fixes three security advisories.
 - oauth2 is updated to 2.1.0 and websocket-driver to 0.9.2, which fix two security advisories: OAuth credentials could leak across cross-origin redirects, and a closed WebSocket could exhaust memory.
 - Ruby is updated to 4.0.10, which fixes a heap overflow in Ruby 4.0.0 to 4.0.9. Thanks @soffits! (#4055)
+- addressable is updated to 2.10.0, which fixes several advisories about slow or misread URI templates.
+- Password reset and other account emails use the mail layout and carry a plain-text part, and the reset email says when its link expires.
 
 ### Fixed
 
@@ -36,6 +42,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Imports skip points whose coordinates can't be read instead of saving them without a location, which made the points API fail.
 - Background job arguments are no longer written to the log, so photo coordinates from Immich enrichment and the email address of a deleted account stay out of it. Account deletion and data import log the user's id instead of their email, and importing points, visits and places no longer logs their coordinates.
 - A finished import shows every point it stored. FIT, OwnTracks, GPX and other imports larger than one batch could show only one batch's points. Thanks @Golden007-prog! (#4094)
+- The imports page says why it rejected an upload, for example one without files, instead of showing nothing.
+- A ZIP upload without any supported file fails with "No supported files in archive" instead of disappearing from the imports list.
 
 ## [1.24.0] - 2026-11-28, Berlin
 

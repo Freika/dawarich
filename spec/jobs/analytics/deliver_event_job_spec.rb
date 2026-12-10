@@ -36,6 +36,15 @@ RSpec.describe Analytics::DeliverEventJob, type: :job do
     expect(request).not_to have_been_requested
   end
 
+  it 'sends nothing once the account was deleted after the event was recorded' do
+    request = stub_request(:post, track_url)
+    event
+    user.mark_as_deleted!
+
+    expect { described_class.perform_now(event.id) }.not_to raise_error
+    expect(request).not_to have_been_requested
+  end
+
   it 'logs a warning when Rybbit accepts the request but does not store the event' do
     stub_request(:post, track_url).to_return(status: 200, body: '{"success":true,"message":"Event not tracked - bot"}')
     allow(Rails.logger).to receive(:warn)
