@@ -1,0 +1,10 @@
+ru:
+  javascript:
+    range_statistics:
+      scope: Ваши точки за выбранный период, без зон приватности и истории семьи.
+      unavailable: Статистика недоступна
+      summary:
+        one: "%{points} точка · %{distance} %{unit}"
+        few: "%{points} точки · %{distance} %{unit}"
+        many: "%{points} точек · %{distance} %{unit}"
+        other: "%{points} точки · %{distance} %{unit}"

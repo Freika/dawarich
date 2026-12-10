@@ -31,7 +31,7 @@ RSpec.describe Users::Destroy do
 
         service.call
 
-        expect(Rails.logger).to have_received(:info).with(/User \d+ \(.+\) and all associated data deleted/)
+        expect(Rails.logger).to have_received(:info).with("User #{user.id} and all associated data deleted")
       end
     end
 

@@ -1,7 +1,7 @@
 <div class="mt-5 space-y-2 text-sm">
   <% if !signed_in? && controller_name != 'sessions' %>
     <div>
-      <%= link_to t('.log_in'), new_session_path(resource_name), class: 'link link-hover text-base-content/70' %>
+      <%= link_to t('.log_in'), new_session_path(resource_name), class: 'link link-hover text-base-content/70', data: { turbo: false } %>
     </div>
   <% end %>
 

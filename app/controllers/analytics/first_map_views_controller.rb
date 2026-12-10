@@ -12,7 +12,7 @@ module Analytics
       period = requested_period
       return render json: { error: 'start_at and end_at must be valid times' }, status: :bad_request unless period
 
-      render json: { status: Analytics::FirstMapView.new(current_user, period).call }
+      render json: Analytics::FirstMapView.new(current_user, period).call
     end
 
     private

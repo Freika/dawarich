@@ -118,6 +118,10 @@ class Import < ApplicationRecord
     as_json(only: %w[name source]).merge('created_at' => created_at.iso8601(6))
   end
 
+  def failure_key
+    error_message.to_s.match?(/detect.*format|unsupported|parse|json/i) ? 'format_error' : 'failed_reason'
+  end
+
   def failure_summary
     I18n.t("ux_p2.import.#{failure_key}")
   end
@@ -163,10 +167,6 @@ class Import < ApplicationRecord
   end
 
   private
-
-  def failure_key
-    error_message.to_s.match?(/detect.*format|unsupported|parse|json/i) ? 'format_error' : 'failed_reason'
-  end
 
   def set_processing_started_at
     self.processing_started_at = Time.current

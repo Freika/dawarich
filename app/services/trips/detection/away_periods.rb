@@ -102,8 +102,10 @@ module Trips
                  MAX(ts) OVER (PARTITION BY device) AS device_last_ts
           FROM classified
         )
+        /* Both home columns only grow with ts, so MIN/MAX read them at the run's first and
+           last far point. A point at home tied with a far point sets them inside the run. */
         SELECT MIN(ts) AS first_far, MAX(ts) AS last_far,
-               MAX(home_before) AS home_before, MIN(home_after) AS home_after,
+               MIN(home_before) AS home_before, MAX(home_after) AS home_after,
                MAX(ts) < MAX(device_last_ts) AS closed
         FROM runs
         WHERE far

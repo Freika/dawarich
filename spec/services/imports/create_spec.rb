@@ -43,6 +43,7 @@ RSpec.describe Imports::Create do
 
         it 'records import_succeeded for Dawarich Cloud with the import' do
           allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+          import.user.update!(product_analytics_consent: true)
 
           expect { service.call }.to have_enqueued_job(Analytics::DeliverEventJob)
           expect(AnalyticsEvent.sole).to have_attributes(event: 'import_succeeded',
@@ -170,6 +171,14 @@ RSpec.describe Imports::Create do
           service.call
           expect(import.reload.error_message).to eq('StandardError')
         end
+
+        it 'records import_failed for Dawarich Cloud, delivered from the server' do
+          allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+          import.user.update!(product_analytics_consent: true)
+
+          expect { service.call }.to have_enqueued_job(Analytics::DeliverEventJob)
+          expect(AnalyticsEvent.sole).to have_attributes(event: 'import_failed', upload_id: import.id)
+        end
       end
     end
 
@@ -189,8 +198,10 @@ RSpec.describe Imports::Create do
         expect(import.reload.status).to eq('completed')
       end
 
-      it 'updates the import points count' do
-        expect { service.call }.to have_enqueued_job(Import::UpdatePointsCountJob).with(import.id)
+      it 'stores the import points count before the import completes' do
+        service.call
+
+        expect(import.reload.processed).to eq(import.points.count)
       end
     end
 
@@ -223,6 +234,15 @@ RSpec.describe Imports::Create do
         expect { service.call }.to change { import.points.count }.from(0)
 
         expect(import.reload.status).to eq('completed')
+      end
+
+      it 'shows every stored point once the import completes, not the size of one batch' do
+        stub_const('OwnTracks::Importer::BATCH_SIZE', 2)
+
+        service.call
+
+        expect(import.points.count).to be > 2
+        expect(import.reload).to have_attributes(status: 'completed', processed: import.points.count)
       end
 
       context 'when import is successful' do
@@ -474,6 +494,23 @@ RSpec.describe Imports::Create do
         expect { service.call }.to change { import.points.count }.from(0)
 
         expect(import.reload.status).to eq('completed')
+      end
+    end
+
+    context 'when FIT records span multiple batches' do
+      let(:import) { create(:import, user:, source: 'fit') }
+
+      it 'shows all stored points as soon as the import completes' do
+        stub_const('Fit::Importer::BATCH_SIZE', 2)
+        Tempfile.create(['cycling', '.fit']) do |file|
+          generate_fit_fixture(file.path)
+          File.open(file.path, 'rb') do |fixture|
+            import.file.attach(io: fixture, filename: 'cycling.fit', content_type: 'application/octet-stream')
+          end
+        end
+
+        expect { service.call }.to change { import.points.count }.from(0).to(3)
+        expect(import.reload).to have_attributes(status: 'completed', processed: 3)
       end
     end
 

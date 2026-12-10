@@ -59,7 +59,7 @@ RSpec.describe Users::ImportData::Notifications, type: :service do
       end
 
       it 'logs the import process' do
-        expect(Rails.logger).to receive(:info).with("Importing 2 notifications for user: #{user.email}")
+        expect(Rails.logger).to receive(:info).with("Importing 2 notifications for user #{user.id}")
         expect(Rails.logger).to receive(:info).with('Notifications import completed. Created: 2')
 
         service.call
@@ -186,7 +186,7 @@ RSpec.describe Users::ImportData::Notifications, type: :service do
       end
 
       it 'logs the import process with 0 count' do
-        expect(Rails.logger).to receive(:info).with("Importing 0 notifications for user: #{user.email}")
+        expect(Rails.logger).to receive(:info).with("Importing 0 notifications for user #{user.id}")
         expect(Rails.logger).to receive(:info).with('Notifications import completed. Created: 0')
 
         service.call
