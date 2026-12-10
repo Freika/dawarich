@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### ⚠️ Upgrade notes
 
 - Self-hosted: a background job rebuilds achievements for the new France regions; until it runs, French regions you already visited stay uncredited. If the upgrade log shows "job=BulkCheckJob enqueued=false", start it with `Achievements::BulkCheckJob.perform_later(notify: false, rebuild: true, revoke: ['country_fr'])`.
+- A low-priority background job permanently deletes points saved without a location; they have no coordinates to restore. If the upgrade log says it could not be enqueued, start it with `DataMigrations::DeletePointsWithoutCoordinatesJob.perform_later`.
 
 ### Added
 

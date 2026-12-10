@@ -28,4 +28,24 @@ RSpec.describe EnqueuePointsWithoutCoordinatesCleanup do
       migration.migrate(:up)
     end.to have_enqueued_job(DataMigrations::DeletePointsWithoutCoordinatesJob).exactly(:once)
   end
+
+  it 'queues the cleanup on a rerun after the job queue was unreachable, logging how to start it by hand' do
+    allow(DataMigrations::DeletePointsWithoutCoordinatesJob)
+      .to receive(:perform_later).and_raise(StandardError, 'Connection refused')
+    allow(Rails.logger).to receive(:warn)
+
+    expect { migration.migrate(:up) }.not_to raise_error
+    expect(Rails.logger).to have_received(:warn).with(/DataMigrations::DeletePointsWithoutCoordinatesJob\.perform_later/)
+
+    allow(DataMigrations::DeletePointsWithoutCoordinatesJob).to receive(:perform_later).and_call_original
+    expect { described_class.new.migrate(:up) }.to have_enqueued_job(DataMigrations::DeletePointsWithoutCoordinatesJob)
+  end
+
+  it 'logs how to start the cleanup by hand when the enqueue is rejected without an error' do
+    allow(DataMigrations::DeletePointsWithoutCoordinatesJob).to receive(:perform_later).and_return(false)
+    allow(Rails.logger).to receive(:warn)
+
+    expect { migration.migrate(:up) }.not_to raise_error
+    expect(Rails.logger).to have_received(:warn).with(/DataMigrations::DeletePointsWithoutCoordinatesJob\.perform_later/)
+  end
 end

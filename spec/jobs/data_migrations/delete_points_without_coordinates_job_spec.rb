@@ -28,4 +28,9 @@ RSpec.describe DataMigrations::DeletePointsWithoutCoordinatesJob do
       .to have_enqueued_job(described_class).with(user.id)
       .and have_enqueued_job(described_class).with(other_user.id)
   end
+
+  it 'runs behind imports and other background work' do
+    expect { described_class.perform_later(user.id) }
+      .to have_enqueued_job(described_class).on_queue('low_priority')
+  end
 end
