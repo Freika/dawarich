@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 
 - Accounts linked to Google, Apple, GitHub or OIDC must enter their current password to change their email address or password in the account settings, like every other account. Profile changes such as the name still need no password. An account that never set a password gets one through "Forgot your password?" first. Thanks @pSub! (#4059)
+- A separate Sidekiq container no longer starts while database migrations are still pending; it exits with a hint and starts once the app container has migrated. Thanks @mvanhorn! (#3903)
 
 ## [1.25.0] - 2026-12-10, Berlin
 
