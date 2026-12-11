@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.25.1] - Unreleased
+
+### Fixed
+
+- Accounts linked to Google, Apple, GitHub or OIDC must enter their current password to change their email address or password in the account settings, like every other account. Profile changes such as the name still need no password. An account that never set a password gets one through "Forgot your password?" first. Thanks @pSub! (#4059)
+
 ## [1.25.0] - 2026-12-10, Berlin
 
 ### ⚠️ Upgrade notes
