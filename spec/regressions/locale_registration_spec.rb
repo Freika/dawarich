@@ -3,6 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe 'Locale registration', type: :request do
+  # With no account at all, sign-in and sign-up redirect to first-admin setup.
+  before { create(:user) }
+
   it 'registers every shipped locale' do
     expect(I18n.available_locales).to match_array(%i[en de es fr pl ca zh ru])
   end

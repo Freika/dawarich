@@ -1,0 +1,41 @@
+<div class="hero bg-base-200">
+  <div class="hero-content grid w-full my-10 gap-y-8 lg:grid-cols-[minmax(0,28rem)_24rem] lg:justify-center lg:gap-x-20">
+    <div class="text-center lg:text-left lg:self-center">
+      <h1 class="text-4xl font-medium text-base-content tracking-tight"><%= t('.title') %></h1>
+      <p class="pt-6 text-base-content/70"><%= t('.intro') %></p>
+    </div>
+
+    <div class="card flex-shrink-0 w-full max-w-sm mx-auto border border-base-content/10 bg-base-100 px-5 py-5 lg:col-start-2">
+      <%= form_with model: @user, scope: :user, url: first_admin_setup_path, method: :post, data: { turbo: false } do |f| %>
+        <%= render 'devise/shared/error_messages', resource: @user %>
+
+        <div class="form-control">
+          <%= f.label :email, class: 'label' do %>
+            <span class="label-text"><%= t('.email') %></span>
+          <% end %>
+          <%= f.email_field :email, autofocus: true, autocomplete: 'email', required: true, class: 'input input-bordered w-full' %>
+        </div>
+
+        <div class="form-control mt-4">
+          <%= f.label :password, class: 'label' do %>
+            <span class="label-text"><%= t('.password') %></span>
+          <% end %>
+          <%= f.password_field :password, autocomplete: 'new-password', required: true,
+                minlength: Devise.password_length.min, class: 'input input-bordered w-full' %>
+          <span class="label-text-alt text-base-content/60 mt-1"><%= t('.password_hint', count: Devise.password_length.min) %></span>
+        </div>
+
+        <div class="form-control mt-4">
+          <%= f.label :password_confirmation, class: 'label' do %>
+            <span class="label-text"><%= t('.password_confirmation') %></span>
+          <% end %>
+          <%= f.password_field :password_confirmation, autocomplete: 'new-password', required: true, class: 'input input-bordered w-full' %>
+        </div>
+
+        <div class="form-control mt-6">
+          <%= f.submit t('.submit'), class: 'btn btn-primary' %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

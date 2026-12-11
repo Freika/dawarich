@@ -3,6 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe 'Users::Sessions', type: :request do
+  # With no account at all, sign-in and sign-up redirect to first-admin setup.
+  before { create(:user) }
+
   let(:user) { create(:user, password: 'password123456') }
 
   describe 'public sign-in links' do

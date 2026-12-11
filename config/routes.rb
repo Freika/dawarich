@@ -313,6 +313,8 @@ Rails.application.routes.draw do
     omniauth_callbacks: 'users/omniauth_callbacks'
   }
 
+  resource :first_admin_setup, only: %i[new create], path: 'setup'
+
   post 'users/otp_challenge', to: 'users/otp_challenge#create', as: :user_otp_challenge
 
   # Prometheus metrics endpoint. The web container's response aggregates its own
