@@ -169,6 +169,7 @@ ru:
         password_confirmation: Подтверждение пароля
         current_password: Текущий пароль
         required_to_confirm_your_changes: "(требуется для подтверждения изменений)"
+        oauth_current_password_hint: "(нужен только для смены email или пароля. Ещё не задавали пароль? Выйдите из аккаунта и нажмите «Забыли пароль?»)"
         import_your_data: Импортируйте ваши данные
         upload_a_zip_file_containing_your_exported_dawarich_data_to: Загрузите ZIP-файл с экспортированными данными Dawarich, чтобы восстановить точки, поездки и настройки.
         select_zip_archive: Выберите ZIP-архив
