@@ -299,8 +299,10 @@ Devise.setup do |config|
     Rails.logger.info "OIDC: Client ID: #{oidc_config[:client_options][:identifier]}, " \
                       "Redirect URI: #{oidc_config[:client_options][:redirect_uri]}"
     config.omniauth :openid_connect, oidc_config
+  elsif SELF_HOSTED && ENV['OIDC_CLIENT_ID'].to_s.strip != ''
+    Rails.logger.warn 'OIDC: Incomplete configuration (set OIDC_CLIENT_SECRET or OIDC_PKCE_ENABLED=true)'
   else
-    Rails.logger.warn 'OIDC: Not configured (set OIDC_CLIENT_ID plus either OIDC_CLIENT_SECRET or OIDC_PKCE_ENABLED=true)'
+    Rails.logger.debug 'OIDC: Not configured'
   end
 
   # ==> Warden configuration
