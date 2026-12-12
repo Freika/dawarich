@@ -1,0 +1,20 @@
+<%# The Cloud product analytics question. Both answers carry the same weight,
+    and either one reloads the page so Rybbit loads or stays off. %>
+<% floating = local_assigns.fetch(:floating, false) %>
+<div <%= 'id="product-analytics-choice"'.html_safe if floating %>
+     class="<%= floating ? 'fixed inset-x-4 bottom-4 z-[60] sm:left-auto sm:w-96 shadow-lg border border-base-300' : 'mb-4' %> card card-compact bg-base-100"
+     role="region" aria-label="<%= t('.title') %>">
+  <div class="card-body">
+    <h3 class="font-semibold text-sm min-w-0"><%= t('.title') %></h3>
+    <p class="text-xs opacity-80"><%= t('.body') %></p>
+    <a href="https://dawarich.app/privacy-policy#cookies" class="link text-xs" target="_blank" rel="noopener"><%= t('.privacy_details') %></a>
+    <div class="card-actions flex-wrap justify-end mt-1">
+      <%= button_to t('.decline'), product_analytics_consent_path,
+            method: :patch, params: { decision: 'declined' },
+            class: 'btn btn-sm btn-outline', form: { data: { turbo: false } } %>
+      <%= button_to t('.allow'), product_analytics_consent_path,
+            method: :patch, params: { decision: 'granted' },
+            class: 'btn btn-sm btn-outline', form: { data: { turbo: false } } %>
+    </div>
+  </div>
+</div>

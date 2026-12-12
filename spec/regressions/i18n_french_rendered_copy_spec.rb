@@ -85,8 +85,8 @@ RSpec.describe 'Rendered French copy' do
       expect(yearly_mail.subject).to eq('Bilan annuel 2026 — Dawarich')
       expect(monthly_mail.subject).to eq('Bilan mensuel — août 2026 — Dawarich')
       yearly_parts.each do |body|
-        expect(body).to include('Votre année 2026 en revue')
-        expect(body).to include("Voici votre année 2026 en un coup d'œil.")
+        expect(body).to include('Votre Wrapped 2026, en détail')
+        expect(body).to include('2026 en chiffres')
         expect(body).to include('jan.')
         expect(body).not_to match(/\bJan\b/)
       end
@@ -183,7 +183,7 @@ RSpec.describe 'Rendered French copy' do
       expect(I18n.t('insights.activity_streak.current')).to eq('Série actuelle')
       expect(I18n.t('insights.activity_streak.day', count: 1)).to eq('jour')
       expect(I18n.t('insights.activity_streak.day', count: 2)).to eq('jours')
-      expect(I18n.t('insights.movement_wellness.sedentary_vs_active')).to eq('ACTIF VS SÉDENTAIRE')
+      expect(I18n.t('insights.movement_wellness.sedentary_vs_active')).to eq('Actif vs sédentaire')
       expect(I18n.t('insights.movement_wellness.active_vs_sedentary')).to eq('actif vs sédentaire')
       expect(I18n.t('map.maplibre.settings_panel.render_map_as_a_3d_globe_requires_page_reload'))
         .to include('nécessite de recharger la page')
@@ -310,9 +310,11 @@ RSpec.describe 'Rendered French copy' do
   it 'clearly explains full-history visit replacement before confirmation' do
     I18n.with_locale(:fr) do
       explanation = I18n.t(
-        'settings.visits.redetect_panel.replaces_all_suggested_visits_across_your_entire_history_with_fresh'
+        'settings.data_processing.visit_redetection.replaces_all_suggested_visits_across_your_entire_history_with_fresh'
       )
-      lite_limit = I18n.t('settings.visits.redetect_panel.on_the_lite_plan_re_detection_covers_your_visible_12')
+      lite_limit = I18n.t(
+        'settings.data_processing.visit_redetection.on_the_lite_plan_re_detection_covers_your_visible_12'
+      )
 
       expect(explanation).to include("d'une nouvelle détection", 'petits comptes', 'historiques')
       expect(explanation).not_to match(/détections fraîches|comptes petits|histoires/)
@@ -357,10 +359,10 @@ RSpec.describe 'Rendered French copy' do
     warning = document.at_css('.alert-warning')
 
     expect(warning.text.squish).to eq(
-      'Toute personne disposant du lien pourra voir votre emplacement actuel en temps réel ' \
+      'Toute personne disposant du lien pourra voir votre dernier emplacement connu ' \
       "jusqu'à l'expiration ou la révocation du lien."
     )
-    expect(warning.at_css('strong').text).to eq('emplacement actuel en temps réel')
+    expect(warning.at_css('strong').text).to eq('dernier emplacement connu')
   end
 
   it 'uses list semantics only once in the archival upgrade email' do
@@ -394,5 +396,12 @@ RSpec.describe 'Rendered French copy' do
       expect(apple).to include('associez Apple depuis les paramètres de votre compte')
       expect(google).to include('associez Google depuis les paramètres de votre compte')
     end
+  end
+
+  it 'addresses the reader as vous throughout the Wrapped copy' do
+    leaves = ->(node) { node.is_a?(Hash) ? node.values.flat_map(&leaves) : [node.to_s] }
+    copy = leaves.call(YAML.load_file(Rails.root.join('config/locales/wrapped.fr.yml')))
+
+    expect(copy.grep(/\b(?:tu|te|ton|ta|tes|toi)\b|\bt['’]/i)).to be_empty
   end
 end

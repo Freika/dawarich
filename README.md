@@ -100,10 +100,8 @@ You can use default values or create a `.env` file based on `.env.example` to cu
 - **[Docker Setup](https://dawarich.app/docs/intro#setup-your-dawarich-instance)**
 - **[Synology](https://dawarich.app/docs/tutorials/platforms/synology)**
 
-**Default Credentials**
-- **Username**: `demo@dawarich.app`
-- **Password**: `safepassword`
-Feel free to change them in the account settings.
+**First Sign-In**
+There are no default credentials. The first time you open a new instance, it asks you to create the administrator account.
 
 ---
 

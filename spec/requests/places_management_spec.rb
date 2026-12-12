@@ -21,7 +21,9 @@ RSpec.describe 'Places management', type: :request do
     doc = Nokogiri::HTML(response.body)
     expect(response).to be_successful
     expect(doc.css('[data-testid="place-row"]').size).to eq(20)
-    expect(doc.at_css('a[href="/map/v2?create_place=1"]')).to be_present
+    expect(doc.at_css('a[data-testid="new-place"]')['href']).to eq(
+      new_place_path(q: 'Home', tag_ids: [tag.id], sort: 'visit_count')
+    )
     expect(doc.css('a[href]').any? { |a| a['href'].include?("tag_ids%5B%5D=#{tag.id}") }).to be(true)
     expect(doc.at_css('[role="navigation"] a')['href']).to include('q=Home', 'sort=visit_count',
                                                                    "tag_ids%5B%5D=#{tag.id}")
@@ -118,8 +120,13 @@ RSpec.describe 'Places management', type: :request do
     expect(response.body).to include(mine.name, duplicate.name, 'Possible duplicates')
     expect(response.body).not_to include(foreign.name)
     doc = Nokogiri::HTML(response.body)
-    expect(doc.at_css('select[name="survivor_id"] option[selected]')['value']).to eq(mine.id.to_s)
-    expect(doc.at_css('form')['action']).to be_present
+    cluster = doc.at_css('section[data-testid="duplicate-cluster"]')
+    keep = cluster.at_css('input[type="radio"][name="survivor_id"][checked]')
+    expect(keep['value']).to eq(mine.id.to_s)
+    expect(keep['form']).to eq(cluster.at_css('form')['id'])
+    expect(cluster.at_css('form')['action']).to be_present
+    map = cluster.at_css('[data-controller="place-duplicates-map"]')
+    expect(JSON.parse(map['data-place-duplicates-map-places-value']).size).to eq(2)
   end
 
   it 'lets each place in a duplicate cluster be left out of the merge' do

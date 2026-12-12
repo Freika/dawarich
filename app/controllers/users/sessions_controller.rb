@@ -3,6 +3,7 @@
 class Users::SessionsController < Devise::SessionsController
   include PendingImportClaimable
 
+  before_action :redirect_to_first_admin_setup, only: [:new]
   before_action :load_invitation_context, only: [:new]
   prepend_before_action :check_otp_required, only: [:create]
   prepend_before_action :check_email_password_login_allowed, only: [:create]

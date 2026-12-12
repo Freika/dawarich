@@ -1,193 +1,40 @@
-<%= render 'shared/chartkick_scripts' %>
-
-<div class="max-w-xl mx-auto px-4 py-8">
-  <!-- Header -->
-  <div class="hero text-white rounded-lg shadow-lg mb-8" style="background: linear-gradient(135deg, #0f766e, #0284c7);">
-    <div class="hero-content text-center py-12">
-      <div class="max-w-lg">
-        <h1 class="text-4xl font-bold"><%= t('.year_year_in_review', year: @digest.year) %></h1>
-        <p class="py-4"><%= t('.your_journey_by_the_numbers') %></p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Distance Card -->
-  <div class="stats shadow mx-auto mb-8 w-full">
-    <div class="stat place-items-center text-center">
-      <div class="stat-title"><%= t('.distance_traveled') %></div>
-      <div class="stat-value"><%= distance_with_unit(@digest.distance, @distance_unit) %></div>
-      <div class="stat-desc"><%= distance_comparison_text(@digest.distance) %></div>
-    </div>
-
-    <div class="stat place-items-center text-center">
-      <div class="stat-title"><%= t('.countries_visited') %></div>
-      <div class="stat-value text-secondary"><%= @digest.countries_count %></div>
-      <div class="stat-desc <%= @digest.first_time_countries.any? ? 'text-success' : 'invisible' %>">
-        <%= t('.first_time_count', count: @digest.first_time_countries.count) %>
-      </div>
-    </div>
-
-    <div class="stat place-items-center text-center">
-      <div class="stat-title"><%= t('.cities_explored') %></div>
-      <div class="stat-value text-accent"><%= @digest.cities_count %></div>
-      <div class="stat-desc <%= @digest.first_time_cities.any? ? 'text-success' : 'invisible' %>">
-        <%= t('.first_time_count', count: @digest.first_time_cities.count) %>
-      </div>
-    </div>
-  </div>
-
-  <% if @full_digest %>
-    <!-- First Time Visits (Pro / self-hosted only) -->
-    <% if @digest.first_time_countries.any? || @digest.first_time_cities.any? %>
-      <div class="card bg-base-100 shadow-xl mb-8">
-        <div class="card-body text-center items-center">
-          <h2 class="card-title">
-            <%= icon 'star' %> <%= t('.first_time_visits') %>
-          </h2>
-
-          <% if @digest.first_time_countries.any? %>
-            <div class="mb-4">
-              <h3 class="font-semibold mb-2"><%= t('.new_countries') %></h3>
-              <div class="flex flex-wrap gap-2 justify-center">
-                <% @digest.first_time_countries.each do |country| %>
-                  <span class="badge badge-success badge-lg"><%= country %></span>
-                <% end %>
-              </div>
-            </div>
-          <% end %>
-
-          <% if @digest.first_time_cities.any? %>
-            <div>
-              <h3 class="font-semibold mb-2"><%= t('.new_cities') %></h3>
-              <div class="flex flex-wrap gap-2 justify-center">
-                <% @digest.first_time_cities.take(5).each do |city| %>
-                  <span class="badge badge-outline"><%= city %></span>
-                <% end %>
-                <% if @digest.first_time_cities.count > 5 %>
-                  <span class="badge badge-ghost">+<%= @digest.first_time_cities.count - 5 %> <%= t('.more') %></span>
-                <% end %>
-              </div>
-            </div>
-          <% end %>
+<% title = t('wrapped.card.eyebrow', year: @digest.year) %>
+<% scenes = @scenes.public(@digest.wrapped_visibility) %>
+<% summary = scenes.find { |scene| scene[:key] == :summary } %>
+<% description = summary&.dig(:detail).presence || t('wrapped.public.description') %>
+<% content_for :title, title %>
+<% content_for :head do %>
+  <%= stylesheet_link_tag 'wrapped_passport', 'wrapped_passport_pages', 'data-turbo-track': 'reload' %>
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="<%= title %>">
+  <meta property="og:description" content="<%= description %>">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<%= title %>">
+  <meta name="twitter:description" content="<%= description %>">
+  <% if @scenes.eligible? %>
+    <meta property="og:image" content="<%= shared_users_digest_og_url(@digest.sharing_uuid) %>">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:image" content="<%= shared_users_digest_og_url(@digest.sharing_uuid) %>">
+  <% end %>
+<% end %>
+<% passport = Users::Digests::Wrapped::Passport.new(@digest, distance_unit: @distance_unit, visibility: @digest.wrapped_visibility) %>
+<div class="pp-desk" data-testid="wrapped-public">
+  <h1 class="sr-only"><%= title %></h1>
+  <% if @scenes.eligible? %>
+    <%= render 'users/wrapped/passport', passport: passport, cta: true %>
+  <% else %>
+    <div class="pp">
+      <section class="pp-closed pp-closed--back">
+        <div class="pp-cover pp-cover--back">
+          <%= icon 'passport-emblem', library: 'wrapped', class: 'pp-cover__emblem pp-cover__emblem--small' %>
+          <h2 class="pp-cover__cta-title"><%= t('wrapped.public.cta_heading') %></h2>
+          <p class="pp-cover__cta-body"><%= t('wrapped.public.cta_body') %></p>
+          <a href="https://dawarich.app/wrapped?utm_source=wrapped&amp;utm_medium=shared_page&amp;utm_campaign=wrapped_2026"
+             class="pp-cta" data-testid="wrapped-cta" target="_blank" rel="noopener"><%= t('wrapped.public.cta_button') %></a>
         </div>
-      </div>
-    <% end %>
-
-    <!-- Monthly Distance Chart (Pro / self-hosted only) -->
-    <% if @digest.monthly_distances.present? %>
-      <div class="card bg-base-100 shadow-xl mb-8">
-        <div class="card-body text-center items-center">
-          <h2 class="card-title">
-            <%= icon 'activity' %> <%= t('.year_by_month') %>
-          </h2>
-          <div class="w-full h-48 bg-base-200 rounded-lg p-4 relative">
-            <%= column_chart(
-              @digest.monthly_distances.sort_by { |month, _| month.to_i }.map { |month, distance_meters|
-                [I18n.t('date.abbr_month_names')[month.to_i], Users::Digest.convert_distance(distance_meters.to_i, @distance_unit).round]
-              },
-              height: '200px',
-              suffix: " #{@distance_unit}",
-              xtitle: t('.month'),
-              ytitle: t('.distance'),
-              colors: [
-                '#397bb5', '#5A4E9D', '#3B945E',
-                '#7BC96F', '#FFD54F', '#FFA94D',
-                '#FF6B6B', '#FF8C42', '#C97E4F',
-                '#8B4513', '#5A2E2E', '#265d7d'
-              ]
-            ) %>
-          </div>
-        </div>
-      </div>
-    <% end %>
-
-    <!-- Top Countries by Time Spent (Pro / self-hosted only) -->
-    <% if @digest.top_countries_by_time.any? %>
-      <div class="card bg-base-100 shadow-xl mb-8">
-        <div class="card-body text-center items-center">
-          <h2 class="card-title">
-            <%= icon 'map-pin' %> <%= t('.where_they_spent_the_most_time') %>
-          </h2>
-          <ul class="space-y-2 w-full">
-            <% @digest.top_countries_by_time.take(3).each do |country| %>
-              <li class="flex justify-between items-center p-3 bg-base-200 rounded-lg">
-                <span class="font-semibold">
-                  <span class="mr-1"><%= country_flag(country['name']) %></span>
-                  <%= country['name'] %>
-                </span>
-                <span class="text-gray-600"><%= format_time_spent(country['minutes']) %></span>
-              </li>
-            <% end %>
-          </ul>
-        </div>
-      </div>
-    <% end %>
-
-    <!-- Countries & Cities (Pro / self-hosted only) -->
-    <div class="card bg-base-100 shadow-xl mb-8">
-      <div class="card-body text-center items-center">
-        <h2 class="card-title">
-          <%= icon 'earth' %> <%= t('.countries_cities') %>
-        </h2>
-        <div class="space-y-4 w-full">
-          <% @digest.toponyms&.each_with_index do |country, index| %>
-            <div class="space-y-2">
-              <div class="flex justify-between items-center">
-                <span class="font-semibold">
-                  <span class="mr-1"><%= country_flag(country['country']) %></span>
-                  <%= country['country'] %>
-                </span>
-                <span class="text-sm"><%= country['cities']&.length || 0 %> <%= t('.cities') %></span>
-              </div>
-              <progress class="progress progress-primary w-full" value="<%= 100 - (index * 15) %>" max="100"></progress>
-            </div>
-          <% end %>
-        </div>
-
-        <div class="divider"></div>
-
-        <div class="flex flex-wrap gap-2 justify-center w-full">
-          <span class="text-sm font-medium"><%= t('.cities_visited') %></span>
-          <% @digest.toponyms&.each do |country| %>
-            <% country['cities']&.take(5)&.each do |city| %>
-              <div class="badge badge-outline"><%= city['city'] %></div>
-            <% end %>
-            <% if country['cities']&.length.to_i > 5 %>
-              <div class="badge badge-ghost">+<%= country['cities'].length - 5 %> <%= t('.more') %></div>
-            <% end %>
-          <% end %>
-        </div>
-      </div>
-    </div>
-
-    <!-- All-Time Stats (Pro / self-hosted only) -->
-    <div class="card bg-slate-800 text-white shadow-xl mb-8">
-      <div class="card-body text-center items-center">
-        <h2 class="card-title text-white">
-          <%= icon 'trophy' %> <%= t('.all_time_stats') %>
-        </h2>
-        <div class="grid grid-cols-2 gap-4 mt-4">
-          <div class="stat place-items-center">
-            <div class="stat-title text-gray-400"><%= t('.countries_visited') %></div>
-            <div class="stat-value text-white"><%= @digest.total_countries_all_time %></div>
-          </div>
-          <div class="stat place-items-center">
-            <div class="stat-title text-gray-400"><%= t('.cities_explored') %></div>
-            <div class="stat-value text-white"><%= @digest.total_cities_all_time %></div>
-          </div>
-        </div>
-        <div class="stat place-items-center mt-2">
-          <div class="stat-title text-gray-400"><%= t('.total_distance') %></div>
-          <div class="stat-value text-white"><%= distance_with_unit(@digest.total_distance_all_time, @distance_unit) %></div>
-        </div>
-      </div>
+      </section>
     </div>
   <% end %>
-
-  <!-- Footer with referral hook -->
-  <div class="text-center py-8">
-    <div class="text-sm text-gray-500">
-      <%= t('.track_your_own_adventures_with') %> <a href="https://dawarich.app?utm_source=shared_digest&utm_medium=referral&utm_campaign=year_in_review" class="link link-primary" target="_blank"><%= t('.dawarich') %></a> <%= t('.your_personal_memories_mapper') %>
-    </div>
-  </div>
 </div>

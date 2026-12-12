@@ -1,0 +1,37 @@
+ru:
+  places:
+    shortcuts:
+      add_home: Добавить дом
+      add_work: Добавить работу
+      work_place_name: Работа
+    period:
+      title: Когда
+      help: 'Необязательно: когда это место было частью вашей жизни. Оставьте «До» пустым, если оно остаётся ею и сейчас.'
+      since: с %{date}
+      until: до %{date}
+      range: "%{from} – %{to}"
+    polish:
+      selected: выбрано
+      location: Расположение
+      notifications: Уведомления
+      visits: Посещения
+      manage: Управление
+      total_time: Общее время
+      avg_dwell: Среднее пребывание
+      statistics: Статистика
+      merge_duplicate: Объединить дубликат
+      back_to_places: Назад к местам
+      clear: Очистить
+    inline_tags:
+      new_tag: Новый тег
+      name: Название тега
+      emoji: Эмодзи (необязательно)
+      create: Создать тег
+    drawer:
+      hidden_by_tag: Скрыто тегом %{name}, %{radius} м
+      geofence_events: Недавние события геозоны
+      no_geofence_events: Событий входа и выхода пока нет.
+      geofence_disabled: Включите уведомления о входе и выходе, чтобы записывать события для этого места.
+  javascript:
+    map_info:
+      geofence_boundary: Граница геозоны

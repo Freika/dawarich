@@ -2,7 +2,7 @@
 
 module Trips
   class RoutesTileQuery
-    class InvalidTileCoordinatesError < StandardError; end
+    include TileCoordinates
 
     LAYER_NAME = 'trip_routes'
     EXTENT = Tracks::VectorTileQuery::EXTENT
@@ -131,7 +131,8 @@ module Trips
 
     def day_paths(points_scope, segment_sql: nil)
       Trips::DayPathSql.new(points_scope:, timezone: @timezone, excluded_sql:, segment_sql:,
-                            gap_seconds: trip.user.safe_settings.minutes_between_routes.to_i * 60)
+                            gap_seconds: trip.user.safe_settings.minutes_between_routes.to_i * 60,
+                            split_tracks_at_gaps: trip.multiple_recording_devices?)
     end
 
     def untracked_day_paths
@@ -186,28 +187,8 @@ module Trips
       ActiveRecord::Base.connection.quote(value)
     end
 
-    def with_statement_timeout
-      conn = Point.connection
-      conn.transaction do
-        conn.exec_query("SET LOCAL statement_timeout = #{VectorTileTimeout.query_timeout_ms}",
-                        'TripRoutesTileQuery Timeout')
-        yield conn
-      end
-    end
-
-    def parse_integer(value)
-      return value if value.is_a?(Integer)
-
-      Integer(value, 10)
-    rescue ArgumentError, TypeError
-      raise InvalidTileCoordinatesError
-    end
-
-    def validate_tile_coordinates!
-      raise InvalidTileCoordinatesError if z.negative? || z > 22
-
-      max_index = (1 << z) - 1
-      raise InvalidTileCoordinatesError if x.negative? || y.negative? || x > max_index || y > max_index
+    def with_statement_timeout(&)
+      VectorTileTimeout.within(Point.connection, 'TripRoutesTileQuery', &)
     end
   end
 end

@@ -73,7 +73,12 @@ Rails.application.routes.draw do
     end
     resources :background_jobs, only: %i[index create]
     patch 'background_jobs', to: 'background_jobs#update'
-    resource :visits, only: %i[show update]
+    resource :data_processing, only: %i[show update], controller: 'data_processing' do
+      post :recalculate
+      post :reapply_anomaly_filter
+      post :detect_trips
+    end
+    resource :visits, only: :show
     resources :users, only: %i[index show create destroy edit update] do
       member do
         post 'regenerate_api_key'
@@ -107,6 +112,8 @@ Rails.application.routes.draw do
   get 'settings/theme', to: 'settings#theme'
   post 'settings/generate_api_key', to: 'settings#generate_api_key', as: :generate_api_key
   patch 'settings/changelog_consent', to: 'settings#changelog_consent', as: :changelog_consent
+  patch 'settings/product_analytics_consent', to: 'settings#product_analytics_consent',
+                                              as: :product_analytics_consent
 
   get  'auth/account_link', to: 'auth/account_links#show', as: :auth_account_link
   get  'auth/account_link/challenge', to: 'auth/account_links#challenge', as: :auth_account_link_challenge
@@ -118,6 +125,8 @@ Rails.application.routes.draw do
   get 'trial/upgrade', to: 'trial/upgrades#show', as: :trial_upgrade
   get 'trial/resume', to: 'trial/resume#show', as: :trial_resume
   get 'trial/welcome', to: 'trial/welcome#show', as: :trial_welcome
+
+  post 'analytics/first_map_view', to: 'analytics/first_map_views#create', as: :analytics_first_map_view
 
   resources :imports do
     get :download, on: :member
@@ -147,7 +156,7 @@ Rails.application.routes.draw do
     end
   end
   resources :areas, only: %i[create update]
-  resources :places, only: %i[index show destroy create update] do
+  resources :places, only: %i[index show new edit destroy create update] do
     member do
       patch :confirm
       post :merge
@@ -158,10 +167,13 @@ Rails.application.routes.draw do
       post :bulk_merge
       get 'nearby'
     end
+    resources :homes, controller: 'places/homes', only: %i[create update destroy]
   end
+  resources :homes, only: :create
   resources :exports, only: %i[index create destroy]
   resources :posters, only: %i[create destroy]
   resources :route_videos, only: %i[create destroy]
+  resources :notes, only: %i[index new create edit update destroy]
   resources :trips do
     member do
       post :recalculate
@@ -178,7 +190,7 @@ Rails.application.routes.draw do
 
   namespace :share_links do
     resource :hub, only: :show, controller: 'hubs'
-    resources :shares, only: [] do
+    resources :shares, only: %i[edit update] do
       member { patch :revoke }
     end
     resource :timeline, only: %i[new create destroy], controller: 'timelines' do
@@ -202,7 +214,7 @@ Rails.application.routes.draw do
   # ApplicationController#ensure_family_feature_available!, since the routes are
   # built at boot and cannot depend on the current user's plan.
   resource :family, only: %i[show new create edit update destroy] do
-    resources :invitations, except: %i[edit update], controller: 'family/invitations'
+    resources :invitations, except: %i[new edit update], controller: 'family/invitations'
     resources :members, only: %i[destroy], controller: 'family/memberships'
     resources :location_requests, only: %i[show create], controller: 'family/location_requests' do
       member do
@@ -225,7 +237,9 @@ Rails.application.routes.draw do
       get :address
     end
   end
-  resources :notifications, only: %i[index show destroy]
+  resources :notifications, only: %i[index show destroy] do
+    get :open, on: :member
+  end
   post 'notifications/mark_as_read', to: 'notifications#mark_as_read', as: :mark_notifications_as_read
   post 'notifications/destroy_all', to: 'notifications#destroy_all', as: :delete_all_notifications
   resources :stats, only: :index do
@@ -279,6 +293,15 @@ Rails.application.routes.draw do
     resources :digests, only: %i[index create show destroy], param: :year, as: :users_digests,
                         constraints: { year: /\d{4}/ }
   end
+  get 'users/digests/:year/wrapped', to: 'users/wrapped#show', as: :users_digest_wrapped,
+                                     constraints: { year: /\d{4}/ }
+  get 'users/digests/:year/wrapped/:scene.png',
+      to: 'users/wrapped#image', as: :users_digest_wrapped_image, format: false,
+      constraints: { year: /\d{4}/, scene: /distance|countries|cities|busiest_month|transport|year_over_year|summary/ }
+  get 'shared/digest/:uuid/og.png', to: 'shared/digests#image', as: :shared_users_digest_og,
+                                   format: false, defaults: { card: 'og' }
+  get 'shared/digest/:uuid/story.png', to: 'shared/digests#image', as: :shared_users_digest_story,
+                                      format: false, defaults: { card: 'story' }
   get 'shared/digest/:uuid', to: 'shared/digests#show', as: :shared_users_digest
   patch 'digests/:year/sharing',
         to: 'shared/digests#update',
@@ -295,8 +318,12 @@ Rails.application.routes.draw do
   devise_for :users, controllers: {
     registrations: 'users/registrations',
     sessions: 'users/sessions',
+    passwords: 'users/passwords',
+    unlocks: 'users/unlocks',
     omniauth_callbacks: 'users/omniauth_callbacks'
   }
+
+  resource :first_admin_setup, only: %i[new create], path: 'setup'
 
   post 'users/otp_challenge', to: 'users/otp_challenge#create', as: :user_otp_challenge
 
@@ -336,6 +363,13 @@ Rails.application.routes.draw do
 
   namespace :api do
     namespace :v1 do
+      post 'achievements/unlocks/next', to: 'achievements/unlocks#next'
+      post 'achievements/unlocks/:id/seen', to: 'achievements/unlocks#seen'
+      post 'achievements/unlocks/dismiss', to: 'achievements/unlocks#dismiss'
+      resources :achievements, only: %i[index show], param: :key do
+        patch :sharing, on: :member
+      end
+
       match 'mcp', to: 'mcp#handle', via: %i[get post delete]
       get   'photos', to: 'photos#index'
       get   'health', to: 'health#index'
@@ -478,8 +512,15 @@ Rails.application.routes.draw do
       end
 
       namespace :families do
-        resource :mine, only: [:show], controller: 'mine'
+        resource :mine, only: %i[show create update destroy], controller: 'mine'
         resource :sharing, only: [:update], controller: 'sharing'
+        resources :invitations, only: %i[create destroy] do
+          collection do
+            post :preview
+            post :accept
+          end
+        end
+        resources :members, only: :destroy, param: :user_id
         resources :locations, only: [:index] do
           collection do
             get :history

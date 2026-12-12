@@ -3,6 +3,8 @@
 require 'rails_helper'
 
 RSpec.describe Places::Merge do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:user) { create(:user) }
   let(:survivor) do
     create(
@@ -64,6 +66,26 @@ RSpec.describe Places::Merge do
     expect(mapping.reload.place).to eq(survivor)
     expect(survivor.notes.find_by(noted_at:).body).to eq("First note\n\nSecond note")
     expect(survivor.note).to eq("Keep this\n\nAlso keep this")
+  end
+
+  it 'keeps the Home of the merged place on the survivor' do
+    home = create(:home, user:, place: duplicate, started_on: Date.new(2020, 1, 1))
+    described_class.new(user:, survivor:, duplicate:).call
+    expect(home.reload.place).to eq(survivor)
+  end
+
+  it 'schedules Trip Detection after moving a Home to the survivor' do
+    create(:home, user:, place: duplicate)
+    clear_trip_detection_schedule(user.id)
+    freeze_time do
+      expect { described_class.new(user:, survivor:, duplicate:).call }
+        .to have_enqueued_job(Trips::DetectJob).with(user.id).at(Trips::DetectJob::DEBOUNCE_DELAY.from_now)
+    end
+  end
+
+  it 'does not schedule Trip Detection when the merged place has no Home' do
+    clear_trip_detection_schedule(user.id)
+    expect { described_class.new(user:, survivor:, duplicate:).call }.not_to have_enqueued_job(Trips::DetectJob)
   end
 
   it 'keeps a same-day note as a standalone note when the merged text would be too long' do
@@ -139,6 +161,65 @@ RSpec.describe Places::Merge do
     expect(survivor_visit.reload.place).to eq(survivor)
     expect(duplicate_visit.reload.place).to eq(duplicate)
     expect(Place.exists?(duplicate.id)).to be(true)
+  end
+
+  context 'when one of the colliding Visits was deleted' do
+    let(:started_at) { Time.zone.parse('2026-09-01 12:00:00') }
+
+    it 'takes the deleted duplicate Visit off the place and merges' do
+      survivor_visit = create(:visit, user:, place: survivor, started_at:)
+      deleted_visit = create(:visit, user:, place: duplicate, started_at:, deleted_at: Time.current)
+
+      described_class.new(user:, survivor:, duplicate:).call
+
+      expect(deleted_visit.reload).to have_attributes(place_id: nil, soft_deleted?: true)
+      expect(survivor_visit.reload.place).to eq(survivor)
+      expect(Place.exists?(duplicate.id)).to be(false)
+    end
+
+    it 'keeps the deleted Visit with its points and notes, so detection still skips its time' do
+      deleted_visit = create(:visit, user:, place: survivor, started_at:, deleted_at: Time.current)
+      point = create(:point, user:, visit: deleted_visit)
+      note = create(:note, user:, attachable: deleted_visit)
+      duplicate_visit = create(:visit, user:, place: duplicate, started_at:)
+
+      described_class.new(user:, survivor:, duplicate:).call
+
+      expect(duplicate_visit.reload.place).to eq(survivor)
+      expect(deleted_visit.reload.place_id).to be_nil
+      expect(point.reload.visit_id).to eq(deleted_visit.id)
+      expect(note.reload.attachable).to eq(deleted_visit)
+    end
+
+    it 'keeps the survivor Visit on the place when both were deleted' do
+      survivor_visit = create(:visit, user:, place: survivor, started_at:, deleted_at: Time.current)
+      create(:visit, user:, place: duplicate, started_at:, deleted_at: Time.current)
+
+      described_class.new(user:, survivor:, duplicate:).call
+
+      expect(survivor.visits.where(started_at:)).to contain_exactly(survivor_visit)
+    end
+
+    it 'treats a declined Visit like a deleted one' do
+      survivor_visit = create(:visit, user:, place: survivor, started_at:)
+      declined_visit = create(:visit, user:, place: duplicate, started_at:, status: :declined)
+
+      described_class.new(user:, survivor:, duplicate:).call
+
+      expect(declined_visit.reload.place_id).to be_nil
+      expect(survivor_visit.reload.place).to eq(survivor)
+    end
+
+    it 'leaves every Visit in place when another collision is between two active Visits' do
+      create(:visit, user:, place: survivor, started_at:)
+      deleted_visit = create(:visit, user:, place: duplicate, started_at:, deleted_at: Time.current)
+      active_started_at = started_at + 1.day
+      create(:visit, user:, place: survivor, started_at: active_started_at)
+      create(:visit, user:, place: duplicate, started_at: active_started_at)
+
+      expect { described_class.new(user:, survivor:, duplicate:).call }.to raise_error(Places::Merge::VisitConflict)
+      expect(deleted_visit.reload.place).to eq(duplicate)
+    end
   end
 
   it 'rejects Places belonging to another user' do

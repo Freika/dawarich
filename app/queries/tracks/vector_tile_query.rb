@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Tracks::VectorTileQuery
-  class InvalidTileCoordinatesError < StandardError; end
+  include TileCoordinates
 
   Result = Struct.new(:tile, :feature_count, :limit, keyword_init: true) do
     def truncated?
@@ -33,8 +33,8 @@ class Tracks::VectorTileQuery
   SIMPLIFY_SKIP_ZOOM = 14
 
   # rubocop:disable Naming/MethodParameterName
-  def initialize(scope:, z:, x:, y:, clip_points_scope: nil, clip_import_id: nil,
-                 clip_start_at: nil, clip_end_at: nil, privacy_zone_masker: nil)
+  def initialize(scope:, z:, x:, y:, privacy_zone_masker:, clip_points_scope: nil, clip_import_id: nil,
+                 clip_start_at: nil, clip_end_at: nil)
     @scope = scope
     @privacy_zone_masker = privacy_zone_masker
     @clip_points_scope = clip_points_scope
@@ -219,7 +219,7 @@ class Tracks::VectorTileQuery
   end
 
   def privacy_clip(geometry)
-    return geometry unless @privacy_zone_masker&.any?
+    return geometry unless @privacy_zone_masker.any?
 
     "(CASE WHEN #{@privacy_zone_masker.touches_sql(geometry)} " \
       "THEN #{@privacy_zone_masker.clip_sql(geometry)} ELSE #{geometry} END)"
@@ -252,29 +252,7 @@ class Tracks::VectorTileQuery
                  :dominant_mode, :original_path, :lock_version)
   end
 
-  def with_statement_timeout
-    conn = Track.connection
-    conn.transaction do
-      conn.exec_query('SET LOCAL jit = off', 'TracksVectorTileQuery JIT')
-      conn.exec_query("SET LOCAL statement_timeout = #{VectorTileTimeout.query_timeout_ms}",
-                      'TracksVectorTileQuery Timeout')
-      yield conn
-    end
-  end
-
-  def parse_integer(value)
-    return value if value.is_a?(Integer)
-
-    Integer(value, 10)
-  rescue ArgumentError, TypeError
-    raise InvalidTileCoordinatesError
-  end
-
-  def validate_tile_coordinates!
-    raise InvalidTileCoordinatesError if z.negative? || z > 22
-
-    max_index = (1 << z) - 1
-    raise InvalidTileCoordinatesError if x.negative? || y.negative?
-    raise InvalidTileCoordinatesError if x > max_index || y > max_index
+  def with_statement_timeout(&)
+    VectorTileTimeout.within(Track.connection, 'TracksVectorTileQuery', &)
   end
 end

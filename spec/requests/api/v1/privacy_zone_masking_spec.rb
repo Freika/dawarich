@@ -113,6 +113,25 @@ RSpec.describe 'Privacy zone masking on map read endpoints', type: :request do
     end
   end
 
+  describe 'notes' do
+    before do
+      create(:note, user: user, body: 'At home', latitude: zone_lat, longitude: zone_lon)
+      create(:note, user: user, body: 'Out', latitude: 52.600, longitude: 13.700)
+      create(:note, user: user, body: 'No location')
+    end
+
+    it 'drops in-zone notes only with the flag and keeps notes without a location' do
+      get '/api/v1/notes', params: masked, headers: headers
+      masked_bodies = json.pluck('body')
+
+      get '/api/v1/notes', headers: headers
+      plain_bodies = json.pluck('body')
+
+      expect(masked_bodies).to contain_exactly('Out', 'No location')
+      expect(plain_bodies).to contain_exactly('At home', 'Out', 'No location')
+    end
+  end
+
   describe 'visits' do
     let!(:place_visit) do
       create(:visit, user: user, place: zone_place, area: nil, started_at: 2.hours.ago, ended_at: 1.hour.ago)
@@ -274,6 +293,24 @@ RSpec.describe 'Privacy zone masking on map read endpoints', type: :request do
 
       expect(masked_min_lng).to be > 13.6
       expect(json['min_lng']).to be < 13.6
+    end
+  end
+
+  describe 'fog' do
+    it 'drops cells in the zone without needing the flag' do
+      dataset = Exploration::Dataset.create!(version: 'fog-privacy-test', completed_at: Time.current)
+      allow(Exploration::Geography).to receive_messages(current: dataset, install!: dataset)
+      Point.insert_all!([[zone_lon, zone_lat], [13.700, 52.600]].map do |lon, lat|
+        { user_id: user.id, timestamp: Time.utc(2024, 6, 10).to_i, lonlat: "POINT(#{lon} #{lat})",
+          created_at: Time.current, updated_at: Time.current }
+      end)
+      Exploration::Rebuild.new(user).call
+
+      get '/api/v1/maps/hexagons/fog',
+          params: { start_date: '2024-06-01T00:00:00Z', end_date: '2024-06-30T23:59:59Z' }, headers: headers
+
+      expect(response).to have_http_status(:ok)
+      expect(json['h3_indexes']).to eq([Exploration::CellGeometry.id(52.600, 13.700)])
     end
   end
 

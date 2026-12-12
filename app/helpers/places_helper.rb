@@ -46,9 +46,7 @@ module PlacesHelper
   def place_geofence_events(place)
     return GeofenceEvent.none unless place.geofence?
 
-    events = current_user.geofence_events.real.where(place_id: place.id)
-    events = events.where(occurred_at: current_user.data_window_start..) if current_user.plan_restricted?
-    events.order(occurred_at: :desc, id: :desc).limit(10)
+    current_user.scoped_geofence_events.where(place_id: place.id).order(occurred_at: :desc, id: :desc).limit(10)
   end
 
   def place_delete_confirmation(place)
@@ -56,5 +54,17 @@ module PlacesHelper
     webhooks = current_user.webhooks.where('? = ANY(place_ids)', place.id).count
     I18n.t('places.drawer.delete_consequences', visits: place.active_visits.count,
            privacy_tags: privacy_tags.presence || I18n.t('places.drawer.no_tags'), webhooks:)
+  end
+
+  # "since Mar 2021", "until Jun 2022" or "Sep 2019 – Jun 2022"; nil when neither date is set.
+  def place_period_label(started_on, ended_on)
+    from, to = [started_on, ended_on].map do |date|
+      I18n.l(date, format: I18n.t('trip_detection.formats.month_year')) if date
+    end
+
+    if from && to then I18n.t('places.period.range', from:, to:)
+    elsif from then I18n.t('places.period.since', date: from)
+    elsif to then I18n.t('places.period.until', date: to)
+    end
   end
 end
