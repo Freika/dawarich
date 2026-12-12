@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Cancelling the confirmation for "Delete Family", "Leave Family" or "Remove" on a family member now leaves the family as it was. Before, the action went ahead anyway, and confirming sent the request twice. "Cancel" on the family invitations page now asks for confirmation first.
 - Trip path, distance and country calculations queued before an account was deleted are now skipped instead of failing and retrying in Sidekiq.
 - When the database restarts or its connection drops while visits are being suggested, the run is retried three times over about two minutes instead of failing straight away with an "Error suggesting visits" notification. If the database is still unavailable after that, the run is skipped without a notification.
+- From upgrades that start on 1.26.0 or later, a migration that adds a database column no longer makes most requests or background jobs that are still running on the previous version fail with a "cached plan must not change result type" error. This affects setups that keep the old app or a separate Sidekiq container running while migrations apply.
 
 ## [1.25.0] - 2026-12-10, Berlin
 

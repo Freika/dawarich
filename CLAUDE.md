@@ -258,7 +258,6 @@ See `.env.example` for available configuration options including:
 - **Ruby Linting**: RuboCop with Rails extensions
 - **JS/CSS Linting**: Biome (formatting, lint, import sorting)
 - **Security**: Brakeman, bundler-audit
-- **Dependencies**: Strong Migrations for safe database changes
 
 ### Commands
 ```bash
@@ -384,6 +383,7 @@ Even in these cases, wrap the integration in a Stimulus controller and connect i
 5. **Performance**: Consider database indexes for geographic queries
 6. **Security**: Never log or expose user location data inappropriately
 7. **Migrations**: Put all migrations (schema and data) in `db/migrate/`, not `db/data/`. Data manipulation migrations use the same `ActiveRecord::Migration` class and should run in the standard migration sequence.
+7.1 **Removing or renaming a column**: Model queries list their columns instead of `*` (`enumerate_columns_in_select_statements`), so a process still running during the migration fails every read of that table once a column it knows is gone. To remove a column, add it to the model's `ignored_columns` in one release and drop it in a later one; shipping both in the same release is not enough. To rename one, add the new column, write to both and backfill, move reads to the new column, then ignore and drop the old one in a later release.
 8. **Public Sharing**: When implementing features that interact with stats, consider public sharing access patterns:
    - Use `public_accessible?` method to check if a stat can be publicly accessed
    - Support UUID-based access in API endpoints when appropriate
