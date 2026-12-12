@@ -46,7 +46,7 @@ class Users::ImportData::V2Handler
   end
 
   def process
-    Rails.logger.info "Processing v2 format archive for user: #{user.email}"
+    Rails.logger.info "Processing v2 format archive for user #{user.id}"
 
     load_manifest
 

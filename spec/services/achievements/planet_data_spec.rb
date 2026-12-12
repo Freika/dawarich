@@ -39,7 +39,7 @@ RSpec.describe 'planet achievement data' do
   end
 
   it 'leaves poorly covered countries flat' do
-    %w[MK MC PL FR].each do |code|
+    %w[MK MC PL LU].each do |code|
       expect(countries.fetch(code)['subdivisions']).to be_empty, "expected #{code} to be flat"
     end
   end

@@ -1,0 +1,10 @@
+pl:
+  first_admin_setups:
+    new:
+      title: Skonfiguruj Dawarich
+      intro: Utwórz konto administratora tej instancji. Zarządza użytkownikami i ustawieniami instancji, a także służy do logowania.
+      email: E-mail
+      password: Hasło
+      password_confirmation: Potwierdź hasło
+      password_hint: Co najmniej %{count} znaków
+      submit: Utwórz administratora

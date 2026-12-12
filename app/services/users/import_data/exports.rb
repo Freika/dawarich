@@ -10,7 +10,7 @@ class Users::ImportData::Exports
   def call
     return [0, 0] unless exports_data.is_a?(Array)
 
-    Rails.logger.info "Importing #{exports_data.size} exports for user: #{user.email}"
+    Rails.logger.info "Importing #{exports_data.size} exports for user #{user.id}"
 
     exports_created = 0
     files_restored = 0

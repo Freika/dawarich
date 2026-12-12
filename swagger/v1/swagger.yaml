@@ -8225,10 +8225,7 @@ paths:
           description: more than five test sends a minute for this webhook (Dawarich
             Cloud only)
 servers:
-- url: http://{defaultHost}
-  variables:
-    defaultHost:
-      default: localhost:3000
+- url: "/"
 components:
   schemas:
     AchievementCard:

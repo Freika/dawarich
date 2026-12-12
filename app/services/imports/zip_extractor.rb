@@ -6,6 +6,7 @@ module Imports
   class ZipExtractor
     SUPPORTED_EXTENSIONS = %w[.gpx .json .geojson .kml .kmz .csv .tcx .fit .rec].freeze
     MAX_FILES = 25_000
+    NO_SUPPORTED_FILES = 'No supported files in archive'
 
     GOOGLE_TAKEOUT_PATTERNS = {
       %r{Semantic Location History/\d{4}/\d{4}_\w+\.json}i => 'google_semantic_history',
@@ -37,12 +38,14 @@ module Imports
         extracted_dir = File.join(temp_dir, 'extracted')
         extract_files(extracted_dir)
         entries = collect_supported_files(extracted_dir)
+        raise NO_SUPPORTED_FILES if entries.empty?
+
         known_entries = detect_google_takeout(entries) + detect_google_photos(entries) + detect_swarm(entries)
 
         new_imports = create_imports_from_entries(known_entries.any? ? known_entries : entries)
 
         # Destroyed before its files are enqueued: an archive uploaded with
-        # other files shares their archive_import_id, and import_succeeded
+        # other files shares their archive_import_id, and the upload's outcome
         # waits while any import of the upload is still processing.
         begin
           @import.destroy!

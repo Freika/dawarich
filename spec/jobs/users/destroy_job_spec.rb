@@ -28,7 +28,7 @@ RSpec.describe Users::DestroyJob, type: :job do
 
         described_class.perform_now(user.id)
 
-        expect(Rails.logger).to have_received(:info).with("Starting hard deletion for user #{user.id} (#{user.email})")
+        expect(Rails.logger).to have_received(:info).with("Starting hard deletion for user #{user.id}")
         expect(Rails.logger).to have_received(:info).with("Successfully deleted user #{user.id}")
       end
 

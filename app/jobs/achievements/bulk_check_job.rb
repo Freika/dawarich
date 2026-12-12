@@ -11,14 +11,16 @@ module Achievements
     # every user's CheckJob at once (thundering herd on the achievements queue).
     # notify: false is used for backfills so historical earns don't blast alerts.
     # rebuild: recompute from the start of history, for when the regions themselves changed.
-    def perform(notify: true, force: false, stale_only: false, rebuild: false)
+    # revoke: award keys each check takes back before recomputing (see CheckJob).
+    def perform(notify: true, force: false, stale_only: false, rebuild: false, revoke: [])
       user_ids = eligible_user_ids
       user_ids -= current_user_ids if stale_only
 
       user_ids.each_slice(BATCH_SIZE).with_index do |batch, index|
         batch.each do |user_id|
           Achievements::CheckJob.set(wait: index * STAGGER)
-                                .perform_later(user_id, notify: notify, force: force, **rebuild_from(rebuild))
+                                .perform_later(user_id, notify: notify, force: force, **rebuild_from(rebuild),
+                                               **({ revoke: revoke } if revoke.any?))
         end
       end
     end

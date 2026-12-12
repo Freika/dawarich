@@ -112,6 +112,8 @@ Rails.application.routes.draw do
   get 'settings/theme', to: 'settings#theme'
   post 'settings/generate_api_key', to: 'settings#generate_api_key', as: :generate_api_key
   patch 'settings/changelog_consent', to: 'settings#changelog_consent', as: :changelog_consent
+  patch 'settings/product_analytics_consent', to: 'settings#product_analytics_consent',
+                                              as: :product_analytics_consent
 
   get  'auth/account_link', to: 'auth/account_links#show', as: :auth_account_link
   get  'auth/account_link/challenge', to: 'auth/account_links#challenge', as: :auth_account_link_challenge
@@ -291,6 +293,15 @@ Rails.application.routes.draw do
     resources :digests, only: %i[index create show destroy], param: :year, as: :users_digests,
                         constraints: { year: /\d{4}/ }
   end
+  get 'users/digests/:year/wrapped', to: 'users/wrapped#show', as: :users_digest_wrapped,
+                                     constraints: { year: /\d{4}/ }
+  get 'users/digests/:year/wrapped/:scene.png',
+      to: 'users/wrapped#image', as: :users_digest_wrapped_image, format: false,
+      constraints: { year: /\d{4}/, scene: /distance|countries|cities|busiest_month|transport|year_over_year|summary/ }
+  get 'shared/digest/:uuid/og.png', to: 'shared/digests#image', as: :shared_users_digest_og,
+                                   format: false, defaults: { card: 'og' }
+  get 'shared/digest/:uuid/story.png', to: 'shared/digests#image', as: :shared_users_digest_story,
+                                      format: false, defaults: { card: 'story' }
   get 'shared/digest/:uuid', to: 'shared/digests#show', as: :shared_users_digest
   patch 'digests/:year/sharing',
         to: 'shared/digests#update',
@@ -308,8 +319,11 @@ Rails.application.routes.draw do
     registrations: 'users/registrations',
     sessions: 'users/sessions',
     passwords: 'users/passwords',
+    unlocks: 'users/unlocks',
     omniauth_callbacks: 'users/omniauth_callbacks'
   }
+
+  resource :first_admin_setup, only: %i[new create], path: 'setup'
 
   post 'users/otp_challenge', to: 'users/otp_challenge#create', as: :user_otp_challenge
 

@@ -8,10 +8,22 @@
       <div class="max-w-lg">
         <h1 class="text-4xl font-medium tracking-tight"><%= t('.year_year_in_review', year: @digest.year) %></h1>
         <p class="py-4"><%= t('.your_journey_by_the_numbers') %></p>
-        <button class="btn btn-outline btn-sm text-neutral border-neutral hover:bg-white hover:text-primary"
-                onclick="sharing_modal.showModal()">
-          <%= icon 'share-2' %> <%= t('.share') %>
-        </button>
+        <div class="flex flex-wrap justify-center gap-2">
+          <%= link_to users_digest_wrapped_path(@digest.year),
+                      class: 'btn btn-sm bg-white text-primary border-white hover:bg-white/90' do %>
+            <%= icon 'sparkles' %> <%= t('wrapped.digests.open_wrapped') %>
+          <% end %>
+          <button class="btn btn-outline btn-sm text-neutral border-neutral hover:bg-white hover:text-primary"
+                  onclick="sharing_modal.showModal()">
+            <%= icon 'share-2' %> <%= t('.share') %>
+          </button>
+          <% if wrapped_refreshable?(@digest) %>
+            <%= button_to users_digests_path(year: @digest.year), method: :post,
+                          class: 'btn btn-outline btn-sm text-neutral border-neutral hover:bg-white hover:text-primary' do %>
+              <%= icon 'refresh-ccw' %> <%= t('wrapped.digests.refresh') %>
+            <% end %>
+          <% end %>
+        </div>
       </div>
     </div>
   </div>
@@ -298,8 +310,9 @@
                     ['12 hours', '12h'],
                     ['24 hours', '24h'],
                     ['1 week', '1w'],
-                    ['1 month', '1m']
-                  ], @digest&.sharing_settings&.dig('expiration') || '24h') %>
+                    ['1 month', '1m'],
+                    [t('wrapped.digests.never_expires'), 'never']
+                  ], @digest.sharing_settings&.dig('expiration').presence || '24h') %>
             </select>
           </div>
 
