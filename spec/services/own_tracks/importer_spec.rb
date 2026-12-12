@@ -69,6 +69,61 @@ RSpec.describe OwnTracks::Importer do
       end
     end
 
+    context 'when the file spans more than one insert batch' do
+      before do
+        stub_const('OwnTracks::Importer::BATCH_SIZE', 2)
+      end
+
+      it 'inserts every point across batches' do
+        expect { parser }.to change { Point.count }.by(9)
+      end
+
+      it 'reports progress as each batch is inserted' do
+        updates = []
+        allow_any_instance_of(described_class)
+          .to receive(:broadcast_import_progress) { |_, _, count| updates << count }
+
+        parser
+
+        # 9 points in batches of 2 -> 4 full batches (1..4) then the remainder.
+        expect(updates).to eq([2, 2, 2, 2, 1])
+      end
+    end
+
+    context 'with a file path that can be streamed' do
+      subject(:parser) { described_class.new(import, user.id, file_path.to_s).call }
+
+      it 'reads the file without loading it whole' do
+        allow(File).to receive(:read).and_call_original
+
+        parser
+
+        expect(File).not_to have_received(:read).with(file_path.to_s)
+      end
+
+      it 'creates the same points as the uploaded-file path' do
+        expect { parser }.to change { Point.count }.by(9)
+      end
+    end
+
+    context 'when the parser streams an IO instead of a String' do
+      it 'yields the same records as the whole-string path' do
+        path = Rails.root.join('spec/fixtures/files/owntracks/2024-03.rec')
+        from_string = OwnTracks::RecParser.new(File.read(path)).call
+        from_io = File.open(path, 'rb') { |io| OwnTracks::RecParser.new(io).each.to_a }
+
+        expect(from_io).to eq(from_string)
+      end
+
+      it 'does not yield nil for non-location records' do
+        path = Rails.root.join('spec/fixtures/files/owntracks/2024-03.rec')
+
+        records = File.open(path, 'rb') { |io| OwnTracks::RecParser.new(io).each.to_a }
+
+        expect(records).to all(be_a(Hash))
+      end
+    end
+
     context 'when file is old' do
       let(:file_path) { Rails.root.join('spec/fixtures/files/owntracks/2023-02_old.rec') }
 
