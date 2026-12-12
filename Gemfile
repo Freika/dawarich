@@ -16,7 +16,7 @@ gem 'bcrypt', '>= 3.1.22'
 gem 'bootsnap', require: false
 gem 'cgi'
 gem 'chartkick'
-gem 'connection_pool', '< 4' # Pin to 2.x - version 3.0+ has breaking API changes with Rails RedisCacheStore
+gem 'connection_pool', '< 4' # 4.x is untested with Rails RedisCacheStore and Sidekiq
 gem 'data_migrate'
 gem 'devise', '>= 5.0.4'
 gem 'devise-two-factor'
@@ -32,7 +32,7 @@ gem 'h3', '~> 3.7'
 gem 'httparty', '>= 0.24.0'
 gem 'importmap-rails'
 gem 'json', '>= 2.19.2'
-gem 'jwt', '~> 3.3.0'
+gem 'jwt', '~> 3.4.0'
 gem 'kaminari'
 gem 'lograge'
 gem 'mcp', '~> 1.11'
@@ -67,7 +67,9 @@ gem 'ostruct'
 gem 'rubyzip', '~> 3.7'
 gem 'sentry-rails', '>= 5.27.0'
 gem 'sentry-ruby'
-gem 'sidekiq', '8.1.7' # Pin to 8.0.x - sidekiq 8.1+ requires connection_pool 3.0+ breaking Rails
+# 8.1.8 raises on a second `config.redis =`, which embedded Sidekiq in a clustered
+# Puma hits (the master's boot enqueue creates the pool first); fix that before bumping.
+gem 'sidekiq', '8.1.7'
 gem 'sidekiq-cron', '>= 2.4.0'
 gem 'sidekiq-limit_fetch'
 gem 'sprockets-rails'
