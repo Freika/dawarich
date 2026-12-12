@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Around December 15 you get a reminder that your Wrapped is ready, in the app, and by email when the instance can send mail. Turn it off with the yearly digest email setting.
 - Explore 27 Bulgarian cities with city cards, from Sofia, Plovdiv and Varna to every provincial capital, and collect Rila, Pirin and Central Balkan, Bulgaria's three national parks. Boundaries come from OpenStreetMap, like the German pilot catalog. Where OpenStreetMap has no boundary for the city itself, the card covers the city's municipality, which usually includes nearby villages. Thanks @todorivanov! (#3955)
 - Collect the Balkans achievement set by visiting Albania, Bosnia and Herzegovina, Bulgaria, Croatia, Greece, Montenegro, North Macedonia and Serbia. It works like the Benelux, Baltics and Scandinavia sets, and existing location history counts automatically. Thanks @todorivanov! (#3956)
+- Two read-only MCP tools answer questions about longer stretches of history. `get_travel_stats` returns distance, flight distance and the countries visited, per year or per month of one year. `get_places_visited` lists the countries and cities of a year or month with the time spent in each. Both read the monthly stats Dawarich already calculates. Thanks @todorivanov! (#3957)
 
 ### Changed
 
