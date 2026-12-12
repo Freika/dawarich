@@ -18,9 +18,10 @@ RSpec.describe Trips::Detection::Reconciler do
   # replace: a user's edit that lands in the middle of a run.
   def during_the_run(edit, &run)
     fired = false
+    full_row_select = Trip.unscoped.to_sql.delete_suffix(' FROM "trips"')
     on_sql = lambda do |*, payload|
       sql = payload[:sql]
-      next if fired || !sql.start_with?('SELECT "trips".*') || !sql.include?('"user_edited_at" IS NULL')
+      next if fired || !sql.start_with?(full_row_select) || !sql.include?('"user_edited_at" IS NULL')
 
       fired = true
       edit.call
