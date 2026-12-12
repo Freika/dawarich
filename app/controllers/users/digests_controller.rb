@@ -10,7 +10,7 @@ class Users::DigestsController < ApplicationController
 
   def index
     @digests = current_user.digests.yearly.order(year: :desc)
-    @available_years = available_years_for_generation
+    @available_years = Users::Digests::YearPolicy.generatable_years(current_user)
   end
 
   def show
@@ -21,7 +21,7 @@ class Users::DigestsController < ApplicationController
   def create
     year = params[:year].to_i
 
-    if Users::Digest.generatable_year?(current_user, year)
+    if Users::Digests::YearPolicy.generatable?(year, user: current_user)
       Users::Digests::RequestYear.new(current_user, year).call
       redirect_to users_digests_path,
                   notice: I18n.t('controllers.users.digests.year_end_digest_for_year_is_being_generated_check_back',
@@ -47,12 +47,5 @@ status: :see_other
     @digest = current_user.digests.yearly.find_by!(year: params[:year])
   rescue ActiveRecord::RecordNotFound
     redirect_to users_digests_path, alert: I18n.t('controllers.users.digests.digest_not_found')
-  end
-
-  def available_years_for_generation
-    tracked_years = current_user.scoped_stats.select(:year).distinct.pluck(:year)
-    existing_digests = current_user.digests.yearly.pluck(:year)
-
-    (tracked_years - existing_digests - [Time.current.year]).sort.reverse
   end
 end

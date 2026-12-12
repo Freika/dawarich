@@ -56,7 +56,10 @@ RSpec.describe 'PWA installability', type: :request do
   end
 
   describe 'application layout' do
-    before { get new_user_session_path }
+    before do
+      create(:user) # with no account, sign-in redirects to first-admin setup
+      get new_user_session_path
+    end
 
     it_behaves_like 'a page with PWA meta tags'
   end

@@ -10,6 +10,16 @@ class Users::Digest < ApplicationRecord
 
   EARTH_CIRCUMFERENCE_KM = 40_075
   MOON_DISTANCE_KM = 384_400
+  WRAPPED_VISIBILITY_DEFAULTS = {
+    'map' => true,
+    'distance' => true,
+    'counts' => true,
+    'transport' => true,
+    'year_over_year' => true,
+    'city_names' => false,
+    'time_by_country' => false,
+    'monthly' => false
+  }.freeze
 
   belongs_to :user
 
@@ -21,12 +31,6 @@ class Users::Digest < ApplicationRecord
   before_create :generate_sharing_uuid
 
   enum :generation_status, { ready: 0, queued: 1, calculating: 2, failed: 3 }, prefix: :generation
-
-  def self.generatable_year?(user, year)
-    return false if year < 1970 || year >= Time.current.year
-
-    user.scoped_stats.exists?(year: year)
-  end
 
   def self.for_year_generation(user, year)
     user.with_lock do
@@ -64,6 +68,55 @@ class Users::Digest < ApplicationRecord
     merge_stored_countries(super) { |rows| Countries::NameAliases.merge_minutes(rows) }
   end
 
+  # Wrapped links may never expire; PubliclyShareable only knows timed links.
+  def sharing_expired?
+    return false if sharing_settings.try(:[], 'expiration') == 'never'
+
+    super
+  end
+
+  def generate_new_sharing_uuid!
+    update!(sharing_uuid: SecureRandom.uuid)
+  end
+
+  def enable_sharing!(expiration: DEFAULT_SHARING_EXPIRATION)
+    expiration = DEFAULT_SHARING_EXPIRATION unless expiration == 'never' || SHARING_DURATIONS.key?(expiration)
+
+    merge_sharing_settings!(
+      { 'enabled' => true, 'expiration' => expiration,
+        'expires_at' => SHARING_DURATIONS[expiration]&.from_now&.iso8601 },
+      sharing_uuid: sharing_uuid || SecureRandom.uuid
+    )
+  end
+
+  def disable_sharing!
+    merge_sharing_settings!({ 'enabled' => false, 'expiration' => nil, 'expires_at' => nil })
+  end
+
+  def wrapped_visibility
+    stored = stored_wrapped_visibility.slice(*WRAPPED_VISIBILITY_DEFAULTS.keys)
+    WRAPPED_VISIBILITY_DEFAULTS.merge(stored.transform_values { |value| ActiveModel::Type::Boolean.new.cast(value) })
+  end
+
+  def wrapped_visible?(key)
+    wrapped_visibility.fetch(key.to_s, false)
+  end
+
+  def update_wrapped_visibility!(params)
+    coerced = params.to_h.stringify_keys.slice(*WRAPPED_VISIBILITY_DEFAULTS.keys)
+                    .transform_values { |value| ActiveModel::Type::Boolean.new.cast(value) }
+
+    merge_sharing_settings!({ 'wrapped' => stored_wrapped_visibility.merge(coerced) })
+  end
+
+  def wrapped_nudged?
+    sharing_settings.try(:[], 'wrapped_nudge_sent_at').present?
+  end
+
+  def mark_wrapped_nudged!
+    merge_sharing_settings!({ 'wrapped_nudge_sent_at' => Time.current.iso8601 })
+  end
+
   def countries_count
     return 0 unless toponyms.is_a?(Array)
 
@@ -94,6 +147,14 @@ class Users::Digest < ApplicationRecord
 
   def yoy_distance_change
     year_over_year['distance_change_percent']
+  end
+
+  def yoy_countries_change
+    year_over_year['countries_change']
+  end
+
+  def yoy_cities_change
+    year_over_year['cities_change']
   end
 
   def previous_year
@@ -167,6 +228,23 @@ class Users::Digest < ApplicationRecord
     travel_patterns['activity_breakdown'] || {}
   end
 
+  def transport_shares(limit: nil)
+    ranked = activity_breakdown.except('stationary', 'unknown')
+                               .filter_map { |mode, stats| [mode, stats['percentage'].to_i] if stats.is_a?(Hash) }
+                               .select { |_mode, percentage| percentage.positive? }
+                               .sort_by { |mode, percentage| [-percentage, mode] }
+    limit ? ranked.first(limit) : ranked
+  end
+
+  def self.transport_mode_name(mode)
+    I18n.t("transportation_modes.#{mode}", default: mode.humanize)
+  end
+
+  # Digests built before Wrapped have no stored codes; their canonical country names match the countries table.
+  def visited_country_codes
+    travel_patterns.to_h['visited_country_codes'] || legacy_country_codes
+  end
+
   def month_name
     return nil unless month
 
@@ -198,6 +276,23 @@ class Users::Digest < ApplicationRecord
     return summary unless summary.is_a?(Hash) && summary['countries'].is_a?(Array)
 
     summary.merge('countries' => yield(summary['countries']))
+  end
+
+  def stored_wrapped_visibility
+    wrapped = sharing_settings.try(:[], 'wrapped')
+    wrapped.is_a?(Hash) ? wrapped : {}
+  end
+
+  def legacy_country_codes
+    return [] unless toponyms.is_a?(Array)
+
+    @legacy_country_codes ||= Country.where(name: toponyms.grep(Hash).filter_map { |entry| entry['country'].presence })
+                                     .where.not(iso_a2: Users::Digests::Wrapped::WorldMap::UNKNOWN_ISO_A2)
+                                     .distinct.pluck(:iso_a2)
+  end
+
+  def merge_sharing_settings!(attributes, **extra)
+    update!(sharing_settings: (sharing_settings || {}).merge(attributes), **extra)
   end
 
   def generate_sharing_uuid
