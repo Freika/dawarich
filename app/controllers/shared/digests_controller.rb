@@ -51,8 +51,8 @@ class Shared::DigestsController < ApplicationController
     return head :not_found unless @digest
 
     @digest.update_wrapped_visibility!(visibility_params) if params.key?(:visibility)
-    # The self-hosted Wrapped panel has no public link switch and sends visibility only.
-    toggle_sharing if params.key?(:enabled)
+    # An unchecked modal switch sends no field; the self-hosted Wrapped panel has no switch at all.
+    toggle_sharing if params.key?(:enabled) || !wrapped_source?
 
     respond_to do |format|
       format.turbo_stream do

@@ -170,3 +170,21 @@ test("a save during a share fetch never caches the old card", async () => {
   assert.equal(controller.cards.size, 0)
   assert.equal(requests.length, 1)
 })
+
+test("a save watches the share buttons again, even when it failed and nothing was re-rendered", async () => {
+  stubObserver()
+  const { requests } = stubFetch()
+  const controller = wrapped()
+  const share = shareButton()
+  controller.shareButtonTargets = [share]
+
+  controller.shareButtonTargetConnected(share)
+  controller.visibility.enter(share)
+  await settle()
+  controller.invalidate()
+
+  assert.equal(controller.visibility.observed.has(share), true)
+  controller.visibility.enter(share)
+  await settle()
+  assert.equal(requests.length, 2)
+})

@@ -57,6 +57,8 @@ export default class extends Controller {
     this.abortPrefetches()
     this.cardRequest?.abort()
     this.cards.clear()
+    for (const button of this.shareButtonTargets)
+      this.visibility?.observe(button)
     if (this.saveQueued) {
       this.saveQueued = false
       this.save()

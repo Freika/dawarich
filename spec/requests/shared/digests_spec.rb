@@ -311,6 +311,14 @@ RSpec.describe 'Shared::Digests', type: :request do
             enabled_digest.reload
             expect(enabled_digest.sharing_enabled?).to be(false)
           end
+
+          it 'disables sharing when the unchecked modal switch sends no enabled field' do
+            patch sharing_users_digest_path(year: 2023),
+                  params: { expiration: '24h' },
+                  headers: { 'Accept' => 'text/vnd.turbo-stream.html' }
+
+            expect(enabled_digest.reload.sharing_enabled?).to be(false)
+          end
         end
 
         context 'from the Wrapped panel' do
