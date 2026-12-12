@@ -35,7 +35,10 @@ module McpTools
             additionalProperties: false,
             properties: {
               name: { type: 'string' },
-              minutes: { type: 'integer' },
+              minutes: {
+                type: 'integer',
+                description: 'Sum of the listed cities; 0 when no city stay passed the minimum stay setting.'
+              },
               cities: {
                 type: 'array',
                 items: {
@@ -65,11 +68,12 @@ module McpTools
 
       def countries(stats)
         rows = StatToponyms.countries(stats).map do |country, cities|
-          city_rows = cities.map { |city, totals| { name: city, **totals } }.sort_by { |row| -row[:minutes] }
+          city_rows = cities.map { |city, totals| { name: city, **totals } }
+                            .sort_by { |row| [-row[:minutes], row[:name]] }
 
           { name: country, minutes: city_rows.sum { |row| row[:minutes] }, cities: city_rows }
         end
-        rows.sort_by { |row| -row[:minutes] }
+        rows.sort_by { |row| [-row[:minutes], row[:name]] }
       end
     end
   end

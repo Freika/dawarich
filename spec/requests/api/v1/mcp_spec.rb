@@ -532,6 +532,26 @@ RSpec.describe 'Api::V1::Mcp', type: :request do
         expect(months).to eq([[7, 745.6, %w[Bulgaria Greece]], [8, 186.4, %w[Bulgaria]]])
       end
 
+      it "uses the user's distance unit setting when none is requested" do
+        user.update!(settings: user.settings.merge('maps' => { 'distance_unit' => 'mi' }))
+
+        stats = call_tool('get_travel_stats', { year: 2025 }).dig('result', 'structuredContent')
+
+        expect(stats).to include('distance_unit' => 'mi')
+        expect(stats['total']['distance']).to eq(31.1)
+      end
+
+      it 'counts a country without city stays and the distance of a month without toponyms' do
+        create(:stat, user: user, year: 2023, month: 4, distance: 20_000, toponyms: [toponym('Austria')])
+        create(:stat, user: user, year: 2023, month: 5, distance: 5_000, toponyms: nil)
+
+        stats = call_tool('get_travel_stats', { year: 2023 }).dig('result', 'structuredContent')
+
+        expect(stats['total']).to eq('distance' => 25.0, 'flight_distance' => 0.0,
+                                     'countries' => %w[Austria], 'cities_count' => 0)
+        expect(stats['periods'].pluck('month', 'countries')).to eq([[4, %w[Austria]], [5, []]])
+      end
+
       it 'returns empty periods for a year without stats' do
         stats = call_tool('get_travel_stats', { year: 2019 }).dig('result', 'structuredContent')
 
@@ -559,8 +579,36 @@ RSpec.describe 'Api::V1::Mcp', type: :request do
         expect(result['countries'].last['cities'].pluck('name', 'minutes')).to eq([['Plovdiv', 500]])
       end
 
+      it 'lists a country without city stays with zero minutes, last' do
+        create(:stat, user: user, year: 2024, month: 9, distance: 10_000, toponyms: [toponym('Austria')])
+
+        countries = call_tool('get_places_visited', { year: 2024 }).dig('result', 'structuredContent', 'countries')
+
+        expect(countries.last).to eq('name' => 'Austria', 'minutes' => 0, 'cities' => [])
+      end
+
+      it 'orders countries with equal minutes by name' do
+        create(:stat, user: user, year: 2023, month: 4, distance: 0, toponyms: [toponym('Austria')])
+        create(:stat, user: user, year: 2023, month: 5, distance: 0, toponyms: [toponym('Albania')])
+
+        countries = call_tool('get_places_visited', { year: 2023 }).dig('result', 'structuredContent', 'countries')
+
+        expect(countries.pluck('name')).to eq(%w[Albania Austria])
+      end
+
+      it 'returns no countries for a month without stats' do
+        result = call_tool('get_places_visited', { year: 2024, month: 3 }).fetch('result')
+
+        expect(result['isError']).to be(false)
+        expect(result.dig('structuredContent', 'countries')).to eq([])
+      end
+
       it 'requires a year' do
         expect(call_tool('get_places_visited', {}).dig('result', 'isError')).to be(true)
+      end
+
+      it 'rejects a month outside 1 to 12' do
+        expect(call_tool('get_places_visited', { year: 2024, month: 13 }).dig('result', 'isError')).to be(true)
       end
     end
   end

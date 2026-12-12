@@ -6,7 +6,10 @@ module McpTools
       distance: { type: 'number', description: 'Distance travelled, including flight_distance.' },
       flight_distance: { type: 'number', description: 'Part of distance covered by flights.' },
       countries: { type: 'array', items: { type: 'string' } },
-      cities_count: { type: 'integer' }
+      cities_count: {
+        type: 'integer',
+        description: 'Cities from reverse geocoding; one city under several spellings counts more than once.'
+      }
     }.freeze
 
     tool_name 'get_travel_stats'
@@ -77,15 +80,11 @@ module McpTools
         countries = StatToponyms.countries(stats)
 
         {
-          distance: in_unit(stats.sum(&:distance), unit),
-          flight_distance: in_unit(stats.sum(&:flight_distance), unit),
+          distance: Stat.convert_distance(stats.sum(&:distance), unit).round(1),
+          flight_distance: Stat.convert_distance(stats.sum(&:flight_distance), unit).round(1),
           countries: countries.keys.sort,
           cities_count: countries.values.sum(&:size)
         }
-      end
-
-      def in_unit(meters, unit)
-        (meters.to_f / ::DISTANCE_UNITS.fetch(unit.to_sym)).round(1)
       end
     end
   end
