@@ -29,6 +29,7 @@ class FirstAdminSetupsController < ApplicationController
     return redirect_to(new_user_session_path) unless @user
 
     if @user.persisted?
+      Rails.logger.info("First admin set up: user #{@user.id} from #{request.remote_ip}")
       persist_signup_locale(@user)
       sign_in(@user)
       redirect_to after_sign_in_path_for(@user)

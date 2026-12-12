@@ -45,6 +45,14 @@ RSpec.describe 'First admin setup', type: :request do
       expect(User.sole.settings['locale']).to eq('de')
     end
 
+    it 'keeps the language picked on the sign-up page that sent the visitor to setup' do
+      get new_user_registration_path, params: { locale: 'de' }
+      follow_redirect!
+      post first_admin_setup_path, params: params
+
+      expect(User.sole.settings['locale']).to eq('de')
+    end
+
     # Two visitors can both pass the page check before either has created an
     # account; the check repeated under the lock must stop the second one.
     it 'creates no second admin when an account appears after the page check' do
