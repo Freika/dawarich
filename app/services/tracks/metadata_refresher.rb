@@ -52,8 +52,12 @@ module Tracks
       track.with_lock do
         # Lock current members as well: parallel chunk processors do not take
         # the finalizer's per-user lock and can otherwise remove these points
-        # while the dependent statistics are being rebuilt.
-        points = track.points.select(:id, :timestamp, :altitude).order(:id).lock.to_a.sort_by(&:timestamp)
+        # while the dependent statistics are being rebuilt. Lock order stays
+        # ORDER BY id to match every other lock in the track pipeline
+        # (boundary_detector locks the same rows by id); sorting by timestamp
+        # here instead would invert the order and risk a deadlock.
+        points = track.points.select(:id, :timestamp, :altitude).order(:id).lock.to_a
+        points.sort_by!(&:timestamp)
         next :insufficient_points if points.size < 2
 
         start_at = Time.zone.at(points.first.timestamp)

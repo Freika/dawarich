@@ -300,8 +300,13 @@ class Tracks::BoundaryDetector
     sorted_tracks = track_group.sort_by(&:start_at)
     boundary_ids = sorted_tracks.map(&:id)
 
-    all_points = sorted_tracks.flat_map { |track| track.points.order(:timestamp).to_a }
-    unique_points = all_points.uniq(&:id).sort_by(&:timestamp)
+    # One query for the whole group instead of one per track, ordered in the
+    # database so no Ruby-side sort is needed. A long iOS sync produces many
+    # short tracks that all land in one group; the previous shape built three
+    # full copies of every point (per-track arrays, the flat_map result, the
+    # sorted uniq) which is what pushes a small host into swap.
+    track_ids = sorted_tracks.map(&:id)
+    unique_points = Point.where(track_id: track_ids).order(:timestamp, :id).to_a
     return false if unique_points.size < 2
 
     merged_distance = Point.calculate_distance_for_array_geocoder(unique_points, :m)
