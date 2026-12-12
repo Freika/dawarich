@@ -8,19 +8,37 @@ class OwnTracks::RecParser
   end
 
   def call
-    file.split("\n").map do |line|
-      # Try tab-separated first, then fall back to whitespace-separated
-      parts = line.split("\t")
+    each.compact
+  end
 
-      # If tab splitting didn't work (only 1 part), try whitespace splitting
-      parts = line.split(/\s+/, 3) if parts.size == 1
+  # Yields each parsed record instead of returning them all. Accepts a String
+  # (existing callers, e.g. specs) or an IO/lazy line source, so an importer can
+  # feed a large .rec file one line at a time without ever holding the whole
+  # file plus every parsed record in memory at once.
+  def each
+    return enum_for(:each) unless block_given?
 
-      Oj.load(parts[2]) if parts.size > 2 && parts[1].strip == '*'
-    rescue Oj::ParseError
-      # A .rec file is a line-delimited log of independent records. Skip a
-      # single unparseable (e.g. truncated) line rather than aborting the
-      # whole import; valid records on either side are still returned.
-      nil
-    end.compact
+    lines.each { |line| yield parse_line(line) }
+  end
+
+  private
+
+  def lines
+    file.respond_to?(:each_line) ? file.each_line : file.split("\n").each
+  end
+
+  def parse_line(line)
+    # Try tab-separated first, then fall back to whitespace-separated
+    parts = line.split("\t")
+
+    # If tab splitting didn't work (only 1 part), try whitespace splitting
+    parts = line.split(/\s+/, 3) if parts.size == 1
+
+    Oj.load(parts[2]) if parts.size > 2 && parts[1].strip == '*'
+  rescue Oj::ParseError
+    # A .rec file is a line-delimited log of independent records. Skip a
+    # single unparseable (e.g. truncated) line rather than aborting the
+    # whole import; valid records on either side are still returned.
+    nil
   end
 end

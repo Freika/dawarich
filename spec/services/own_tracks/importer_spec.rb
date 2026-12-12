@@ -69,6 +69,43 @@ RSpec.describe OwnTracks::Importer do
       end
     end
 
+    context 'when the file spans more than one insert batch' do
+      before do
+        stub_const('OwnTracks::Importer::BATCH_SIZE', 2)
+      end
+
+      it 'inserts every point across batches' do
+        expect { parser }.to change { Point.count }.by(9)
+      end
+
+      it 'reports progress as each batch is inserted' do
+        updates = []
+        allow_any_instance_of(described_class)
+          .to receive(:broadcast_import_progress) { |_, _, count| updates << count }
+
+        parser
+
+        # 9 points in batches of 2 -> 4 full batches (1..4) then the remainder.
+        expect(updates).to eq([2, 2, 2, 2, 1])
+      end
+    end
+
+    context 'with a file path that can be streamed' do
+      subject(:parser) { described_class.new(import, user.id, file_path.to_s).call }
+
+      it 'reads the file without loading it whole' do
+        allow(File).to receive(:read).and_call_original
+
+        parser
+
+        expect(File).not_to have_received(:read).with(file_path.to_s)
+      end
+
+      it 'creates the same points as the uploaded-file path' do
+        expect { parser }.to change { Point.count }.by(9)
+      end
+    end
+
     context 'when file is old' do
       let(:file_path) { Rails.root.join('spec/fixtures/files/owntracks/2023-02_old.rec') }
 
