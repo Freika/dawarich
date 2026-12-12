@@ -58,7 +58,7 @@ describe 'Track Segments API', type: :request do
         run_test!
       end
 
-      response '404', 'track not found' do
+      response '404', 'track not found, or outside the 12-month data window of the Dawarich Cloud Lite plan' do
         let(:Authorization) { "Bearer #{api_key}" }
         let(:track_id) { create(:track, user: create(:user)).id }
 
@@ -78,7 +78,7 @@ describe 'Track Segments API', type: :request do
       tags 'Tracks'
       description 'Send `transportation_mode` to override the detected mode, or `reset: true` to drop the ' \
                   'correction and re-run detection for the whole track (the segment list is replaced and ' \
-                  '`segment` is null).'
+                  '`segment` is null). Sending both returns 400 `conflicting_parameters`.'
       consumes 'application/json'
       produces 'application/json'
       parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
@@ -107,9 +107,17 @@ describe 'Track Segments API', type: :request do
         run_test!
       end
 
-      response '400', 'neither transportation_mode nor reset given' do
+      response '400', 'missing_parameter: neither transportation_mode nor reset given; ' \
+                      'conflicting_parameters: both given' do
         let(:Authorization) { "Bearer #{api_key}" }
         let(:body) { {} }
+
+        schema type: :object,
+               properties: {
+                 error: { type: :string, enum: %w[missing_parameter conflicting_parameters] },
+                 message: { type: :string }
+               },
+               required: %w[error message]
 
         run_test!
       end

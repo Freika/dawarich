@@ -64,6 +64,31 @@ RSpec.describe '/api/v1/tracks/:track_id/segments', type: :request do
 
       expect(response).to have_http_status(:unauthorized)
     end
+
+    context 'when user is on lite plan' do
+      let(:old_track) { create(:track, user: user, start_at: 13.months.ago, end_at: 13.months.ago + 1.hour) }
+
+      before do
+        allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+        # update_column bypasses the activate callback that resets plan to :pro
+        user.update_column(:plan, User.plans[:lite])
+      end
+
+      it 'returns the segments of a track inside the data window' do
+        get api_v1_track_segments_url(track), headers: headers
+
+        expect(response).to have_http_status(:ok)
+        expect(json['segments'].pluck('id')).to eq([first_segment.id, second_segment.id])
+      end
+
+      it 'returns 404 for a track older than the data window' do
+        create(:track_segment, :anchored, track: old_track)
+
+        get api_v1_track_segments_url(old_track), headers: headers
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
   end
 
   describe 'PATCH /api/v1/tracks/:track_id/segments/:id' do
@@ -113,22 +138,57 @@ RSpec.describe '/api/v1/tracks/:track_id/segments', type: :request do
       expect(json['error']).to eq('missing_parameter')
     end
 
-    it 'resets to auto-detection via the segment editor' do
+    it 'returns 400 when both a mode and reset are given, leaving the correction alone' do
       first_segment.update!(transportation_mode: 'driving', corrected_at: 1.day.ago, source: 'user')
-      expect(Tracks::Reprocessor).to receive(:reprocess).with(track)
 
       patch api_v1_track_segment_url(track, first_segment),
-            params: { reset: true }, headers: headers, as: :json
+            params: { transportation_mode: 'walking', reset: true }, headers: headers, as: :json
+
+      expect(response).to have_http_status(:bad_request)
+      expect(json['error']).to eq('conflicting_parameters')
+      expect(first_segment.reload.transportation_mode).to eq('driving')
+      expect(first_segment.corrected_at).to be_present
+    end
+
+    it 'applies the mode when reset is false' do
+      patch api_v1_track_segment_url(track, first_segment),
+            params: { transportation_mode: 'driving', reset: false }, headers: headers, as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(json['segment']).to be_nil
-      expect(json).to include('dominant_mode', 'segments', 'enabled_modes')
-      expect(first_segment.reload.corrected_at).to be_nil
+      expect(first_segment.reload.transportation_mode).to eq('driving')
+    end
+
+    context 'when resetting a track with recorded points' do
+      before do
+        base_ts = 2.hours.ago.to_i
+        30.times do |i|
+          create(:point, track: track, user: user, lonlat: "POINT(#{i * 0.001} 0)", timestamp: base_ts + (i * 60))
+        end
+        first_segment.update!(transportation_mode: 'driving', corrected_at: 1.day.ago, source: 'user')
+        track.update!(dominant_mode: :driving)
+      end
+
+      it 'replaces the corrected segment with freshly detected segments' do
+        patch api_v1_track_segment_url(track, first_segment),
+              params: { reset: true }, headers: headers, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json['segment']).to be_nil
+        expect(TrackSegment.exists?(first_segment.id)).to be(false)
+
+        regenerated = track.track_segments.order(:start_at, :start_index)
+        expect(regenerated).to be_present
+        expect(regenerated.pluck(:source)).not_to include('user')
+        expect(json['segments'].pluck('id')).to eq(regenerated.pluck(:id))
+        expect(json['segments'].pluck('manually_corrected')).to all(be(false))
+        expect(json['dominant_mode']).to eq(track.reload.dominant_mode)
+        expect(json['dominant_mode']).not_to eq('driving')
+      end
     end
 
     it 'returns 422 reprocess_failed when re-detection fails' do
       first_segment.update!(transportation_mode: 'driving', corrected_at: 1.day.ago, source: 'user')
-      allow(Tracks::Reprocessor).to receive(:reprocess).and_raise(StandardError, 'boom')
+      allow(TransportationModes::FeatureExtractor).to receive(:call).and_raise(ActiveRecord::StatementInvalid)
       allow(ExceptionReporter).to receive(:call)
 
       patch api_v1_track_segment_url(track, first_segment),
@@ -174,6 +234,18 @@ RSpec.describe '/api/v1/tracks/:track_id/segments', type: :request do
         expect(response).to have_http_status(:forbidden)
         expect(json['error']).to eq('write_api_restricted')
         expect(first_segment.reload.transportation_mode).to eq('cycling')
+      end
+
+      it 'returns 403 write_api_restricted for a track older than the data window' do
+        old_track = create(:track, user: user, start_at: 13.months.ago, end_at: 13.months.ago + 1.hour)
+        old_segment = create(:track_segment, :anchored, track: old_track, transportation_mode: :cycling)
+
+        patch api_v1_track_segment_url(old_track, old_segment),
+              params: { transportation_mode: 'driving' }, headers: headers, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json['error']).to eq('write_api_restricted')
+        expect(old_segment.reload.transportation_mode).to eq('cycling')
       end
     end
   end

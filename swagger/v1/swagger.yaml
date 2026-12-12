@@ -6856,7 +6856,8 @@ paths:
                 - enabled_modes
                 - segments
         '404':
-          description: track not found
+          description: track not found, or outside the 12-month data window of the
+            Dawarich Cloud Lite plan
         '401':
           description: unauthorized
   "/api/v1/tracks/{track_id}/segments/{id}":
@@ -6866,7 +6867,8 @@ paths:
       - Tracks
       description: 'Send `transportation_mode` to override the detected mode, or `reset:
         true` to drop the correction and re-run detection for the whole track (the
-        segment list is replaced and `segment` is null).'
+        segment list is replaced and `segment` is null). Sending both returns 400
+        `conflicting_parameters`.'
       parameters:
       - name: Authorization
         in: header
@@ -7051,7 +7053,23 @@ paths:
                 - segments
                 - segment
         '400':
-          description: neither transportation_mode nor reset given
+          description: 'missing_parameter: neither transportation_mode nor reset given;
+            conflicting_parameters: both given'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                    - missing_parameter
+                    - conflicting_parameters
+                  message:
+                    type: string
+                required:
+                - error
+                - message
         '422':
           description: mode not enabled
           content:

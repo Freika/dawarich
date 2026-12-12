@@ -15,6 +15,8 @@ class Api::V1::Tracks::SegmentsController < ApiController
     segment = @track.track_segments.find(params[:id])
     editor = Tracks::SegmentEditor.new(segment, current_api_user)
 
+    return render_conflicting_parameters if reset? && params[:transportation_mode].present?
+
     result =
       if reset?
         editor.reset_to_auto
@@ -34,7 +36,7 @@ class Api::V1::Tracks::SegmentsController < ApiController
   private
 
   def load_track
-    @track = current_api_user.tracks.find(params[:track_id])
+    @track = current_api_user.scoped_tracks.find(params[:track_id])
   end
 
   def reset?
@@ -60,6 +62,13 @@ class Api::V1::Tracks::SegmentsController < ApiController
     render json: {
       error: 'missing_parameter',
       message: 'Provide either transportation_mode or reset: true'
+    }, status: :bad_request
+  end
+
+  def render_conflicting_parameters
+    render json: {
+      error: 'conflicting_parameters',
+      message: 'Provide either transportation_mode or reset: true, not both'
     }, status: :bad_request
   end
 
