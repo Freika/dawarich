@@ -18,10 +18,10 @@ module Exploration
       SOURCES.each do |file, version|
         path = root.join(file)
         expected = checksums.fetch(file)
-        raise 'Achievement catalog checksum mismatch' unless Digest::SHA256.file(path).hexdigest == expected
+        raise "Achievement catalog checksum mismatch: #{file}" unless Digest::SHA256.file(path).hexdigest == expected
 
         json = JSON.parse(Zlib::GzipReader.open(path, &:read))
-        raise 'Achievement catalog version mismatch' unless json.fetch('version') == version
+        raise "Achievement catalog version mismatch: #{file}" unless json.fetch('version') == version
 
         json.fetch('features').each { |feature| insert(dataset, feature, version, json['attribution']) }
       end

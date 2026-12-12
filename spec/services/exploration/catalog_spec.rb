@@ -43,6 +43,7 @@ RSpec.describe Exploration::Catalog do
     wrong = instance_double(Digest::SHA256, hexdigest: '0' * 64)
     allow(Digest::SHA256).to receive(:file).with(tampered).and_return(wrong)
 
-    expect { described_class.import!(dataset) }.to raise_error('Achievement catalog checksum mismatch')
+    expect { described_class.import!(dataset) }
+      .to raise_error('Achievement catalog checksum mismatch: bulgaria.geojson.gz')
   end
 end

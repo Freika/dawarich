@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### ⚠️ Upgrade notes
 
 - New self-hosted installs no longer start with the `demo@dawarich.app` / `safepassword` account. Existing instances keep their users. If you still sign in as `demo@dawarich.app`, change that account's email and password in Settings, or create your own administrator and delete the demo account, because its password is public.
+- The city and national park catalog now includes Bulgaria, so after the upgrade the next achievements refresh installs the new boundary data in the background and then recalculates every user's exploration progress once from their full history; on instances with long histories this keeps the achievements and low-priority Sidekiq queues busy for a while. Public achievement pages pause until it finishes. Cards already earned stay and are not announced again. The previous boundary data stays in the database.
 
 ### Added
 
@@ -16,7 +17,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Dawarich Wrapped: your year in review as a passport. Open it from the year-end digest page: the cover opens onto a map of the countries you visited, every country gets a stamp, and a travel log shows your busiest month, how you travelled and how the year compares with the last one. Download each page as a story image for Instagram or share it from your phone. On Dawarich Cloud you can also share a link that shows a wide preview card and stays open until you turn it off or make a new one; self-hosted instances share the images and a link to dawarich.app/wrapped. From December 1 you can create and refresh the Wrapped for the current year.
 - Choose what your Wrapped shows before you share it. By default the map, the distance, the number of countries and cities, how you travelled and the comparison with last year are shown; city names, time spent per country and the monthly chart stay private until you turn them on. Points, tracks and places are never included.
 - Around December 15 you get a reminder that your Wrapped is ready, in the app, and by email when the instance can send mail. Turn it off with the yearly digest email setting.
-- Explore 27 Bulgarian cities with city cards, from Sofia, Plovdiv and Varna to every provincial capital, and collect Rila, Pirin and Central Balkan, Bulgaria's three national parks. Boundaries come from OpenStreetMap, like the German pilot catalog, in a separate regional file. Where OpenStreetMap has no boundary for the city itself, the card covers the city's municipality, including its villages. After the upgrade the updated boundary data installs in the background and exploration progress is recalculated once. Thanks @todorivanov! (#3955)
+- Explore 27 Bulgarian cities with city cards, from Sofia, Plovdiv and Varna to every provincial capital, and collect Rila, Pirin and Central Balkan, Bulgaria's three national parks. Boundaries come from OpenStreetMap, like the German pilot catalog. Where OpenStreetMap has no boundary for the city itself, the card covers the city's municipality, which usually includes nearby villages. Thanks @todorivanov! (#3955)
 
 ### Changed
 
