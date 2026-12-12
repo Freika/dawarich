@@ -4,13 +4,11 @@ class Trips::CalculatePathJob < Trips::CalculationStepJob
   RUN_TOKEN_INDEX = 1
 
   def perform(trip_id, run_token = nil)
-    trip, placeholder_shown = Trip.transaction do
-      record = Trip.joins(:user).lock('FOR UPDATE OF trips').find(trip_id)
-      blank_path = record.path.blank?
-      record.calculate_path
-      record.save!
-      [record, blank_path]
-    end
+    trip = find_trip_with_owner(trip_id)
+    placeholder_shown = trip.path.blank?
+
+    trip.calculate_path
+    trip.save!
 
     Turbo::StreamsChannel.broadcast_refresh_to(trip) if placeholder_shown && trip.path.present?
     Trips::CalculateAllJob.tally_completion(trip_id, run_token)
