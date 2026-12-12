@@ -28,18 +28,24 @@
           </div>
         <% end %>
 
-        <div class="divider"><%= t('.or') %></div>
+        <% if DawarichSettings.email_configured? %>
+          <div class="divider"><%= t('.or') %></div>
 
-        <%= form_with url: email_fallback_auth_account_link_path, method: :post, data: { turbo: false } do %>
-          <%= submit_tag t('.email_me_a_confirmation_link_instead'), class: 'btn btn-ghost w-full' %>
+          <%= form_with url: email_fallback_auth_account_link_path, method: :post, data: { turbo: false } do %>
+            <%= submit_tag t('.email_me_a_confirmation_link_instead'), class: 'btn btn-ghost w-full' %>
+          <% end %>
+
+          <p class="text-xs text-base-content/50 mt-4">
+            <%= t('.forgot_your_password') %>
+            <%= link_to t('.reset_it'), new_user_password_path, class: 'link' %>
+            <%= t('.or') %>
+            <%= link_to t('.go_back_to_sign_in'), new_user_session_path, class: 'link', data: { turbo: false } %>.
+          </p>
+        <% else %>
+          <p class="text-xs text-base-content/50 mt-4">
+            <%= link_to t('.go_back_to_sign_in').upcase_first, new_user_session_path, class: 'link', data: { turbo: false } %>
+          </p>
         <% end %>
-
-        <p class="text-xs text-base-content/50 mt-4">
-          <%= t('.forgot_your_password') %>
-          <%= link_to t('.reset_it'), new_user_password_path, class: 'link' %>
-          <%= t('.or') %>
-          <%= link_to t('.go_back_to_sign_in'), new_user_session_path, class: 'link', data: { turbo: false } %>.
-        </p>
       </div>
     </div>
   </div>

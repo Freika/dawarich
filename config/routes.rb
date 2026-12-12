@@ -310,6 +310,7 @@ Rails.application.routes.draw do
     registrations: 'users/registrations',
     sessions: 'users/sessions',
     passwords: 'users/passwords',
+    unlocks: 'users/unlocks',
     omniauth_callbacks: 'users/omniauth_callbacks'
   }
 

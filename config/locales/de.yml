@@ -217,6 +217,7 @@ de:
         current_password: Aktuelles Passwort
         required_to_confirm_your_changes: "(erforderlich, um deine Änderungen zu bestätigen)"
         oauth_current_password_hint: "(nur nötig, um E-Mail oder Passwort zu ändern. Noch kein Passwort gesetzt? Melde dich ab und nutze „Passwort vergessen?“)"
+        oauth_current_password_hint_ask_administrator: "(nur nötig, um E-Mail oder Passwort zu ändern. Noch kein Passwort gesetzt? Bitte die Administration des Servers, eins unter Einstellungen, Benutzer zu setzen.)"
         import_your_data: Daten importieren
         upload_a_zip_file_containing_your_exported_dawarich_data_to: "Lade eine ZIP-Datei mit deinen exportierten Dawarich-Daten hoch, um deine Punkte, Reisen und Einstellungen wiederherzustellen. Verbindungen zu Integrationen (Immich, Photoprism, AirTrail, TeslaMate) werden nicht wiederhergestellt; verbinde sie unter Einstellungen → Integrationen neu."
         select_zip_archive: ZIP-Archiv auswählen
@@ -325,6 +326,7 @@ de:
         register: Registrieren
         forgot_your_password: Passwort vergessen?
         didn_t_receive_unlock_instructions: Keine Entsperranweisungen erhalten?
+        ask_administrator: "Passwort vergessen oder Konto gesperrt? Wende dich an die Administration des Servers."
     unlocks:
       new:
         resend_unlock_instructions: Entsperranweisungen erneut senden
