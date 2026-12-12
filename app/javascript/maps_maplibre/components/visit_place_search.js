@@ -6,21 +6,16 @@ const MOVE_THRESHOLD_M = 100
 const THROTTLED_RETRY_MS = 1200
 
 export class VisitPlaceSearch {
-  constructor(visitId, lat, lon, mountEl, apiKey = null, options = {}) {
+  constructor(visitId, lat, lon, mountEl, options = {}) {
     this.onSelect = options.onSelect
     this.visitId = visitId
     this.lat = parseFloat(lat)
     this.lon = parseFloat(lon)
     this.mount = mountEl
-    this.apiKey = apiKey
     this.debounceTimer = null
     this.retryTimer = null
     this.abortController = null
     this.open = false
-  }
-
-  authHeaders() {
-    return this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}
   }
 
   toggle() {
@@ -72,7 +67,7 @@ export class VisitPlaceSearch {
 
     try {
       const res = await fetch(`/api/v1/places/search?${params}`, {
-        headers: { Accept: "application/json", ...this.authHeaders() },
+        headers: { Accept: "application/json" },
         signal: this.abortController.signal,
       })
       const data = await res.json()
@@ -188,7 +183,6 @@ export class VisitPlaceSearch {
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
-        ...this.authHeaders(),
         ...(token ? { "X-CSRF-Token": token } : {}),
       },
       body: JSON.stringify(body),

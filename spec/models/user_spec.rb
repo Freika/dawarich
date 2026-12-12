@@ -610,11 +610,35 @@ RSpec.describe User, type: :model do
 
         expect(Rails.cache.read(cache_key)).to be_nil
       end
+
+      it 'evicts the plan cached for the web session as well' do
+        session_cache_key = "rack_attack/session_plan/#{user.id}"
+        Rails.cache.write(session_cache_key, 'lite', expires_in: 2.minutes)
+
+        user.update!(plan: :pro)
+
+        expect(Rails.cache.read(session_cache_key)).to be_nil
+      end
     end
   end
 
   describe 'methods' do
     let(:user) { create(:user) }
+
+    describe '#client_cache_scope' do
+      it 'is stable for a user and differs between users' do
+        expect(user.client_cache_scope).to eq(user.reload.client_cache_scope)
+        expect(user.client_cache_scope).not_to eq(create(:user).client_cache_scope)
+      end
+
+      it 'does not reveal the API key' do
+        expect(user.client_cache_scope).not_to include(user.api_key.first(8))
+      end
+
+      it 'changes when the API key is rotated' do
+        expect { user.update!(api_key: SecureRandom.hex(32)) }.to(change { user.client_cache_scope })
+      end
+    end
 
     describe '#supporter_info with the app_store_supporter flag' do
       context 'when self-hosted' do

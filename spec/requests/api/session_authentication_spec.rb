@@ -1,0 +1,111 @@
+# frozen_string_literal: true
+
+require 'rails_helper'
+
+# The web app calls the API with the browser's sign-in session instead of the
+# user's API key, so the key never has to be rendered into the page. External
+# clients keep authenticating with the key.
+RSpec.describe 'API session authentication', type: :request do
+  let(:user) { create(:user) }
+
+  around do |example|
+    forgery_protection = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    example.run
+  ensure
+    ActionController::Base.allow_forgery_protection = forgery_protection
+  end
+
+  def csrf_token
+    get stats_path
+    follow_redirect! while response.redirect?
+    response.body[/<meta name="csrf-token" content="([^"]+)"/, 1].tap do |token|
+      raise 'csrf-token meta tag not rendered' if token.blank?
+    end
+  end
+
+  def update_settings(headers = {})
+    patch '/api/v1/settings', params: { settings: { route_opacity: 0.42 } }, headers:, as: :json
+  end
+
+  context 'with a signed-in session and no API key' do
+    before { sign_in user }
+
+    it 'serves reads' do
+      get '/api/v1/settings'
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['status']).to eq('success')
+    end
+
+    it 'accepts a write that carries the CSRF token' do
+      update_settings('X-CSRF-Token' => csrf_token)
+
+      expect(response).to have_http_status(:ok)
+      expect(user.reload.safe_settings.route_opacity.to_f).to eq(0.42)
+    end
+
+    it 'rejects a write without the CSRF token and changes nothing' do
+      update_settings
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(user.reload.safe_settings.route_opacity.to_f).not_to eq(0.42)
+    end
+
+    it 'rejects a write with a forged CSRF token' do
+      update_settings('X-CSRF-Token' => 'forged')
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'does not fall back to the session when a wrong API key is sent' do
+      get '/api/v1/settings', headers: { 'Authorization' => 'Bearer wrong-key' }
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'authenticates as the key owner when a key is sent' do
+      other = create(:user)
+      get '/api/v1/users/me', headers: { 'Authorization' => "Bearer #{other.api_key}" }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.dig('user', 'email')).to eq(other.email)
+    end
+
+    it 'keeps the MCP endpoint key-only' do
+      post '/api/v1/mcp', params: { jsonrpc: '2.0', id: 1, method: 'tools/list' }, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  context 'with an API key and no session' do
+    it 'accepts a write without a CSRF token' do
+      update_settings('Authorization' => "Bearer #{user.api_key}")
+
+      expect(response).to have_http_status(:ok)
+      expect(user.reload.safe_settings.route_opacity.to_f).to eq(0.42)
+    end
+  end
+
+  context 'without a session or an API key' do
+    it 'rejects reads' do
+      get '/api/v1/settings'
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  context 'when the signed-in user is not in good standing' do
+    before do
+      user.update_columns(status: User.statuses[:inactive])
+      sign_in user
+    end
+
+    it 'applies the same active-account check as key clients' do
+      update_settings('X-CSRF-Token' => csrf_token)
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+end

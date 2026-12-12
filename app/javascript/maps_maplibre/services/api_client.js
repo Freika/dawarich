@@ -1,5 +1,6 @@
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
+import { apiHeaders } from "maps_maplibre/utils/api_headers"
 import { maskPrivacyZones } from "./api/helpers"
 import { pointsApi } from "./api/points_api"
 import { tracksApi } from "./api/tracks_api"
@@ -8,10 +9,10 @@ import { visitsPlacesApi } from "./api/visits_places_api"
 /**
  * API client for Maps V2. Domain reads and writes live in ./api/ and are
  * mixed into the prototype, so callers keep using `client.fetchX()`.
+ * Requests authenticate with the browser's sign-in session.
  */
 export class ApiClient {
-  constructor(apiKey, importId = null) {
-    this.apiKey = apiKey
+  constructor(importId = null) {
     this.baseURL = "/api/v1"
     this.importId = importId
   }
@@ -168,10 +169,7 @@ export class ApiClient {
   }
 
   getHeaders() {
-    return {
-      Authorization: `Bearer ${this.apiKey}`,
-      "Content-Type": "application/json",
-    }
+    return apiHeaders()
   }
 }
 

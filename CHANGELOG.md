@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changed
 
+- Pages in the web app no longer contain your API key. The map, trips, stats and photo thumbnails now reach the API with your sign-in session, so the key isn't visible in the page source, in photo links or to browser extensions. OwnTracks, Overland, the mobile app and other API clients keep using the API key exactly as before. A web session can read through the API, but it can only change data from Dawarich's own pages.
 - The year-end digest email on January 2 is redesigned: your Wrapped card on top, then the year in detail, with first-time places, where you spent the most time, monthly distance, how you travelled and the comparison with last year.
 
 ### Fixed

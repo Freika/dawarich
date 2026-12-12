@@ -154,8 +154,21 @@ class ApiController < ApplicationController
     false
   end
 
+  # External clients authenticate with their API key. The web app sends no key
+  # and rides on the browser's sign-in session instead, so the key is never
+  # rendered into a page. A request that carries a key is judged by the key
+  # alone: a wrong key is a 401, never a fall-through to the session.
   def current_api_user
-    @current_api_user ||= User.find_by(api_key:)
+    return @current_api_user if defined?(@current_api_user)
+
+    @current_api_user = api_key.present? ? User.find_by(api_key:) : session_api_user
+  end
+
+  # A cookie travels with any request the browser makes, so a session counts
+  # only for reads or for writes that prove they came from our own pages
+  # (the X-CSRF-Token header). A forged write is treated as unauthenticated.
+  def session_api_user
+    current_user if verified_request?
   end
 
   def api_key

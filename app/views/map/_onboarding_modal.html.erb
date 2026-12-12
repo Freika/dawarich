@@ -200,7 +200,7 @@
               </p>
               <div class="flex justify-center">
                 <div class="bg-white p-3 rounded-lg shadow-inner">
-                  <%= api_key_qr_code(current_user, size: 3) %>
+                  <%= turbo_frame_tag 'onboarding-api-key-qr', src: api_key_qr_settings_onboarding_path, loading: :lazy %>
                 </div>
               </div>
             </div>

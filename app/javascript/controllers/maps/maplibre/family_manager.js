@@ -23,11 +23,7 @@ export class FamilyManager {
       this.controller.loadingBadge.start("family")
 
       const response = await fetch("/api/v1/families/locations", {
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${this.controller.apiKeyValue}`,
-        },
+        headers: { Accept: "application/json" },
       })
 
       if (!response.ok) {
@@ -72,13 +68,7 @@ export class FamilyManager {
       const params = new URLSearchParams({ start_at: startAt, end_at: endAt })
       const response = await fetch(
         `/api/v1/families/locations/history?${params}`,
-        {
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${this.controller.apiKeyValue}`,
-          },
-        },
+        { headers: { Accept: "application/json" } },
       )
 
       if (!response.ok) return

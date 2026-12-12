@@ -80,11 +80,17 @@ test("the Visit picker renders only canonical Place rows", () => {
 
 test("form picker selection reports a saved Place without patching a Visit", async () => {
   let selected
-  const search = new context.VisitPlaceSearch(null, 52.52, 13.405, {}, null, {
-    onSelect: (place) => {
-      selected = place
+  const search = new context.VisitPlaceSearch(
+    null,
+    52.52,
+    13.405,
+    {},
+    {
+      onSelect: (place) => {
+        selected = place
+      },
     },
-  })
+  )
   search.patchVisit = () => {
     throw new Error("must not PATCH")
   }
@@ -94,9 +100,15 @@ test("form picker selection reports a saved Place without patching a Visit", asy
 })
 
 test("form picker lists saved Places without immediate Place creation", () => {
-  const search = new context.VisitPlaceSearch(null, 52.52, 13.405, {}, null, {
-    onSelect() {},
-  })
+  const search = new context.VisitPlaceSearch(
+    null,
+    52.52,
+    13.405,
+    {},
+    {
+      onSelect() {},
+    },
+  )
   search.list = {
     innerHTML: "",
     querySelectorAll: () => [],
@@ -123,7 +135,6 @@ test("Enter in the form picker search prevents implicit form submission", () => 
     {
       querySelector: () => input,
     },
-    null,
     { onSelect() {} },
   )
   search.fetchResults = () => {}

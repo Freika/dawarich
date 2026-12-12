@@ -16,7 +16,9 @@ module TileCacheable
 
   def show
     started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    # Auth is header-only, so URL-keyed caches need Vary to keep users' tiles apart.
+    # Key clients authenticate by header, so URL-keyed caches need Vary to keep
+    # their tiles apart. The web app rides on its session cookie instead; its tile
+    # URLs carry the user's cache scope (`u`) for the same reason.
     response.headers['Vary'] = [response.headers['Vary'], 'Authorization'].compact.join(', ')
 
     # A partial or unparsable range used to fall back to "now"/whole-account in

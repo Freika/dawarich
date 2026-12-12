@@ -45,7 +45,6 @@ RSpec.describe Trips::Photos do
       before do
         allow(user).to receive(:immich_integration_configured?).and_return(true)
         allow(user).to receive(:photoprism_integration_configured?).and_return(false)
-        allow(user).to receive(:api_key).and_return('test-api-key')
 
         allow(Photos::Search).to receive(:new)
           .with(user, start_date: '2024-01-01T10:00:00Z', end_date: '2024-01-07T18:30:00Z')
@@ -57,14 +56,14 @@ RSpec.describe Trips::Photos do
         expected_result = [
           {
             id: 1,
-            url: '/api/v1/photos/1/thumbnail.jpg?api_key=test-api-key&source=immich',
+            url: '/api/v1/photos/1/thumbnail.jpg?source=immich',
             source: 'immich',
             orientation: 'landscape',
             taken_at: '2024-01-02T13:30:00Z'
           },
           {
             id: 2,
-            url: '/api/v1/photos/2/thumbnail.jpg?api_key=test-api-key&source=photoprism',
+            url: '/api/v1/photos/2/thumbnail.jpg?source=photoprism',
             source: 'photoprism',
             orientation: 'portrait',
             taken_at: '2024-01-03T08:00:00Z'

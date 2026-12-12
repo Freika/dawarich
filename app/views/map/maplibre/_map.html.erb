@@ -2,7 +2,7 @@
     Locals: start_at, end_at - the period the layers load %>
 <div id="maps-maplibre-container"
      data-controller="maps--maplibre maps--maplibre-realtime"
-     data-maps--maplibre-api-key-value="<%= current_user.api_key %>"
+     data-maps--maplibre-cache-scope-value="<%= current_user.client_cache_scope %>"
      data-maps--maplibre-start-date-value="<%= start_at.iso8601 %>"
      data-maps--maplibre-end-date-value="<%= end_at.iso8601 %>"
      data-maps--maplibre-timezone-value="<%= current_user.timezone_iana %>"

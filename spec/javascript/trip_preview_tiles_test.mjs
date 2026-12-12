@@ -73,9 +73,8 @@ const { default: PreviewController } = await import(
     class TripPlanLayer {}
     const RouteSegmenter = {}
     class ApiClient {
-      constructor(apiKey) { this.apiKey = apiKey }
       fetchHistoryBounds(params) {
-        env.boundsRequests.push({ apiKey: this.apiKey, ...params })
+        env.boundsRequests.push(params)
         return Promise.resolve(env.bounds)
       }
     }
@@ -120,7 +119,7 @@ async function preview(t, values = {}) {
     hasLinesUrlValue: false,
     hasLinesValue: false,
     hasPlanValue: false,
-    apiKeyValue: "secret-key",
+    cacheScopeValue: "scope-1",
     tilesUrlValue: "",
     boundsValue: [],
     ...values,
@@ -144,7 +143,7 @@ test("a trip card draws its route from the trip tiles", async (t) => {
     ],
   })
 
-  assert.equal(env.initializeCalls.at(-1)[2], "secret-key")
+  assert.equal(env.initializeCalls.at(-1).length, 2)
   assert.equal(lineSource(map).type, "vector")
   assert.deepEqual(lineSource(map).tiles, [
     "/api/v1/tiles/trips/7/{z}/{x}/{y}.mvt?v=1",
@@ -165,7 +164,6 @@ test("a new date range shows the tracks of that range", async (t) => {
   })
 
   assert.deepEqual(env.boundsRequests.at(-1), {
-    apiKey: "secret-key",
     start_at: "2026-01-01T10:00",
     end_at: "2026-01-02T10:00",
   })
@@ -174,6 +172,9 @@ test("a new date range shows the tracks of that range", async (t) => {
   assert.equal(path, "/api/v1/tiles/tracks/{z}/{x}/{y}.mvt")
   assert.equal(params.get("start_at"), "2026-01-01T10:00")
   assert.equal(params.get("end_at"), "2026-01-02T10:00")
+  // Range tile URLs look alike across accounts; the scope keeps a shared
+  // browser's HTTP cache per user.
+  assert.equal(params.get("u"), "scope-1")
   assert.equal(lineLayer(map)["source-layer"], "tracks")
   assert.deepEqual(map.fits.at(-1), [
     [2, 48],
@@ -210,7 +211,7 @@ test("a range chosen before the map loads is drawn once it loads", async (t) => 
     hasLinesUrlValue: false,
     hasLinesValue: false,
     hasPlanValue: false,
-    apiKeyValue: "secret-key",
+    cacheScopeValue: "scope-1",
     tilesUrlValue: "/api/v1/tiles/trips/7/{z}/{x}/{y}.mvt?v=1",
     boundsValue: [
       [13.4, 52.5],

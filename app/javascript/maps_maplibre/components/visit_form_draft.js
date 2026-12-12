@@ -35,7 +35,6 @@ export class VisitFormDraft {
       c.latitudeInputTarget.value,
       c.longitudeInputTarget.value,
       c.placeSearchTarget,
-      c.apiKeyValue,
       { onSelect: (selected) => this.select(selected) },
     )
     if (place?.id) {
@@ -75,7 +74,6 @@ export class VisitFormDraft {
     })
     try {
       const response = await fetch(`/api/v1/places/search?${params}`, {
-        headers: { Authorization: `Bearer ${c.apiKeyValue}` },
         signal: this.events.signal,
       })
       if (!response.ok) return

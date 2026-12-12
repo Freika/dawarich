@@ -3,7 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe 'API Rate Limiting', type: :request do
-  let(:original_limits) { Rack::Attack.api_rate_limits.dup }
+  let!(:original_limits) { Rack::Attack.api_rate_limits.dup }
 
   before do
     # Rack::Attack is globally disabled in test env so unrelated request
@@ -262,6 +262,64 @@ RSpec.describe 'API Rate Limiting', type: :request do
 
         expect(response).to have_http_status(:ok)
       end
+    end
+  end
+
+  # The web app calls the API with its sign-in session and no key; it must
+  # count against the same per-user budgets as a key client.
+  describe 'session-authenticated requests' do
+    let!(:user) do
+      u = create(:user)
+      # update_columns bypasses the activate callback that resets plan to :pro
+      u.update_columns(plan: User.plans[:lite])
+      u
+    end
+    let(:original_tiles_limit) { Rack::Attack.tiles_limit }
+
+    before do
+      original_tiles_limit
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+      sign_in user
+    end
+
+    after { Rack::Attack.tiles_limit = original_tiles_limit }
+
+    it 'applies the plan limit' do
+      get api_v1_points_url
+
+      expect(response).to have_http_status(:ok)
+      expect(response.headers['X-RateLimit-Limit']).to eq('200')
+    end
+
+    it 'throttles after the plan limit' do
+      Rack::Attack.api_rate_limits = { 'lite' => 3, 'pro' => 5 }
+
+      4.times { get api_v1_points_url }
+
+      expect(response).to have_http_status(:too_many_requests)
+    end
+
+    it 'throttles tiles' do
+      Rack::Attack.tiles_limit = 3
+
+      4.times { get '/api/v1/tiles/points/0/0/0.mvt' }
+
+      expect(response).to have_http_status(:too_many_requests)
+    end
+
+    it 'throttles heavy recomputes' do
+      6.times { post '/api/v1/recalculations' }
+
+      expect(response).to have_http_status(:too_many_requests)
+    end
+
+    it 'keeps its budget apart from an api_key that spells the session key' do
+      Rack::Attack.tiles_limit = 3
+
+      3.times { get '/api/v1/tiles/points/0/0/0.mvt', params: { api_key: "user:#{user.id}" } }
+      get '/api/v1/tiles/points/0/0/0.mvt'
+
+      expect(response).not_to have_http_status(:too_many_requests)
     end
   end
 

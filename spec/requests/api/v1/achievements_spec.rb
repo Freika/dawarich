@@ -16,8 +16,7 @@ RSpec.describe 'Mobile achievements API', type: :request do
     allow(Achievements::RegionSilhouettes).to receive(:collection).and_return(nil)
   end
 
-  it 'requires API authentication without accepting a web session' do
-    sign_in user
+  it 'requires authentication' do
     get '/api/v1/achievements'
     expect(response).to have_http_status(:unauthorized)
   end

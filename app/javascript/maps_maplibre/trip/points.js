@@ -18,7 +18,7 @@ export function ensureTripPoints(controller) {
 async function loadTripPoints(controller) {
   setPointsLoading(controller, true)
   try {
-    const api = new ApiClient(controller.apiKeyValue)
+    const api = new ApiClient()
     const [{ points }, { zones }] = await Promise.all([
       api.fetchAllPoints({
         start_at: controller.startedAtValue,
