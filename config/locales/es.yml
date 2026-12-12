@@ -2766,26 +2766,6 @@ es:
         month_year_in_review: Tu %{month} %{year} en revisión
         new_country_line: "→ %{country}  (nuevo país)"
         new_city_line: "→ %{city}  (nueva ciudad)"
-      year_end_digest:
-        the_numbers: LOS NÚMEROS
-        distance: Distancia
-        countries: Países
-        cities: Ciudades
-        activity_heatmap: ACTIVIDAD EN CALORIMETRIA
-        none_light_moderate_high_peak: "· none ░ ligero ▒ moderado ▓ alto █ pico"
-        monthly_distance: DISTANCIA MENSUAL
-        top_countries: PAÍSES MÁS VISITADOS
-        vs_previous_year: VS AÑO ANTERIOR
-        view_full_insights_rarr: Ver detalles completos →
-        share_your_year_rarr: Compartir tu año →
-        you_re_receiving_this_because_yearly_digest_emails_are_on: Estás recibiendo este correo porque los correos de resumen anual están habilitados para tu cuenta.
-        manage_email_preferences: Gestiona preferencias de correo electrónico
-        view_full_insights: "-> Ver detalles completos:"
-        share_your_year: "-> Compartir tu año:"
-        you_re_receiving_this_because_yearly_digest_emails_are_on_3: Estás recibiendo este correo porque los correos de resumen anual están habilitados.
-        manage_email_preferences_2: 'Gestiona preferencias de correo electrónico:'
-        year_in_review_title: "Tu resumen del año %{year}"
-        year_at_a_glance: "Aquí tienes un vistazo a tu %{year}."
   users_mailer:
     account_destroy_confirmation:
       confirm_account_deletion: Confirmar eliminación de cuenta

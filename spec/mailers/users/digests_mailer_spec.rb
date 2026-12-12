@@ -6,86 +6,213 @@ RSpec.describe Users::DigestsMailer, type: :mailer do
   describe '#year_end_digest' do
     let(:user) { create(:user, email: 'test@example.com') }
     let(:digest) do
-      create(:users_digest,
-             user: user,
-             year: 2025,
-             period_type: :yearly,
-             distance: 4287,
-             toponyms: [{ 'country' => 'Germany', 'cities' => [] }],
-             monthly_distances: (1..12).map { |m| [m.to_s, 300 + m * 10] }.to_h,
-             time_spent_by_location: {
-               'countries' => [{ 'name' => 'Germany', 'minutes' => 456_000 }],
-               'cities' => []
-             },
-             first_time_visits: { 'countries' => [], 'cities' => [] },
-             year_over_year: { 'distance_change_percent' => 18 },
-             all_time_stats: { 'total_countries' => 12, 'total_cities' => 84, 'total_distance' => '12345' })
+      create(:users_digest, user: user, year: 2025,
+                            all_time_stats: { 'total_countries' => 40, 'total_cities' => 300,
+                                              'total_distance' => '9000000' })
     end
-    let(:mail) { Users::DigestsMailer.with(user: user, digest: digest).year_end_digest }
+    let(:mail) { described_class.with(user: user, digest: digest).year_end_digest }
+    let(:html) { mail.html_part.body.decoded }
+    let(:text) { mail.text_part.body.decoded }
+    let(:page) { Nokogiri::HTML(html) }
+
+    before { allow(SvgRasterizer).to receive(:call).and_return('PNG') }
 
     it 'sends to the user with the expected subject' do
       expect(mail.to).to eq [user.email]
       expect(mail.subject).to include '2025 Year in Review'
     end
 
-    it 'includes ASCII monthly distance bars in both parts' do
-      html_part = mail.html_part.body.to_s
-      text_part = mail.text_part.body.to_s
-      expect(html_part).to include('█')
-      expect(text_part).to include('█')
-      expect(html_part).to include('MONTHLY DISTANCE')
-      expect(text_part).to include('MONTHLY DISTANCE')
+    it 'shows yearly counts, not all-time ones, in the numbers block' do
+      numbers = page.at_css('[data-block="numbers"]').text
+
+      expect(numbers).to include('3')
+      expect(numbers).to include('5')
+      expect(numbers).not_to include('40')
+      expect(numbers).not_to include('300')
     end
 
-    it 'includes the email-digests unsubscribe anchor' do
-      expect(mail.html_part.body.to_s).to include('email-digests')
-      expect(mail.text_part.body.to_s).to include('email-digests')
+    it 'puts the all-time totals in their own labelled block' do
+      all_time = page.at_css('[data-block="all-time"]').text
+
+      expect(all_time).to include('40')
+      expect(all_time).to include('300')
+      expect(text).to match(/All-time totals/i)
+    end
+
+    it 'links sharing to the Wrapped page, not the public URL' do
+      expect(html).to include(users_digest_wrapped_url(2025))
+      expect(text).to include(users_digest_wrapped_url(2025))
+      expect(html).not_to include(shared_users_digest_url(digest.sharing_uuid))
+      expect(text).not_to include(shared_users_digest_url(digest.sharing_uuid))
+    end
+
+    it 'attaches the summary card inline' do
+      expect(mail.attachments.map(&:filename)).to eq(['wrapped.png'])
+      expect(mail.attachments.first).to be_inline
+      expect(html).to include("cid:#{mail.attachments.first.cid}")
+    end
+
+    it 'renders the story card at 1080x1920' do
+      mail.html_part
+
+      expect(SvgRasterizer).to have_received(:call).with(anything, width: 1080, height: 1920)
+    end
+
+    it 'includes the email-digests unsubscribe anchor in both parts' do
+      expect(html).to include('email-digests')
+      expect(text).to include('email-digests')
+    end
+
+    it 'shows private details: first-time places, city names and time per country' do
+      expect(page.at_css('[data-block="first-time"]').text).to include('Spain', 'Madrid')
+      expect(page.at_css('[data-block="top-cities"]').text).to include('Berlin')
+      expect(page.at_css('[data-block="top-countries"]').text).to include('Germany', '7d')
+      expect(text).to include('Berlin')
+    end
+
+    it 'draws the monthly bars as table cells, not ASCII' do
+      months = page.css('[data-block="monthly"] td[width="36"]').map(&:text)
+
+      expect(months).to eq I18n.t('date.abbr_month_names').compact
+      expect(page.css('[data-block="monthly"] td[bgcolor]').size).to eq 12
+      expect(html).not_to include('█')
+      expect(text).not_to include('█')
+    end
+
+    it 'shows the comparison with the previous year' do
+      expect(page.at_css('[data-block="year-over-year"]').text).to include('2023', '+15%')
+    end
+
+    it 'shows country and city changes as signed counts, not percentages' do
+      rows = page.css('[data-block="year-over-year"] tr').to_h { |row| row.css('td').map { |cell| cell.text.strip } }
+
+      expect(rows['Countries']).to eq '+1'
+      expect(rows['Cities']).to eq '+2'
+      expect(rows['Distance']).to eq '+15%'
+      expect(text).to match(/Countries: \+1$/)
+      expect(text).to match(/Cities: \+2$/)
+      expect(text).not_to match(/Countries: \+1%/)
+    end
+
+    it 'does not wrap long words with fixed widths that break narrow screens' do
+      expect(html).to include('overflow-wrap')
+      expect(html).to include('max-width: 600px')
+    end
+
+    context 'when the digest has no optional data' do
+      let(:digest) do
+        create(:users_digest, user: user, year: 2025, monthly_distances: {}, toponyms: [],
+                              time_spent_by_location: {}, first_time_visits: {}, year_over_year: {},
+                              all_time_stats: {}, travel_patterns: {})
+      end
+
+      it 'omits every empty section' do
+        %w[first-time top-countries top-cities monthly transport year-over-year all-time].each do |block|
+          expect(page.at_css("[data-block=\"#{block}\"]")).to be_nil, "expected #{block} to be omitted"
+        end
+        expect(page.at_css('[data-block="numbers"]')).to be_present
+        expect(html).to include(users_digest_wrapped_url(2025))
+      end
+    end
+
+    context 'with many first-time cities' do
+      let(:digest) do
+        create(:users_digest, user: user, year: 2025,
+                              first_time_visits: { 'countries' => [], 'cities' => (1..15).map { |i| "Town#{i}" } })
+      end
+
+      it 'lists the first twelve and counts the rest' do
+        block = page.at_css('[data-block="first-time"]').text
+
+        expect(block).to include('Town12', '+3 more')
+        expect(block).not_to include('Town13')
+        expect(text).to include('+3 more')
+      end
+    end
+
+    context 'with a transport split' do
+      let(:digest) do
+        create(:users_digest, user: user, year: 2025,
+                              travel_patterns: { 'activity_breakdown' => {
+                                'walking' => { 'percentage' => 40 }, 'driving' => { 'percentage' => 60 },
+                                'stationary' => { 'percentage' => 90 }
+                              } })
+      end
+
+      it 'lists the modes by share and leaves out stationary' do
+        block = page.at_css('[data-block="transport"]').text
+
+        expect(block.index('Driving')).to be < block.index('Walking')
+        expect(block).not_to include('Stationary')
+      end
+    end
+
+    context 'when the card render raises' do
+      before { allow(SvgRasterizer).to receive(:call).and_raise(Timeout::Error) }
+
+      it 'still renders the mail without the image' do
+        expect(mail.attachments).to be_empty
+        expect(html).not_to include('<img')
+        expect(page.at_css('[data-block="numbers"]')).to be_present
+      end
     end
 
     context 'when the user prefers kilometers' do
-      let(:user) { create(:user, email: 'test@example.com') }
       let(:digest) do
-        create(:users_digest,
-               user: user, year: 2025, period_type: :yearly,
-               distance: 500_000,
-               monthly_distances: { '1' => 50_000, '2' => 100_000 },
-               time_spent_by_location: { 'countries' => [], 'cities' => [] },
-               first_time_visits: { 'countries' => [], 'cities' => [] },
-               year_over_year: {},
-               all_time_stats: { 'total_countries' => 1, 'total_cities' => 1, 'total_distance' => '500000' })
+        create(:users_digest, user: user, year: 2025, distance: 500_000,
+                              monthly_distances: { '1' => 50_000, '2' => 100_000 })
       end
 
-      it 'converts the total distance from meters to km in both parts' do
-        expect(mail.html_part.body.to_s).to match(/Distance\s+500\s+km/)
-        expect(mail.text_part.body.to_s).to match(/Distance\s+500\s+km/)
-      end
-
-      it 'converts the monthly bar values from meters to km' do
-        expect(mail.html_part.body.to_s).to match(/50\s+km/)
-        expect(mail.html_part.body.to_s).to match(/100\s+km/)
-        expect(mail.html_part.body.to_s).not_to match(/50000\s+km/)
+      it 'converts the distances from meters to km' do
+        expect(page.at_css('[data-block="numbers"]').text).to match(/500\s+km/)
+        expect(text).to match(/500\s+km/)
+        expect(page.at_css('[data-block="monthly"]').text).to match(/100\s+km/)
+        expect(html).not_to match(/50,?000\s+km/)
       end
     end
 
     context 'when the user prefers miles' do
       let(:user) do
-        create(:user, email: 'test@example.com',
-                      settings: { 'maps' => { 'distance_unit' => 'mi' } })
+        create(:user, email: 'test@example.com', settings: { 'maps' => { 'distance_unit' => 'mi' } })
       end
-      let(:digest) do
-        create(:users_digest,
-               user: user, year: 2025, period_type: :yearly,
-               distance: 1_609_340,
-               monthly_distances: { '1' => 1_609_340 },
-               time_spent_by_location: { 'countries' => [], 'cities' => [] },
-               first_time_visits: { 'countries' => [], 'cities' => [] },
-               year_over_year: {},
-               all_time_stats: { 'total_countries' => 1, 'total_cities' => 1, 'total_distance' => '1609340' })
+      let(:digest) { create(:users_digest, user: user, year: 2025, distance: 1_609_340) }
+
+      it 'converts the distances from meters to mi' do
+        expect(page.at_css('[data-block="numbers"]').text).to match(/1,000\s+mi/)
+        expect(text).to match(/1,000\s+mi/)
+      end
+    end
+
+    describe 'full-history upsell' do
+      let(:upsell_title) { I18n.t('wrapped.email.upsell.title') }
+
+      it 'is offered to restricted users on Cloud, linking to the in-app upgrade route' do
+        allow(user).to receive(:full_access?).and_return(false)
+        allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+
+        expect(html).to include(upsell_title)
+        expect(text).to include(upsell_title)
+        href = page.at_css('[data-block="upsell"] a')['href']
+        expect(href).to eq trial_upgrade_url(plan: 'pro', utm_source: 'email', utm_medium: 'email',
+                                             utm_campaign: 'wrapped_2026', utm_content: 'upgrade')
+        expect(href).not_to include('token=')
+        expect(text).to include(href)
       end
 
-      it 'converts the total distance from meters to mi' do
-        expect(mail.html_part.body.to_s).to match(/Distance\s+1,000\s+mi/)
-        expect(mail.text_part.body.to_s).to match(/Distance\s+1,000\s+mi/)
+      it 'is not offered to users with full access' do
+        allow(user).to receive(:full_access?).and_return(true)
+        allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+
+        expect(html).not_to include(upsell_title)
+        expect(text).not_to include(upsell_title)
+      end
+
+      it 'is never offered on self-hosted' do
+        allow(user).to receive(:full_access?).and_return(false)
+        allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+
+        expect(html).not_to include(upsell_title)
+        expect(text).not_to include(upsell_title)
       end
     end
   end
@@ -228,6 +355,51 @@ RSpec.describe Users::DigestsMailer, type: :mailer do
       it 'converts the total distance from meters to mi' do
         expect(mail.html_part.body.to_s).to match(/Distance\s+1,000\s+mi/)
         expect(mail.text_part.body.to_s).to match(/Distance\s+1,000\s+mi/)
+      end
+    end
+  end
+
+  describe '#wrapped_ready' do
+    let(:user) { create(:user, email: 'test@example.com') }
+    let(:digest) { create(:users_digest, user:, year: 2026) }
+    let(:mail) { described_class.with(user:, digest:).wrapped_ready }
+    let(:html) { mail.html_part.body.to_s }
+
+    before { allow(SvgRasterizer).to receive(:call).and_return('PNG') }
+
+    it 'sends to the user with the year in the subject' do
+      expect(mail.to).to eq [user.email]
+      expect(mail.subject).to eq I18n.t('wrapped.nudge.subject', year: 2026)
+    end
+
+    it 'attaches the summary card inline as wrapped.png' do
+      expect(mail.attachments.size).to eq 1
+      expect(mail.attachments.first.filename).to eq 'wrapped.png'
+      expect(mail.attachments.first).to be_inline
+      expect(html).to include("cid:#{mail.attachments.first.cid}")
+    end
+
+    it 'renders the story card at 1080x1920' do
+      mail.html_part
+
+      expect(SvgRasterizer).to have_received(:call).with(anything, width: 1080, height: 1920)
+    end
+
+    it 'links the button to the Wrapped page in both parts' do
+      url = Rails.application.routes.url_helpers.users_digest_wrapped_url(2026, host: 'localhost:3000')
+
+      expect(html).to include('/users/digests/2026/wrapped')
+      expect(mail.text_part.body.to_s).to include('/users/digests/2026/wrapped')
+      expect(url).to include('/users/digests/2026/wrapped')
+    end
+
+    context 'when the card render raises' do
+      before { allow(SvgRasterizer).to receive(:call).and_raise(Timeout::Error) }
+
+      it 'still renders the mail with the button and no image' do
+        expect(mail.attachments).to be_empty
+        expect(html).not_to include('<img')
+        expect(html).to include('/users/digests/2026/wrapped')
       end
     end
   end

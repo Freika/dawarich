@@ -34,6 +34,28 @@ RSpec.describe 'Api::V1::Digests', type: :request do
       expect(json['availableYears']).not_to include(2024)
       expect(json['availableYears']).not_to include(2023)
     end
+
+    context 'in December of a tracked year' do
+      include ActiveSupport::Testing::TimeHelpers
+
+      around { |example| travel_to(Time.utc(2026, 12, 10, 12)) { example.run } }
+
+      before { create(:stat, year: 2026, month: 12, user:) }
+
+      it 'offers the current year while it has no digest' do
+        get api_v1_digests_url, headers: headers
+
+        expect(JSON.parse(response.body)['availableYears']).to include(2026)
+      end
+
+      it 'stops offering the current year once its digest exists, since create would answer 409' do
+        create(:users_digest, year: 2026, user:)
+
+        get api_v1_digests_url, headers: headers
+
+        expect(JSON.parse(response.body)['availableYears']).not_to include(2026)
+      end
+    end
   end
 
   describe 'GET /api/v1/digests/:year' do

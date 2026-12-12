@@ -3623,41 +3623,6 @@ fr:
         month_year_in_review: Bilan mensuel — %{month} %{year}
         new_country_line: "→ %{country}  (nouveau pays)"
         new_city_line: "→ %{city}  (nouvelle ville)"
-      year_end_digest:
-        your: Votre
-        year_in_review: Année en Revue
-        here_s_your: Voici votre
-        at_a_glance: en un coup d'œil.
-        year_heading: Bilan de l'année %{year}
-        year_intro: Voici votre année %{year} en un coup d'œil.
-        the_numbers: LES NOMBRES
-        distance: Distance
-        countries: Pays
-        cities: Villes
-        activity_heatmap: CARTE DE CHALEUR DE L’ACTIVITÉ
-        none_light_moderate_high_peak: "· aucune ░ faible ▒ modérée ▓ élevée █ maximale"
-        monthly_distance: DISTANCE MENSUELLE
-        top_countries: PRINCIPAUX PAYS
-        vs_previous_year: VS L'ANNÉE PRÉCÉDENTE
-        view_full_insights_rarr: Voir les informations détaillées →
-        share_your_year_rarr: Partagez votre année →
-        you_re_receiving_this_because_yearly_digest_emails_are_on: Vous recevez ce
-          message car les e-mails de résumé annuels sont activés pour votre compte.
-        manage_email_preferences: Gérer vos préférences d'e-mail
-        year_in_review_here_s_your: Année en Revue ──────────────────────────────
-          Voici votre
-        at_a_glance_the_numbers_distance: en un coup d'œil. LES NOMBRES Distance
-        vs_previous_year_distance: VS L'ANNÉE PRÉCÉDENTE Distance
-        view_full_insights: "-> Voir les informations détaillées :"
-        share_your_year: "-> Partagez votre année :"
-        you_re_receiving_this_because_yearly_digest_emails_are_on_2: "─────────────────────────────────────────
-          Vous recevez ce message car les e-mails de résumé annuels sont activés.
-          Gérer vos préférences d'e-mail :"
-        you_re_receiving_this_because_yearly_digest_emails_are_on_3: Vous recevez
-          ce message car les emails de résumé annuel sont activés.
-        manage_email_preferences_2: 'Gérer vos préférences d''email :'
-        year_in_review_title: "Votre année %{year} en revue"
-        year_at_a_glance: "Voici votre année %{year} en un coup d'œil."
   users_mailer:
     account_destroy_confirmation:
       confirm_account_deletion: Confirmer la suppression de votre compte

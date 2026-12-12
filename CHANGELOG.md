@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Added
 
 - A fresh self-hosted instance asks you to create the administrator account the first time you open it, instead of signing in with the default demo account. The setup page closes as soon as the first account exists.
+- Dawarich Wrapped: your year in review as a passport. Open it from the year-end digest page: the cover opens onto a map of the countries you visited, every country gets a stamp, and a travel log shows your busiest month, how you travelled and how the year compares with the last one. Download each page as a story image for Instagram or share it from your phone. On Dawarich Cloud you can also share a link that shows a wide preview card and stays open until you turn it off or make a new one; self-hosted instances share the images and a link to dawarich.app/wrapped. From December 1 you can create and refresh the Wrapped for the current year.
+- Choose what your Wrapped shows before you share it. By default the map, the distance, the number of countries and cities, how you travelled and the comparison with last year are shown; city names, time spent per country and the monthly chart stay private until you turn them on. Points, tracks and places are never included.
+- Around December 15 you get a reminder that your Wrapped is ready, in the app, and by email when the instance can send mail. Turn it off with the yearly digest email setting.
+
+### Changed
+
+- The year-end digest email on January 2 is redesigned: your Wrapped card on top, then the year in detail, with first-time places, where you spent the most time, monthly distance, how you travelled and the comparison with last year.
 
 ### Fixed
 
