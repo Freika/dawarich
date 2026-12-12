@@ -6,7 +6,8 @@ require 'rails_helper'
 # the links are hidden and the endpoints refuse instead of promising an email
 # that never arrives.
 RSpec.describe 'Email actions without SMTP', type: :request do
-  let(:user) { create(:user) }
+  # A fresh instance sends the sign-in page to first-run setup, so an account must exist.
+  let!(:user) { create(:user) }
 
   context 'when email is not configured' do
     before { allow(DawarichSettings).to receive(:email_configured?).and_return(false) }
