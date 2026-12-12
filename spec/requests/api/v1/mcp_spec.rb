@@ -94,7 +94,9 @@ RSpec.describe 'Api::V1::Mcp', type: :request do
       result = rpc('tools/list')
       tools = result.dig('result', 'tools')
 
-      expect(tools.pluck('name')).to contain_exactly('get_timeline', 'get_latest_location', 'search_visits')
+      expect(tools.pluck('name')).to contain_exactly(
+        'get_timeline', 'get_latest_location', 'search_visits', 'get_travel_stats', 'get_places_visited'
+      )
       expect(tools).to all(include('annotations' => include(
         'readOnlyHint' => true,
         'destructiveHint' => false,
@@ -119,7 +121,9 @@ RSpec.describe 'Api::V1::Mcp', type: :request do
     {
       'get_timeline' => { start_at: '2025-01-15', end_at: '2025-01-15' },
       'get_latest_location' => {},
-      'search_visits' => { query: 'home' }
+      'search_visits' => { query: 'home' },
+      'get_travel_stats' => {},
+      'get_places_visited' => { year: 2025 }
     }.each do |tool_name, arguments|
       it "returns a tool error for an unknown #{tool_name} argument" do
         result = call_tool(tool_name, arguments.merge(timezone: 'UTC'))
@@ -150,13 +154,13 @@ RSpec.describe 'Api::V1::Mcp', type: :request do
 
       call_tool('get_latest_location', {})
 
-      expect(Rails.logger).to have_received(:error).with(a_string_including('tool exploded'))
+      expect(Rails.logger).to have_received(:error).with(a_string_including('tool exploded')).at_least(:once)
     end
 
     it 'logs transport exceptions reported through the global MCP configuration' do
       MCP.configuration.exception_reporter.call(RuntimeError.new('transport exploded'), { request: '{}' })
 
-      expect(Rails.logger).to have_received(:error).with(a_string_including('transport exploded'))
+      expect(Rails.logger).to have_received(:error).with(a_string_including('transport exploded')).at_least(:once)
     end
   end
 
@@ -219,6 +223,36 @@ RSpec.describe 'Api::V1::Mcp', type: :request do
       entry = result.dig('result', 'structuredContent', 'days', 0, 'entries', 0)
       expect(entry).to include('type' => 'visit', 'name' => 'Home', 'duration_minutes' => 120.0)
       expect(entry).not_to include('editable_name', 'place_id', 'suggested_places')
+    end
+
+    it 'carries the map notes and the facts line of the day' do
+      create(:note, user: user, body: 'Rain started here', noted_at: day + 11.hours, latitude: 52.5, longitude: 13.4)
+
+      result = timeline
+      first_day = result.dig('result', 'structuredContent', 'days', 0)
+
+      expect(result.dig('result', 'isError')).to be(false)
+      expect(first_day['notes']).to contain_exactly(
+        include('body' => 'Rain started here', 'latitude' => 52.5, 'longitude' => 13.4)
+      )
+      expect(first_day['notes'].first.keys).not_to include('note_id')
+      expect(first_day.dig('summary', 'facts')).to eq('Home')
+    end
+
+    it 'names the time zone of the place' do
+      Timezone.create!(tzid: 'Europe/Berlin', geom: 'SRID=4326;POLYGON((6 47, 15 47, 15 55, 6 55, 6 47))')
+
+      entry = timeline.dig('result', 'structuredContent', 'days', 0, 'entries', 0)
+
+      expect(entry).to include('local_timezone' => 'Europe/Berlin')
+    end
+
+    it 'includes the Visit Radius of the visit place' do
+      place.update!(visit_radius: 120)
+
+      entry = timeline.dig('result', 'structuredContent', 'days', 0, 'entries', 0)
+
+      expect(entry.dig('place', 'visit_radius')).to eq(120)
     end
 
     it 'reports journey durations in minutes' do
@@ -318,6 +352,20 @@ RSpec.describe 'Api::V1::Mcp', type: :request do
                                                 'duration_minutes' => 120.0, 'distance' => 2.0)
     end
 
+    it 'reports the per-day share of a visit that continues past midnight' do
+      user.update!(settings: user.settings.merge('timezone' => 'UTC'))
+      create(:visit, user: user, started_at: Time.utc(2025, 4, 27, 22), ended_at: Time.utc(2025, 4, 28, 6),
+                     duration: 480)
+
+      days = timeline(start_at: '2025-04-27', end_at: '2025-04-28').dig('result', 'structuredContent', 'days')
+      visits = days.to_h do |timeline_day|
+        [timeline_day['date'], timeline_day['entries'].find { |entry| entry['type'] == 'visit' }]
+      end
+
+      expect(visits['2025-04-27']).to include('continuation_of_date' => nil, 'duration_minutes' => 480.0)
+      expect(visits['2025-04-28']).to include('continuation_of_date' => '2025-04-27', 'duration_minutes' => 360.0)
+    end
+
     it 'allows exactly 250 entries' do
       insert_visits(249, started_at: day + 8.hours)
 
@@ -382,6 +430,32 @@ RSpec.describe 'Api::V1::Mcp', type: :request do
       expect(search(query: 'office').dig('structuredContent', 'total_count')).to eq(1)
     end
 
+    it 'names a visit without a custom name after its place' do
+      visit_at(1.day.ago, name: nil, status: :suggested, place: leipzig)
+
+      visit = search(query: 'leipzig').dig('structuredContent', 'visits', 0)
+
+      expect(visit['name']).to eq('Hauptbahnhof')
+    end
+
+    it 'includes the Visit Radius of the visit place' do
+      leipzig.update!(visit_radius: 80)
+      visit_at(1.day.ago, place: leipzig)
+
+      visit = search(query: 'leipzig').dig('structuredContent', 'visits', 0)
+
+      expect(visit.dig('place', 'visit_radius')).to eq(80)
+    end
+
+    it 'finds a visit without a place by its location label' do
+      visit_at(1.day.ago, name: nil, status: :suggested, location_label: 'Karl-Liebknecht-Strasse 12')
+
+      result = search(query: 'liebknecht')
+
+      expect(result.dig('structuredContent', 'total_count')).to eq(1)
+      expect(result.dig('structuredContent', 'visits', 0, 'name')).to eq('Karl-Liebknecht-Strasse 12')
+    end
+
     it 'excludes declined visits and other users visits' do
       visit_at(2.days.ago, place: leipzig)
       visit_at(1.day.ago, place: leipzig, status: :declined)
@@ -409,6 +483,133 @@ RSpec.describe 'Api::V1::Mcp', type: :request do
 
     it 'rejects queries shorter than two characters' do
       expect(search(query: 'L')['isError']).to be(true)
+    end
+  end
+
+  describe 'stats tools' do
+    def toponym(country, *cities)
+      rows = cities.map { |name, minutes| { 'city' => name, 'points' => minutes * 2, 'stayed_for' => minutes } }
+
+      { 'country' => country, 'cities' => rows }
+    end
+
+    before do
+      create(:stat, user: user, year: 2024, month: 7, distance: 1_200_000, flight_distance: 900_000,
+                    toponyms: [toponym('Greece', ['Athens', 2_000], ['Thessaloniki', 300]),
+                               toponym('Bulgaria', ['Plovdiv', 500])])
+      create(:stat, user: user, year: 2024, month: 8, distance: 300_000, flight_distance: 0,
+                    toponyms: [toponym('Bulgaria', ['Plovdiv', 9_000], ['Varna', 1_500]), toponym(nil)])
+      create(:stat, user: user, year: 2025, month: 1, distance: 50_000, flight_distance: 0,
+                    toponyms: [toponym('Bulgaria', ['Sofia', 600])])
+      create(:stat, user: create(:user), year: 2024, month: 7, distance: 9_999_000,
+                    toponyms: [toponym('Japan', ['Tokyo', 9_999])])
+    end
+
+    describe 'get_travel_stats' do
+      it 'returns one row per year with the whole history as the total' do
+        result = call_tool('get_travel_stats', {}).fetch('result')
+        stats = result.fetch('structuredContent')
+
+        expect(result['isError']).to be(false)
+        expect(stats).to include('distance_unit' => 'km', 'year' => nil)
+        expect(stats['total']).to eq('distance' => 1_550.0, 'flight_distance' => 900.0,
+                                     'countries' => %w[Bulgaria Greece], 'cities_count' => 5)
+        expected_periods = [
+          { 'year' => 2024, 'month' => nil, 'distance' => 1_500.0, 'flight_distance' => 900.0,
+            'countries' => %w[Bulgaria Greece], 'cities_count' => 4 },
+          { 'year' => 2025, 'month' => nil, 'distance' => 50.0, 'flight_distance' => 0.0,
+            'countries' => %w[Bulgaria], 'cities_count' => 1 }
+        ]
+        expect(stats['periods']).to eq(expected_periods)
+      end
+
+      it 'breaks a year down by month in the requested unit' do
+        stats = call_tool('get_travel_stats', { year: 2024, distance_unit: 'mi' }).dig('result', 'structuredContent')
+
+        expect(stats['distance_unit']).to eq('mi')
+        expect(stats['total']['distance']).to eq(932.1)
+        months = stats['periods'].map { |row| row.values_at('month', 'distance', 'countries') }
+        expect(months).to eq([[7, 745.6, %w[Bulgaria Greece]], [8, 186.4, %w[Bulgaria]]])
+      end
+
+      it "uses the user's distance unit setting when none is requested" do
+        user.update!(settings: user.settings.merge('maps' => { 'distance_unit' => 'mi' }))
+
+        stats = call_tool('get_travel_stats', { year: 2025 }).dig('result', 'structuredContent')
+
+        expect(stats).to include('distance_unit' => 'mi')
+        expect(stats['total']['distance']).to eq(31.1)
+      end
+
+      it 'counts a country without city stays and the distance of a month without toponyms' do
+        create(:stat, user: user, year: 2023, month: 4, distance: 20_000, toponyms: [toponym('Austria')])
+        create(:stat, user: user, year: 2023, month: 5, distance: 5_000, toponyms: nil)
+
+        stats = call_tool('get_travel_stats', { year: 2023 }).dig('result', 'structuredContent')
+
+        expect(stats['total']).to eq('distance' => 25.0, 'flight_distance' => 0.0,
+                                     'countries' => %w[Austria], 'cities_count' => 0)
+        expect(stats['periods'].pluck('month', 'countries')).to eq([[4, %w[Austria]], [5, []]])
+      end
+
+      it 'returns empty periods for a year without stats' do
+        stats = call_tool('get_travel_stats', { year: 2019 }).dig('result', 'structuredContent')
+
+        expect(stats['periods']).to eq([])
+        expect(stats['total']).to include('distance' => 0.0, 'countries' => [])
+      end
+    end
+
+    describe 'get_places_visited' do
+      it 'adds up time per city across the year, longest first' do
+        countries = call_tool('get_places_visited', { year: 2024 }).dig('result', 'structuredContent', 'countries')
+
+        expect(countries.pluck('name', 'minutes')).to eq([['Bulgaria', 11_000], ['Greece', 2_300]])
+        expect(countries.first['cities']).to eq(
+          [{ 'name' => 'Plovdiv', 'minutes' => 9_500, 'points' => 19_000 },
+           { 'name' => 'Varna', 'minutes' => 1_500, 'points' => 3_000 }]
+        )
+      end
+
+      it 'limits the result to one month' do
+        result = call_tool('get_places_visited', { year: 2024, month: 7 }).dig('result', 'structuredContent')
+
+        expect(result).to include('year' => 2024, 'month' => 7)
+        expect(result['countries'].pluck('name')).to eq(%w[Greece Bulgaria])
+        expect(result['countries'].last['cities'].pluck('name', 'minutes')).to eq([['Plovdiv', 500]])
+      end
+
+      it 'lists a country without city stays with zero minutes, last' do
+        create(:stat, user: user, year: 2024, month: 9, distance: 10_000, toponyms: [toponym('Austria')])
+
+        countries = call_tool('get_places_visited', { year: 2024 }).dig('result', 'structuredContent', 'countries')
+
+        expect(countries.last).to eq('name' => 'Austria', 'minutes' => 0, 'cities' => [])
+      end
+
+      it 'orders countries with equal minutes by name' do
+        create(:stat, user: user, year: 2023, month: 4, distance: 0, toponyms: [toponym('Austria')])
+        create(:stat, user: user, year: 2023, month: 5, distance: 0, toponyms: [toponym('Albania')])
+
+        countries = call_tool('get_places_visited', { year: 2023 }).dig('result', 'structuredContent', 'countries')
+
+        expect(countries.pluck('name')).to eq(%w[Albania Austria])
+      end
+
+      it 'returns no countries for a month without stats' do
+        result = call_tool('get_places_visited', { year: 2024, month: 3 }).fetch('result')
+
+        expect(result['isError']).to be(false)
+        expect(result.dig('structuredContent', 'countries')).to eq([])
+      end
+
+      it 'requires a year' do
+        expect(call_tool('get_places_visited', {}).dig('result', 'isError')).to be(true)
+      end
+
+      it 'rejects a month outside 1 to 12' do
+        expect(call_tool('get_places_visited', { year: 2024, month: 13 }).dig('result', 'isError')).to be(true)
+      end
     end
   end
 

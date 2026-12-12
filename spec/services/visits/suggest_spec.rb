@@ -151,7 +151,7 @@ RSpec.describe Visits::Suggest do
 
         described_class.new(user, start_at:, end_at:).call
 
-        expect(Rails.logger).to have_received(:error).with(/detector exploded/)
+        expect(Rails.logger).to have_received(:error).with(/detector exploded/).at_least(:once)
       end
 
       it 'does not repeat the notification while an unread one is recent' do
@@ -160,13 +160,37 @@ RSpec.describe Visits::Suggest do
         expect(user.notifications.where(title: 'Error suggesting visits').count).to eq(1)
       end
 
-      it 'notifies again once the dedup window has passed' do
+      it 'notifies again once the dedup window has passed and the earlier one was read' do
+        described_class.new(user, start_at:, end_at:).call
+        Sidekiq.redis { |redis| redis.del("visit_suggest_error:user:#{user.id}") }
+        user.notifications.update_all(read_at: Time.current)
+
+        described_class.new(user, start_at:, end_at:).call
+
+        expect(user.notifications.where(title: 'Error suggesting visits').count).to eq(2)
+      end
+
+      it 'stays quiet after the window while the earlier notification is still unread' do
         described_class.new(user, start_at:, end_at:).call
         Sidekiq.redis { |redis| redis.del("visit_suggest_error:user:#{user.id}") }
 
         described_class.new(user, start_at:, end_at:).call
 
-        expect(user.notifications.where(title: 'Error suggesting visits').count).to eq(2)
+        expect(user.notifications.where(title: 'Error suggesting visits').count).to eq(1)
+      end
+
+      context 'on Cloud' do
+        before do
+          allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+          allow(ExceptionReporter).to receive(:call)
+        end
+
+        it 'reports to the error tracker and does not tell the user' do
+          described_class.new(user, start_at:, end_at:).call
+
+          expect(user.notifications).to be_empty
+          expect(ExceptionReporter).to have_received(:call).with(an_instance_of(StandardError))
+        end
       end
 
       it 'suppresses the notification when another run already claimed the window' do
@@ -193,6 +217,23 @@ RSpec.describe Visits::Suggest do
         expect(notification.kind).to eq('error')
         expect(notification.content).to include('detector exploded')
         expect(notification.content).not_to match(/\.rb:\d+/)
+      end
+    end
+
+    context 'when the database connection drops' do
+      before do
+        Sidekiq.redis { |redis| redis.del("visit_suggest_error:user:#{user.id}") }
+        allow(ExceptionReporter).to receive(:call)
+      end
+
+      [ActiveRecord::ConnectionFailed, ActiveRecord::ConnectionNotEstablished].each do |error_class|
+        it "re-raises #{error_class.name.demodulize} without notifying or reporting" do
+          allow(Visits::SmartDetect).to receive(:new).and_raise(error_class, 'database unavailable')
+
+          expect { expect { subject }.to raise_error(error_class, 'database unavailable') }
+            .not_to change(Notification, :count)
+          expect(ExceptionReporter).not_to have_received(:call)
+        end
       end
     end
 

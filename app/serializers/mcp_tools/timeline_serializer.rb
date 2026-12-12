@@ -11,9 +11,10 @@ module McpTools
           latitude: { type: 'number' },
           longitude: { type: 'number' },
           city: { type: %w[string null] },
-          country: { type: %w[string null] }
+          country: { type: %w[string null] },
+          visit_radius: { type: 'integer', description: 'Visit Radius in meters' }
         },
-        required: %w[name latitude longitude city country]
+        required: %w[name latitude longitude city country visit_radius]
       },
       area: {
         type: %w[object null],
@@ -37,11 +38,17 @@ module McpTools
         status: { type: 'string' },
         started_at: { type: 'string', format: 'date-time' },
         ended_at: { type: 'string', format: 'date-time' },
+        local_timezone: {
+          type: %w[string null],
+          description: 'IANA time zone of the visit location or of the journey start, for reading ' \
+                       'started_at and ended_at as local time there; null when unknown.'
+        },
         duration_minutes: { type: 'number' },
         continuation_of_date: {
           type: %w[string null],
           format: 'date',
-          description: 'Start date of a journey listed in full on that date; this row is its part after midnight.'
+          description: 'Start date of a journey or visit listed in full on that date; ' \
+                       'this row is its part after midnight.'
         },
         place: { '$ref': '#/$defs/location' },
         area: { '$ref': '#/$defs/area' },
@@ -73,11 +80,30 @@ module McpTools
                   distance_unit: { type: 'string', enum: %w[km mi] },
                   places_visited: { type: 'integer' },
                   time_moving_minutes: { type: 'integer' },
-                  time_stationary_minutes: { type: 'integer' }
+                  time_stationary_minutes: { type: 'integer' },
+                  facts: {
+                    type: %w[string null],
+                    description: 'Generated line naming the places of the day in order, with the distance travelled.'
+                  }
                 },
                 required: %w[total_distance distance_unit places_visited time_moving_minutes time_stationary_minutes]
               },
-              entries: { type: 'array', items: ENTRY_SCHEMA }
+              entries: { type: 'array', items: ENTRY_SCHEMA },
+              notes: {
+                type: 'array',
+                description: 'Notes the user wrote on the map about a moment of this day, oldest first.',
+                items: {
+                  type: 'object',
+                  additionalProperties: false,
+                  properties: {
+                    body: { type: 'string' },
+                    noted_at: { type: 'string', format: 'date-time' },
+                    latitude: { type: %w[number null] },
+                    longitude: { type: %w[number null] }
+                  },
+                  required: %w[body noted_at]
+                }
+              }
             },
             required: %w[date summary entries]
           }
@@ -96,7 +122,8 @@ module McpTools
         common = {
           type: entry.fetch(:type),
           started_at: entry.fetch(:started_at),
-          ended_at: entry.fetch(:ended_at)
+          ended_at: entry.fetch(:ended_at),
+          local_timezone: entry[:local_timezone]
         }
 
         entry[:type] == 'visit' ? common.merge(serialize_visit(entry)) : common.merge(serialize_journey(entry))
@@ -108,7 +135,8 @@ module McpTools
         {
           date: day.fetch(:date),
           summary: serialize_summary(day.fetch(:summary)),
-          entries: day.fetch(:entries).map { |day_entry| entry(day_entry) }
+          entries: day.fetch(:entries).map { |day_entry| entry(day_entry) },
+          notes: Array(day[:notes]).map { |note| note.slice(:body, :noted_at, :latitude, :longitude) }
         }
       end
 
@@ -118,7 +146,8 @@ module McpTools
           distance_unit: summary.fetch(:distance_unit),
           places_visited: summary.fetch(:places_visited).to_i,
           time_moving_minutes: summary.fetch(:time_moving_minutes).to_i,
-          time_stationary_minutes: summary.fetch(:time_stationary_minutes).to_i
+          time_stationary_minutes: summary.fetch(:time_stationary_minutes).to_i,
+          facts: summary[:facts]
         }
       end
 
@@ -126,7 +155,8 @@ module McpTools
         {
           name: entry[:name],
           status: entry.fetch(:status),
-          duration_minutes: entry.fetch(:duration).to_f,
+          continuation_of_date: entry[:continuation_of_date],
+          duration_minutes: (entry[:day_duration] || entry.fetch(:duration)).to_f,
           place: serialize_location(entry[:place]),
           area: serialize_area(entry[:area])
         }
@@ -152,7 +182,8 @@ module McpTools
           latitude: location.fetch(:lat).to_f,
           longitude: location.fetch(:lng).to_f,
           city: location[:city],
-          country: location[:country]
+          country: location[:country],
+          visit_radius: location.fetch(:visit_radius).to_i
         }
       end
 

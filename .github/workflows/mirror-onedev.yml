@@ -1,0 +1,61 @@
+name: Mirror master and tags to OneDev
+
+on:
+  push:
+    branches: [master]
+    tags: ['*']
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dawarich-onedev-master-mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: github.repository == 'Freika/dawarich'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out master with its history and tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Push master and tags to OneDev
+        env:
+          ONEDEV_MIRROR_TOKEN: ${{ secrets.ONEDEV_MIRROR_TOKEN }}
+        shell: bash
+        run: |
+          set -eu
+          if [ -z "$ONEDEV_MIRROR_TOKEN" ]; then
+            echo 'Configure the repository secret ONEDEV_MIRROR_TOKEN.' >&2
+            exit 1
+          fi
+
+          askpass=$(mktemp)
+          trap 'rm -f "$askpass"' EXIT
+          cat > "$askpass" <<'SH'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' frey ;;
+            *Password*) printf '%s\n' "$ONEDEV_MIRROR_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          SH
+          chmod 700 "$askpass"
+          export GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0
+
+          # No force: a diverged OneDev master, or a tag that points elsewhere
+          # on OneDev, fails the push instead of being overwritten. Tags that
+          # already match are skipped, so reruns and the first backfill are safe.
+          # The OneDev master trigger builds the image; tags trigger nothing.
+          git -c credential.helper= push \
+            https://onedev.dwri.xyz/dawarich.git \
+            HEAD:refs/heads/master 'refs/tags/*:refs/tags/*'

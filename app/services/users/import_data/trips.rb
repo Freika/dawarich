@@ -5,6 +5,7 @@ class Users::ImportData::Trips
   IMPORTABLE_ATTRIBUTES = %w[
     name started_at ended_at distance path visited_countries
     source_identifier source_digest source_synced_at source_snapshot
+    origin user_edited_at
   ].freeze
 
   def initialize(user, trips_data)
@@ -15,7 +16,7 @@ class Users::ImportData::Trips
   def call
     return 0 unless trips_data.is_a?(Array)
 
-    Rails.logger.info "Importing #{trips_data.size} trips for user: #{user.email}"
+    Rails.logger.info "Importing #{trips_data.size} trips for user #{user.id}"
 
     valid_trips = filter_and_prepare_trips
 
@@ -68,6 +69,9 @@ class Users::ImportData::Trips
                                     :stopped
                                   end
 
+    # Homes and dismissals are not in the archive, so a run would remove an untouched
+    # Detected Trip before the user adds a Home; an imported one is the user's.
+    attributes['user_edited_at'] ||= Time.current if attributes['origin'].to_s == 'detected'
     attributes['user_id'] = user.id
     attributes['created_at'] = Time.current
     attributes['updated_at'] = Time.current
@@ -158,7 +162,7 @@ class Users::ImportData::Trips
 
     true
   rescue StandardError => e
-    Rails.logger.debug "Trip validation failed: #{e.message} for data: #{trip_data.inspect}"
+    Rails.logger.debug "Trip validation failed: #{e.message}"
     false
   end
 
