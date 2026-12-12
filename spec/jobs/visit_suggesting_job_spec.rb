@@ -116,39 +116,33 @@ RSpec.describe VisitSuggestingJob, type: :job do
       end
     end
 
-    it 'retries transient database connection failures' do
-      suggester = instance_double(Visits::Suggest)
-      allow(Visits::Suggest).to receive(:new).and_return(suggester)
-      allow(suggester).to receive(:call).and_raise(ActiveRecord::ConnectionFailed, 'database disconnected')
+    context 'when the database connection drops' do
+      [ActiveRecord::ConnectionFailed, ActiveRecord::ConnectionNotEstablished].each do |error_class|
+        it "retries after #{error_class.name.demodulize}" do
+          allow(Visits::SmartDetect).to receive(:new).and_raise(error_class, 'database unavailable')
 
-      expect { subject }
-        .to have_enqueued_job(described_class)
-        .with(user_id: user.id, start_at:, end_at:)
-        .on_queue('visit_suggesting')
-    end
+          expect { subject }
+            .to have_enqueued_job(described_class)
+            .with(user_id: user.id, start_at:, end_at:)
+            .on_queue('visit_suggesting')
+            .at(a_value >= 3.seconds.from_now)
+        end
+      end
 
-    it 'permits a third database connection retry' do
-      suggester = instance_double(Visits::Suggest)
-      allow(Visits::Suggest).to receive(:new).and_return(suggester)
-      allow(suggester).to receive(:call).and_raise(ActiveRecord::ConnectionFailed, 'database disconnected')
-      job = described_class.new(user_id: user.id, start_at:, end_at:)
-      job.exception_executions = { '[ActiveRecord::ConnectionFailed]' => 2 }
+      it 'raises after the third retry fails' do
+        allow(Visits::SmartDetect).to receive(:new).and_invoke(
+          proc { raise ActiveRecord::ConnectionFailed, 'database disconnected' },
+          proc { raise ActiveRecord::ConnectionNotEstablished, 'database unavailable' }
+        )
 
-      expect { job.perform_now }
-        .to have_enqueued_job(described_class)
-        .with(user_id: user.id, start_at:, end_at:)
-        .on_queue('visit_suggesting')
-    end
+        described_class.perform_later(user_id: user.id, start_at:, end_at:)
+        3.times { perform_enqueued_jobs }
 
-    it 'raises after exhausting three database connection retries' do
-      suggester = instance_double(Visits::Suggest)
-      allow(Visits::Suggest).to receive(:new).and_return(suggester)
-      allow(suggester).to receive(:call).and_raise(ActiveRecord::ConnectionFailed, 'database disconnected')
-      job = described_class.new(user_id: user.id, start_at:, end_at:)
-      job.exception_executions = { '[ActiveRecord::ConnectionFailed]' => 3 }
-
-      expect { job.perform_now }.to raise_error(ActiveRecord::ConnectionFailed, 'database disconnected')
-      expect(described_class).not_to have_been_enqueued
+        expect { perform_enqueued_jobs }
+          .to raise_error(ActiveRecord::ConnectionNotEstablished, 'database unavailable')
+        expect(enqueued_jobs).to be_empty
+        expect(Visits::SmartDetect).to have_received(:new).exactly(4).times
+      end
     end
   end
 

@@ -6,7 +6,7 @@ class VisitSuggestingJob < ApplicationJob
   queue_as :visit_suggesting
   sidekiq_options retry: false
 
-  retry_on ActiveRecord::ConnectionFailed, wait: :polynomially_longer, attempts: 4
+  retry_on(*Visits::Suggest::DATABASE_UNAVAILABLE, wait: :polynomially_longer, attempts: 4)
 
   # Passing timespan of more than 3 years somehow results in duplicated Places
   def perform(user_id:, start_at:, end_at:, release_debounce: true)

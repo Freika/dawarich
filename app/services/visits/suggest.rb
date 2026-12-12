@@ -1,6 +1,11 @@
 # frozen_string_literal: true
 
 class Visits::Suggest
+  # A dropped query raises ConnectionFailed; while the database stays down,
+  # reconnecting raises ConnectionNotEstablished (as does a connection-pool
+  # checkout timeout, its subclass). Both propagate so the job retries.
+  DATABASE_UNAVAILABLE = [ActiveRecord::ConnectionFailed, ActiveRecord::ConnectionNotEstablished].freeze
+
   attr_reader :user, :start_at, :end_at
 
   def initialize(user, start_at:, end_at:)
@@ -24,7 +29,7 @@ class Visits::Suggest
     end
 
     visits
-  rescue ActiveRecord::ConnectionFailed
+  rescue *DATABASE_UNAVAILABLE
     raise
   rescue StandardError => e
     Rails.logger.error(
