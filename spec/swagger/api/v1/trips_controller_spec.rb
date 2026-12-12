@@ -57,6 +57,13 @@ describe 'Trips API', type: :request do
         run_test!
       end
 
+      response '422', 'invalid date filter' do
+        let(:Authorization) { "Bearer #{api_key}" }
+        let(:start_at) { 'not-a-date' }
+
+        run_test!
+      end
+
       response '401', 'unauthorized' do
         let(:Authorization) { 'Bearer invalid-token' }
         run_test!
@@ -101,6 +108,8 @@ describe 'Trips API', type: :request do
   path '/api/v1/trips/{id}' do
     get 'Show trip' do
       tags 'Trips'
+      description 'Returns the trip without its route geometry. Draw the route from the vector tiles at ' \
+                  '/api/v1/tiles/trips/{trip_id}/{z}/{x}/{y}.mvt, which apply Privacy Zones and the plan data window.'
       produces 'application/json'
       parameter name: :id, in: :path, type: :integer, required: true, description: 'Trip ID'
       parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
@@ -109,15 +118,7 @@ describe 'Trips API', type: :request do
         let(:Authorization) { "Bearer #{api_key}" }
         let(:id) { create(:trip, user: user).id }
 
-        schema trip_schema.deep_merge(
-          properties: {
-            path: {
-              type: :array,
-              description: 'Route as [longitude, latitude] pairs',
-              items: { type: :array, items: { type: :number } }
-            }
-          }
-        )
+        schema trip_schema
 
         run_test!
       end

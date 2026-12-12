@@ -11,7 +11,8 @@ class Api::V1::TripsController < ApiController
       return render json: { error: 'Invalid date format' }, status: :unprocessable_content
     end
 
-    trips = current_api_user.trips.with_rich_text_description.order(started_at: :desc)
+    trips = current_api_user.trips.select(Trip.column_names - %w[path])
+                            .with_rich_text_description.order(started_at: :desc, id: :desc)
     trips = trips.where('ended_at >= ?', start_at) if start_at
     trips = trips.where('started_at <= ?', end_at) if end_at
 
@@ -19,17 +20,14 @@ class Api::V1::TripsController < ApiController
     if params[:page].present?
       per_page = (params[:per_page].presence || 25).to_i.clamp(1, 100)
       trips = trips.page(params[:page]).per(per_page)
-
-      response.set_header('X-Current-Page', trips.current_page.to_s)
-      response.set_header('X-Total-Pages', trips.total_pages.to_s)
-      response.set_header('X-Total-Count', trips.total_count.to_s)
+      set_pagination_headers(trips, with_total: true)
     end
 
     render json: trips.map { Api::TripSerializer.new(_1).call }, status: :ok
   end
 
   def show
-    render json: Api::TripSerializer.new(@trip, include_path: true).call, status: :ok
+    render json: Api::TripSerializer.new(@trip).call, status: :ok
   end
 
   def create
@@ -43,7 +41,7 @@ class Api::V1::TripsController < ApiController
   end
 
   def update
-    if @trip.update(trip_params)
+    if @trip.update(trip_params.merge(user_edited_at: Time.current))
       @trip.adopt!
       render json: Api::TripSerializer.new(@trip).call, status: :ok
     else
@@ -52,9 +50,9 @@ class Api::V1::TripsController < ApiController
   end
 
   def destroy
-    @trip.destroy!
+    @trip.destroy_by_user!
 
-    render json: { message: I18n.t('controllers.api.v1.trips.trip_was_successfully_deleted') }, status: :ok
+    render json: { message: I18n.t('controllers.trips.trip_was_successfully_destroyed') }, status: :ok
   end
 
   private

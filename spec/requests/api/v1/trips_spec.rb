@@ -64,14 +64,40 @@ RSpec.describe '/api/v1/trips', type: :request do
   describe 'GET /show' do
     let(:trip) { create(:trip, user: user) }
 
-    it 'returns the trip with its path' do
+    it 'returns the trip without its stored path' do
       get api_v1_trip_url(trip), headers: headers
 
       expect(response).to be_successful
       json = JSON.parse(response.body)
       expect(json['id']).to eq(trip.id)
       expect(json['description']).to eq(trip.description.to_plain_text)
-      expect(json['path']).to eq([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]])
+      expect(json).not_to have_key('path')
+    end
+
+    it 'returns null for both description fields when the trip has none' do
+      trip = create(:trip, user: user, description: nil)
+
+      get api_v1_trip_url(trip), headers: headers
+
+      expect(JSON.parse(response.body)).to include('description' => nil, 'description_html' => nil)
+    end
+
+    it 'sanitizes the description HTML the way the trip page does' do
+      trip.update!(description: '<div>Day <strong>one</strong><script>alert(1)</script></div>')
+
+      get api_v1_trip_url(trip), headers: headers
+
+      html = JSON.parse(response.body)['description_html']
+      expect(html).to include('<strong>one</strong>')
+      expect(html).not_to include('<script')
+    end
+
+    it 'names each visited country once, like the trip page' do
+      trip.update_columns(visited_countries: ['Serbia', 'Republic of Serbia', 'Montenegro'])
+
+      get api_v1_trip_url(trip), headers: headers
+
+      expect(JSON.parse(response.body)['visited_countries']).to eq(['Republic of Serbia', 'Montenegro'])
     end
 
     it 'returns 404 for another user trip' do
@@ -132,6 +158,16 @@ RSpec.describe '/api/v1/trips', type: :request do
       expect(trip.description.to_plain_text).to eq('New text')
     end
 
+    it 'keeps an edited Detected Trip from being replaced by detection' do
+      detected = create(:trip, user: user, origin: :detected)
+
+      patch api_v1_trip_url(detected), headers: headers, as: :json, params: { trip: { name: 'Portugal with Anna' } }
+
+      expect(response).to be_successful
+      expect(detected.reload.user_edited_at).to be_present
+      expect(user.trips.replaceable_by_detection).not_to include(detected)
+    end
+
     it 'returns 422 for invalid params' do
       patch api_v1_trip_url(trip), headers: headers, as: :json, params: { trip: { name: '' } }
 
@@ -154,6 +190,15 @@ RSpec.describe '/api/v1/trips', type: :request do
       end.to change(Trip, :count).by(-1)
 
       expect(response).to be_successful
+      expect(JSON.parse(response.body)['message']).to eq(I18n.t('controllers.trips.trip_was_successfully_destroyed'))
+    end
+
+    it 'dismisses the period when a Detected Trip is deleted' do
+      detected = create(:trip, user: user, origin: :detected, started_at: 2.months.ago, ended_at: 1.month.ago)
+
+      expect { delete api_v1_trip_url(detected), headers: headers }
+        .to change(user.trip_detection_dismissals, :count).by(1)
+      expect(Trip.exists?(detected.id)).to be(false)
     end
 
     it 'returns 404 for another user trip' do

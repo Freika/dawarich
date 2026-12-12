@@ -6987,6 +6987,8 @@ paths:
                   - name
                   - started_at
                   - ended_at
+        '422':
+          description: invalid date filter
         '401':
           description: unauthorized
     post:
@@ -7078,6 +7080,9 @@ paths:
       summary: Show trip
       tags:
       - Trips
+      description: Returns the trip without its route geometry. Draw the route from
+        the vector tiles at /api/v1/tiles/trips/{trip_id}/{z}/{x}/{y}.mvt, which apply
+        Privacy Zones and the plan data window.
       parameters:
       - name: id
         in: path
@@ -7131,13 +7136,6 @@ paths:
                   updated_at:
                     type: string
                     format: datetime
-                  path:
-                    type: array
-                    description: Route as [longitude, latitude] pairs
-                    items:
-                      type: array
-                      items:
-                        type: number
                 required:
                 - id
                 - name
