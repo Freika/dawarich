@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
-if User.none?
+# Outside development the first admin registers at /setup (FirstAdminSetupsController),
+# so no instance starts with the publicly documented demo password.
+if Rails.env.development? && User.none?
   Rails.logger.debug 'Creating user...'
 
   email = 'demo@dawarich.app'
