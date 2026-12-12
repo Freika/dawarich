@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Visit detection no longer cuts more than 15 minutes off the start or end of a stay when a movement segment overlaps it. A longer overlap, such as a slow "walking" segment running into a stationary stop, leaves the stay's boundary where its own location fixes put it, instead of shortening the stay by that whole overlap. Thanks @Houtek! (#3753)
 - Instances without SMTP no longer offer to send an email that can't arrive. The sign-in page hides "Forgot your password?" and the unlock link, the account-link screen hides the confirmation-email option, and the administrator's "Send password reset email" button is hidden. Opening the password reset or unlock page directly returns to sign-in with a note that email isn't set up. Instead, the sign-in page tells a user who forgot the password or got locked out to ask the administrator, who can set a new password in Settings, Users. This also covers an account linked to Google, Apple, GitHub or OIDC that never set a password.
 - Cancelling the confirmation for "Delete Family", "Leave Family" or "Remove" on a family member now leaves the family as it was. Before, the action went ahead anyway, and confirming sent the request twice. "Cancel" on the family invitations page now asks for confirmation first.
+- Trip path, distance and country calculations queued before an account was deleted are now skipped instead of failing and retrying in Sidekiq.
 
 ## [1.25.0] - 2026-12-10, Berlin
 
