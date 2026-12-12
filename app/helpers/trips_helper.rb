@@ -48,7 +48,8 @@ module TripsHelper
   end
 
   def trip_routes_tile_template(trip)
-    template = "/api/v1/tiles/trips/#{trip.id}/{z}/{x}/{y}.mvt?v=#{trip.updated_at.to_i}"
+    query = "v=#{trip.updated_at.to_i}&u=#{current_user.client_cache_scope}"
+    template = "/api/v1/tiles/trips/#{trip.id}/{z}/{x}/{y}.mvt?#{query}"
     privacy_zones_fingerprint ? "#{template}&pz=#{privacy_zones_fingerprint}" : template
   end
 

@@ -313,6 +313,14 @@ RSpec.describe 'API Rate Limiting', type: :request do
       expect(response).to have_http_status(:too_many_requests)
     end
 
+    it 'does not charge shared-link reads to the viewer' do
+      Rack::Attack.api_rate_limits = { 'lite' => 3, 'pro' => 5 }
+
+      4.times { get '/api/v1/shared/unknown-link/trip' }
+
+      expect(response).not_to have_http_status(:too_many_requests)
+    end
+
     it 'keeps its budget apart from an api_key that spells the session key' do
       Rack::Attack.tiles_limit = 3
 
@@ -320,6 +328,34 @@ RSpec.describe 'API Rate Limiting', type: :request do
       get '/api/v1/tiles/points/0/0/0.mvt'
 
       expect(response).not_to have_http_status(:too_many_requests)
+    end
+  end
+
+  # Devise's remember-me cookie signs in a browser whose session holds no user
+  # yet. Replaying it without the session cookie must not escape the budget.
+  describe 'remember-me cookie without a session' do
+    let!(:user) { create(:user) }
+
+    before do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+      post user_session_path, params: { user: { email: user.email, password: user.password, remember_me: '1' } }
+    end
+
+    def only_remember_cookie
+      remember = cookies['remember_user_token']
+      raise 'remember_user_token not set' if remember.blank?
+
+      cookies.to_hash.each_key { |name| cookies.delete(name) }
+      cookies['remember_user_token'] = remember
+    end
+
+    it 'throttles heavy recomputes' do
+      6.times do
+        only_remember_cookie
+        post '/api/v1/recalculations'
+      end
+
+      expect(response).to have_http_status(:too_many_requests)
     end
   end
 

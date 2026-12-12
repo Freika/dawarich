@@ -166,7 +166,22 @@ end
 # session and Warden run ahead of Rack::Attack, so this costs no query.
 def session_user_id(request)
   key = request.env['rack.session']&.[]('warden.user.user.key')
-  key.dig(0, 0) if key.is_a?(Array) && key.first.is_a?(Array)
+  return key.dig(0, 0) if key.is_a?(Array) && key.first.is_a?(Array)
+
+  remembered_user_id(request)
+end
+
+# Devise's remember-me cookie signs in a browser whose session holds no user
+# yet, so it counts as that user too. The cookie is signed and stores
+# [[id], token, generated_at].
+def remembered_user_id(request)
+  return unless request.cookies.key?('remember_user_token')
+  # Signed cookies need the app's key generator, which Rails puts in env; a
+  # bare Rack env (no app config) has none, and a throttle must not raise.
+  return unless request.env['action_dispatch.key_generator']
+
+  value = ActionDispatch::Request.new(request.env).cookie_jar.signed['remember_user_token']
+  value.dig(0, 0) if value.is_a?(Array) && value.first.is_a?(Array)
 end
 
 # The plan behind an identity, cached briefly. Key and session plans live in
@@ -215,6 +230,9 @@ Rack::Attack.throttle('api/token',
   # Tiles burst 10–30 requests per map pan and would burn this quota in
   # minutes; they run on their own api/tiles throttle below.
   next if req.path.start_with?('/api/v1/tiles/')
+  # Shared-link reads belong to the link, not to whoever is signed in; they
+  # run on the per-IP shared_links/viewer throttle.
+  next if req.path.start_with?('/api/v1/shared/')
   next if DawarichSettings.self_hosted?
 
   identity = request_api_identity(req)

@@ -57,6 +57,13 @@ RSpec.describe 'API key stays out of app pages', type: :request do
     expect(map['data-maps--maplibre-cache-scope-value']).to eq(user.client_cache_scope)
   end
 
+  it 'scopes trip tile URLs to the user for the browser cache' do
+    get trip_path(trip)
+
+    map = Nokogiri::HTML(response.body).at_css("[data-controller~='trip-maplibre']")
+    expect(map['data-trip-maplibre-tiles-url-value']).to include("u=#{user.client_cache_scope}")
+  end
+
   it 'gives trip cards their per-user cache scope' do
     trip
     get trips_path

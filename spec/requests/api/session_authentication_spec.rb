@@ -36,6 +36,7 @@ RSpec.describe 'API session authentication', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body['status']).to eq('success')
+      expect(response.headers['X-Dawarich-Response']).to include('authenticated')
     end
 
     it 'accepts a write that carries the CSRF token' do
@@ -70,6 +71,38 @@ RSpec.describe 'API session authentication', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body.dig('user', 'email')).to eq(other.email)
+    end
+
+    # A tab left open across a sign-in switch or a key rotation still asks for
+    # URLs built for another cache scope. They are served, but never cached, so
+    # the browser can't hand one account's tiles to another.
+    let(:tile_range) { { start_at: '2024-01-01T00:00:00Z', end_at: '2024-01-02T00:00:00Z' } }
+
+    it 'serves a tile URL built for another cache scope without caching it' do
+      get '/api/v1/tiles/points/0/0/0.mvt', params: tile_range.merge(u: create(:user).client_cache_scope)
+
+      expect(response).to have_http_status(:no_content)
+      expect(response.headers['Cache-Control']).to include('no-store')
+    end
+
+    it 'caches a tile URL built for its own cache scope' do
+      get '/api/v1/tiles/points/0/0/0.mvt', params: tile_range.merge(u: user.client_cache_scope)
+
+      expect(response).to have_http_status(:no_content)
+      expect(response.headers['Cache-Control']).to include('max-age=300', 'private')
+    end
+
+    it 'does not cache a session tile URL that names no cache scope' do
+      get '/api/v1/tiles/points/0/0/0.mvt', params: tile_range
+
+      expect(response.headers['Cache-Control']).to include('no-store')
+    end
+
+    it 'still caches a key client tile URL without a cache scope' do
+      get '/api/v1/tiles/points/0/0/0.mvt', params: tile_range,
+                                            headers: { 'Authorization' => "Bearer #{user.api_key}" }
+
+      expect(response.headers['Cache-Control']).to include('max-age=300', 'private')
     end
 
     it 'keeps the MCP endpoint key-only' do

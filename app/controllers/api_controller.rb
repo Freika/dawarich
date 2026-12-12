@@ -29,7 +29,7 @@ class ApiController < ApplicationController
   end
 
   def set_version_header
-    authenticated = api_key.present? && current_api_user.present?
+    authenticated = current_api_user.present?
     message = "Hey, I'm alive#{authenticated ? ' and authenticated' : ''}!"
 
     response.set_header('X-Dawarich-Response', message)
