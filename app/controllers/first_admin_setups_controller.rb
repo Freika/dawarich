@@ -3,6 +3,8 @@
 # Registers the first administrator of a fresh self-hosted instance. Closed as
 # soon as any user exists, and never available on Dawarich Cloud.
 class FirstAdminSetupsController < ApplicationController
+  include SignupLocalePersistable
+
   LOCK_KEY = Zlib.crc32('dawarich:first_admin_setup')
 
   before_action :ensure_pending
@@ -27,6 +29,7 @@ class FirstAdminSetupsController < ApplicationController
     return redirect_to(new_user_session_path) unless @user
 
     if @user.persisted?
+      persist_signup_locale(@user)
       sign_in(@user)
       redirect_to after_sign_in_path_for(@user)
     else

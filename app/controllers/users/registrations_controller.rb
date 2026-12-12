@@ -4,6 +4,7 @@ class Users::RegistrationsController < Devise::RegistrationsController
   include UtmTrackable
   include PendingImportClaimable
   include AccountDeletionConfirmable
+  include SignupLocalePersistable
 
   prepend_before_action :redirect_to_first_admin_setup, only: %i[new]
   before_action :set_invitation, only: %i[new create]
@@ -140,17 +141,6 @@ class Users::RegistrationsController < Devise::RegistrationsController
     attribute_partnero_signup(resource)
     store_signup_intent(resource)
     accept_invitation_for_user(resource) if @invitation
-  end
-
-  # Only a language the reader actually picked is worth pinning to the account.
-  # Recording the default here would answer `suggested_locale`'s "has the reader
-  # chosen?" question for every new account, so someone signing up from a French
-  # browser would never be offered French again.
-  def persist_signup_locale(resource)
-    return if supported_locale(params[:locale]).nil? && session[:locale].blank?
-
-    resource.settings = (resource.settings || {}).merge('locale' => I18n.locale.to_s)
-    resource.save!
   end
 
   def manager_checkout_url(user)

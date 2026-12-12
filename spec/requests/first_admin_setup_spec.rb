@@ -38,6 +38,23 @@ RSpec.describe 'First admin setup', type: :request do
       expect(response).to have_http_status(:ok)
     end
 
+    it 'keeps the language picked on the setup page' do
+      get new_first_admin_setup_path, params: { locale: 'de' }
+      post first_admin_setup_path, params: params
+
+      expect(User.sole.settings['locale']).to eq('de')
+    end
+
+    # Two visitors can both pass the page check before either has created an
+    # account; the check repeated under the lock must stop the second one.
+    it 'creates no second admin when an account appears after the page check' do
+      allow(FirstAdminSetupsController).to receive(:pending?).and_return(true)
+      create(:user)
+
+      expect { post first_admin_setup_path, params: params }.not_to change(User, :count)
+      expect(response).to redirect_to(new_user_session_path)
+    end
+
     it 'ignores an admin flag sent in the params' do
       post first_admin_setup_path, params: { user: params[:user].merge(admin: false) }
 

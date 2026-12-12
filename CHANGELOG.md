@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### ⚠️ Upgrade notes
 
-- New self-hosted installs no longer start with the `demo@dawarich.app` / `safepassword` account. Existing instances keep their users and change nothing.
+- New self-hosted installs no longer start with the `demo@dawarich.app` / `safepassword` account. Existing instances keep their users. If you still sign in as `demo@dawarich.app`, change that account's email and password in Settings, or create your own administrator and delete the demo account, because its password is public.
 
 ### Added
 
