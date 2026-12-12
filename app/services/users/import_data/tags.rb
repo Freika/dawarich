@@ -9,7 +9,7 @@ class Users::ImportData::Tags
   def call
     return 0 unless tags_data.is_a?(Array)
 
-    Rails.logger.info "Importing #{tags_data.size} tags for user: #{user.email}"
+    Rails.logger.info "Importing #{tags_data.size} tags for user #{user.id}"
 
     tags_created = 0
 

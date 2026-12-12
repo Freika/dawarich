@@ -1,0 +1,19 @@
+<div id="product-analytics-setting" class="card bg-base-200">
+  <div class="card-body p-4 sm:p-8">
+    <h2 class="text-lg font-medium mb-3"><%= t('.title') %></h2>
+    <div class="bg-base-100 p-5 rounded-lg shadow-sm space-y-4">
+      <p class="text-sm text-base-content/70"><%= t('shared.product_analytics_choice.body') %></p>
+      <% if current_user.analytics_tracked? %>
+        <p class="text-sm"><%= t('.allowed') %></p>
+        <%= button_to t('.turn_off'), product_analytics_consent_path,
+              method: :patch, params: { decision: 'declined' },
+              class: 'btn btn-sm', form: { data: { turbo: false } } %>
+      <% else %>
+        <p class="text-sm"><%= t('.not_allowed') %></p>
+        <%= button_to t('.turn_on'), product_analytics_consent_path,
+              method: :patch, params: { decision: 'granted' },
+              class: 'btn btn-sm', form: { data: { turbo: false } } %>
+      <% end %>
+    </div>
+  </div>
+</div>

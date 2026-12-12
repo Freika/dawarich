@@ -1,0 +1,10 @@
+es:
+  first_admin_setups:
+    new:
+      title: Configura tu Dawarich
+      intro: Crea la cuenta de administrador de esta instancia. Gestiona los usuarios y los ajustes de la instancia, y es la cuenta con la que inicias sesión.
+      email: Correo electrónico
+      password: Contraseña
+      password_confirmation: Confirma la contraseña
+      password_hint: Al menos %{count} caracteres
+      submit: Crear administrador

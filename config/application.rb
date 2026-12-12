@@ -29,7 +29,7 @@ module Dawarich
     # in config/environments, which are processed later.
     #
     config.time_zone = ENV.fetch('TIME_ZONE', 'Europe/Berlin')
-    config.i18n.available_locales = %i[en de es fr pl ca zh]
+    config.i18n.available_locales = %i[en de es fr pl ca zh ru]
     config.i18n.default_locale = :en
     # config.eager_load_paths << Rails.root.join("extras")
 
@@ -43,6 +43,7 @@ module Dawarich
     end
 
     config.active_job.queue_adapter = :sidekiq
+    config.active_job.log_arguments = false
 
     config.action_mailer.preview_paths << Rails.root.join('spec/mailers/previews').to_s
 
@@ -69,7 +70,7 @@ module Dawarich
     end
 
     config.active_record.encryption.primary_key =
-      env_or_dev_default('OTP_ENCRYPTION_PRIMARY_KEY',       'dawarich-dev-primary-key-not-for-production')
+      env_or_dev_default('OTP_ENCRYPTION_PRIMARY_KEY', 'dawarich-dev-primary-key-not-for-production')
     config.active_record.encryption.deterministic_key =
       env_or_dev_default('OTP_ENCRYPTION_DETERMINISTIC_KEY', 'dawarich-dev-deterministic-not-for-prod')
     config.active_record.encryption.key_derivation_salt =
