@@ -2,6 +2,7 @@
 
 en:
   devise:
+    email_not_configured: "Email isn't set up on this server, so this email can't be sent. Ask the server's administrator for help."
     confirmations:
       confirmed: "Your email address has been successfully confirmed."
       send_instructions: "You will receive an email with instructions for how to confirm your email address in a few minutes."

@@ -170,6 +170,7 @@ ca:
         current_password: Contrasenya actual
         required_to_confirm_your_changes: "(necessària per confirmar els teus canvis)"
         oauth_current_password_hint: "(només cal per canviar el correu o la contrasenya. No has creat mai una contrasenya? Tanca la sessió i fes servir «Has oblidat la contrasenya?»)"
+        oauth_current_password_hint_ask_administrator: "(només cal per canviar el correu o la contrasenya. No has creat mai una contrasenya? Demana a l'administrador del servidor que te'n posi una a Configuració, Usuaris.)"
         import_your_data: Importa les teves dades
         upload_a_zip_file_containing_your_exported_dawarich_data_to: "Puja un arxiu ZIP amb les dades exportades de Dawarich per restaurar els teus punts, viatges i configuració. Les connexions d'integracions (Immich, Photoprism, AirTrail, TeslaMate) no es restauren; torna a connectar-les a Configuració → Integracions."
         select_zip_archive: Selecciona l'arxiu ZIP
@@ -276,6 +277,7 @@ ca:
         register: Registra't
         forgot_your_password: "Has oblidat la contrasenya?"
         didn_t_receive_unlock_instructions: No has rebut les instruccions de desbloqueig?
+        ask_administrator: "Has oblidat la contrasenya o el compte està bloquejat? Demana ajuda a l'administrador del servidor."
     unlocks:
       new:
         resend_unlock_instructions: Reenvia les instruccions de desbloqueig
