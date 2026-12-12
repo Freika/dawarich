@@ -4,7 +4,7 @@ This file contains essential information for Claude to work effectively with the
 
 ## Project Overview
 
-**Dawarich** is a self-hostable web application built with Ruby on Rails 8.0 that serves as a replacement for Google Timeline (Google Location History). It allows users to track, visualize, and analyze their location data through an interactive web interface.
+**Dawarich** is a self-hostable web application built with Ruby on Rails 8.1 that serves as a replacement for Google Timeline (Google Location History). It allows users to track, visualize, and analyze their location data through an interactive web interface.
 
 ### Key Features
 - Location history tracking and visualization
@@ -20,7 +20,7 @@ This file contains essential information for Claude to work effectively with the
 ## Technology Stack
 
 ### Backend
-- **Framework**: Ruby on Rails 8.0
+- **Framework**: Ruby on Rails 8.1
 - **Database**: PostgreSQL with PostGIS extension
 - **Background Jobs**: Sidekiq with Redis
 - **Authentication**: Devise
@@ -38,7 +38,7 @@ This file contains essential information for Claude to work effectively with the
 ## Conventions
 - **Enums over strings:** Prefer Rails enums (integer columns) over string columns for status/type fields. Use `enum :field_name, { ... }, prefix: :field_name` to get scoped predicate methods and avoid name collisions.
 - **Turbo first:** Follow Rails 8 conventions — use Turbo Frames and Turbo Streams/broadcasts wherever appropriate to avoid full page reloads and provide smooth, in-place UI updates.
-- **SVGs as files:** Never inline SVG markup in views. Instead, save SVGs to `app/assets/svg/icons` and use `inline_svg_tag "name.svg"` to render them. This keeps views clean and SVGs reusable. Use `rails_icons` to manage SVG assets and ensure consistent styling.
+- **SVGs as files:** Never inline SVG markup in views. Render icons with the `rails_icons` helper: `icon 'name'` uses Lucide by default, and `icon 'name', library: 'brands'` picks another library (`brands`, `flags`). Custom SVGs go under `app/assets/svg/icons/<library>/`; libraries are configured in `config/initializers/rails_icons.rb`.
 
 ## Code Style
 
@@ -113,7 +113,7 @@ This file contains essential information for Claude to work effectively with the
 ### Test Suite
 - **Framework**: RSpec
 - **System Tests**: Capybara + Selenium WebDriver
-- **E2E Tests**: Playwright
+- **E2E Tests**: Playwright, in a separate private repository (seeded with `bin/rails e2e:reset_and_seed`)
 - **Coverage**: SimpleCov
 - **Factories**: FactoryBot
 - **Mocking**: WebMock
@@ -121,8 +121,10 @@ This file contains essential information for Claude to work effectively with the
 ### Test Commands
 ```bash
 bundle exec rspec                    # Run all specs
+bundle exec parallel_rspec -n 8      # All specs in 8 processes, at most 8 (once and after schema changes: RAILS_ENV=test bundle exec rake "parallel:create[8]" "parallel:load_schema[8]")
+                                     # it takes over Redis dbs 0–15 of REDIS_URL: run no other suite against that Redis
 bundle exec rspec spec/models/       # Model specs only
-npx playwright test                  # E2E tests
+npm test                             # JavaScript unit tests
 ```
 
 ### Testing Best Practices — Test Behavior, Not Implementation
@@ -226,7 +228,7 @@ Dawarich includes a comprehensive public sharing system that allows users to sha
 ## Configuration
 
 ### Environment Variables
-See `.env.template` for available configuration options including:
+See `.env.example` for available configuration options including:
 - Database configuration
 - Redis settings
 - AWS S3 credentials
@@ -242,7 +244,6 @@ See `.env.template` for available configuration options including:
 ## Deployment
 
 ### Docker
-- Production: `docker/docker-compose.production.yml`
 - Development: `docker/docker-compose.yml`
 - Multi-stage Docker builds supported
 
@@ -389,6 +390,14 @@ Even in these cases, wrap the integration in a Stimulus controller and connect i
    - Respect expiration settings and disable sharing when expired
    - Only expose minimal necessary data in public sharing contexts
 
+9. **Privacy Zones on the map**: Every map read is masked through `Maps::PrivacyZoneMasker` (`app/services/maps/privacy_zone_masker.rb`):
+   - Vector tile endpoints, the fog endpoint (`/api/v1/maps/hexagons/fog`, map-only) and the shared monthly stats reads (`/api/v1/maps/hexagons` and `/bounds` with a `uuid`) always mask; other JSON read endpoints mask when the request carries `mask_privacy_zones=true`, which `ApiClient` adds for every map read.
+   - An API map read calls `map_read_masker` (`ApiController`) unconditionally: it is the real masker when the request is masked and `Maps::PrivacyZoneMasker.none` otherwise. An always-masked endpoint overrides `map_read_masked?` (tiles via `TileCacheable`, fog in the hexagons controller). Web controllers use `current_privacy_zone_masker`.
+   - Services that read map data take a required `privacy_zone_masker:`; a caller that reads unmasked on purpose passes `Maps::PrivacyZoneMasker.none`, so the choice is visible and a forgotten masker raises `ArgumentError`.
+   - A new map read endpoint must mask the same way and get a case in `spec/requests/api/v1/privacy_zone_masking_spec.rb`; a new map read in JS must send the flag (`spec/javascript/map_reads_privacy_flag_test.mjs` fails otherwise).
+   - Tiles and other HTTP-cached responses must include `map_read_masker.fingerprint` in their cache key, so an edited zone never serves a stale response.
+   - Exports, stats and editing tools (area selection, the track editor) read unmasked data on purpose.
+
 ### Route Drawing Implementation (Critical)
 
 ⚠️ **IMPORTANT: Unit Mismatch in Route Splitting Logic**
@@ -406,9 +415,9 @@ The map's route drawing contains an **intentional unit mismatch** (inherited fro
 - This creates longer, more continuous routes that users expect
 
 **Code Location**:
-- `app/javascript/maps_maplibre/layers/routes_layer.js:82-104`
-  - Built-in `haversineDistance()` method (returns km)
-  - Intentionally skips the `/1000` conversion; a comment explains the historical mismatch
+- `app/javascript/maps_maplibre/utils/route_segmenter.js`
+  - `RouteSegmenter.haversineDistance()` returns km
+  - `pointsToRoutes()` passes the meters setting on as `distanceThresholdKm` without the `/1000` conversion; a comment there explains the historical mismatch
 
 **Critical Rules**:
 1. ❌ **DO NOT "fix" the unit mismatch** - this would break user expectations

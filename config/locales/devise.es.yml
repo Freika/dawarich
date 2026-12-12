@@ -1,5 +1,6 @@
 es:
   devise:
+    email_not_configured: "El correo electrónico no está configurado en este servidor, así que no se puede enviar este correo. Pide ayuda al administrador del servidor."
     confirmations:
       confirmed: Tu dirección de correo electrónico se ha confirmado correctamente.
       send_instructions: En unos minutos recibirás un correo electrónico con instrucciones para confirmar tu dirección.

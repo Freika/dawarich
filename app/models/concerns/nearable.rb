@@ -20,7 +20,7 @@ module Nearable
       # Create a point from the given coordinates
       point = "SRID=4326;POINT(#{longitude} #{latitude})"
 
-      where(<<-SQL.squish)
+      where(<<~SQL.squish)
         ST_DWithin(
           lonlat::geography,
           ST_GeomFromEWKT('#{point}')::geography,
@@ -39,7 +39,7 @@ module Nearable
       point = "SRID=4326;POINT(#{longitude} #{latitude})"
       conversion_factor = 1.0 / ::DISTANCE_UNITS[unit.to_sym]
 
-      select(<<-SQL.squish)
+      select(<<~SQL.squish)
         #{table_name}.*,
         ST_Distance(
           lonlat::geography,

@@ -1,5 +1,6 @@
 ca:
   devise:
+    email_not_configured: "El correu electrònic no està configurat en aquest servidor, així que no es pot enviar aquest correu. Demana ajuda a l'administrador del servidor."
     confirmations:
       confirmed: La teva adreça de correu electrònic s'ha confirmat correctament.
       send_instructions: En uns minuts rebràs un correu electrònic amb instruccions per confirmar la teva adreça.
