@@ -1,24 +1,39 @@
 import { Controller } from "@hotwired/stimulus"
 import Flash from "./flash_controller"
 
-const TYPING_TARGETS = "input, textarea, select, [contenteditable='true']"
-
 export default class extends Controller {
-  static targets = ["scene", "segment", "shareButton", "link", "form"]
+  static targets = ["shareButton", "link", "form"]
   static values = { year: Number, error: String, copied: String }
 
   initialize() {
-    this.index = 0
     this.cards = new Map()
     this.prefetches = new Map()
     this.objectUrls = []
   }
 
-  shareButtonTargetConnected() {
-    this.prefetchCurrent()
+  // A card is fetched once its Share row scrolls into view, so a tap on Share
+  // finds it ready and navigator.share still runs inside the user gesture.
+  shareButtonTargetConnected(button) {
+    this.visibility ||= new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue
+        this.visibility.unobserve(target)
+        this.prefetch(
+          target.dataset.wrappedSceneParam,
+          target.dataset.wrappedUrlParam,
+        )
+      }
+    })
+    this.visibility.observe(button)
+  }
+
+  shareButtonTargetDisconnected(button) {
+    this.visibility?.unobserve(button)
   }
 
   disconnect() {
+    this.visibility?.disconnect()
+    this.visibility = null
     this.abortPrefetches()
     this.cardRequest?.abort()
     for (const url of this.objectUrls) URL.revokeObjectURL(url)
@@ -26,36 +41,26 @@ export default class extends Controller {
     this.cards.clear()
   }
 
-  next(event) {
-    if (this.typing(event)) return
-    this.show(Math.min(this.index + 1, this.sceneTargets.length - 1))
-  }
-
-  prev(event) {
-    if (this.typing(event)) return
-    this.show(Math.max(this.index - 1, 0))
-  }
-
-  show(index) {
-    this.index = index
-    this.sceneTargets.forEach((scene, i) => {
-      scene.classList.toggle("hidden", i !== index)
-    })
-    this.segmentTargets.forEach((segment, i) => {
-      segment.classList.toggle("bg-primary", i <= index)
-      segment.classList.toggle("bg-base-300", i > index)
-    })
-    this.prefetchCurrent()
-  }
-
+  // One save at a time: each submit carries the whole form, so a later save must
+  // not race an earlier one and land first.
   save() {
+    if (this.saving) {
+      this.saveQueued = true
+      return
+    }
+    this.saving = true
     this.formTarget.requestSubmit()
   }
 
   invalidate() {
+    this.saving = false
     this.abortPrefetches()
+    this.cardRequest?.abort()
     this.cards.clear()
-    this.prefetchCurrent()
+    if (this.saveQueued) {
+      this.saveQueued = false
+      this.save()
+    }
   }
 
   share({ params: { scene, url } }) {
@@ -104,30 +109,28 @@ export default class extends Controller {
       })
   }
 
-  prefetchCurrent() {
-    const button = this.sceneTargets[this.index]?.querySelector(
-      "[data-wrapped-url-param]",
-    )
-    if (!button) return
-
-    const { wrappedSceneParam: scene, wrappedUrlParam: url } = button.dataset
+  prefetch(scene, url) {
     if (this.cards.has(scene) || this.prefetches.has(scene)) return
 
     const request = new AbortController()
-    this.prefetches.set(scene, request)
-    this.requestCard(url, scene, request.signal)
-      .then((file) => {
-        if (this.prefetches.get(scene) === request) this.cards.set(scene, file)
-      })
+    const promise = this.requestCard(url, scene, request.signal).then(
+      (file) => {
+        if (this.prefetches.get(scene)?.request === request)
+          this.cards.set(scene, file)
+        return file
+      },
+    )
+    promise
       .catch(() => {})
       .finally(() => {
-        if (this.prefetches.get(scene) === request)
+        if (this.prefetches.get(scene)?.request === request)
           this.prefetches.delete(scene)
       })
+    this.prefetches.set(scene, { request, promise })
   }
 
   abortPrefetches() {
-    for (const request of this.prefetches.values()) request.abort()
+    for (const { request } of this.prefetches.values()) request.abort()
     this.prefetches.clear()
   }
 
@@ -137,7 +140,12 @@ export default class extends Controller {
     this.setBusy(true)
 
     try {
-      return await this.requestCard(url, scene, this.cardRequest.signal)
+      const pending = this.prefetches.get(scene)
+      if (pending) return await pending.promise
+
+      const file = await this.requestCard(url, scene, this.cardRequest.signal)
+      this.cards.set(scene, file)
+      return file
     } catch (error) {
       if (error.name !== "AbortError") Flash.show("error", this.errorValue)
       return null
@@ -170,10 +178,6 @@ export default class extends Controller {
     this.shareButtonTargets.forEach((button) => {
       button.disabled = busy
     })
-  }
-
-  typing(event) {
-    return event?.type === "keydown" && event.target.matches?.(TYPING_TARGETS)
   }
 
   filename(scene) {

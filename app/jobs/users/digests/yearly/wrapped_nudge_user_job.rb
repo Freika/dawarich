@@ -15,7 +15,7 @@ class Users::Digests::Yearly::WrappedNudgeUserJob < ApplicationJob
       next unless eligible?(user, digest) && claim_nudge(digest)
 
       notify(user, digest)
-      Users::DigestsMailer.with(user:, digest:).wrapped_ready.deliver_later
+      Users::DigestsMailer.with(user:, digest:).wrapped_ready.deliver_later if DawarichSettings.email_configured?
     end
   end
 

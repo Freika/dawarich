@@ -51,17 +51,8 @@ class Shared::DigestsController < ApplicationController
     return head :not_found unless @digest
 
     @digest.update_wrapped_visibility!(visibility_params) if params.key?(:visibility)
-
-    if params[:enabled] == '1'
-      @digest.enable_sharing!(expiration: requested_expiration)
-      @digest.generate_new_sharing_uuid! if wrapped_source? && params[:regenerate] == '1'
-      @sharing_url = shared_users_digest_url(@digest.sharing_uuid)
-      @message = I18n.t('controllers.shared.digests.sharing_enabled')
-    else
-      @digest.disable_sharing!
-      @sharing_url = ''
-      @message = I18n.t('controllers.shared.digests.sharing_disabled')
-    end
+    # The self-hosted Wrapped panel has no public link switch and sends visibility only.
+    toggle_sharing if params.key?(:enabled)
 
     respond_to do |format|
       format.turbo_stream do
@@ -83,6 +74,19 @@ class Shared::DigestsController < ApplicationController
 
   def public_distance_unit
     @user.safe_settings.distance_unit || 'km'
+  end
+
+  def toggle_sharing
+    if params[:enabled] == '1'
+      @digest.enable_sharing!(expiration: requested_expiration)
+      @digest.generate_new_sharing_uuid! if wrapped_source? && params[:regenerate] == '1'
+      @sharing_url = shared_users_digest_url(@digest.sharing_uuid)
+      @message = I18n.t('controllers.shared.digests.sharing_enabled')
+    else
+      @digest.disable_sharing!
+      @sharing_url = ''
+      @message = I18n.t('controllers.shared.digests.sharing_disabled')
+    end
   end
 
   def wrapped_source?

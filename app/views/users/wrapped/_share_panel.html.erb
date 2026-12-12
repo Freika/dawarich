@@ -8,15 +8,18 @@
                   data: { wrapped_target: 'form', action: 'turbo:submit-end->wrapped#invalidate' } do %>
       <%= hidden_field_tag :source, 'wrapped', id: nil %>
 
-      <label class="flex items-start justify-between gap-4 cursor-pointer py-2" for="wrapped_enabled">
-        <span class="min-w-0 [overflow-wrap:anywhere]">
-          <span class="block font-medium"><%= t('wrapped.panel.enabled') %></span>
-          <span class="block text-sm text-base-content/70"><%= t('wrapped.panel.enabled_hint') %></span>
-        </span>
-        <%= hidden_field_tag :enabled, '0', id: nil %>
-        <%= check_box_tag :enabled, '1', digest.public_accessible?, id: 'wrapped_enabled',
-                          class: 'toggle toggle-primary shrink-0', data: { action: 'change->wrapped#save' } %>
-      </label>
+      <%# Self-hosted shares the dawarich.app link instead; an instance page would have no link to show. %>
+      <% unless DawarichSettings.self_hosted? %>
+        <label class="flex items-start justify-between gap-4 cursor-pointer py-2" for="wrapped_enabled">
+          <span class="min-w-0 [overflow-wrap:anywhere]">
+            <span class="block font-medium"><%= t('wrapped.panel.enabled') %></span>
+            <span class="block text-sm text-base-content/70"><%= t('wrapped.panel.enabled_hint') %></span>
+          </span>
+          <%= hidden_field_tag :enabled, '0', id: nil %>
+          <%= check_box_tag :enabled, '1', digest.public_accessible?, id: 'wrapped_enabled',
+                            class: 'toggle toggle-primary shrink-0', data: { action: 'change->wrapped#save' } %>
+        </label>
+      <% end %>
 
       <h3 class="font-medium mt-4 mb-1 [overflow-wrap:anywhere]"><%= t('wrapped.panel.visibility_heading') %></h3>
       <% digest.wrapped_visibility.each do |key, visible| %>

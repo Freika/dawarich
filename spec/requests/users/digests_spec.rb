@@ -86,10 +86,19 @@ RSpec.describe '/digests', type: :request do
           expect(selected_expiration).to eq('never')
         end
 
-        it 'preselects never when no expiration is stored' do
+        it 'preselects 24 hours when no expiration is stored' do
           get users_digest_url(year: 2024)
 
-          expect(selected_expiration).to eq('never')
+          expect(selected_expiration).to eq('24h')
+        end
+
+        it 'preselects 24 hours again after sharing was turned off' do
+          digest.enable_sharing!(expiration: 'never')
+          digest.disable_sharing!
+
+          get users_digest_url(year: 2024)
+
+          expect(selected_expiration).to eq('24h')
         end
 
         it 'keeps a stored time limit selected' do

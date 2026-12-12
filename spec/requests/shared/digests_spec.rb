@@ -441,6 +441,29 @@ RSpec.describe 'Shared::Digests', type: :request do
             expect(Nokogiri::HTML(response.body).at('[data-testid="wrapped-new-link"]')).to be_nil
           end
 
+          it 'hides the public link switch on self-hosted and keeps the visibility switches' do
+            allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+
+            get users_digest_wrapped_path(2025)
+
+            panel = Nokogiri::HTML(response.body).at('[data-testid="wrapped-share-panel"]')
+            expect(panel.at('input[name="enabled"]')).to be_nil
+            expect(panel.at('input[name="visibility[map]"]')).to be_present
+          end
+
+          it 'leaves the public link alone when a visibility change carries no switch' do
+            wrapped_digest.enable_sharing!(expiration: '24h')
+
+            patch sharing_users_digest_path(year: 2025),
+                  params: { source: 'wrapped', visibility: { city_names: '1' } },
+                  as: :turbo_stream
+
+            wrapped_digest.reload
+            expect(wrapped_digest.wrapped_visible?(:city_names)).to be(true)
+            expect(wrapped_digest.sharing_enabled?).to be(true)
+            expect(wrapped_digest.sharing_settings['expiration']).to eq('24h')
+          end
+
           it 'reports an unexpected failure before answering with an error' do
             allow(ExceptionReporter).to receive(:call)
             allow_any_instance_of(Users::Digest).to receive(:enable_sharing!).and_raise(StandardError, 'boom')

@@ -11,6 +11,7 @@ RSpec.describe Users::Digests::Yearly::WrappedNudgeUserJob, type: :job do
   let(:year) { 2026 }
 
   before do
+    allow(DawarichSettings).to receive(:email_configured?).and_return(true)
     allow(SvgRasterizer).to receive(:call).and_return('PNG')
     defaults = Users::DigestsMailer.default_params.merge(from: 'hi@dawarich.app')
     allow(Users::DigestsMailer).to receive(:default_params).and_return(defaults)
@@ -73,6 +74,14 @@ RSpec.describe Users::Digests::Yearly::WrappedNudgeUserJob, type: :job do
     it 'enqueues the wrapped_ready mail' do
       expect { described_class.perform_now(user.id) }
         .to have_enqueued_mail(Users::DigestsMailer, :wrapped_ready)
+    end
+
+    it 'notifies without mailing when the instance has no SMTP server' do
+      allow(DawarichSettings).to receive(:email_configured?).and_return(false)
+
+      expect { described_class.perform_now(user.id) }
+        .not_to have_enqueued_mail(Users::DigestsMailer, :wrapped_ready)
+      expect(user.notifications.count).to eq(1)
     end
 
     it 'sends the mail without an image when the render raises' do
