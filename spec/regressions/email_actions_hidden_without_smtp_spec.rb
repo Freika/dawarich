@@ -55,6 +55,16 @@ RSpec.describe 'Email actions without SMTP', type: :request do
       expect(response).to redirect_to(new_user_session_path)
     end
 
+    it 'tells a user signed in through OAuth to ask the administrator for a password' do
+      sign_in create(:user, provider: 'github', uid: '123')
+
+      get edit_user_registration_path
+
+      page_text = Nokogiri::HTML(response.body).text
+      expect(page_text).to include(I18n.t('devise.registrations.edit.oauth_current_password_hint_ask_administrator'))
+      expect(page_text).not_to include(I18n.t('devise.registrations.edit.oauth_current_password_hint'))
+    end
+
     context 'when an administrator manages a user' do
       let(:admin) { create(:user, :admin) }
 
@@ -86,6 +96,15 @@ RSpec.describe 'Email actions without SMTP', type: :request do
       expect(response.body).to include(new_user_password_path)
       expect(response.body).to include(new_user_unlock_path)
       expect(Nokogiri::HTML(response.body).text).not_to include(I18n.t('devise.shared.links.ask_administrator'))
+    end
+
+    it 'tells a user signed in through OAuth to set a password with Forgot your password' do
+      sign_in create(:user, provider: 'github', uid: '123')
+
+      get edit_user_registration_path
+
+      hint = I18n.t('devise.registrations.edit.oauth_current_password_hint')
+      expect(Nokogiri::HTML(response.body).text).to include(hint)
     end
   end
 end

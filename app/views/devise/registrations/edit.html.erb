@@ -70,7 +70,9 @@
                 <%= f.label :current_password, class: 'label' do %>
                   <span class="label-text"><%= t('.current_password') %></span>
                 <% end %>
-                <i class='text-xs text-base-content/60'><%= current_user.oauth_user? ? t('.oauth_current_password_hint') : t('.required_to_confirm_your_changes') %></i>
+                <i class='text-xs text-base-content/60'><%= if !current_user.oauth_user? then t('.required_to_confirm_your_changes')
+                     elsif DawarichSettings.email_configured? then t('.oauth_current_password_hint')
+                     else t('.oauth_current_password_hint_ask_administrator') end %></i>
                 <%= f.password_field :current_password, autocomplete: "current-password", class: 'input input-bordered mt-2 w-full' %>
               </div>
 
