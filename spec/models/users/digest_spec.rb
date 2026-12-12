@@ -561,6 +561,39 @@ RSpec.describe Users::Digest, type: :model do
     end
   end
 
+  describe '#visited_country_codes' do
+    let(:toponyms) { [{ 'country' => 'Germany', 'cities' => [] }, { 'country' => 'France', 'cities' => [] }] }
+
+    before do
+      create(:country, name: 'Germany', iso_a2: 'DE', iso_a3: 'DEU')
+      create(:country, name: 'France', iso_a2: 'FR', iso_a3: 'FRA')
+    end
+
+    it 'returns the stored codes' do
+      digest = build(:users_digest, toponyms:, travel_patterns: { 'visited_country_codes' => ['DE'] })
+
+      expect(digest.visited_country_codes).to eq(['DE'])
+    end
+
+    it 'derives codes from the country names of a digest built before Wrapped' do
+      digest = build(:users_digest, toponyms:, travel_patterns: {})
+
+      expect(digest.visited_country_codes).to contain_exactly('DE', 'FR')
+    end
+
+    it 'returns no codes for a legacy digest whose toponyms are not a list' do
+      digest = build(:users_digest, toponyms: { 'Germany' => [] }, travel_patterns: {})
+
+      expect(digest.visited_country_codes).to eq([])
+    end
+
+    it 'keeps an empty stored list empty' do
+      digest = build(:users_digest, toponyms:, travel_patterns: { 'visited_country_codes' => [] })
+
+      expect(digest.visited_country_codes).to eq([])
+    end
+  end
+
   describe '#wrapped_visibility' do
     it 'returns the defaults when nothing is stored' do
       expect(build(:users_digest).wrapped_visibility).to eq(Users::Digest::WRAPPED_VISIBILITY_DEFAULTS)

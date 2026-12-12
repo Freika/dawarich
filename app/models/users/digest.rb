@@ -240,8 +240,9 @@ class Users::Digest < ApplicationRecord
     I18n.t("transportation_modes.#{mode}", default: mode.humanize)
   end
 
+  # Digests built before Wrapped have no stored codes; their canonical country names match the countries table.
   def visited_country_codes
-    travel_patterns['visited_country_codes'] || []
+    travel_patterns.to_h['visited_country_codes'] || legacy_country_codes
   end
 
   def month_name
@@ -280,6 +281,14 @@ class Users::Digest < ApplicationRecord
   def stored_wrapped_visibility
     wrapped = sharing_settings.try(:[], 'wrapped')
     wrapped.is_a?(Hash) ? wrapped : {}
+  end
+
+  def legacy_country_codes
+    return [] unless toponyms.is_a?(Array)
+
+    @legacy_country_codes ||= Country.where(name: toponyms.grep(Hash).filter_map { |entry| entry['country'].presence })
+                                     .where.not(iso_a2: Users::Digests::Wrapped::WorldMap::UNKNOWN_ISO_A2)
+                                     .distinct.pluck(:iso_a2)
   end
 
   def merge_sharing_settings!(attributes, **extra)
