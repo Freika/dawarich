@@ -72,22 +72,32 @@ module Places
     end
 
     def merge_visits
-      conflicting = duplicate.visits.where(<<~SQL.squish, survivor.id)
-        EXISTS (
-          SELECT 1
-          FROM visits survivor_visits
-          WHERE survivor_visits.user_id = visits.user_id
-            AND survivor_visits.started_at = visits.started_at
-            AND survivor_visits.place_id = ?
-        )
-      SQL
-      conflict_details = conflicting.order(:started_at).map do |visit|
-        other = survivor.visits.find_by(user_id: visit.user_id, started_at: visit.started_at)
+      collisions = visit_collisions
+      active = collisions.reject { |pair| pair.any?(&:tombstone?) }
+      conflict_details = active.map do |visit, other|
         { duplicate_id: visit.id, survivor_id: other.id, started_at: visit.started_at }
       end
       raise VisitConflict, conflict_details if conflict_details.any?
 
+      collisions.each do |visit, other|
+        detach_tombstone(visit.tombstone? ? visit : other)
+      end
       duplicate.visits.update_all(place_id: survivor.id)
+    end
+
+    # [duplicate visit, survivor visit] pairs that the unique
+    # (user_id, started_at, place_id) index would not allow on one place.
+    def visit_collisions
+      survivor_visits = survivor.visits.where(started_at: duplicate.visits.select(:started_at)).index_by(&:started_at)
+      duplicate.visits.where(started_at: survivor_visits.keys).order(:started_at).map do |visit|
+        [visit, survivor_visits[visit.started_at]]
+      end
+    end
+
+    # A deleted or declined visit stays as it is, with its points and notes, so
+    # visit detection keeps skipping its time; it only leaves the place.
+    def detach_tombstone(tombstone)
+      tombstone.update_columns(place_id: nil)
     end
 
     def merge_suggestions

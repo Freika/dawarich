@@ -6,6 +6,9 @@ require 'rails_helper'
 # suggestion banner — out of the current request, so it has to survive a
 # hostile query string.
 RSpec.describe 'Locale link hardening', type: :request do
+  # With no account at all, sign-in and sign-up redirect to first-admin setup.
+  before { create(:user) }
+
   # A suggestion only appears when the browser asks for a language the reader
   # has not already chosen, so every request here carries a German header.
   def get_with_suggestion(path, params: {})

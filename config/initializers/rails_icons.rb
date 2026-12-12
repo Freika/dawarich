@@ -18,6 +18,12 @@ RailsIcons.configure do |config|
       default: {
         css: 'size-5'
       }
+    },
+    # Wrapped passport artwork drawn in currentColor.
+    wrapped: {
+      default: {
+        css: ''
+      }
     }
   )
 

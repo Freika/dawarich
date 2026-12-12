@@ -17,7 +17,7 @@ class Users::DestroyJob < ApplicationJob
       return
     end
 
-    Rails.logger.info "Starting hard deletion for user #{user.id} (#{user.email})"
+    Rails.logger.info "Starting hard deletion for user #{user.id}"
 
     user_email = user.email
 

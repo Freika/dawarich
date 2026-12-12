@@ -3,6 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe 'Locale selection', type: :request do
+  # With no account at all, sign-in and sign-up redirect to first-admin setup.
+  before { create(:user) }
+
   it 'defaults to English regardless of the browser language' do
     get new_user_session_path, headers: { 'Accept-Language' => 'de-DE,de;q=0.9,en;q=0.8' }
 

@@ -19,6 +19,13 @@ RSpec.describe 'Shared achievements' do
       )
     end
 
+    it 'opens the home page with a full page load, so password managers can detect the login form' do
+      get shared_achievement_path(progress.sharing_uuid)
+
+      logo = Nokogiri::HTML(response.body).at_css("header a[href='#{root_url}']")
+      expect(logo['data-turbo']).to eq('false')
+    end
+
     it 'treats a link whose owner is being deleted as not found' do
       uuid = progress.sharing_uuid
       user.mark_as_deleted!

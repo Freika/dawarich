@@ -1,0 +1,10 @@
+de:
+  first_admin_setups:
+    new:
+      title: Dawarich einrichten
+      intro: Lege das Administratorkonto für diese Instanz an. Es verwaltet Benutzer und Instanzeinstellungen, und mit ihm meldest du dich an.
+      email: E-Mail
+      password: Passwort
+      password_confirmation: Passwort bestätigen
+      password_hint: Mindestens %{count} Zeichen
+      submit: Administrator anlegen

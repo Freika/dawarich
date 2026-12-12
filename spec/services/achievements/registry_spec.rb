@@ -41,13 +41,13 @@ RSpec.describe Achievements::Registry do
     end
 
     it 'represents an ungridded country as a single binary card' do
-      france = described_class.find('country_fr')
+      luxembourg = described_class.find('country_lu')
 
-      expect(france).to be_flat
-      expect(france.level).to eq(:country)
-      expect(france.region_codes).to eq(['FR'])
-      expect(france.target).to eq(1)
-      expect(france.card['rarity']).to eq('Rare')
+      expect(luxembourg).to be_flat
+      expect(luxembourg.level).to eq(:country)
+      expect(luxembourg.region_codes).to eq(['LU'])
+      expect(luxembourg.target).to eq(1)
+      expect(luxembourg.card['rarity']).to eq('Rare')
     end
   end
 
@@ -132,7 +132,7 @@ RSpec.describe Achievements::Registry do
   describe '.subdivision_sets' do
     it 'returns only sets whose regions are subdivisions' do
       expect(described_class.subdivision_sets.map(&:level).uniq).to eq([:subdivision])
-      expect(described_class.subdivision_sets.size).to eq(183)
+      expect(described_class.subdivision_sets.size).to eq(184)
     end
   end
 end
