@@ -762,6 +762,7 @@ fr:
         register: S'inscrire
         forgot_your_password: Mot de passe oublié ?
         didn_t_receive_unlock_instructions: Vous n'avez pas reçu l'email de déblocage ?
+        ask_administrator: "Mot de passe oublié ou compte bloqué ? Demandez de l'aide à l'administrateur du serveur."
     unlocks:
       new:
         resend_unlock_instructions: Renvoyer les instructions de déblocage

@@ -276,6 +276,7 @@ pl:
         register: Zarejestruj się
         forgot_your_password: Nie pamiętasz hasła?
         didn_t_receive_unlock_instructions: Nie otrzymałeś instrukcji odblokowania?
+        ask_administrator: "Nie pamiętasz hasła albo konto jest zablokowane? Poproś o pomoc administratora serwera."
     unlocks:
       new:
         resend_unlock_instructions: Wyślij instrukcję odblokowania ponownie

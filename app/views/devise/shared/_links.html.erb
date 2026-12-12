@@ -24,6 +24,10 @@
     </div>
   <% end %>
 
+  <% if !DawarichSettings.email_configured? && controller_name == 'sessions' %>
+    <p class="text-base-content/70"><%= t('.ask_administrator') %></p>
+  <% end %>
+
   <% if devise_mapping.omniauthable? && !signed_in? %>
     <% visible_omniauth_providers.each do |provider| %>
       <% config = oauth_button_config(provider) %>

@@ -276,6 +276,7 @@ en:
         register: Register
         forgot_your_password: Forgot your password?
         didn_t_receive_unlock_instructions: Didn't receive unlock instructions?
+        ask_administrator: "Forgot your password or locked out? Ask the server's administrator."
     unlocks:
       new:
         resend_unlock_instructions: Resend unlock instructions

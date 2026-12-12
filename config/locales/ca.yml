@@ -276,6 +276,7 @@ ca:
         register: Registra't
         forgot_your_password: "Has oblidat la contrasenya?"
         didn_t_receive_unlock_instructions: No has rebut les instruccions de desbloqueig?
+        ask_administrator: "Has oblidat la contrasenya o el compte està bloquejat? Demana ajuda a l'administrador del servidor."
     unlocks:
       new:
         resend_unlock_instructions: Reenvia les instruccions de desbloqueig

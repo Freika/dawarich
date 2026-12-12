@@ -267,6 +267,7 @@ zh:
         register: 注册
         forgot_your_password: 忘记密码？
         didn_t_receive_unlock_instructions: 没有收到解锁说明？
+        ask_administrator: "忘记密码或账户已被锁定？请联系服务器管理员。"
     unlocks:
       new:
         resend_unlock_instructions: 重新发送解锁说明

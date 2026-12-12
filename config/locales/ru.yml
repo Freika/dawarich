@@ -276,6 +276,7 @@ ru:
         register: Зарегистрироваться
         forgot_your_password: Забыли пароль?
         didn_t_receive_unlock_instructions: Не получили инструкции по разблокировке?
+        ask_administrator: "Забыли пароль или аккаунт заблокирован? Обратитесь к администратору сервера."
     unlocks:
       new:
         resend_unlock_instructions: Повторно отправить инструкции по разблокировке

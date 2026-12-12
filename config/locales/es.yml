@@ -325,6 +325,7 @@ es:
         register: Registrarse
         forgot_your_password: "¿Olvidaste tu contraseña?"
         didn_t_receive_unlock_instructions: "¿No recibiste instrucciones de desbloqueo?"
+        ask_administrator: "¿Olvidaste tu contraseña o tu cuenta está bloqueada? Pide ayuda al administrador del servidor."
     unlocks:
       new:
         resend_unlock_instructions: Reenviar instrucciones de desbloqueo

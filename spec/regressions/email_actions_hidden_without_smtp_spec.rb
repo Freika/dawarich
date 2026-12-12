@@ -18,6 +18,12 @@ RSpec.describe 'Email actions without SMTP', type: :request do
       expect(response.body).not_to include(new_user_unlock_path)
     end
 
+    it 'points a user who forgot the password or got locked out to the administrator' do
+      get new_user_session_path
+
+      expect(Nokogiri::HTML(response.body).text).to include(I18n.t('devise.shared.links.ask_administrator'))
+    end
+
     it 'sends the password reset page back to sign-in' do
       get new_user_password_path
 
@@ -79,6 +85,7 @@ RSpec.describe 'Email actions without SMTP', type: :request do
 
       expect(response.body).to include(new_user_password_path)
       expect(response.body).to include(new_user_unlock_path)
+      expect(Nokogiri::HTML(response.body).text).not_to include(I18n.t('devise.shared.links.ask_administrator'))
     end
   end
 end

@@ -325,6 +325,7 @@ de:
         register: Registrieren
         forgot_your_password: Passwort vergessen?
         didn_t_receive_unlock_instructions: Keine Entsperranweisungen erhalten?
+        ask_administrator: "Passwort vergessen oder Konto gesperrt? Wende dich an die Administration des Servers."
     unlocks:
       new:
         resend_unlock_instructions: Entsperranweisungen erneut senden
