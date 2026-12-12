@@ -39,6 +39,27 @@ RSpec.describe Imports::ZipExtractor do
         expect(names).to include('data.csv (from test_archive.zip)')
       end
 
+      it 'links every extracted import to the uploaded archive' do
+        archive_id = import.id
+        described_class.new(import, user.id, zip_path).call
+
+        expect(user.imports.pluck(:archive_import_id)).to all(eq(archive_id))
+      end
+
+      it 'counts an archive uploaded with other files once its files finish' do
+        allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+        user.update!(product_analytics_consent: true)
+        sibling = create(:import, user:, status: :completed, archive_import_id: import.id)
+        create(:point, user:, import: sibling)
+        import.update!(status: :processing, archive_import_id: import.id)
+
+        perform_enqueued_jobs(only: Import::ProcessJob) do
+          described_class.new(import, user.id, zip_path).call
+        end
+
+        expect(AnalyticsEvent.event_import_succeeded.sole.properties).to include('files' => 3)
+      end
+
       it 'destroys the original ZIP import' do
         described_class.new(import, user.id, zip_path).call
         expect(Import.exists?(import.id)).to be false
@@ -205,7 +226,7 @@ RSpec.describe Imports::ZipExtractor do
         path = Rails.root.join('tmp', "test_too_many_files_#{SecureRandom.hex(4)}.zip").to_s
         ::Zip::File.open(path, create: true) do |zipfile|
           3.times do |index|
-            zipfile.get_output_stream("entry_#{index}.txt") { |file| file.write('metadata') }
+            zipfile.get_output_stream("entry_#{index}.json") { |file| file.write('{}') }
           end
         end
         path
@@ -221,6 +242,27 @@ RSpec.describe Imports::ZipExtractor do
         end.to raise_error('Too many files in archive (max 2)')
 
         expect(import.reload).to be_failed
+      end
+    end
+
+    context 'when the archive holds no supported file' do
+      let(:zip_path) do
+        path = Rails.root.join('tmp', "test_unsupported_#{SecureRandom.hex(4)}.zip").to_s
+        ::Zip::File.open(path, create: true) do |zipfile|
+          zipfile.get_output_stream('readme.txt') { |file| file.write('just a text file') }
+        end
+        path
+      end
+
+      after { File.delete(zip_path) if File.exist?(zip_path) }
+
+      it 'fails the archive instead of deleting it without a trace' do
+        expect do
+          described_class.new(import, user.id, zip_path).call
+        end.to raise_error(described_class::NO_SUPPORTED_FILES)
+
+        expect(import.reload).to be_failed
+        expect(import.error_message).to eq(described_class::NO_SUPPORTED_FILES)
       end
     end
 

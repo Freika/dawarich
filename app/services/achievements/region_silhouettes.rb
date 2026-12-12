@@ -4,8 +4,13 @@ module Achievements
   # Shared, cached SVG geometry for the whole collection, earned or locked.
   class RegionSilhouettes
     TOLERANCE = 0.02
+    # Boundary sources disagree along disputed lines, leaving hairline slivers
+    # and stranded fragments; drop small pieces only where they touch the cut.
+    DISPUTED_EDGE = 0.002
+    FRAGMENT_SHARE = 0.01
+    FRAGMENT_REACH = 0.03
 
-    CACHE_VERSION = 3
+    CACHE_VERSION = 6
     CACHE_TTL = 1.week
 
     SOURCES = {
@@ -16,17 +21,26 @@ module Achievements
     # Artwork framing only: never change the boundaries used to award visits.
     # Select whole polygons, preserving nearby islands (e.g. Corsica/Balearics).
     # Do not use a generic "largest polygon" rule: it destroys archipelagos.
-    COUNTRY_FRAMES = {
+    # Country and subdivision codes never collide, so both levels share it.
+    FRAMES = {
       'FR' => [-6, 41, 10, 52],
       'PT' => [-10, 36, -6, 43],
       'NO' => [3, 57, 34, 72],
       'NL' => [3, 50, 8, 54],
-      'ES' => [-10, 35, 5, 44.5]
+      'ES' => [-10, 35, 5, 44.5],
+      'CL' => [-76, -56.5, -66, -17],
+      'CL-VS' => [-72.5, -34.5, -69.5, -31.5],
+      'MX-COL' => [-105, 18, -103, 20]
     }.freeze
 
     # A continent's membership includes entire countries, but its illustration
     # is a regional atlas window, not every overseas possession of its members.
-    COLLECTION_FRAMES = { 'continent_europe' => [-25, 34, 60, 72] }.freeze
+    COLLECTION_FRAMES = {
+      'continent_europe' => [-25, 34, 60, 72],
+      'thematic_benelux_v1' => [2, 49, 8, 54],
+      'thematic_baltics_v1' => [20, 53, 29, 60],
+      'thematic_scandinavia_v1' => [3, 54, 34, 72]
+    }.freeze
 
     def self.collection(codes:, key: nil)
       new(level: :country, codes: codes).collection(key: key)
@@ -90,15 +104,28 @@ module Achievements
       quoted = codes.map { |code| ApplicationRecord.connection.quote(code) }.join(', ')
 
       <<~SQL.squish
-        SELECT #{@source[:column]} AS code, geom::geometry AS g0
-        FROM #{@source[:table]}
-        WHERE #{@source[:column]} IN (#{quoted})
+        SELECT code,
+               CASE WHEN mask IS NULL THEN g ELSE (
+                 SELECT ST_Collect(part.geom)
+                 FROM ST_Dump(ST_CollectionExtract(ST_Difference(ST_MakeValid(g), mask), 3)) AS part
+                 WHERE ST_Area(part.geom) >= #{FRAGMENT_SHARE} * ST_Area(g)
+                    OR NOT ST_DWithin(part.geom, mask, #{FRAGMENT_REACH})
+               ) END AS g0
+        FROM (
+          SELECT code, g, (
+            SELECT ST_Buffer(ST_Union(d.geom), #{DISPUTED_EDGE}) FROM disputed_areas d WHERE ST_Intersects(d.geom, g)
+          ) AS mask
+          FROM (
+            SELECT #{@source[:column]} AS code, geom::geometry AS g
+            FROM #{@source[:table]}
+            WHERE #{@source[:column]} IN (#{quoted})
+          ) source
+        ) masked
       SQL
     end
 
     def sql(codes)
-      geometry = @level == :country ? country_geometry_sql : 'g0'
-      shapes_sql(source_sql(codes), "SELECT code, #{geometry} AS g0 FROM src")
+      shapes_sql(source_sql(codes), "SELECT code, #{framed_geometry_sql} AS g0 FROM src")
     end
 
     def collection_sql(key)
@@ -113,8 +140,8 @@ module Achievements
       SQL
     end
 
-    def country_geometry_sql
-      cases = COUNTRY_FRAMES.map do |code, frame|
+    def framed_geometry_sql
+      cases = FRAMES.map do |code, frame|
         <<~SQL.squish
           WHEN '#{code}' THEN COALESCE(
             (SELECT ST_Collect(part.geom) FROM ST_Dump(g0) AS part

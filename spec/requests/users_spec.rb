@@ -3,6 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe 'Users', type: :request do
+  # With no account at all, sign-in and sign-up redirect to first-admin setup.
+  before { create(:user) }
+
   describe 'GET /users/sign_up' do
     context 'when self-hosted' do
       before do

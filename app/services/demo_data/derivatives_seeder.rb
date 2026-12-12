@@ -113,8 +113,10 @@ class DemoData::DerivativesSeeder
 
     buckets = Hash.new { |h, k| h[k] = { days: [], prague: false } }
 
+    # The seed day (day_offset 0) ends at the anchor, like the points do.
+    seed_day = @anchor.to_date - 1
     rows.each do |row|
-      date = @anchor.to_date + row['day_offset'].to_i
+      date = seed_day + row['day_offset'].to_i
       bucket = buckets[[date.year, date.month]]
       bucket[:days] << [date.day, row['distance_meters'].to_i]
       bucket[:prague] = true if row['in_prague']

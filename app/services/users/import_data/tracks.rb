@@ -25,7 +25,7 @@ class Users::ImportData::Tracks
   def call
     return 0 unless tracks_data.is_a?(Array)
 
-    Rails.logger.info "Importing #{tracks_data.size} tracks for user: #{user.email}"
+    Rails.logger.info "Importing #{tracks_data.size} tracks for user #{user.id}"
 
     tracks_created = 0
     tracks_updated = 0

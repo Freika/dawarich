@@ -120,6 +120,12 @@ RSpec.describe Points::RawData::Archiver do
       expect(ordered.drop(2).map { |point| point.reload.raw_data_archived }).to all(be true)
     end
 
+    it 'discards the archive when the post-upload check fails unexpectedly' do
+      allow(ActiveStorage::Blob.service).to receive(:download).and_raise(Timeout::Error, 'storage timeout')
+
+      expect { archiver.archive_user(user.id) }.not_to change(Points::RawDataArchive, :count)
+    end
+
     it 'reports a failure when a zero-link archive cannot be cleaned up' do
       allow(archiver).to receive(:verify_archive_full!).and_wrap_original do |method, archive, *args|
         Point.where(id: old_points.map(&:id)).update_all(raw_data: { source: 'concurrent ingest' })
@@ -214,6 +220,29 @@ RSpec.describe Points::RawData::Archiver do
         june_archive = Points::RawDataArchive.find(june_archive_ids.first)
         four_months_ago = 4.months.ago.beginning_of_month.utc
         expect([june_archive.year, june_archive.month]).to eq([four_months_ago.year, four_months_ago.month])
+      end
+    end
+
+    context 'with points timestamped in 1970' do
+      let!(:epoch_points) do
+        create_list(:point, 2, user: user, timestamp: 0, raw_data: { lon: 13.4, lat: 52.5 })
+      end
+
+      it 'archives them under 1970 instead of failing the batch' do
+        result = archiver.archive_user(user.id)
+
+        expect(result[:failed]).to eq(0)
+        expect(user.raw_data_archives.where(year: 1970, month: 1).sum(:point_count)).to eq(2)
+        expect(old_points.each(&:reload).map(&:raw_data_archived)).to all(be true)
+      end
+
+      it 'archives a local-time epoch that lands in 1969 UTC' do
+        create(:point, user: user, timestamp: -3600, raw_data: { lon: 13.4, lat: 52.5 })
+
+        result = archiver.archive_user(user.id)
+
+        expect(result[:failed]).to eq(0)
+        expect(user.raw_data_archives.where(year: 1969, month: 12).sum(:point_count)).to eq(1)
       end
     end
 

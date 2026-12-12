@@ -4,11 +4,12 @@ module Achievements
   class SetPresenter
     DEFAULT_CHILD_ZOOM = 6
 
-    attr_reader :definition, :state, :sharing, :timezone
+    attr_reader :definition, :state, :sharing, :timezone, :awards
 
-    def initialize(definition:, state: {}, sharing: nil, timezone: 'UTC')
+    def initialize(definition:, state: {}, sharing: nil, timezone: 'UTC', awards: {})
       @definition = definition
       @state = state || {}
+      @awards = awards || {}
       @sharing = sharing
       @timezone = timezone
     end
@@ -24,7 +25,7 @@ module Achievements
     end
 
     def completed?
-      earned_count >= target
+      earned_count >= target || awarded_at.present?
     end
 
     def display_count
@@ -47,6 +48,7 @@ module Achievements
 
     def percent
       return 0 if target.zero?
+      return 100 if completed?
 
       [(earned_count * 100.0 / target).round, 100].min
     end
@@ -57,6 +59,7 @@ module Achievements
 
     def completed_on
       return nil unless completed?
+      return awarded_at.in_time_zone(timezone).to_date if earned_count < target
 
       earned.values.map { |date| local_date(date) }.sort[target - 1]
     end
@@ -79,6 +82,7 @@ module Achievements
     end
 
     def name
+      return translate("themes.#{definition.key}") if definition.thematic?
       return definition.name if definition.kind == 'region_set'
       return place if definition.flat?
 
@@ -86,7 +90,9 @@ module Achievements
     end
 
     def description
-      if definition.kind == 'continent'
+      if definition.thematic?
+        translate('description.thematic_set', count: total, place: place)
+      elsif definition.kind == 'continent'
         translate('description.continent', count: total, place: place)
       elsif definition.kind == 'country' && definition.level == :subdivision
         translate('description.regions', count: total, place: place)
@@ -102,6 +108,8 @@ module Achievements
     end
 
     def place
+      return name if definition.thematic?
+
       definition.card['place']
     end
 
@@ -138,9 +146,18 @@ module Achievements
 
     private
 
+    def awarded_at
+      awards[definition.key]
+    end
+
     def silhouette
       @silhouette ||= if definition.kind == 'country'
                         RegionSilhouettes.new(level: :country, codes: [definition.country]).call[definition.country]
+                      elsif definition.thematic?
+                        shape = RegionSilhouettes.collection(codes: definition.region_codes, key: definition.key)
+                        missing = definition.region_codes - earned.keys
+                        unvisited = RegionSilhouettes.collection(codes: missing, key: definition.key)
+                        shape&.merge(unvisited_path: unvisited&.fetch(:path))
                       else
                         RegionSilhouettes.collection(codes: definition.region_codes, key: definition.key)
                       end
@@ -170,10 +187,10 @@ module Achievements
 
     def country_card(child, visited_at:)
       art = child.card['art']
-      progress = self.class.new(definition: child, state: state, timezone: timezone)
+      progress = self.class.new(definition: child, state: state, timezone: timezone, awards: awards)
       link_key = child.level == :subdivision ? child.key : nil
 
-      {
+      card = {
         name: child.card['place'],
         code: child.country,
         key: link_key,
@@ -189,6 +206,16 @@ module Achievements
         locked: visited_at.blank? && progress.locked?,
         earned_label: country_label(progress, visited_at)
       }
+      return card unless definition.thematic?
+
+      card.merge(
+        geography_key: child.key,
+        percent: visited_at ? 100 : 0,
+        completed: visited_at.present?,
+        locked: visited_at.blank?,
+        metric_label: translate(visited_at ? 'status.visited' : 'metric.not_yet_explored'),
+        earned_label: visited_at ? translate('status.visited_on', date: localized_date(local_date(visited_at))) : nil
+      )
     end
 
     def country_label(progress, visited_at)
@@ -221,7 +248,7 @@ module Achievements
     end
 
     def localized_date(date)
-      I18n.l(date, format: translate('date_format'))
+      I18n.l(date, format: :day_month_year_abbreviated)
     end
 
     def translate(key, **options)

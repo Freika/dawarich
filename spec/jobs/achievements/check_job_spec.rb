@@ -6,11 +6,8 @@ RSpec.describe Achievements::CheckJob do
   let(:user) { create(:user) }
 
   before do
-    Flipper.enable(:achievements)
     clear_achievement_checks(user.id)
   end
-
-  after { Flipper.disable(:achievements) }
 
   def with_current_progress
     version = Achievements::RegionSetChecker::CALCULATION_VERSION
@@ -49,26 +46,62 @@ RSpec.describe Achievements::CheckJob do
     expect(checker).to have_received(:call)
   end
 
+  it 'discards a cancelled check and keeps the pending timestamps for the next run' do
+    with_current_progress
+    described_class.defer(user.id, oldest_timestamp: 123)
+    checker = instance_double(Achievements::RegionSetChecker)
+    allow(checker).to receive(:call).and_raise(ActiveRecord::QueryCanceled, 'statement timeout')
+    allow(Achievements::RegionSetChecker).to receive(:new).and_return(checker)
+
+    expect { described_class.perform_now(user.id) }.not_to raise_error
+    expect(described_class.pending_timestamps(user.id)).to eq([123])
+  end
+
+  it 'skips users who turned achievements off and releases the debounce lock' do
+    user.update!(settings: { 'achievements_enabled' => false })
+    allow(Achievements::RegionSetChecker).to receive(:new)
+    described_class.schedule(user.id, oldest_timestamp: 123)
+
+    described_class.perform_now(user.id)
+
+    expect(Achievements::RegionSetChecker).not_to have_received(:new)
+    expect(Sidekiq.redis { |redis| redis.exists(described_class.lock_key(user.id)) }).to eq(0)
+    expect(described_class.pending_members(user.id)).to be_empty
+  end
+
+  it 'takes back the given awards before checking, so only a complete set earns them again' do
+    create(:point, user:, longitude: 13.4, latitude: 52.5, timestamp: 1_767_225_600)
+    france = create(:user_achievement, user:, achievement_key: 'country_fr')
+    germany = create(:user_achievement, user:, achievement_key: 'country_de')
+
+    described_class.perform_now(user.id, notify: false, revoke: ['country_fr'])
+
+    expect(UserAchievement.exists?(france.id)).to be(false)
+    expect(UserAchievement.exists?(germany.id)).to be(true)
+  end
+
+  it 'keeps the given awards when nothing was recalculated' do
+    with_current_progress
+    award = create(:user_achievement, user:, achievement_key: 'country_fr')
+
+    described_class.perform_now(user.id, notify: false, revoke: ['country_fr'])
+
+    expect(UserAchievement.exists?(award.id)).to be(true)
+  end
+
   it 'does nothing for a missing user' do
     expect { described_class.perform_now(-1) }.not_to raise_error
   end
 
-  it 'skips computation entirely while the feature flag is disabled' do
+  it 'computes even if a legacy installation left its flag disabled' do
     Flipper.disable(:achievements)
     create(:point, user: user, timestamp: 1)
 
     described_class.perform_now(user.id, notify: true)
 
-    expect(Achievements::Progress.where(user: user)).to be_empty
-  end
-
-  it 'still computes for a forced backfill while the feature flag is disabled' do
-    Flipper.disable(:achievements)
-    create(:point, user: user, timestamp: 1)
-
-    described_class.perform_now(user.id, notify: false, force: true)
-
     expect(Achievements::Progress.where(user: user)).to be_present
+  ensure
+    Flipper.remove(:achievements)
   end
 
   describe '.schedule' do
@@ -131,11 +164,9 @@ RSpec.describe Achievements::CheckJob do
       expect(described_class.pending_timestamps(user.id)).to eq([100])
     end
 
-    it 'releases the debounce window when the feature is off' do
+    it 'releases the debounce window after a check' do
       described_class.schedule(user.id)
-      Flipper.disable(:achievements)
       described_class.perform_now(user.id)
-      Flipper.enable(:achievements)
 
       expect { described_class.schedule(user.id) }.to have_enqueued_job(described_class).with(user.id)
     end

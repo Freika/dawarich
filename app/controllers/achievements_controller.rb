@@ -4,12 +4,12 @@ class AchievementsController < ApplicationController
   ROWS_PER_PAGE = 12
 
   before_action :authenticate_user!
-  before_action :require_feature_enabled
+  before_action :ensure_achievements_enabled!
   before_action :load_exploration, only: %i[index show]
 
   def index
     @sets = @continents
-    mark_celebrated(@continents + @orphans)
+    mark_celebrated(@continents + @orphans + @themes)
   end
 
   def show
@@ -43,7 +43,7 @@ class AchievementsController < ApplicationController
     end
 
     respond_to do |format|
-      format.html { redirect_back fallback_location: achievement_path(params[:key]) }
+      format.html { redirect_to sharing_return_location, allow_other_host: false }
       format.json do
         render json: {
           enabled: progress.sharing_enabled,
@@ -56,6 +56,20 @@ class AchievementsController < ApplicationController
 
   private
 
+  def sharing_return_location
+    referer = request.referer.to_s.strip
+    uri = URI.parse(referer)
+    if uri.scheme.nil?
+      return referer if uri.host.nil? && referer.start_with?('/') && !referer.start_with?('//')
+    elsif %w[http https].include?(uri.scheme.downcase) && uri.host == request.host
+      return referer
+    end
+
+    achievement_path(params[:key])
+  rescue URI::InvalidURIError
+    achievement_path(params[:key])
+  end
+
   def sharing_carrier(key)
     current_user.achievement_progresses.find_or_create_by!(achievement_key: key)
   rescue ActiveRecord::RecordNotUnique
@@ -65,12 +79,14 @@ class AchievementsController < ApplicationController
   def load_exploration
     @exploration = Achievements::Progress.exploration_for(current_user)
     @state = @exploration.state
+    @awards = current_user.user_achievements.pluck(:achievement_key, :earned_at).to_h
     @carriers = current_user.achievement_progresses
                             .where.not(achievement_key: Achievements::Progress::EXPLORATION_KEY)
                             .index_by(&:achievement_key)
 
     by_kind = Achievements::Registry.all.group_by(&:kind)
     @continents = presenters_for(by_kind.fetch('continent', []))
+    @themes = presenters_for(by_kind.fetch('thematic_set', []))
     @orphans = presenters_for(by_kind.fetch('country', []).select { |set| set.parent_key.nil? })
     @summary = Achievements::SummaryPresenter.new(state: @state)
   end
@@ -79,7 +95,7 @@ class AchievementsController < ApplicationController
     definitions.map do |definition|
       Achievements::SetPresenter.new(
         definition: definition, state: @state, sharing: @carriers[definition.key],
-        timezone: current_user.safe_settings.timezone
+        timezone: current_user.safe_settings.timezone, awards: @awards
       )
     end
   end
@@ -143,10 +159,6 @@ class AchievementsController < ApplicationController
       keys.each { |key| celebrated[key] = Time.current.iso8601 }
       @exploration.update!(state: @exploration.state.merge('celebrated' => celebrated))
     end
-  end
-
-  def require_feature_enabled
-    redirect_to root_path unless Flipper.enabled?(:achievements)
   end
 
   # An explicit `enabled` param sets sharing to that state (idempotent, so a

@@ -2,6 +2,7 @@
 
 zh:
   devise:
+    email_not_configured: "此服务器未配置邮件，因此无法发送此邮件。请联系服务器管理员。"
     confirmations:
       confirmed: 您的邮箱已成功确认。
       send_instructions: 您将在几分钟内收到一封邮件，说明如何确认邮箱地址。

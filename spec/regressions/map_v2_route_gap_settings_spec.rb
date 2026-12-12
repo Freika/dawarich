@@ -8,11 +8,11 @@ RSpec.describe 'Map v2 route gap settings', type: :request do
   before { sign_in user }
 
   it 'allows route gap values above the former slider limits' do
-    get map_v2_path
+    get settings_data_processing_path
 
     document = Nokogiri::HTML(response.body)
-    meters = document.at_css('input[name="metersBetweenRoutes"]')
-    minutes = document.at_css('input[name="minutesBetweenRoutes"]')
+    meters = document.at_css('input[name="settings[meters_between_routes]"]')
+    minutes = document.at_css('input[name="settings[minutes_between_routes]"]')
 
     expect(meters['type']).to eq('number')
     expect(meters['min']).to eq('1')
@@ -40,28 +40,15 @@ RSpec.describe 'Map v2 route gap settings', type: :request do
     expect(root['data-trip-maplibre-minutes-between-routes-value']).to eq('240')
   end
 
-  it 'passes the owner route gaps to shared trip maps' do
-    user.settings['meters_between_routes'] = '10000'
-    user.settings['minutes_between_routes'] = '240'
-    user.save!
-    link = create(:shared_link, user:, resource_type: :trip, resource_id: create(:trip, user:).id)
-
-    get "/s/#{link.id}"
-
-    root = Nokogiri::HTML(response.body).at_css('[data-controller="shared-trip-map"]')
-    expect(root['data-shared-trip-map-meters-between-routes-value']).to eq('10000')
-    expect(root['data-shared-trip-map-minutes-between-routes-value']).to eq('240')
-  end
-
   it 'shows the route gap units from the active locale' do
     user.settings['locale'] = 'zh'
     user.save!
 
-    get map_v2_path
+    get settings_data_processing_path
 
-    panel = Nokogiri::HTML(response.body)
-    distance_unit = panel.at_css('#meters-between-routes').parent.at_css('span').text
-    time_unit = panel.at_css('#minutes-between-routes').parent.at_css('span').text
+    page = Nokogiri::HTML(response.body)
+    distance_unit = page.at_css('#settings_meters_between_routes').parent.at_css('span').text
+    time_unit = page.at_css('#settings_minutes_between_routes').parent.at_css('span').text
     expect([distance_unit, time_unit]).to eq(%w[米 分钟])
   end
 

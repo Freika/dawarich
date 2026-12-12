@@ -28,7 +28,7 @@ RSpec.describe Users::DestroyJob, type: :job do
 
         described_class.perform_now(user.id)
 
-        expect(Rails.logger).to have_received(:info).with("Starting hard deletion for user #{user.id} (#{user.email})")
+        expect(Rails.logger).to have_received(:info).with("Starting hard deletion for user #{user.id}")
         expect(Rails.logger).to have_received(:info).with("Successfully deleted user #{user.id}")
       end
 
@@ -116,6 +116,19 @@ RSpec.describe Users::DestroyJob, type: :job do
         expect do
           expect { described_class.perform_now(user.id) }.to raise_error(StandardError)
         end.not_to have_enqueued_job(Users::DestructionWebhookJob)
+      end
+    end
+
+    context 'when an import holds the user-data lock' do
+      before do
+        user.mark_as_deleted!
+        allow(destroy_service).to receive(:call).and_raise(Users::DataLock::Busy)
+        allow(ExceptionReporter).to receive(:call)
+      end
+
+      it 'retries later without reporting an error' do
+        expect { described_class.perform_now(user.id) }.to have_enqueued_job(described_class).with(user.id)
+        expect(ExceptionReporter).not_to have_received(:call)
       end
     end
 

@@ -24,8 +24,7 @@ RSpec.describe 'Spanish interface copy' do
   it 'uses complete sentences for copy whose word order varies by locale' do
     expect(I18n.t('devise.registrations.points_usage.summary_html', used: '42', limit: '100'))
       .to eq('Has usado 42 de 100 puntos disponibles.')
-    expect(I18n.t('users.digests_mailer.year_end_digest.year_in_review_title', year: 2026))
-      .to eq('Tu resumen del año 2026')
+    expect(I18n.t('wrapped.email.title', year: 2026)).to eq('Tu Wrapped 2026, con detalle')
   end
 
   it 'names the legal notice rather than a printing press' do

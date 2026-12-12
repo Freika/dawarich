@@ -5,10 +5,6 @@ require 'rails_helper'
 RSpec.describe Achievements::BulkCheckJob do
   include ActiveJob::TestHelper
 
-  before { Flipper.enable(:achievements) }
-
-  after { Flipper.disable(:achievements) }
-
   def eligible_user(status: :active)
     user = create(:user, status: status)
     create(:point, user: user)
@@ -37,19 +33,14 @@ RSpec.describe Achievements::BulkCheckJob do
     expect(waits.uniq.size).to be > 1
   end
 
-  it 'enqueues nothing while the feature flag is disabled' do
-    Flipper.disable(:achievements)
-    eligible_user
-
-    expect { described_class.perform_now }.not_to have_enqueued_job(Achievements::CheckJob)
-  end
-
-  it 'still runs a forced backfill while the feature flag is disabled' do
+  it 'enqueues checks even if a legacy installation left its flag disabled' do
     Flipper.disable(:achievements)
     user = eligible_user
 
-    expect { described_class.perform_now(notify: false, force: true) }
-      .to have_enqueued_job(Achievements::CheckJob).with(user.id, notify: false, force: true).once
+    expect { described_class.perform_now }
+      .to have_enqueued_job(Achievements::CheckJob).with(user.id, notify: true, force: false).once
+  ensure
+    Flipper.remove(:achievements)
   end
 
   it 'queues only users without progress from the current calculation version during rollout' do
@@ -66,6 +57,27 @@ RSpec.describe Achievements::BulkCheckJob do
     expect(Achievements::CheckJob).not_to have_been_enqueued.with(current.id, notify: false, force: true)
     expect(Achievements::CheckJob).to have_been_enqueued.with(stale.id, notify: false, force: true).once
     expect(Achievements::CheckJob).to have_been_enqueued.with(new_user.id, notify: false, force: true).once
+  end
+
+  it 'rebuilds every eligible user from the start of their history, current progress included' do
+    current = eligible_user
+    version = Achievements::RegionSetChecker::CALCULATION_VERSION
+    create(:achievement_progress, user: current, achievement_key: Achievements::Progress::EXPLORATION_KEY,
+                                  state: { 'calculation_version' => version })
+
+    described_class.perform_now(notify: false, rebuild: true)
+
+    expect(Achievements::CheckJob)
+      .to have_been_enqueued.with(current.id, notify: false, force: false, oldest_timestamp: 0).once
+  end
+
+  it 'passes awards to take back to every check' do
+    current = eligible_user
+
+    described_class.perform_now(notify: false, rebuild: true, revoke: ['country_fr'])
+
+    expect(Achievements::CheckJob).to have_been_enqueued
+      .with(current.id, notify: false, force: false, oldest_timestamp: 0, revoke: ['country_fr']).once
   end
 
   it 'ignores users without usable points' do
