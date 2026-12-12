@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_25_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -160,7 +160,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_100000) do
     t.datetime "delivered_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "upload_id"
     t.index ["dedup_key"], name: "index_analytics_events_on_dedup_key", unique: true
+    t.index ["user_id", "upload_id"], name: "index_analytics_events_on_user_id_and_upload_id", where: "(upload_id IS NOT NULL)"
     t.index ["user_id"], name: "index_analytics_events_on_user_id"
   end
 
@@ -1084,6 +1086,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_100000) do
     t.string "utm_source"
     t.string "utm_term"
     t.datetime "visits_redetected_at", default: -> { "CURRENT_TIMESTAMP" }
+    t.boolean "product_analytics_consent"
+    t.datetime "product_analytics_consented_at"
+    t.datetime "product_analytics_revoked_at"
     t.index ["api_key"], name: "index_users_on_api_key"
     t.index ["deleted_at"], name: "index_users_on_deleted_at"
     t.index ["email"], name: "index_users_on_email", unique: true

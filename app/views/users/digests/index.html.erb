@@ -95,6 +95,14 @@
             </div>
 
             <div class="card-actions justify-end mt-4">
+              <% if wrapped_refreshable?(digest) %>
+                <%= button_to users_digests_path(year: digest.year), method: :post, class: 'btn btn-ghost btn-sm' do %>
+                  <%= icon 'refresh-ccw' %> <%= t('wrapped.digests.refresh') %>
+                <% end %>
+              <% end %>
+              <%= link_to users_digest_wrapped_path(digest.year), class: 'btn btn-outline btn-sm', data: { turbo_frame: '_top' } do %>
+                <%= icon 'sparkles' %> <%= t('wrapped.digests.open_wrapped') %>
+              <% end %>
               <%= link_to users_digest_path(year: digest.year), class: 'btn btn-primary btn-sm', data: { turbo_frame: '_top' } do %>
                 <%= t('.view_details') %>
               <% end %>

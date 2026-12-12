@@ -1,7 +1,7 @@
 # Node.js comes from the official image (Debian's nodejs package is the
 # upstream-EOL 20.x line). bookworm-slim is the variant that still ships
 # linux/arm/v7; the binary runs unchanged on the trixie-based Ruby image.
-FROM node:22.23.4-bookworm-slim AS node
+FROM node:22.24.0-bookworm-slim AS node
 
 # Runtime libraries for the prebuilt maplibre-native Node binding
 # (vendor/poster_renderer). The binary is built on Ubuntu 24.04 and links
@@ -24,7 +24,7 @@ RUN if [ "$TARGETARCH" = "amd64" ] || [ "$TARGETARCH" = "arm64" ]; then \
     else mkdir /out; fi
 
 # Shared by the build and runtime stages so both agree on paths and settings.
-FROM ruby:4.0.9-slim AS base
+FROM ruby:4.0.10-slim AS base
 
 ARG RAILS_ENV=production
 

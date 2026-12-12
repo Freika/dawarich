@@ -118,7 +118,8 @@ pl:
         we_re_contacting_you_to_notify_you_that_your_password: Informujemy, że Twoje hasło zostało zmienione.
       reset_password_instructions:
         hello: Cześć
-        someone_has_requested_a_link_to_change_your_password_you: Ktoś poprosił o link do zmiany hasła. Możesz to zrobić, korzystając z poniższego linku.
+        we_received_a_request_to_reset_your_password: "Otrzymaliśmy prośbę o zresetowanie hasła do Twojego konta Dawarich. Skorzystaj z poniższego linku, aby ustawić nowe."
+        link_expires_in: "Link wygaśnie za %{hours} godzin."
         if_you_didn_t_request_this_please_ignore_this_email: Jeśli to nie Ty, po prostu zignoruj tę wiadomość.
         your_password_won_t_change_until_you_access_the_link: Hasło nie zostanie zmienione, dopóki nie otworzysz linku i nie ustawisz nowego.
         change_my_password: Zmień moje hasło
@@ -168,6 +169,8 @@ pl:
         password_confirmation: Potwierdzenie hasła
         current_password: Aktualne hasło
         required_to_confirm_your_changes: "(wymagane do potwierdzenia zmian)"
+        oauth_current_password_hint: "(potrzebne tylko do zmiany adresu e-mail lub hasła. Nie masz hasła? Wyloguj się i użyj „Nie pamiętasz hasła?”)"
+        oauth_current_password_hint_ask_administrator: "(potrzebne tylko do zmiany adresu e-mail lub hasła. Nie masz hasła? Poproś administratora serwera, aby ustawił je w Ustawieniach, Użytkownicy.)"
         import_your_data: Zaimportuj swoje dane
         upload_a_zip_file_containing_your_exported_dawarich_data_to: "Prześlij archiwum ZIP z wyeksportowanymi danymi Dawarich, aby przywrócić punkty, podróże i ustawienia. Połączenia integracji (Immich, Photoprism, AirTrail, TeslaMate) nie są przywracane; połącz je ponownie w Ustawienia → Integracje."
         select_zip_archive: Wybierz archiwum ZIP
@@ -274,6 +277,7 @@ pl:
         register: Zarejestruj się
         forgot_your_password: Nie pamiętasz hasła?
         didn_t_receive_unlock_instructions: Nie otrzymałeś instrukcji odblokowania?
+        ask_administrator: "Nie pamiętasz hasła albo konto jest zablokowane? Poproś o pomoc administratora serwera."
     unlocks:
       new:
         resend_unlock_instructions: Wyślij instrukcję odblokowania ponownie
@@ -1759,6 +1763,12 @@ pl:
         disable: Wyłącz
         enable: Włącz
     general:
+      product_analytics:
+        title: "Analityka produktu"
+        allowed: "Zezwalasz na analitykę produktu."
+        not_allowed: "Analityka produktu jest wyłączona."
+        turn_on: "Zezwól na analitykę produktu"
+        turn_off: "Wyłącz analitykę produktu"
       changelog_consent:
         what_s_new_notices: Powiadomienia „Co nowego”
         a_what_s_new_notice_is_shown_when_a_new: Powiadomienie „Co nowego” pojawia się po wydaniu nowej wersji Dawarich, także przy aktualizacjach bezpieczeństwa. Wczytuje mały widget z
@@ -2040,6 +2050,12 @@ pl:
       new:
         share_a_date_range: Udostępnij zakres dat
   shared:
+    product_analytics_choice:
+      title: "Pomożesz ulepszyć Dawarich Cloud?"
+      body: "Za Twoją zgodą mierzymy, jak używana jest aplikacja: odwiedziny stron i kroki, takie jak zakończenie importu czy pierwsze pojawienie się jego punktów na mapie. Używamy Rybbit, który hostujemy sami; zapisuje on losowy identyfikator odwiedzającego w Twojej przeglądarce. Jak każda strona internetowa, Rybbit widzi też Twój adres IP i ustala na jego podstawie przybliżone miasto. Twoja historia lokalizacji, nazwy plików, e-mail i klucze API nigdy nie są wysyłane. Możesz to zmienić w każdej chwili w Ustawieniach."
+      privacy_details: "Szczegóły prywatności"
+      allow: "Zezwól"
+      decline: "Nie zezwalaj"
     flash_message:
       close: Zamknij
     studio_switcher:
@@ -2801,26 +2817,6 @@ pl:
         month_year_in_review: Podsumowanie %{month} %{year}
         new_country_line: "→ %{country}  (nowy kraj)"
         new_city_line: "→ %{city}  (nowe miasto)"
-      year_end_digest:
-        year_in_review_title: Twoje podsumowanie roku %{year}
-        year_at_a_glance: Oto skrót Twojego %{year}.
-        the_numbers: LICZBY
-        distance: Dystans
-        countries: Kraje
-        cities: Miasta
-        activity_heatmap: MAPA AKTYWNOŚCI
-        none_light_moderate_high_peak: "· brak ░ lekka ▒ umiarkowana ▓ wysoka █ szczytowa"
-        monthly_distance: DYSTANS MIESIĘCZNY
-        top_countries: NAJWAŻNIEJSZE KRAJE
-        vs_previous_year: VS POPRZEDNI ROK
-        view_full_insights_rarr: Zobacz pełne statystyki →
-        share_your_year_rarr: Udostępnij swój rok →
-        you_re_receiving_this_because_yearly_digest_emails_are_on: Otrzymujesz tę wiadomość, ponieważ na Twoim koncie są włączone roczne podsumowania e-mail.
-        manage_email_preferences: Zarządzaj preferencjami e-mail
-        view_full_insights: "-> Zobacz pełne statystyki:"
-        share_your_year: "-> Udostępnij swój rok:"
-        you_re_receiving_this_because_yearly_digest_emails_are_on_3: Otrzymujesz tę wiadomość, ponieważ roczne podsumowania e-mail są włączone.
-        manage_email_preferences_2: 'Zarządzaj preferencjami e-mail:'
   users_mailer:
     account_destroy_confirmation:
       confirm_account_deletion: Potwierdź usunięcie konta
@@ -3570,7 +3566,7 @@ pl:
       created: Miejsce utworzono pomyślnie!
       updated: Miejsce zaktualizowano pomyślnie!
       merged: Połączono „%{duplicate}” z „%{survivor}”.
-      merge_visit_conflict: "Tych miejsc nie można scalić, ponieważ wizyta #%{first_id} i wizyta #%{second_id} zaczynają się o %{started_at}. Najpierw rozwiąż te wizyty."
+      merge_visit_conflict: "Tych miejsc nie można scalić, ponieważ wizyta #%{first_id} i wizyta #%{second_id} zaczynają się o %{started_at}. Najpierw usuń jedną z nich."
     points:
       no_points_selected: Nie wybrano punktów.
       points_were_successfully_destroyed: Punkty zostały pomyślnie usunięte.

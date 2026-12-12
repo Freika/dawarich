@@ -109,7 +109,8 @@ zh:
         we_re_contacting_you_to_notify_you_that_your_password: 我们通知您，您的密码已更改。
       reset_password_instructions:
         hello: 您好
-        someone_has_requested_a_link_to_change_your_password_you: 有人请求更改您的密码。您可以通过下面的链接进行操作。
+        we_received_a_request_to_reset_your_password: "我们收到了重置您 Dawarich 账户密码的请求。请使用下面的链接设置新密码。"
+        link_expires_in: "此链接将在 %{hours} 小时后失效。"
         if_you_didn_t_request_this_please_ignore_this_email: 如果您未请求此操作，请忽略此邮件。
         your_password_won_t_change_until_you_access_the_link: 在您点击上面的链接并设置新密码之前，您的密码不会更改。
         change_my_password: 更改我的密码
@@ -159,6 +160,8 @@ zh:
         password_confirmation: 密码确认
         current_password: 当前密码
         required_to_confirm_your_changes: （确认更改时需要）
+        oauth_current_password_hint: "（仅在更改邮箱或密码时需要。从未设置过密码？请退出登录并使用“忘记密码？”）"
+        oauth_current_password_hint_ask_administrator: "（仅在更改邮箱或密码时需要。从未设置过密码？请让服务器管理员在“设置 → 用户”中为你设置。）"
         import_your_data: 导入您的数据
         upload_a_zip_file_containing_your_exported_dawarich_data_to: "上传包含已导出 Dawarich 数据的 ZIP 文件，即可恢复您的轨迹点、行程和设置。集成连接（Immich、Photoprism、AirTrail、TeslaMate）不会恢复，请在“设置 → 集成”中重新连接。"
         select_zip_archive: 选择 ZIP 压缩包
@@ -265,6 +268,7 @@ zh:
         register: 注册
         forgot_your_password: 忘记密码？
         didn_t_receive_unlock_instructions: 没有收到解锁说明？
+        ask_administrator: "忘记密码或账户已被锁定？请联系服务器管理员。"
     unlocks:
       new:
         resend_unlock_instructions: 重新发送解锁说明
@@ -1700,6 +1704,12 @@ zh:
         disable: 禁用
         enable: 启用
     general:
+      product_analytics:
+        title: "产品分析"
+        allowed: "你已允许产品分析。"
+        not_allowed: "产品分析已关闭。"
+        turn_on: "允许产品分析"
+        turn_off: "关闭产品分析"
       changelog_consent:
         what_s_new_notices: 新增功能通知
         a_what_s_new_notice_is_shown_when_a_new: 新 Dawarich 版本发布时会显示“新增功能”通知，包括安全修复。该通知从
@@ -2031,6 +2041,12 @@ zh:
       new:
         share_a_date_range: 共享日期范围
   shared:
+    product_analytics_choice:
+      title: "帮助改进 Dawarich Cloud？"
+      body: "经你允许，我们会统计应用的使用情况：页面访问，以及导入完成、导入的点首次出现在地图上等步骤。我们使用自行托管的 Rybbit，它会在你的浏览器中保存一个随机访客 ID。与任何网站一样，Rybbit 也会看到你的 IP 地址，并据此推断大致所在城市。你的位置历史、文件名、电子邮件和 API 密钥绝不会被发送。你可以随时在设置中更改。"
+      privacy_details: "隐私详情"
+      allow: "允许"
+      decline: "不允许"
     flash_message:
       close: 关闭
     footer:
@@ -2769,26 +2785,6 @@ zh:
         month_year_in_review: 您的 %{month} %{year} 回顾
         new_country_line: → %{country}（新国家/地区）
         new_city_line: → %{city}（新城市）
-      year_end_digest:
-        year_in_review_title: 您的 %{year} 年度回顾
-        year_at_a_glance: 以下是您的 %{year} 概览。
-        the_numbers: 关键数据
-        distance: 距离
-        countries: 国家/地区
-        cities: 城市
-        activity_heatmap: 活动热图
-        none_light_moderate_high_peak: · 无 ░ 轻度 ▒ 中度 ▓ 高 █ 峰值
-        monthly_distance: 每月距离
-        top_countries: 热门国家/地区
-        vs_previous_year: 与上一年相比
-        view_full_insights_rarr: 查看完整洞察 →
-        share_your_year_rarr: 分享您的年度 →
-        you_re_receiving_this_because_yearly_digest_emails_are_on: 您收到此邮件是因为您的帐户已开启年度摘要邮件。
-        manage_email_preferences: 管理邮件偏好
-        view_full_insights: -> 查看完整洞察：
-        share_your_year: -> 分享您的年度：
-        you_re_receiving_this_because_yearly_digest_emails_are_on_3: 您收到此邮件是因为年度摘要邮件已开启。
-        manage_email_preferences_2: 管理邮件偏好：
   users_mailer:
     account_destroy_confirmation:
       confirm_account_deletion: 确认帐户删除
@@ -3496,7 +3492,7 @@ zh:
       created: 地点创建成功！
       updated: 地点更新成功！
       merged: '已将“%{duplicate}”合并到“%{survivor}”。'
-      merge_visit_conflict: "这些地点无法合并，因为到访 #%{first_id} 和到访 #%{second_id} 都开始于 %{started_at}。请先处理这些到访记录。"
+      merge_visit_conflict: "这些地点无法合并，因为到访 #%{first_id} 和到访 #%{second_id} 都开始于 %{started_at}。请先删除其中一个到访记录。"
     points:
       no_points_selected: 未选择轨迹点。
       points_were_successfully_destroyed: 轨迹点已成功删除。
