@@ -1,0 +1,10 @@
+zh:
+  first_admin_setups:
+    new:
+      title: 设置你的 Dawarich
+      intro: 为此实例创建管理员账户。它可以管理用户和实例设置，也是你用来登录的账户。
+      email: 邮箱
+      password: 密码
+      password_confirmation: 确认密码
+      password_hint: 至少 %{count} 个字符
+      submit: 创建管理员

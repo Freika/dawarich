@@ -283,6 +283,22 @@ RSpec.describe 'OAuth account-link password challenge', type: :request do
     end
   end
 
+  describe 'family invitation on password confirm' do
+    let(:owner) { create(:user) }
+    let(:family) { create(:family, creator: owner) }
+    let!(:owner_membership) { create(:family_membership, :owner, user: owner, family: family) }
+    let!(:invitation) { create(:family_invitation, family: family, invited_by: owner, email: email) }
+
+    it 'joins the family the user was invited to' do
+      get family_invitation_path(invitation.token)
+      trigger_collision
+      post confirm_auth_account_link_path, params: { password: password }
+
+      expect(response).to redirect_to(family_path)
+      expect(user.reload.family).to eq(family)
+    end
+  end
+
   describe 'rack-attack throttle on /auth/account_link/challenge' do
     it 'declares both per-session and per-IP throttles' do
       throttle_names = Rack::Attack.throttles.keys
@@ -300,6 +316,8 @@ RSpec.describe 'OAuth account-link password challenge', type: :request do
   end
 
   describe 'POST /auth/account_link/email' do
+    before { allow(DawarichSettings).to receive(:email_configured?).and_return(true) }
+
     it 'enqueues the OAuth link mailer and flashes the affirmative notice on the genuine first send' do
       trigger_collision
       expect do
@@ -321,6 +339,24 @@ RSpec.describe 'OAuth account-link password challenge', type: :request do
       end.not_to have_enqueued_job(Users::MailerSendingJob)
     end
 
+    it 'lets the user resend at once when the previous resend could not be queued' do
+      trigger_collision
+      attempts = 0
+      allow(Users::MailerSendingJob).to receive(:perform_later).and_wrap_original do |original, *args, **kwargs|
+        attempts += 1
+        raise Redis::CannotConnectError, 'queue down' if attempts == 1
+
+        original.call(*args, **kwargs)
+      end
+
+      expect { post email_fallback_auth_account_link_path }.to raise_error(Redis::CannotConnectError)
+
+      expect do
+        post email_fallback_auth_account_link_path
+      end.to have_enqueued_job(Users::MailerSendingJob)
+      expect(flash[:notice]).to match(/we sent a confirmation link/i)
+    end
+
     it 'flashes a distinct rate-limit alert (not the affirmative notice) when the resend is rate-limited' do
       trigger_collision
       # Pre-seed the per-account rate-limit cache key, as if a prior send within
@@ -338,6 +374,31 @@ RSpec.describe 'OAuth account-link password challenge', type: :request do
       expect(response).to redirect_to(new_user_session_path)
       expect(flash[:alert]).to match(/confirmation link was already sent|wait before requesting/i)
       expect(flash[:notice]).to be_nil
+    end
+  end
+
+  context 'when email is not configured' do
+    before { allow(DawarichSettings).to receive(:email_configured?).and_return(false) }
+
+    it 'offers neither the confirmation email nor a password reset on the challenge' do
+      trigger_collision
+      get auth_account_link_challenge_path
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).not_to include(email_fallback_auth_account_link_path)
+      expect(response.body).not_to include(new_user_password_path)
+      expect(response.body).to include(new_user_session_path)
+    end
+
+    it 'does not queue the confirmation email' do
+      trigger_collision
+
+      expect do
+        post email_fallback_auth_account_link_path
+      end.not_to have_enqueued_job(Users::MailerSendingJob)
+
+      expect(response).to redirect_to(auth_account_link_challenge_path)
+      expect(flash[:alert]).to eq(I18n.t('devise.email_not_configured'))
     end
   end
 end

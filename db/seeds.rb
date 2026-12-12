@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
-if User.none?
+# Outside development the first admin registers at /setup (FirstAdminSetupsController),
+# so no instance starts with the publicly documented demo password.
+if Rails.env.development? && User.none?
   Rails.logger.debug 'Creating user...'
 
   email = 'demo@dawarich.app'
@@ -38,6 +40,24 @@ if Country.none?
       )
     end
   end
+end
+
+if Timezone.none?
+  Rails.logger.debug 'Creating time zones...'
+
+  Timezones::LoadBoundaries.call_safely('Seeds')
+end
+
+if defined?(Region) && Region.none?
+  Rails.logger.debug 'Creating regions...'
+
+  Achievements::LoadRegions.new.call
+end
+
+if DisputedArea.none?
+  Rails.logger.debug 'Creating disputed areas...'
+
+  Achievements::LoadDisputedAreas.new.call
 end
 
 if Tag.none?
