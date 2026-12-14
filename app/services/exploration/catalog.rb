@@ -9,7 +9,7 @@ module Exploration
     # One file per region, each with its own version, so a region can be added or refreshed on its own.
     SOURCES = {
       'germany.geojson.gz' => 'germany-pilot-20261028-v1',
-      'bulgaria.geojson.gz' => 'bulgaria-20261101-v1'
+      'bulgaria.geojson.gz' => 'bulgaria-20261101-v2'
     }.freeze
 
     def self.import!(dataset)
