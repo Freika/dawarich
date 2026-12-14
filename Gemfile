@@ -69,7 +69,7 @@ gem 'sentry-rails', '>= 5.27.0'
 gem 'sentry-ruby'
 # 8.1.8 raises on a second `config.redis =`, which embedded Sidekiq in a clustered
 # Puma hits (the master's boot enqueue creates the pool first); fix that before bumping.
-gem 'sidekiq', '8.1.7'
+gem 'sidekiq', '8.1.8'
 gem 'sidekiq-cron', '>= 2.4.0'
 gem 'sidekiq-limit_fetch'
 gem 'sprockets-rails'
