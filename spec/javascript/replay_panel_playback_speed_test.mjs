@@ -165,4 +165,5 @@ test("a fast replay that ends mid-frame shows the last point it reached", () => 
 
   assert.equal(replay.panel.isPlaying, false)
   assert.equal(replay.panel.scrubberMinute, 6 * 60 + 1)
+  assert.deepEqual([...replay.panel._markerLngLat], [13 + 99 * 0.0001, 52])
 })
