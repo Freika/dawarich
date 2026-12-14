@@ -267,6 +267,41 @@ RSpec.describe 'Map v2 (maplibre)', type: :request do
     end
   end
 
+  describe 'starting on the Home of a user without points' do
+    def home_position
+      get map_v2_path
+      value = Nokogiri::HTML(response.body).at_css('#maps-maplibre-container')['data-maps--maplibre-home-position-value']
+      value && JSON.parse(value)
+    end
+
+    let(:home_place) { create(:place, user: user, latitude: 52.52, longitude: 13.405, lonlat: 'POINT(13.405 52.52)') }
+
+    it 'hands the map the Home picked during onboarding' do
+      create(:home, user: user, place: home_place)
+
+      expect(home_position).to include('longitude' => 13.405, 'latitude' => 52.52)
+    end
+
+    it 'leaves the start to the data once the user has points' do
+      create(:home, user: user, place: home_place)
+      create(:point, user: user, timestamp: Time.zone.parse('2025-10-16 12:00').to_i)
+
+      expect(home_position).to be_nil
+    end
+
+    it 'keeps a Home inside a Privacy Zone off the map' do
+      tag = create(:tag, :privacy_zone, user: user, privacy_radius_meters: 500)
+      create(:tagging, tag: tag, taggable: home_place)
+      create(:home, user: user, place: home_place)
+
+      expect(home_position).to be_nil
+    end
+
+    it 'has nothing to start on without a Home' do
+      expect(home_position).to be_nil
+    end
+  end
+
   describe 'empty period state' do
     def empty_state
       get map_v2_path

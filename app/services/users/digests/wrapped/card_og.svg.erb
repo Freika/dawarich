@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise"/>
+      <feColorMatrix in="noise" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.5" result="grain"/>
+      <feComposite in="SourceGraphic" in2="grain" operator="in"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="630" fill="<%= COVER %>"/>
+  <rect x="32" y="28" width="568" height="574" rx="16" fill="#f6e6dc"/>
+  <rect x="600" y="28" width="568" height="574" rx="16" fill="#e3eee2"/>
+  <%= guilloche(left: 32, top: 28, width: 568, height: 574, color: '#d9a68e', lines: 16) %>
+  <%= guilloche(left: 600, top: 28, width: 568, height: 574, color: '#8fb7a0', lines: 16) %>
+  <rect x="584" y="28" width="32" height="574" fill="<%= INK %>" fill-opacity="0.12"/>
+  <% if summary? %>
+    <%= text(scene[:value], left: 64, top: 208, font_size: 190, max_width: 490, bold: true, fill: COVER) %>
+    <line x1="72" y1="232" x2="560" y2="232" stroke="<%= INK %>" stroke-opacity="0.35" stroke-width="1.5"/>
+    <% stats.each_with_index do |stat, index| %>
+      <% left = index == 2 ? 330 : 72 %>
+      <% top = index.zero? ? 280 : 404 %>
+      <%= text(stat[:title].upcase, left: left, top: top, font_size: 17, max_width: index.zero? ? 490 : 230, bold: true, fill: INK_SOFT, spacing: 2) %>
+      <%= text(stat[:value], left: left - 2, top: top + (index.zero? ? 76 : 62), font_size: index.zero? ? 78 : 60, max_width: index.zero? ? 490 : 230, bold: true, fill: index.zero? ? COVER : INK) %>
+    <% end %>
+    <% if map? %>
+      <svg x="616" y="60" width="536" height="250" viewBox="<%= WorldMap::VIEWBOX %>" preserveAspectRatio="xMidYMid meet">
+        <g stroke="#9db1a3" stroke-width="0.2" stroke-linejoin="round" fill-rule="evenodd">
+          <%= map_paths %>
+        </g>
+      </svg>
+      <g filter="url(#ink)">
+        <% stamp_countries.each_with_index do |country, index| %>
+          <% cx = 715 + index * 170 %>
+          <% cy = [400, 430, 392][index] %>
+          <g transform="rotate(<%= [-9, 7, -4][index] %> <%= cx %> <%= cy %>)">
+            <%= stamp_frame(index, center_x: cx, center_y: cy, width: 150, height: 96, stroke: 4) %>
+            <%= text(digest.year, left: cx, top: cy - 16, font_size: 14, max_width: 120, fill: stamp_ink(index), anchor: 'middle', font: MONO, spacing: 3) %>
+            <%= stamp_label(country.upcase, left: cx, top: cy + 22, font_size: 30, max_width: 124, min_font_size: 18, fill: stamp_ink(index)) %>
+          </g>
+        <% end %>
+      </g>
+    <% end %>
+  <% else %>
+    <%= text(scene[:title], left: 72, top: 140, font_size: 60, max_width: 490, bold: true, fill: INK) %>
+    <%= text(digest.year, left: 72, top: 220, font_size: 40, max_width: 490, fill: INK_SOFT, font: MONO, spacing: 6) %>
+    <g filter="url(#ink)" transform="rotate(-4 884 300)">
+      <rect x="660" y="160" width="448" height="280" rx="24" fill="none" stroke="<%= VISITED_FILL %>" stroke-width="7"/>
+      <rect x="674" y="174" width="420" height="252" rx="14" fill="none" stroke="<%= VISITED_FILL %>" stroke-width="3"/>
+      <%= text(scene[:value], left: 884, top: 320, font_size: 110, max_width: 380, bold: true, fill: VISITED_FILL, anchor: 'middle') %>
+      <%= text(scene[:detail], left: 884, top: 392, font_size: 28, max_width: 380, fill: VISITED_FILL, anchor: 'middle') %>
+    </g>
+  <% end %>
+  <line x1="72" y1="510" x2="560" y2="510" stroke="<%= INK %>" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="8 6"/>
+  <%= text(mrz, left: 72, top: 560, font_size: 20, max_width: 490, fill: INK, font: MONO, spacing: 1) %>
+  <%= text('dawarich.app', left: 640, top: 560, font_size: 28, max_width: 480, bold: true, fill: COVER) %>
+</svg>

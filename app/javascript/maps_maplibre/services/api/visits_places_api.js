@@ -40,7 +40,7 @@ export const visitsPlacesApi = {
     }
 
     maskPrivacyZones(params)
-    const response = await fetch(`${this.baseURL}/visits?${params}`, {
+    const response = await this._fetch(`${this.baseURL}/visits?${params}`, {
       headers: this.getHeaders(),
     })
 
@@ -112,7 +112,7 @@ export const visitsPlacesApi = {
       ne_lng: ne_lng.toString(),
     })
 
-    const response = await fetch(`${this.baseURL}/visits?${params}`, {
+    const response = await this._fetch(`${this.baseURL}/visits?${params}`, {
       headers: this.getHeaders(),
     })
 
@@ -213,7 +213,7 @@ export const visitsPlacesApi = {
     if (filter) params.set("filter", filter)
     const url = `${this.baseURL}/places?${params.toString()}`
 
-    const response = await fetch(url, {
+    const response = await this._fetch(url, {
       headers: this.getHeaders(),
     })
 

@@ -153,17 +153,6 @@ export class BaseLayer {
 
 // Vector-tile layers live here, not in their own file: the protected
 // spec/regressions harnesses load base_layer.js and the tile layers alone.
-// FNV-1a over the api key: a non-secret cache partitioner keying URL-based
-// caches per user — auth itself travels only in the Authorization header
-// (map-level transformRequest covers every /api/v1/tiles/ path).
-function cachePartitioner(value) {
-  let hash = 0x811c9dc5
-  for (let i = 0; i < value.length; i++) {
-    hash ^= value.charCodeAt(i)
-    hash = Math.imul(hash, 0x01000193)
-  }
-  return (hash >>> 0).toString(16)
-}
 
 /**
  * A layer drawn from vector tiles. Subclasses name their tile endpoint with
@@ -175,7 +164,10 @@ export class VectorTileLayer extends BaseLayer {
     super(map, options)
     this.startAt = options.startAt || null
     this.endAt = options.endAt || null
-    this.apiKey = options.apiKey || null
+    // Tiles authenticate with the session cookie, so the URL is what keeps
+    // accounts apart in the browser's HTTP cache: `u` carries the user's
+    // non-secret cache scope (User#client_cache_scope).
+    this.cacheScope = options.cacheScope || null
     this.importId = options.importId || null
     this.onTileError = options.onTileError || null
     this.flightWindows = []
@@ -312,8 +304,7 @@ export class VectorTileLayer extends BaseLayer {
     if (endAt) params.set("end_at", endAt)
     if (this.importId) params.set("import_id", this.importId)
     this._appendTileParams(params)
-    // Never the raw api key: the Bearer header authenticates (transformRequest)
-    if (this.apiKey) params.set("u", cachePartitioner(this.apiKey))
+    if (this.cacheScope) params.set("u", this.cacheScope)
 
     const query = params.toString()
     const path = `/api/v1/tiles/${this.tileKind}/{z}/{x}/{y}.mvt`

@@ -88,7 +88,7 @@ RSpec.describe '/trips', type: :request do
       card = Nokogiri::HTML(response.body).at_css("#trip-#{trip.id} [data-controller='trip-maplibre-preview']")
       expect(card['data-trip-maplibre-preview-path-value']).to be_nil
       expect(card['data-trip-maplibre-preview-tiles-url-value']).to start_with("/api/v1/tiles/trips/#{trip.id}/")
-      expect(card['data-trip-maplibre-preview-api-key-value']).to eq(user.api_key)
+      expect(card['data-trip-maplibre-preview-cache-scope-value']).to eq(user.client_cache_scope)
       expect(JSON.parse(card['data-trip-maplibre-preview-bounds-value'])).to eq([[13.4, 52.5], [13.5, 52.55]])
       expect(response.body).not_to include('13.45')
       expect(queries.grep(/FROM "trips"/).none? { |sql| sql.include?('"trips".*') || sql.include?('"trips"."path"') })

@@ -72,7 +72,10 @@ class Api::V1::SubscriptionsController < ApiController
 
     return render(json: { message: I18n.t('controllers.api.v1.subscriptions.stale_event') }, status: :ok) unless applied
 
-    Rails.cache.delete("rack_attack/plan/#{user.api_key}") if user.previous_changes.any?
+    if user.previous_changes.any?
+      Rails.cache.delete("rack_attack/plan/#{user.api_key}")
+      Rails.cache.delete("rack_attack/session_plan/#{user.id}")
+    end
 
     log_event(
       'subscription_callback_applied',

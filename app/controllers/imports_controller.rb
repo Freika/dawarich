@@ -68,20 +68,22 @@ class ImportsController < ApplicationController
 
     raw_files = extract_raw_files
     if raw_files.empty?
+      queue_upload_failed_event('no_files')
       redirect_to new_import_path, alert: I18n.t('controllers.imports.no_files_were_selected_for_upload'),
-status: :unprocessable_content and return
+                                   status: :see_other and return
     end
 
     @created_imports = []
     process_raw_files(raw_files)
 
     unless @created_imports.any?
+      queue_upload_failed_event('invalid_file_reference')
       redirect_to(new_import_path,
                   alert: I18n.t('controllers.imports.no_valid_file_references_were_found_please_upload_files_using'),
-                  status: :unprocessable_content) and return
+                  status: :see_other) and return
     end
 
-    queue_import_started_event
+    record_import_started
 
     redirect_to imports_url,
                 notice: I18n.t('controllers.imports.size_files_are_queued_to_be_imported_in_background',
@@ -90,8 +92,9 @@ status: :unprocessable_content and return
   rescue StandardError => e
     cleanup_failed_imports
     report_import_error(e)
+    queue_upload_failed_event('server_error')
 
-    redirect_to new_import_path, alert: e.message, status: :unprocessable_content
+    redirect_to new_import_path, alert: e.message, status: :see_other
   end
 
   def destroy
@@ -151,13 +154,33 @@ status: :unprocessable_content and return
     Import.where(id: @created_imports.map(&:id)).update_all(archive_import_id: @created_imports.first.id)
   end
 
-  # One import_started per accepted upload, sent by the next page's browser so
-  # it lands in the session that goes on to view the map.
-  def queue_import_started_event
-    return if DawarichSettings.self_hosted?
+  # One import_started per accepted upload: stored with the time it was
+  # accepted, and sent by the next page's browser so it lands in the session
+  # that goes on to view the map. The upload's first import carries the id
+  # its outcome is recorded under. Analytics never fails the upload.
+  def record_import_started
+    return unless current_user.analytics_tracked?
 
-    session[:analytics_events] = Array(session[:analytics_events]) +
-                                 [{ 'name' => 'import_started', 'props' => { 'files' => @created_imports.size } }]
+    upload_id = @created_imports.first.id
+    token = Analytics::Upload.token(upload_id)
+    AnalyticsEvent.record(user: current_user, event: :import_started, dedup_key: "import_started:#{upload_id}",
+                          upload_id:, properties: { upload_id: token, files: @created_imports.size })
+    queue_analytics_event('import_started', 'files' => @created_imports.size, 'upload_id' => token)
+  rescue StandardError => e
+    ExceptionReporter.call(e, 'Failed to record import_started')
+  end
+
+  # A rejected upload, reported by the next page's browser. The browser
+  # reports only failures that never reach the server, so nothing is counted
+  # twice. Only the category leaves the app.
+  def queue_upload_failed_event(category)
+    queue_analytics_event('import_upload_failed', 'category' => category)
+  end
+
+  def queue_analytics_event(name, props)
+    return unless current_user&.analytics_tracked?
+
+    session[:analytics_events] = Array(session[:analytics_events]) + [{ 'name' => name, 'props' => props }]
   end
 
   def cleanup_failed_imports
@@ -221,7 +244,7 @@ status: :unprocessable_content and return
 
     return unless limit_exceeded
 
-    redirect_to imports_path, alert: I18n.t('controllers.imports.points_limit_exceeded'),
-status: :unprocessable_content
+    queue_upload_failed_event('points_limit') if action_name == 'create'
+    redirect_to imports_path, alert: I18n.t('controllers.imports.points_limit_exceeded'), status: :see_other
   end
 end

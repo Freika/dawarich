@@ -26,10 +26,7 @@ import { VisitsManager } from "./visits_manager"
  * read it.
  */
 export function buildMapFeatures(controller) {
-  controller.api = new ApiClient(
-    controller.apiKeyValue,
-    controller.importIdValue || null,
-  )
+  controller.api = new ApiClient(controller.importIdValue || null)
   const statistics = controller.element.querySelector(
     '[data-testid="map-range-statistics"]',
   )
@@ -71,11 +68,7 @@ export function buildMapFeatures(controller) {
     controller.api,
     controller,
   )
-  controller.dataLoader = new DataLoader(
-    controller.api,
-    controller.apiKeyValue,
-    controller.settings,
-  )
+  controller.dataLoader = new DataLoader(controller.api, controller.settings)
   controller.eventHandlers = new EventHandlers(controller.map, controller)
   controller.filterManager = new FilterManager(controller.dataLoader)
   controller.mapDataManager = new MapDataManager(controller)
@@ -100,10 +93,7 @@ export function buildMapFeatures(controller) {
   )
 
   if (controller.hasSearchInputTarget && controller.hasSearchResultsTarget) {
-    controller.searchManager = new SearchManager(
-      controller.map,
-      controller.apiKeyValue,
-    )
+    controller.searchManager = new SearchManager(controller.map)
     controller.searchManager.initialize(
       controller.searchInputTarget,
       controller.searchResultsTarget,

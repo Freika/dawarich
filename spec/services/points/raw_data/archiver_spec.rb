@@ -223,6 +223,29 @@ RSpec.describe Points::RawData::Archiver do
       end
     end
 
+    context 'with points timestamped in 1970' do
+      let!(:epoch_points) do
+        create_list(:point, 2, user: user, timestamp: 0, raw_data: { lon: 13.4, lat: 52.5 })
+      end
+
+      it 'archives them under 1970 instead of failing the batch' do
+        result = archiver.archive_user(user.id)
+
+        expect(result[:failed]).to eq(0)
+        expect(user.raw_data_archives.where(year: 1970, month: 1).sum(:point_count)).to eq(2)
+        expect(old_points.each(&:reload).map(&:raw_data_archived)).to all(be true)
+      end
+
+      it 'archives a local-time epoch that lands in 1969 UTC' do
+        create(:point, user: user, timestamp: -3600, raw_data: { lon: 13.4, lat: 52.5 })
+
+        result = archiver.archive_user(user.id)
+
+        expect(result[:failed]).to eq(0)
+        expect(user.raw_data_archives.where(year: 1969, month: 12).sum(:point_count)).to eq(1)
+      end
+    end
+
     context 'when one month group fails' do
       let!(:newer_points) do
         create_list(:point, 2, user: user,

@@ -101,14 +101,14 @@ RSpec.describe Trip, type: :model do
       [
         {
           id: '456',
-          url: "/api/v1/photos/456/thumbnail.jpg?api_key=#{user.api_key}&source=immich",
+          url: '/api/v1/photos/456/thumbnail.jpg?source=immich',
           source: 'immich',
           orientation: 'portrait',
           taken_at: '2024-01-02T01:00:00.000Z'
         },
         {
           id: '789',
-          url: "/api/v1/photos/789/thumbnail.jpg?api_key=#{user.api_key}&source=immich",
+          url: '/api/v1/photos/789/thumbnail.jpg?source=immich',
           source: 'immich',
           orientation: 'portrait',
           taken_at: '2024-01-02T02:00:00.000Z'

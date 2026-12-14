@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { DataLoader } from "controllers/maps/maplibre/data_loader"
 
-const loader = new DataLoader({}, "test-key", {})
+const loader = new DataLoader({}, {})
 const geojson = loader.visitsToGeoJSON([
   {
     id: 1,

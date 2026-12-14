@@ -1,5 +1,6 @@
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
+import { apiHeaders } from "maps_maplibre/utils/api_headers"
 import { maskPrivacyZones } from "./api/helpers"
 import { pointsApi } from "./api/points_api"
 import { tracksApi } from "./api/tracks_api"
@@ -8,10 +9,10 @@ import { visitsPlacesApi } from "./api/visits_places_api"
 /**
  * API client for Maps V2. Domain reads and writes live in ./api/ and are
  * mixed into the prototype, so callers keep using `client.fetchX()`.
+ * Requests authenticate with the browser's sign-in session.
  */
 export class ApiClient {
-  constructor(apiKey, importId = null) {
-    this.apiKey = apiKey
+  constructor(importId = null) {
     this.baseURL = "/api/v1"
     this.importId = importId
   }
@@ -30,7 +31,7 @@ export class ApiClient {
     maskPrivacyZones(params)
     const url = `${this.baseURL}/photos?${params}`
 
-    const response = await fetch(url, {
+    const response = await this._fetch(url, {
       headers: this.getHeaders(),
     })
 
@@ -59,7 +60,7 @@ export class ApiClient {
     const params = new URLSearchParams({ standalone: "true", start_at, end_at })
 
     maskPrivacyZones(params)
-    const response = await fetch(`${this.baseURL}/notes?${params}`, {
+    const response = await this._fetch(`${this.baseURL}/notes?${params}`, {
       headers: this.getHeaders(),
     })
 
@@ -74,7 +75,7 @@ export class ApiClient {
     const params = new URLSearchParams({ start_at, end_at })
     if (this.importId) params.set("import_id", this.importId)
 
-    const response = await fetch(
+    const response = await this._fetch(
       `${this.baseURL}/countries/visited?${params}`,
       {
         headers: this.getHeaders(),
@@ -98,7 +99,7 @@ export class ApiClient {
     const params = new URLSearchParams({ start_at, end_at })
     maskPrivacyZones(params)
 
-    const response = await fetch(`${this.baseURL}/timeline?${params}`, {
+    const response = await this._fetch(`${this.baseURL}/timeline?${params}`, {
       headers: this.getHeaders(),
     })
 
@@ -120,7 +121,7 @@ export class ApiClient {
     if (end_at) params.set("end_at", end_at)
     maskPrivacyZones(params)
 
-    const response = await fetch(`${this.baseURL}/flights?${params}`, {
+    const response = await this._fetch(`${this.baseURL}/flights?${params}`, {
       headers: this.getHeaders(),
     })
 
@@ -133,7 +134,7 @@ export class ApiClient {
 
   async fetchPrivacyZones() {
     try {
-      const response = await fetch(`${this.baseURL}/tags/privacy_zones`, {
+      const response = await this._fetch(`${this.baseURL}/tags/privacy_zones`, {
         headers: this.getHeaders(),
       })
       if (!response.ok) return { zones: [], fingerprint: null, failed: true }
@@ -154,7 +155,7 @@ export class ApiClient {
 
   /** Send a write and return its JSON; a failed response throws `failure`. */
   async _send(method, path, failure, body = undefined) {
-    const response = await fetch(`${this.baseURL}${path}`, {
+    const response = await this._fetch(`${this.baseURL}${path}`, {
       method,
       headers: this.getHeaders(),
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -167,12 +168,31 @@ export class ApiClient {
     return response.json()
   }
 
-  getHeaders() {
-    return {
-      Authorization: `Bearer ${this.apiKey}`,
-      "Content-Type": "application/json",
+  /**
+   * fetch, plus one notice per page when the sign-in session has ended
+   * (signed out in another tab, expired): from then on every call is a 401,
+   * and only a reload signs the page back in.
+   */
+  async _fetch(url, options) {
+    const response = await fetch(url, options)
+
+    if (response.status === 401 && !sessionEndedNoticeShown) {
+      sessionEndedNoticeShown = true
+      Toast.retry(
+        translate("messages.session_ended_please_reload_the_page"),
+        translate("common.reload"),
+        () => window.location.reload(),
+      )
     }
+
+    return response
+  }
+
+  getHeaders() {
+    return apiHeaders()
   }
 }
+
+let sessionEndedNoticeShown = false
 
 Object.assign(ApiClient.prototype, pointsApi, tracksApi, visitsPlacesApi)

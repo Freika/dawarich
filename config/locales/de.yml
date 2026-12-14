@@ -165,7 +165,8 @@ de:
         we_re_contacting_you_to_notify_you_that_your_password: Wir kontaktieren dich, um dich zu benachrichtigen, dass dein Passwort geändert wurde.
       reset_password_instructions:
         hello: Hallo
-        someone_has_requested_a_link_to_change_your_password_you: Jemand hat einen Link angefordert, um dein Passwort zu ändern. Du kannst dies über den Link unten tun.
+        we_received_a_request_to_reset_your_password: "Wir haben eine Anfrage erhalten, das Passwort für dein Dawarich-Konto zurückzusetzen. Über den Link unten kannst du ein neues festlegen."
+        link_expires_in: "Dieser Link ist %{hours} Stunden gültig."
         if_you_didn_t_request_this_please_ignore_this_email: Wenn du diesen Link nicht angefordert hast, ignoriere bitte diese E-Mail.
         your_password_won_t_change_until_you_access_the_link: Dein Passwort wird erst geändert, wenn du den Link oben öffnest und ein neues Passwort festlegst.
         change_my_password: Passwort ändern
@@ -215,6 +216,8 @@ de:
         password_confirmation: Passwortbestätigung
         current_password: Aktuelles Passwort
         required_to_confirm_your_changes: "(erforderlich, um deine Änderungen zu bestätigen)"
+        oauth_current_password_hint: "(nur nötig, um E-Mail oder Passwort zu ändern. Noch kein Passwort gesetzt? Melde dich ab und nutze „Passwort vergessen?“)"
+        oauth_current_password_hint_ask_administrator: "(nur nötig, um E-Mail oder Passwort zu ändern. Noch kein Passwort gesetzt? Bitte die Administration des Servers, eins unter Einstellungen, Benutzer zu setzen.)"
         import_your_data: Daten importieren
         upload_a_zip_file_containing_your_exported_dawarich_data_to: "Lade eine ZIP-Datei mit deinen exportierten Dawarich-Daten hoch, um deine Punkte, Reisen und Einstellungen wiederherzustellen. Verbindungen zu Integrationen (Immich, Photoprism, AirTrail, TeslaMate) werden nicht wiederhergestellt; verbinde sie unter Einstellungen → Integrationen neu."
         select_zip_archive: ZIP-Archiv auswählen
@@ -323,6 +326,7 @@ de:
         register: Registrieren
         forgot_your_password: Passwort vergessen?
         didn_t_receive_unlock_instructions: Keine Entsperranweisungen erhalten?
+        ask_administrator: "Passwort vergessen oder Konto gesperrt? Wende dich an die Administration des Servers."
     unlocks:
       new:
         resend_unlock_instructions: Entsperranweisungen erneut senden
@@ -1730,6 +1734,12 @@ de:
         disable: Deaktivieren
         enable: Aktivieren
     general:
+      product_analytics:
+        title: "Produktanalyse"
+        allowed: "Du erlaubst die Produktanalyse."
+        not_allowed: "Die Produktanalyse ist aus."
+        turn_on: "Produktanalyse erlauben"
+        turn_off: "Produktanalyse ausschalten"
       changelog_consent:
         what_s_new_notices: Neuigkeiten-Benachrichtigungen
         a_what_s_new_notice_is_shown_when_a_new: Bei einer neuen Dawarich-Version wird ein Hinweis zu den Neuerungen angezeigt, auch bei Sicherheitsupdates. Dafür wird ein kleines Widget von
@@ -2011,6 +2021,12 @@ de:
       new:
         share_a_date_range: Ein Datum bereich teilen
   shared:
+    product_analytics_choice:
+      title: "Dawarich Cloud verbessern helfen?"
+      body: "Mit deiner Erlaubnis messen wir, wie die App genutzt wird: Seitenaufrufe und Schritte wie ein abgeschlossener Import oder das erste Erscheinen seiner Punkte auf der Karte. Dafür nutzen wir Rybbit, das wir selbst hosten; es speichert eine zufällige Besucher-ID in deinem Browser. Wie jede Website sieht Rybbit außerdem deine IP-Adresse und leitet daraus eine ungefähre Stadt ab. Dein Standortverlauf, Dateinamen, deine E-Mail-Adresse und API-Schlüssel werden nie gesendet. Du kannst das jederzeit in den Einstellungen ändern."
+      privacy_details: "Details zum Datenschutz"
+      allow: "Erlauben"
+      decline: "Nicht erlauben"
     studio_switcher:
       studios: "Studios"
       poster: "Poster"
@@ -2750,26 +2766,6 @@ de:
         month_year_in_review: Dein %{month} %{year} im Rückblick
         new_country_line: "→ %{country}  (neues Land)"
         new_city_line: "→ %{city}  (neue Stadt)"
-      year_end_digest:
-        year_in_review_title: Dein Jahresrückblick %{year}
-        year_at_a_glance: Dein Jahr %{year} auf einen Blick.
-        the_numbers: DIE ZAHLEN
-        distance: Entfernung
-        countries: Länder
-        cities: Städte
-        activity_heatmap: AKTIVITÄTS-HEATMAP
-        none_light_moderate_high_peak: "· keine ░ gering ▒ mittel ▓ hoch █ Spitze"
-        monthly_distance: MONATLICHE ENTFERNUNG
-        top_countries: TOP LÄNDER
-        vs_previous_year: IM VERGLEICH ZUM VORJAHR
-        view_full_insights_rarr: Vollständige Einblicke →
-        share_your_year_rarr: Dein Jahr teilen →
-        you_re_receiving_this_because_yearly_digest_emails_are_on: Du erhältst diese E-Mail, weil jährliche Zusammenfassungen für dein Konto aktiviert sind.
-        manage_email_preferences: E-Mail-Einstellungen verwalten
-        view_full_insights: "-> Vollständige Einblicke:"
-        share_your_year: "-> Dein Jahr teilen:"
-        you_re_receiving_this_because_yearly_digest_emails_are_on_3: Du erhältst diese E-Mail, weil jährliche Zusammenfassungen aktiviert sind.
-        manage_email_preferences_2: 'E-Mail-Einstellungen verwalten:'
   users_mailer:
     account_destroy_confirmation:
       confirm_account_deletion: Konto löschen bestätigen
@@ -3511,7 +3507,7 @@ de:
       created: Ort erfolgreich erstellt!
       updated: Ort erfolgreich aktualisiert!
       merged: '„%{duplicate}“ wurde mit „%{survivor}“ zusammengeführt.'
-      merge_visit_conflict: "Diese Orte können nicht zusammengeführt werden, weil Besuch #%{first_id} und Besuch #%{second_id} beide um %{started_at} beginnen. Löse zuerst diese Besuche auf."
+      merge_visit_conflict: "Diese Orte können nicht zusammengeführt werden, weil Besuch #%{first_id} und Besuch #%{second_id} beide um %{started_at} beginnen. Lösche zuerst einen davon."
     points:
       no_points_selected: Keine Punkte ausgewählt.
       points_were_successfully_destroyed: Punkte wurden erfolgreich gelöscht.
@@ -4238,7 +4234,7 @@ de:
       failed_to_load_anomalies: Anomalien konnten nicht geladen werden
       cannot_update_recalculation_is_already_in_progress: 'Aktualisierung nicht möglich: Eine Neuberechnung läuft bereits.'
       reloading_map_data_with_new_settings: Kartendaten werden mit den neuen Einstellungen neu geladen...
-      api_key_not_available_please_reload_the_page: API-Schlüssel nicht verfügbar; bitte die Seite neu laden.
+      session_ended_please_reload_the_page: Die Sitzung ist beendet. Bitte die Seite neu laden, um sich erneut anzumelden.
       click_on_the_map_to_place_a_visit_esc_to: Klicke auf die Karte, um einen Aufenthalt zu platzieren (Esc zum Abbrechen)
       visit_creation_modal_not_available: Dialog zum Erstellen eines Aufenthalts ist nicht verfügbar
       visit_creation_controller_not_available: Controller für Aufenthalt-Erstellung nicht verfügbar
@@ -4326,6 +4322,7 @@ de:
       services_civic: Dienstleistungen & öffentliche Einrichtungen
       urban_amenities: Städtische Einrichtungen
     common:
+      reload: Neu laden
       add_row: Zeile hinzufügen
       and: und
       cancel: Abbrechen

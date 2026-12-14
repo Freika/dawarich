@@ -30,6 +30,24 @@ RSpec.describe '/settings/users', type: :request do
         end
       end
 
+      context 'when user is an admin whose account was disabled' do
+        let(:disabled_admin) { create(:user, :admin).tap { |user| user.update!(status: :inactive) } }
+
+        before { sign_in disabled_admin }
+
+        it 'cannot open the user list' do
+          get settings_users_url
+
+          expect(response).to redirect_to(root_url)
+        end
+
+        it 'cannot re-enable its own account' do
+          patch settings_user_url(disabled_admin), params: { user: { status: 'active' } }
+
+          expect(disabled_admin.reload).to be_inactive
+        end
+      end
+
       context 'when user is an admin' do
         describe 'GET /index' do
           before { sign_in admin }
@@ -49,6 +67,17 @@ RSpec.describe '/settings/users', type: :request do
             get settings_users_url
 
             expect(response.body).to include(active_user.email)
+          end
+
+          # The edit form shows the stored flag, so the list must too: re-enabling
+          # the account gives the role back.
+          it 'still marks a disabled admin as an admin' do
+            disabled_admin = create(:user, :admin).tap { |user| user.update!(status: :inactive) }
+
+            get settings_users_url
+
+            row = Nokogiri::HTML(response.body).css('tr').find { |tr| tr.text.include?(disabled_admin.email) }
+            expect(row.css('.badge').map { |badge| badge.text.strip }).to include(I18n.t('settings.users.index.admin'))
           end
 
           it 'shows admin badge for admin users' do
@@ -210,6 +239,15 @@ RSpec.describe '/settings/users', type: :request do
             expect(response.body).to include(user.email)
           end
 
+          it 'still marks a disabled admin as an admin' do
+            disabled_admin = create(:user, :admin).tap { |u| u.update!(status: :inactive) }
+
+            get settings_user_url(disabled_admin)
+
+            badges = Nokogiri::HTML(response.body).css('.badge').map { |badge| badge.text.strip }
+            expect(badges).to include(I18n.t('settings.users.show.admin'))
+          end
+
           it 'shows the user API key' do
             get settings_user_url(user)
 
@@ -288,6 +326,7 @@ RSpec.describe '/settings/users', type: :request do
           before do
             sign_in admin
             allow(Devise).to receive(:mailer_sender).and_return('test@dawarich.app')
+            allow(DawarichSettings).to receive(:email_configured?).and_return(true)
           end
 
           it 'sends a password reset email' do

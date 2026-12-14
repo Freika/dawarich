@@ -30,7 +30,7 @@ function buildEditor() {
     CustomEvent: class {},
     VisitPlaceSearch: class {
       constructor(...args) {
-        this.options = args[5]
+        this.options = args[4]
       }
       distanceMeters() {
         return 10
