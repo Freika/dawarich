@@ -134,8 +134,8 @@ class Imports::Create
     end
   end
 
-  # Progress broadcasts are throttled and some importers report one batch at a
-  # time, so write the real count before the import is marked completed.
+  # Progress broadcasts are throttled, so the last batches may not have been
+  # reported: write the real count before the import is marked completed.
   def update_import_points_count(import)
     import.update_column(:processed, import.points.count)
   end

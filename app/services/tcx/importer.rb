@@ -24,9 +24,10 @@ class Tcx::Importer
 
     points_data = activities.flat_map { |activity| parse_activity(activity) }.compact
 
+    inserted_count = 0
     points_data.each_slice(BATCH_SIZE) do |batch|
-      inserted = bulk_insert_points(batch)
-      broadcast_import_progress(import, inserted)
+      inserted_count += bulk_insert_points(batch)
+      broadcast_import_progress(import, inserted_count)
     end
   end
 
