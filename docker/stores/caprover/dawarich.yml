@@ -60,7 +60,7 @@ caproverOneClickApp:
     variables:
         - id: $$cap_dawarich_version
           label: Dawarich version
-          defaultValue: '1.24.0'
+          defaultValue: '1.26.0'
           description: Check the releases at https://github.com/Freika/dawarich/releases
           validRegex: /^([^\s^\/])+$/
         - id: $$cap_postgis_version
@@ -100,7 +100,7 @@ caproverOneClickApp:
         end: |-
             Dawarich is deployed at http://$$cap_appname.$$cap_root_domain. The first start runs database setup and takes one to two minutes.
 
-            Log in with email demo@dawarich.app and password safepassword, then change the password under Account right away: the app is reachable by anyone who knows its address.
+            Open it right away and create the administrator account: until that account exists, anyone who knows the address can create it.
 
             Enable HTTPS under HTTP Settings. If you add a custom domain, add it to APPLICATION_HOSTS in App Configs, separated by a comma, or Rails will reject requests to it.
     displayName: Dawarich
