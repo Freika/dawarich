@@ -3,6 +3,18 @@
 require 'rails_helper'
 
 RSpec.describe User, type: :model do
+  describe '#admin?' do
+    it 'holds no admin rights while disabled and gets them back when re-enabled' do
+      admin = create(:user, :admin)
+
+      admin.update!(status: :inactive)
+      expect(admin.reload.admin?).to be(false)
+
+      admin.update!(status: :active)
+      expect(admin.reload.admin?).to be(true)
+    end
+  end
+
   describe '#preferred_locale' do
     it 'normalizes a supported string locale' do
       user = build(:user, settings: { 'locale' => ' FR ' })

@@ -118,3 +118,39 @@ RSpec.describe 'Dawarich::Application.env_or_dev_default' do
     end
   end
 end
+
+RSpec.describe 'Dawarich::Application.placeholder_encryption_schemes' do
+  # Encrypts the way production does when the encryption keys derive from
+  # SECRET_KEY_BASE, through Rails' own key derivation.
+  def encrypt_under(secret_key_base, text)
+    config = ActiveRecord::Encryption.config
+    original_salt = config.key_derivation_salt
+    config.key_derivation_salt =
+      Dawarich::Application.derive_encryption_key('OTP_ENCRYPTION_KEY_DERIVATION_SALT', secret_key_base)
+    primary = Dawarich::Application.derive_encryption_key('OTP_ENCRYPTION_PRIMARY_KEY', secret_key_base)
+    provider = ActiveRecord::Encryption::DerivedSecretKeyProvider.new(
+      primary, key_generator: ActiveRecord::Encryption::KeyGenerator.new
+    )
+    ActiveRecord::Encryption::Encryptor.new.encrypt(text, key_provider: provider)
+  ensure
+    config.key_derivation_salt = original_salt
+  end
+
+  def decrypt_with_schemes(ciphertext)
+    Dawarich::Application.placeholder_encryption_schemes.each do |scheme|
+      return ActiveRecord::Encryption::Encryptor.new.decrypt(ciphertext, key_provider: scheme[:key_provider])
+    rescue ActiveRecord::Encryption::Errors::Decryption
+      next
+    end
+    nil
+  end
+
+  it 'reads columns encrypted while SECRET_KEY_BASE was the Compose placeholder, quoted or not' do
+    expect(decrypt_with_schemes(encrypt_under('"CHANGE_ME"', 'otp secret'))).to eq('otp secret')
+    expect(decrypt_with_schemes(encrypt_under('CHANGE_ME', 'otp secret'))).to eq('otp secret')
+  end
+
+  it 'reads nothing encrypted under another secret' do
+    expect(decrypt_with_schemes(encrypt_under('a' * 64, 'otp secret'))).to be_nil
+  end
+end

@@ -97,6 +97,13 @@ class User < ApplicationRecord
   OTP_LOCK_DURATION = 30.minutes
   OTP_LOCK_EMAIL_THROTTLE = 1.hour
 
+  # A disabled account keeps its admin flag, so re-enabling it restores the
+  # role, but it holds no admin rights while disabled. Every admin check
+  # (controllers, routes, views) goes through this predicate.
+  def admin?
+    super && !inactive?
+  end
+
   def display_name
     [first_name, last_name].filter_map { |part| part.to_s.strip.presence }.join(' ').presence || email
   end

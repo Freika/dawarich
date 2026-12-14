@@ -20,19 +20,27 @@ class Points::LiveBroadcaster
     active_live = SharedLink.active.where(user_id: user_id, resource_type: :live).to_a
     return if !live_map && !family && active_live.empty?
 
-    payloads_by_timestamp = payloads.index_by { |p| p[:timestamp].to_i }
-    masker = Maps::PrivacyZoneMasker.new(user) if live_map
-
-    upserted_results.each do |result|
-      payload = payloads_by_timestamp[result['timestamp'].to_i] || {}
-      broadcast_points(user, result, payload) if live_map && !in_privacy_zone?(masker, result)
-      broadcast_family(user, result) if family
-    end
+    broadcast_live_points(user, live_map, family) if live_map || family
 
     broadcast_live_shares(user, active_live) if active_live.any?
   end
 
   private
+
+  # A point inside a Privacy Zone goes to neither the owner's live map nor
+  # the family channel.
+  def broadcast_live_points(user, live_map, family)
+    payloads_by_timestamp = payloads.index_by { |p| p[:timestamp].to_i }
+    masker = Maps::PrivacyZoneMasker.new(user)
+
+    upserted_results.each do |result|
+      next if in_privacy_zone?(masker, result)
+
+      payload = payloads_by_timestamp[result['timestamp'].to_i] || {}
+      broadcast_points(user, result, payload) if live_map
+      broadcast_family(user, result) if family
+    end
+  end
 
   def in_privacy_zone?(masker, result)
     masker.in_zone?(result['longitude'].to_f, result['latitude'].to_f)

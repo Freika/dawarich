@@ -491,6 +491,7 @@ Rails.application.routes.draw do
 
       resources :tracks, only: %i[index show] do
         resources :points, only: [:index], controller: 'tracks/points'
+        resources :segments, only: %i[index update], controller: 'tracks/segments'
       end
 
       resources :timeline, only: [:index]
@@ -535,6 +536,7 @@ Rails.application.routes.draw do
       end
 
       resources :notes, only: %i[index show create update destroy]
+      resources :trips, only: %i[index show create update destroy]
       namespace :shared do
         get ':id/trip',   to: 'trips#show'
         get ':id/points', to: 'points#index'

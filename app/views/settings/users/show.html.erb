@@ -11,7 +11,8 @@
         <div>
           <h2 class="text-2xl font-medium"><%= @user.email %></h2>
           <div class="flex gap-2 mt-2">
-            <% if @user.admin? %>
+            <%# The stored flag, like the edit form: re-enabling the account restores the role. %>
+            <% if @user[:admin] %>
               <span class="badge badge-primary"><%= t('.admin') %></span>
             <% else %>
               <span class="badge badge-ghost"><%= t('.user') %></span>

@@ -9,7 +9,7 @@ RSpec.describe Exploration::Geography do
 
     expect(described_class.current).to eq(dataset)
     expect(Exploration::Territory.where(dataset_id: dataset.id).group(:kind).count)
-      .to include('city' => 30, 'park' => 6)
+      .to include('city' => 18, 'park' => 6)
   end
 
   it 'gets a new VERSION whenever a boundary file changes' do
@@ -18,9 +18,9 @@ RSpec.describe Exploration::Geography do
 
     # Existing instances reinstall boundaries only when VERSION changes: bump it, then update these digests.
     expect([described_class::VERSION, *digests]).to eq(
-      %w[natural-earth-5.1.2-collections-20261101-v1
+      %w[natural-earth-5.1.2-collections-20261101-v2
          822c97326d8b0feb75b6d64abc3a31193fe15dacbb00ed8c7f27ae40fb04c1de
-         7c5bf84b5109c708e8f5684cb89e7a470cb6e61832cc6dd2e4079e7a28383646]
+         4ec5b2dee720e4e0a1e94d09d1461ad0be93eef62f3670d557afd20812e18581]
     )
   end
 end
