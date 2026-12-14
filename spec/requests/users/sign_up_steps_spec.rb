@@ -35,6 +35,8 @@ RSpec.describe 'Sign-up page steps', type: :request do
   end
 
   it 'does not offer unlock instructions to someone without an account' do
+    allow(DawarichSettings).to receive(:email_configured?).and_return(true)
+
     get new_user_registration_path
 
     expect(page.css('a').map { _1['href'] }).not_to include(new_user_unlock_path)

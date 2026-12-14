@@ -20,7 +20,7 @@ export const pointsApi = {
     if (this.importId) params.append("import_id", this.importId)
     maskPrivacyZones(params)
 
-    const response = await fetch(`${this.baseURL}/points?${params}`, {
+    const response = await this._fetch(`${this.baseURL}/points?${params}`, {
       headers: this.getHeaders(),
       signal,
     })
@@ -59,7 +59,7 @@ export const pointsApi = {
     if (snapshot_id) params.set("snapshot_id", snapshot_id)
     maskPrivacyZones(params)
 
-    const response = await fetch(
+    const response = await this._fetch(
       `${this.baseURL}/maps/hexagons/fog?${params}`,
       {
         headers: this.getHeaders(),
@@ -77,10 +77,13 @@ export const pointsApi = {
     const params = new URLSearchParams({ start_at, end_at })
     maskPrivacyZones(params)
     if (this.importId) params.set("import_id", this.importId)
-    const response = await fetch(`${this.baseURL}/maps/statistics?${params}`, {
-      headers: this.getHeaders(),
-      signal,
-    })
+    const response = await this._fetch(
+      `${this.baseURL}/maps/statistics?${params}`,
+      {
+        headers: this.getHeaders(),
+        signal,
+      },
+    )
     if (!response.ok)
       throw new Error(`Failed to fetch statistics: ${response.status}`)
     return response.json()
@@ -96,7 +99,7 @@ export const pointsApi = {
     if (this.importId) params.set("import_id", this.importId)
     maskPrivacyZones(params)
 
-    const response = await fetch(
+    const response = await this._fetch(
       `${this.baseURL}/maps/hexagons/bounds?${params}`,
       { headers: this.getHeaders() },
     )
@@ -217,7 +220,7 @@ export const pointsApi = {
 
     if (this.importId) params.append("import_id", this.importId)
 
-    const response = await fetch(`${this.baseURL}/points?${params}`, {
+    const response = await this._fetch(`${this.baseURL}/points?${params}`, {
       headers: this.getHeaders(),
     })
 
@@ -256,7 +259,7 @@ export const pointsApi = {
    * @throws {Error} with `body` property holding the parsed JSON error response when available
    */
   async bulkDeletePoints(pointIds) {
-    const response = await fetch(`${this.baseURL}/points/bulk_destroy`, {
+    const response = await this._fetch(`${this.baseURL}/points/bulk_destroy`, {
       method: "DELETE",
       headers: this.getHeaders(),
       body: JSON.stringify({ point_ids: pointIds }),
@@ -284,23 +287,26 @@ export const pointsApi = {
     pointId,
     { latitude, longitude, pointRevision, trackRevision, historyScope },
   ) {
-    const response = await fetch(`${this.baseURL}/points/${pointId}/position`, {
-      method: "PATCH",
-      headers: this.getHeaders(),
-      body: JSON.stringify({
-        point: {
-          latitude: String(latitude),
-          longitude: String(longitude),
-          revision: pointRevision,
-        },
-        track_revision: trackRevision,
-        history_scope: {
-          start_at: historyScope.startAt,
-          end_at: historyScope.endAt,
-          import_id: this.importId,
-        },
-      }),
-    })
+    const response = await this._fetch(
+      `${this.baseURL}/points/${pointId}/position`,
+      {
+        method: "PATCH",
+        headers: this.getHeaders(),
+        body: JSON.stringify({
+          point: {
+            latitude: String(latitude),
+            longitude: String(longitude),
+            revision: pointRevision,
+          },
+          track_revision: trackRevision,
+          history_scope: {
+            start_at: historyScope.startAt,
+            end_at: historyScope.endAt,
+            import_id: this.importId,
+          },
+        }),
+      },
+    )
     const payload = await response.json()
 
     if (!response.ok) {

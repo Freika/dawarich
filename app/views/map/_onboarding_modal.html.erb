@@ -13,6 +13,7 @@
      data-onboarding-modal-user-id-value="<%= current_user.id %>">
   <dialog id="getting_started" class="modal" data-onboarding-modal-target="modal">
     <div class="modal-box max-w-2xl bg-base-200">
+      <%= render 'shared/product_analytics_choice' if current_user.analytics_choice_pending? %>
 
       <%# ═══ Choice Screen ═══ %>
       <div data-onboarding-modal-target="choiceScreen">
@@ -130,6 +131,7 @@
           upload_max_imports_value: 5,
           upload_current_imports_count_value: current_user.imports.count,
           upload_preserve_original_filename_value: true,
+          upload_analytics_value: current_user.analytics_tracked?,
           upload_target: "form"
         } do |form| %>
           <label class="form-control w-full mb-4">
@@ -198,7 +200,7 @@
               </p>
               <div class="flex justify-center">
                 <div class="bg-white p-3 rounded-lg shadow-inner">
-                  <%= api_key_qr_code(current_user, size: 3) %>
+                  <%= turbo_frame_tag 'onboarding-api-key-qr', src: api_key_qr_settings_onboarding_path, loading: :lazy %>
                 </div>
               </div>
             </div>

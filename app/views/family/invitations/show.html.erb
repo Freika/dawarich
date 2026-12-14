@@ -128,19 +128,17 @@
           </div>
         <% elsif user_signed_in? %>
           <!-- User is logged in, show accept button -->
-          <%= link_to accept_family_invitation_path(token: @invitation.token),
-                method: :post,
+          <%= button_to accept_family_invitation_path(token: @invitation.token),
                 class: "btn btn-primary btn-lg w-full text-lg" do %>
             <%= t('.accept_invitation_join_family') %>
           <% end %>
 
-          <p class="text-sm text-base-content opacity-60 text-center">
+          <div class="text-sm text-base-content opacity-60 text-center">
             <%= t('.logged_in_as') %> <%= current_user.email %>
             ·
-            <%= link_to destroy_user_session_path, method: :delete, class: "link link-info" do %>
-              <%= t('.logout') %>
-            <% end %>
-          </p>
+            <%= button_to t('.logout'), destroy_user_session_path, method: :delete,
+                  class: "link link-info", form: { class: "inline", data: { turbo: false } } %>
+          </div>
         <% else %>
           <!-- User is not logged in, show register button prominently -->
           <%= link_to new_user_registration_path(invitation_token: @invitation.token),
@@ -153,7 +151,7 @@
               <%= t('.already_have_an_account') %>
             </p>
             <%= link_to new_user_session_path(invitation_token: @invitation.token),
-                  class: "link link-info font-medium" do %>
+                  class: "link link-info font-medium", data: { turbo: false } do %>
               <%= t('.sign_in_to_accept_invitation') %>
             <% end %>
           </div>

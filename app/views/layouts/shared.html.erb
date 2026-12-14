@@ -18,7 +18,7 @@
 <body class="bg-base-100">
   <header class="sticky top-0 z-30 border-b border-base-300 bg-base-100/85 backdrop-blur">
     <div class="container mx-auto px-4 flex items-center justify-between h-16">
-      <%= link_to root_url, class: "btn btn-ghost normal-case text-xl px-2 gap-2" do %>
+      <%= link_to root_url, class: "btn btn-ghost normal-case text-xl px-2 gap-2", data: (user_signed_in? ? {} : { turbo: false }) do %>
         <%= image_tag 'logo.svg', alt: t('.dawarich_logo'), class: 'h-8 w-8 rounded-[20%]' %>
         <span><%= t('.dawarich') %></span>
       <% end %>

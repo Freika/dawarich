@@ -18,13 +18,13 @@ export async function toggleTripPhotos(controller) {
   }
 
   if (!controller.photosGeoJSON) {
-    const apiClient = new ApiClient(controller.apiKeyValue)
+    const apiClient = new ApiClient()
     try {
       const photos = await apiClient.fetchPhotos({
         start_at: controller.startedAtValue,
         end_at: controller.endedAtValue,
       })
-      controller.photosGeoJSON = photosToGeoJSON(photos, controller.apiKeyValue)
+      controller.photosGeoJSON = photosToGeoJSON(photos)
     } catch (e) {
       console.error("[TripMapLibre] Error fetching photos:", e)
       controller.photosActive = false
@@ -60,11 +60,12 @@ export function setTripReplayPhotosActive(controller, active) {
   }
 }
 
-function photosToGeoJSON(photos, apiKey) {
+function photosToGeoJSON(photos) {
   return {
     type: "FeatureCollection",
     features: photos.map((photo) => {
-      const thumbnailUrl = `/api/v1/photos/${photo.id}/thumbnail.jpg?api_key=${apiKey}&source=${photo.source}`
+      // The image request carries the session cookie; no key in the URL
+      const thumbnailUrl = `/api/v1/photos/${photo.id}/thumbnail.jpg?source=${photo.source}`
       return {
         type: "Feature",
         geometry: {

@@ -1,0 +1,10 @@
+ca:
+  first_admin_setups:
+    new:
+      title: Configura el teu Dawarich
+      intro: Crea el compte d'administrador d'aquesta instància. Gestiona els usuaris i la configuració de la instància, i és el compte amb què inicies la sessió.
+      email: Correu electrònic
+      password: Contrasenya
+      password_confirmation: Confirma la contrasenya
+      password_hint: Com a mínim %{count} caràcters
+      submit: Crea l'administrador

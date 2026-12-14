@@ -29,7 +29,7 @@ export class LayerManager {
     this.settings = settings
     this.api = api
     this.controller = controller
-    this.apiKey = controller?.apiKeyValue || null
+    this.cacheScope = controller?.cacheScopeValue || null
     this.layers = {}
     this.eventHandlersSetup = false
     this.eventHandlerCleanups = []
@@ -331,7 +331,7 @@ export class LayerManager {
         speedColoring:
           SettingsManager.getSetting("speedColoredRoutes") === true,
         speedColorScale: SettingsManager.getSetting("speedColorScale"),
-        apiKey: this.apiKey,
+        cacheScope: this.cacheScope,
         importId: this.controller?.importIdValue || null,
         onTileError: () =>
           Toast.retry(
@@ -356,7 +356,7 @@ export class LayerManager {
       this.layers.pointsMvtLayer = new PointsMvtLayer(this.map, {
         heatmapVisible: Boolean(this.settings.heatmapEnabled),
         visible: this.settings.pointsVisible !== false,
-        apiKey: this.apiKey,
+        cacheScope: this.cacheScope,
         importId: this.controller?.importIdValue || null,
         styleName: this.settings.mapStyle,
         onTileError: () =>

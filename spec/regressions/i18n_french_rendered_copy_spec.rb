@@ -85,8 +85,8 @@ RSpec.describe 'Rendered French copy' do
       expect(yearly_mail.subject).to eq('Bilan annuel 2026 — Dawarich')
       expect(monthly_mail.subject).to eq('Bilan mensuel — août 2026 — Dawarich')
       yearly_parts.each do |body|
-        expect(body).to include('Votre année 2026 en revue')
-        expect(body).to include("Voici votre année 2026 en un coup d'œil.")
+        expect(body).to include('Votre Wrapped 2026, en détail')
+        expect(body).to include('2026 en chiffres')
         expect(body).to include('jan.')
         expect(body).not_to match(/\bJan\b/)
       end
@@ -396,5 +396,12 @@ RSpec.describe 'Rendered French copy' do
       expect(apple).to include('associez Apple depuis les paramètres de votre compte')
       expect(google).to include('associez Google depuis les paramètres de votre compte')
     end
+  end
+
+  it 'addresses the reader as vous throughout the Wrapped copy' do
+    leaves = ->(node) { node.is_a?(Hash) ? node.values.flat_map(&leaves) : [node.to_s] }
+    copy = leaves.call(YAML.load_file(Rails.root.join('config/locales/wrapped.fr.yml')))
+
+    expect(copy.grep(/\b(?:tu|te|ton|ta|tes|toi)\b|\bt['’]/i)).to be_empty
   end
 end

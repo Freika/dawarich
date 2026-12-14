@@ -4,7 +4,7 @@ class Trips::CalculatePathJob < Trips::CalculationStepJob
   RUN_TOKEN_INDEX = 1
 
   def perform(trip_id, run_token = nil)
-    trip = Trip.find(trip_id)
+    trip = find_trip_with_owner(trip_id)
     placeholder_shown = trip.path.blank?
 
     trip.calculate_path

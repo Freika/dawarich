@@ -101,10 +101,8 @@
 - **[Docker 部署](https://dawarich.app/docs/intro#setup-your-dawarich-instance)**
 - **[群晖 Synology](https://dawarich.app/docs/tutorials/platforms/synology)**
 
-**默认凭据**
-- **用户名**：`demo@dawarich.app`
-- **密码**：`safepassword`
-可以随时在账户设置中修改它们。
+**首次登录**
+没有默认凭据。首次打开新实例时，它会要求你创建管理员账户。
 
 ---
 

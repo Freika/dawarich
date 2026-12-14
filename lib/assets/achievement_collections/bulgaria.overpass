@@ -1,0 +1,11 @@
+[out:json][timeout:180];
+// Curated identities; no bounding-box or name-based substitutions.
+// Cities: settlement boundaries (admin_level 8). Plovdiv and Yambol use their
+// municipality (admin_level 5), which covers only the city itself. Cities that
+// OpenStreetMap maps only as a municipality with surrounding villages are left out.
+(relation(4283101);relation(13477567);relation(1955801);relation(18971477);
+ relation(12629299);relation(12996399);relation(13476884);relation(4767886);
+ relation(17402816);relation(17363266);relation(20743144);relation(17788693);
+ relation(13265756);relation(13431110);relation(12999667);
+ relation(1417776);relation(14392475);relation(1404501););
+out meta geom;

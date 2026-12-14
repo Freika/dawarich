@@ -45,7 +45,6 @@ export default class extends ReplayHost {
   ]
 
   static values = {
-    apiKey: String,
     timezone: String,
     distanceUnit: { type: String, default: "km" },
     startedAt: String,
@@ -129,16 +128,12 @@ export default class extends ReplayHost {
     if (!this.hasMapTarget || this.mapInitializing) return
     this.mapInitializing = true
 
-    this.map = await MapInitializer.initialize(
-      this.mapTarget,
-      {
-        mapStyle: this.mapStyleValue,
-        center: [0, 0],
-        zoom: 2,
-        showControls: true,
-      },
-      this.apiKeyValue,
-    )
+    this.map = await MapInitializer.initialize(this.mapTarget, {
+      mapStyle: this.mapStyleValue,
+      center: [0, 0],
+      zoom: 2,
+      showControls: true,
+    })
 
     this.map.on("load", () => this.addTripRoutes())
   }
