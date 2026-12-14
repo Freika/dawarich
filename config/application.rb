@@ -14,6 +14,11 @@ module Dawarich
     config.load_defaults 8.1
     config.active_record.enumerate_columns_in_select_statements = true
 
+    # The 8.1 default, :json_allow_marshal, Marshal-loads any signed message
+    # that looks like Marshal, so a known SECRET_KEY_BASE becomes code
+    # execution. Messages have been written as JSON since 7.1 defaults.
+    config.active_support.message_serializer = :json
+
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.

@@ -36,8 +36,29 @@ module UrlValidatable
     IPAddr.new('224.0.0.0/4'),         # IPv4 multicast
     IPAddr.new('240.0.0.0/4'),         # IPv4 reserved
     IPAddr.new('fe80::/10'),           # IPv6 link-local (no scope-id support in URL form)
-    IPAddr.new('ff00::/8')             # IPv6 multicast
+    IPAddr.new('ff00::/8'),            # IPv6 multicast
+    IPAddr.new('2001::/32')            # Teredo: tunnels to an obfuscated IPv4 host
   ].freeze
+
+  # Where an IPv6 address carries an IPv4 one: [first bit, length] pieces
+  # counted from the left. RFC 6052 skips bits 64–71 and places the IPv4
+  # address by the NAT64 prefix length.
+  RFC6052_IPV4_LAYOUTS = {
+    48 => [[48, 16], [72, 16]],
+    56 => [[56, 8], [72, 24]],
+    64 => [[72, 32]],
+    96 => [[96, 32]]
+  }.freeze
+
+  # IPv6 prefixes that carry an IPv4 address, with every place it can sit. A
+  # NAT64 gateway or 6to4 relay delivers traffic to the embedded IPv4 host,
+  # so each candidate is checked against the IPv4 ranges too.
+  EMBEDDED_IPV4_PREFIXES = {
+    IPAddr.new('64:ff9b::/96') => [RFC6052_IPV4_LAYOUTS[96]], # NAT64 well-known prefix
+    # NAT64 local-use prefix: an operator may use any /48–/96 inside it.
+    IPAddr.new('64:ff9b:1::/48') => RFC6052_IPV4_LAYOUTS.values,
+    IPAddr.new('2002::/16') => [[[16, 32]]] # 6to4
+  }.freeze
 
   # Additional ranges blocked on cloud only. Self-hosters routinely point
   # at these (Docker bridge networks, LAN, loopback, Tailscale CGNAT,
@@ -91,7 +112,7 @@ module UrlValidatable
                         .map { |info| IPAddr.new(info.ip_address).native }.uniq
     raise SocketError if addresses.empty?
 
-    blocked = addresses.find { |ip| blocked_ranges.any? { |range| range.include?(ip) } }
+    blocked = addresses.find { |ip| [ip, *embedded_ipv4(ip)].any? { |candidate| blocked_address?(candidate) } }
     if blocked
       Rails.logger.warn("Integration URL #{uri.host} resolves to blocked address #{blocked}")
       raise BlockedUrlError, I18n.t('services.concerns.url_validatable.blocked_address')
@@ -101,6 +122,23 @@ module UrlValidatable
     raise BlockedUrlError, I18n.t('services.concerns.url_validatable.invalid_format')
   rescue SocketError
     raise BlockedUrlError, I18n.t('services.concerns.url_validatable.unresolvable_host', host: uri.host)
+  end
+
+  def blocked_address?(ip)
+    blocked_ranges.any? { |range| range.include?(ip) }
+  end
+
+  def embedded_ipv4(ip)
+    return [] unless ip.ipv6?
+
+    layouts = EMBEDDED_IPV4_PREFIXES.find { |prefix, _| prefix.include?(ip) }&.last || []
+    layouts.map { |pieces| IPAddr.new(ipv6_bits(ip.to_i, pieces), Socket::AF_INET) }
+  end
+
+  def ipv6_bits(value, pieces)
+    pieces.reduce(0) do |bits, (first, length)|
+      (bits << length) | ((value >> (128 - first - length)) & ((1 << length) - 1))
+    end
   end
 
   def blocked_ranges
