@@ -74,6 +74,32 @@ namespace :e2e do
     { lat: 52.5140, lon: 13.4000, hour: 16.0, country: 'Germany' }
   ].freeze
 
+  E2E_WRAPPED_DIGEST = {
+    distance: 14_230_000,
+    toponyms: [
+      { 'country' => 'Germany', 'cities' => [{ 'city' => 'Berlin' }, { 'city' => 'Leipzig' }] },
+      { 'country' => 'France', 'cities' => [{ 'city' => 'Paris' }] },
+      { 'country' => 'Italy', 'cities' => [{ 'city' => 'Rome' }] }
+    ],
+    monthly_distances: (1..12).to_h { |month| [month.to_s, (month * 150_000).to_s] },
+    first_time_visits: { 'countries' => ['Italy'], 'cities' => ['Rome'] },
+    time_spent_by_location: {
+      'countries' => [{ 'name' => 'Germany', 'minutes' => 400_000 }],
+      'cities' => [{ 'name' => 'Berlin', 'minutes' => 300_000 }],
+      'total_country_minutes' => 500_000
+    },
+    year_over_year: { 'previous_year' => Time.current.year - 1, 'distance_change_percent' => 56,
+                      'countries_change' => 1, 'cities_change' => 2 },
+    travel_patterns: {
+      'visited_country_codes' => %w[DE FR IT],
+      'activity_breakdown' => {
+        'driving' => { 'duration' => 1, 'percentage' => 55 },
+        'walking' => { 'duration' => 1, 'percentage' => 30 },
+        'flying' => { 'duration' => 1, 'percentage' => 15 }
+      }
+    }
+  }.freeze
+
   def assert_safe_environment!
     return unless Rails.env.production?
     return if ENV['ALLOW_E2E_RESET'] == '1'
@@ -135,6 +161,7 @@ namespace :e2e do
       e2e:seed_demo_trip
       e2e:seed_tag_fixtures
       e2e:seed_fixture_tracks
+      e2e:seed_wrapped_digest
     ]
 
     seed_env_keys = %w[E2E_SEED_EMAIL E2E_SEED_API_KEY E2E_SEED_SUFFIX E2E_SEED_SKIP_LITE]
@@ -171,6 +198,9 @@ namespace :e2e do
 
         puts "\n🛤️  Seeding fixture tracks (timeline-replay + journey-leg specs)..."
         Rake::Task['e2e:seed_fixture_tracks'].invoke
+
+        puts "\n🎁 Seeding the current-year Wrapped digest..."
+        Rake::Task['e2e:seed_wrapped_digest'].invoke
       end
     ensure
       seed_env_keys.each { |key| ENV.delete(key) }
@@ -335,6 +365,19 @@ namespace :e2e do
       start_at: Time.zone.parse(E2E_JOURNEY_TRACK_START),
       end_at:   Time.zone.parse(E2E_JOURNEY_TRACK_END)
     )
+  end
+
+  desc 'Seed the current-year yearly digest the Wrapped e2e spec reads (idempotent).'
+  task seed_wrapped_digest: :environment do
+    assert_safe_environment!
+
+    user = User.find_by!(email: ENV.fetch('E2E_SEED_EMAIL', 'demo@dawarich.app'))
+    year = Time.current.year
+
+    user.digests.yearly.where(year: year).destroy_all
+    digest = user.digests.create!(E2E_WRAPPED_DIGEST.merge(year: year, period_type: :yearly))
+
+    puts "  ↪ wrapped digest ##{digest.id} for #{year} (#{digest.toponyms.size} countries)"
   end
 
   # Plant a strip of points walking south-east at ~5m intervals over the

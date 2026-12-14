@@ -54,4 +54,15 @@ RSpec.describe Users::DigestsMailerPreview, type: :mailer do
       expect(mail.text_part.body.to_s).not_to be_blank
     end
   end
+
+  describe '#wrapped_ready' do
+    before { allow(SvgRasterizer).to receive(:call).and_return('PNG') }
+
+    it 'renders both html and text parts without translation-missing markers' do
+      mail = described_class.new.wrapped_ready
+
+      expect(mail.html_part.body.to_s).not_to include('translation missing')
+      expect(mail.text_part.body.to_s).not_to be_blank
+    end
+  end
 end

@@ -3,6 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe 'Authentication', type: :request do
+  # With no account at all, sign-in and sign-up redirect to first-admin setup.
+  before { create(:user) }
+
   let(:user) { create(:user, password: 'password123456') }
 
   describe 'Route Protection' do

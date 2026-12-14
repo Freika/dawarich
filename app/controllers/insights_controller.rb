@@ -11,6 +11,7 @@ class InsightsController < ApplicationController
 
     load_selected_year
     @viewed_state = viewed_state
+    @insights_after_import_uploads = prefetch_request? ? [] : Analytics::InsightsAfterImport.new(current_user).call
     return if @year_locked || !@has_insight_data
 
     load_year_totals

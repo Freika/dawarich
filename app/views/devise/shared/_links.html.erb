@@ -1,7 +1,7 @@
 <div class="mt-5 space-y-2 text-sm">
   <% if !signed_in? && controller_name != 'sessions' %>
     <div>
-      <%= link_to t('.log_in'), new_session_path(resource_name), class: 'link link-hover text-base-content/70' %>
+      <%= link_to t('.log_in'), new_session_path(resource_name), class: 'link link-hover text-base-content/70', data: { turbo: false } %>
     </div>
   <% end %>
 
@@ -11,17 +11,21 @@
     </div>
   <% end %>
 
-  <% if devise_mapping.recoverable? && controller_name != 'passwords' && controller_name != 'registrations' %>
+  <% if DawarichSettings.email_configured? && devise_mapping.recoverable? && controller_name != 'passwords' && controller_name != 'registrations' %>
     <div>
       <%= link_to t('.forgot_your_password'), new_password_path(resource_name), class: 'link link-hover text-base-content/70' %>
     </div>
   <% end %>
 
 
-  <% if devise_mapping.lockable? && resource_class.unlock_strategy_enabled?(:email) && !%w[unlocks registrations].include?(controller_name) %>
+  <% if DawarichSettings.email_configured? && devise_mapping.lockable? && resource_class.unlock_strategy_enabled?(:email) && !%w[unlocks registrations].include?(controller_name) %>
     <div>
       <%= link_to t('.didn_t_receive_unlock_instructions'), new_unlock_path(resource_name), class: 'link link-hover text-base-content/70' %>
     </div>
+  <% end %>
+
+  <% if !DawarichSettings.email_configured? && controller_name == 'sessions' %>
+    <p class="text-base-content/70"><%= t('.ask_administrator') %></p>
   <% end %>
 
   <% if devise_mapping.omniauthable? && !signed_in? %>

@@ -1,5 +1,6 @@
 de:
   devise:
+    email_not_configured: "E-Mail ist auf diesem Server nicht eingerichtet, daher kann diese E-Mail nicht gesendet werden. Wende dich an die Administration des Servers."
     confirmations:
       confirmed: Deine E-Mail-Adresse wurde erfolgreich bestätigt.
       send_instructions: In ein paar Minuten erhältst du eine E-Mail mit Anweisungen, wie du deine E-Mail-Adresse bestätigen kannst.

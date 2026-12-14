@@ -76,7 +76,7 @@ RSpec.describe DemoData::DerivativesSeeder do
     let(:fresh_user) { create(:user) }
     let(:shifted_anchor) { Time.zone.local(2027, 1, 15).beginning_of_day }
 
-    it 'buckets stats by calendar months derived from the seed day + day_offset' do
+    it 'buckets stats by calendar months derived from the day before the anchor + day_offset' do
       described_class.new(fresh_user, shifted_anchor).call
 
       expected_months = fixture['stats_daily'].map do |row|
@@ -87,14 +87,12 @@ RSpec.describe DemoData::DerivativesSeeder do
       expect(fresh_user.stats.pluck(:year, :month).to_set).to eq(expected_months)
     end
 
-    # The points fixture maps the end of its seed day onto the anchor, so the
-    # seed day lands on the day before the anchor. Stats must land there too,
-    # or an anchor on the 1st creates a Stat for a month without points.
-    it 'puts the last stats day on the day before the anchor, like the points' do
-      described_class.new(fresh_user, Time.zone.local(2027, 1, 1).beginning_of_day).call
+    # The demo points end just before the anchor, so the last Stat day is the day before it.
+    it 'creates no Stat for the month that starts at the anchor' do
+      described_class.new(fresh_user, Time.zone.local(2026, 12, 1).beginning_of_day).call
 
-      expect(fresh_user.stats.pluck(:year, :month)).not_to include([2027, 1])
-      expect(fresh_user.stats.find_by(year: 2026, month: 12).daily_distance.map(&:first)).to include(31)
+      expect(fresh_user.stats.pluck(:year, :month)).not_to include([2026, 12])
+      expect(fresh_user.stats.find_by(year: 2026, month: 11).daily_distance.map(&:first).max).to eq(30)
     end
 
     it 'skips Stat rows that already exist for the user' do

@@ -28,8 +28,7 @@ RSpec.describe Places::BulkNameFetchingJob, type: :job do
 
       place_queries = queries.select { |sql| sql.include?('FROM "places"') }
       expect(place_queries).not_to be_empty
-      expect(place_queries).to all(include('"places"."id"'))
-      expect(place_queries).to all(satisfy { |sql| !sql.include?('"places".*') })
+      expect(place_queries).to all(start_with('SELECT "places"."id" FROM "places"'))
     end
 
     it 'can be enqueued' do

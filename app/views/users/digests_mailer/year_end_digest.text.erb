@@ -1,43 +1,70 @@
-<%= t('.year_in_review_title', year: @digest.year) %>
+<%= t('wrapped.email.title', year: @digest.year) %>
 ──────────────────────────────
 
-<%= t('.year_at_a_glance', year: @digest.year) %>
+<%= t('wrapped.email.intro') %>
 
-<%= t('.the_numbers') %>
-  <%= t('.distance') %>       <%= distance_with_unit(@digest.distance, @distance_unit) %>
-  <%= t('.countries') %>      <%= @digest.all_time_stats.to_h['total_countries'] %>
-  <%= t('.cities') %>         <%= @digest.all_time_stats.to_h['total_cities'] %>
+<%= t('wrapped.email.numbers.heading', year: @digest.year) %>
+  <%= t('wrapped.email.numbers.distance') %>: <%= distance_with_unit(@digest.distance, @distance_unit) %>
+  <%= t('wrapped.email.numbers.countries') %>: <%= @digest.countries_count %>
+  <%= t('wrapped.email.numbers.cities') %>: <%= @digest.cities_count %>
 
-<% if @daily_values.any? %>
-<%= t('.activity_heatmap') %>
-<%= ascii_year_heatmap(@daily_values, start_date: Date.new(@digest.year, 1, 1)) %>
+<% first_time = wrapped_email_first_time(@digest) -%>
+<% if first_time.any? -%>
+<%= t('wrapped.email.first_time.heading') %>
+<% first_time.each do |label, names| -%>
+  <%= label %>: <%= names %>
+<% end -%>
 
-<%= t('.none_light_moderate_high_peak') %>
+<% end -%>
+<% { 'time.countries' => @top_countries, 'time.cities' => @top_cities }.each do |key, entries| -%>
+<% next if entries.empty? -%>
+<%= t("wrapped.email.#{key}") %>
+<% wrapped_email_time_rows(entries).each do |label, value| -%>
+  <%= label %>: <%= value %>
+<% end -%>
 
-<% end %>
-<%= t('.monthly_distance') %>
-<%= ascii_hbar(
-  (1..12).map { |m| @monthly_distances[m.to_s].to_f.round },
-  labels: I18n.t('date.abbr_month_names').compact,
-  width: 24,
-  suffix: " #{@distance_unit}"
-) %>
+<% end -%>
+<% month_rows = wrapped_email_month_rows(@digest, @distance_unit) -%>
+<% if month_rows.any? -%>
+<%= t('wrapped.email.monthly.heading') %>
+<% month_rows.each do |label, value, _percent| -%>
+  <%= label %>: <%= value %>
+<% end -%>
 
-<% if @top_countries.any? %>
-<%= t('.top_countries') %>
-<%= ascii_ranked_list(@top_countries.first(5), value_key: 'minutes', label_key: 'name', width: 20, format: ->(m) { "#{(m.to_f / 60).round}h" }) %>
+<% end -%>
+<% if @transport_modes.any? -%>
+<%= t('wrapped.email.transport.heading') %>
+<% @transport_modes.each do |label, percentage| -%>
+  <%= label %>: <%= percentage %>%
+<% end -%>
 
-<% end %>
-<% if @digest.year_over_year.to_h['distance_change_percent'].present? %>
-<%= t('.vs_previous_year') %>
-  <%= t('.distance') %>  <%= ascii_trend_from_pct(@digest.distance, @digest.year_over_year['distance_change_percent']) %>
+<% end -%>
+<% yoy_rows = wrapped_email_year_over_year_rows(@digest) -%>
+<% if yoy_rows.any? -%>
+<%= t('wrapped.email.year_over_year.heading', year: @digest.previous_year) %>
+<% yoy_rows.each do |label, value| -%>
+  <%= label %>: <%= value %>
+<% end -%>
 
-<% end %>
-<%= t('.view_full_insights') %> <%= insights_url %>
-<% if @digest.sharing_uuid.present? %>
-<%= t('.share_your_year') %>    <%= shared_users_digest_url(uuid: @digest.sharing_uuid) %>
-<% end %>
+<% end -%>
+<% all_time_rows = wrapped_email_all_time_rows(@digest, @distance_unit) -%>
+<% if all_time_rows.any? -%>
+<%= t('wrapped.email.all_time.heading') %>
+<%= t('wrapped.email.all_time.note') %>
+<% all_time_rows.each do |label, value| -%>
+  <%= label %>: <%= value %>
+<% end -%>
+
+<% end -%>
+<%= t('wrapped.email.share.body') %>
+<%= t('wrapped.email.share.cta') %>: <%= @wrapped_url %>
+<% if @upgrade_url.present? -%>
+
+<%= t('wrapped.email.upsell.title') %>
+<%= t('wrapped.email.upsell.body') %>
+<%= t('wrapped.email.upsell.cta') %>: <%= @upgrade_url %>
+<% end -%>
 
 ─────────────────────────────────────────
-<%= t('.you_re_receiving_this_because_yearly_digest_emails_are_on_3') %>
-<%= t('.manage_email_preferences_2') %> <%= settings_general_index_url(anchor: 'email-digests') %>
+<%= t('wrapped.nudge.footer') %>
+<%= t('wrapped.nudge.manage') %>: <%= settings_general_index_url(anchor: 'email-digests') %>

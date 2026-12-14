@@ -47,7 +47,9 @@ module Achievements
     end
 
     # Older queued jobs still send force:, which no longer changes behavior.
-    def perform(user_id, notify: true, oldest_timestamp: nil, force: false) # rubocop:disable Lint/UnusedMethodArgument
+    # revoke: award keys to take back, for when a set gained regions; the check
+    # awards them again only to users who completed the new set.
+    def perform(user_id, notify: true, oldest_timestamp: nil, force: false, revoke: []) # rubocop:disable Lint/UnusedMethodArgument
       Sidekiq.redis { |redis| redis.del(self.class.lock_key(user_id)) }
       user = User.find_by(id: user_id)
       return unless user
@@ -60,7 +62,7 @@ module Achievements
       pending = self.class.pending_members(user_id)
       notify &&= Progress.current_exploration.exists?(user_id: user_id)
       oldest_timestamp = [oldest_timestamp, *pending.map(&:to_i)].compact.min
-      Achievements::RegionSetChecker.new(user, notify: notify, oldest_timestamp: oldest_timestamp).call
+      Achievements::RegionSetChecker.new(user, notify:, oldest_timestamp:, **({ revoke: } if revoke.any?)).call
       Achievements::CollectionSchedule.call(user, notify: notify)
 
       Sidekiq.redis { |redis| redis.zrem(self.class.pending_key(user_id), pending) } if pending.any?

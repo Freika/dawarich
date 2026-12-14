@@ -95,6 +95,12 @@ class ApplicationController < ActionController::Base
     user_not_authorized
   end
 
+  # A fresh self-hosted instance has no account to sign in to, so the sign-in
+  # and sign-up pages send the visitor to register the first admin instead.
+  def redirect_to_first_admin_setup
+    redirect_to new_first_admin_setup_path if FirstAdminSetupsController.pending?
+  end
+
   def authenticate_self_hosted!
     return if DawarichSettings.self_hosted?
 
