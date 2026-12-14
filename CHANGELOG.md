@@ -46,6 +46,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - The transportation mode dropdowns on the track timeline no longer show light text on a white list in the dark theme. (#4082)
 - Signing in with OIDC no longer logs a warning about an untrusted request host on every login: Dawarich now passes the hosts from `APPLICATION_HOSTS` to OmniAuth. Development setups are unchanged. (#4073)
 - The map loads its JavaScript modules by their fingerprinted names, so browsers cache them and a web application firewall such as CrowdSec no longer flags the requests. (#4118)
+- The country list in Insights no longer pushes the page sideways when a country has a long name. Long names end in an ellipsis and show in full on hover. (#4068)
+- The replay speed slider now changes how fast the marker moves. 1x plays one recorded minute per second, and a pause longer than 5 minutes plays as 5 minutes. On recordings with a point every few seconds, the default 2x now plays faster than before. (#4064)
+- Updating fog of war and visited countries after an import no longer keeps PostgreSQL busy for minutes on large histories, and a new full rebuild starts at least an hour after the previous one, or longer if that one took longer. Fog of war and city cards can therefore take up to an hour to show new imports. (#4075, #3986)
 
 ## [1.25.0] - 2026-12-10, Berlin
 
