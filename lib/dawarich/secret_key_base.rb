@@ -14,7 +14,7 @@ module Dawarich
   module SecretKeyBase
     PLACEHOLDER = 'CHANGE_ME'
     # The values SECRET_KEY_BASE held under the placeholder; Compose keeps the quotes.
-    PLACEHOLDER_VALUES = [PLACEHOLDER, %("#{PLACEHOLDER}")].freeze
+    PLACEHOLDER_VALUES = [PLACEHOLDER, %("#{PLACEHOLDER}"), %('#{PLACEHOLDER}')].freeze
     FILE_NAME = 'secret_key_base'
 
     class << self
@@ -52,9 +52,12 @@ module Dawarich
     # Linking a finished temp file into place means a reader never sees a
     # half-written key and only the first key wins.
     def create(path)
-      tmp = "#{path}.#{Process.pid}.tmp"
+      # Containers sharing the volume can have the same pid.
+      tmp = "#{path}.#{Process.pid}.#{SecureRandom.hex(8)}.tmp"
       File.write(tmp, SecureRandom.hex(64), perm: 0o600)
       File.link(tmp, path)
+      warn "⚠️ Dawarich generated a new SECRET_KEY_BASE in #{path}. If this shows on every start, " \
+           'that path is not a persistent volume and every user is signed out each time.'
       true
     rescue Errno::EEXIST
       true

@@ -67,8 +67,10 @@ module Dawarich
         config.secret_key_base = key
         Dawarich::SecretKeyBase.replaced = ENV['SECRET_KEY_BASE']
         warn '⚠️ SECRET_KEY_BASE is still the default CHANGE_ME and should be changed. Until then Dawarich uses ' \
-             "the key it generated in #{storage}/secret_key_base. Set SECRET_KEY_BASE to the contents of " \
-             'that file: everything stays readable and nobody is signed out.'
+             "the key it generated in #{storage}/secret_key_base, but 2FA secrets and integration credentials " \
+             'stay encrypted with keys derived from the public default. Set SECRET_KEY_BASE to the contents of ' \
+             'that file (for example: docker exec dawarich_app cat /var/app/storage/secret_key_base): ' \
+             'everything stays readable and nobody is signed out.'
       else
         warn '⚠️ SECRET_KEY_BASE is still the default CHANGE_ME and must be changed, but no generated key ' \
              "could be kept in #{storage}. Mount a writable volume at that path."

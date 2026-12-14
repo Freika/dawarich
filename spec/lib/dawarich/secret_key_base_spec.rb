@@ -10,6 +10,13 @@ RSpec.describe Dawarich::SecretKeyBase do
       expect(described_class.placeholder?(" 'CHANGE_ME' ")).to be(true)
     end
 
+    it 'keeps a decryption fallback for every quoted form it replaces' do
+      ['CHANGE_ME', '"CHANGE_ME"', "'CHANGE_ME'"].each do |value|
+        expect(described_class.placeholder?(value)).to be(true)
+        expect(described_class::PLACEHOLDER_VALUES).to include(value)
+      end
+    end
+
     it 'leaves a real secret and a missing one alone' do
       expect(described_class.placeholder?('a3f9c0de' * 16)).to be(false)
       expect(described_class.placeholder?(nil)).to be(false)
@@ -49,13 +56,23 @@ RSpec.describe Dawarich::SecretKeyBase do
       end
     end
 
-    it 'returns nil instead of failing the boot when the volume is not writable' do
+    # Raised by a read-only volume and by shares without hard links (SMB/FUSE);
+    # a chmod would not stop a test running as root.
+    it 'returns nil instead of failing the boot when the key cannot be linked into place' do
       Dir.mktmpdir do |dir|
-        File.chmod(0o500, dir)
+        allow(File).to receive(:link).and_raise(Errno::EPERM)
 
-        expect(described_class.read_or_create(dir)).to be_nil
-      ensure
-        File.chmod(0o700, dir)
+        expect { expect(described_class.read_or_create(dir)).to be_nil }.to output(/Could not write/).to_stderr
+        expect(Dir.children(dir)).to be_empty
+      end
+    end
+
+    # A volume that does not survive a restart (tmpfs, emptyDir) shows up as a
+    # new key on every boot, which signs everyone out each time.
+    it 'says when it generates a new key and stays quiet when it reads one' do
+      Dir.mktmpdir do |dir|
+        expect { described_class.read_or_create(dir) }.to output(/generated a new/).to_stderr
+        expect { described_class.read_or_create(dir) }.not_to output.to_stderr
       end
     end
 
