@@ -33,8 +33,8 @@ RSpec.describe 'Map module fingerprinted imports', type: :request do
                        URI.join(origin, imports.fetch(specifier)).to_s
                      end
 
-      expect(resolved_url).to eq(expected_url),
-                             "#{importer} imports #{specifier.inspect}, requesting #{resolved_url} instead of #{expected_url}"
+      message = "#{importer} imports #{specifier.inspect}, requesting #{resolved_url} instead of #{expected_url}"
+      expect(resolved_url).to eq(expected_url), message
     end
   end
 end

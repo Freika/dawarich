@@ -18,7 +18,7 @@ const source = (
     "utf8",
   )
 ).replace(
-  '"./flight_arcs"',
+  '"maps_maplibre/utils/flight_arcs"',
   `"data:text/javascript;base64,${Buffer.from(flightArcs).toString("base64")}"`,
 )
 const { RouteSegmenter } = await import(
