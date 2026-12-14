@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import Flash from "controllers/flash_controller"
 import { formatDate, translate } from "i18n"
 import { studioTilesUrl } from "maps_maplibre/utils/basemap_url"
 import { ensurePosterFont, fontByKey } from "poster_studio/data/fonts"
@@ -19,7 +20,6 @@ import {
   createPreviewMap,
   trackBounds,
 } from "poster_studio/ui/preview"
-import Flash from "./flash_controller"
 
 const DEFAULT_HIDDEN = ["buildings", "rail", "boundaries"]
 const METERS_PER_DEGREE = 111320

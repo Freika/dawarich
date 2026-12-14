@@ -1,3 +1,4 @@
+import { layerEvents } from "controllers/maps/maplibre/layer_events"
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
 import { AnomaliesLayer } from "maps_maplibre/layers/anomalies_layer"
@@ -16,7 +17,6 @@ import { VisitsLayer } from "maps_maplibre/layers/visits_layer"
 import { lazyLoader } from "maps_maplibre/utils/lazy_loader"
 import { performanceMonitor } from "maps_maplibre/utils/performance_monitor"
 import { SettingsManager } from "maps_maplibre/utils/settings_manager"
-import { layerEvents } from "./layer_events"
 
 const EMPTY_GEOJSON = { type: "FeatureCollection", features: [] }
 

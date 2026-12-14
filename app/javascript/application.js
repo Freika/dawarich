@@ -4,7 +4,7 @@ import "@rails/actioncable"
 import "controllers"
 import "@hotwired/turbo-rails"
 
-import "./channels"
+import "channels"
 
 // Turbo disables the submit button of a form it submits. A form with data-turbo="false" submits
 // natively, so its data-disable-with button is disabled here against a double submit, as rails-ujs

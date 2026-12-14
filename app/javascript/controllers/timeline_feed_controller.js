@@ -1,8 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
-import { openEntry } from "./timeline_feed/open_entry"
-import { periodDays } from "./timeline_feed/period_days"
-import { visitFilters } from "./timeline_feed/visit_filters"
-import { visitSelection } from "./timeline_feed/visit_selection"
+import { openEntry } from "controllers/timeline_feed/open_entry"
+import { periodDays } from "controllers/timeline_feed/period_days"
+import { visitFilters } from "controllers/timeline_feed/visit_filters"
+import { visitSelection } from "controllers/timeline_feed/visit_selection"
 
 /**
  * Timeline Feed Controller (Unified Timeline)

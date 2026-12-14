@@ -1,6 +1,6 @@
 import { formatDateTime, translate } from "i18n"
-import { escapeHtml } from "../utils/geojson_transformers"
-import { BaseLayer } from "./base_layer"
+import { BaseLayer } from "maps_maplibre/layers/base_layer"
+import { escapeHtml } from "maps_maplibre/utils/geojson_transformers"
 
 /**
  * Anomalies layer for displaying GPS noise / filtered points

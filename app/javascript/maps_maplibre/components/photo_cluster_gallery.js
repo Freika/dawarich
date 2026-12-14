@@ -1,5 +1,5 @@
 import { translate } from "i18n"
-import { PhotoPopupFactory } from "./photo_popup"
+import { PhotoPopupFactory } from "maps_maplibre/components/photo_popup"
 
 export const PHOTO_CLUSTER_PAGE_SIZE = 24
 

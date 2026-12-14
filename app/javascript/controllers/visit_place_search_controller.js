@@ -1,5 +1,5 @@
+import BaseController from "controllers/base_controller"
 import { VisitPlaceSearch } from "maps_maplibre/components/visit_place_search"
-import BaseController from "./base_controller"
 
 export default class extends BaseController {
   static values = { visitId: Number, lat: Number, lng: Number }

@@ -1,8 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
+import Flash from "controllers/flash_controller"
+import { matchList } from "controllers/maps/immich_enrich/match_list"
+import { matchMarkers } from "controllers/maps/immich_enrich/match_markers"
 import { formatDateTime, translate } from "i18n"
-import Flash from "../flash_controller"
-import { matchList } from "./immich_enrich/match_list"
-import { matchMarkers } from "./immich_enrich/match_markers"
 
 const SCAN_DEBOUNCE_MS = 2000
 

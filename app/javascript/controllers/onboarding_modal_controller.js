@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
+import Flash from "controllers/flash_controller"
 import { translate } from "i18n"
-import Flash from "./flash_controller"
 
 export default class extends Controller {
   static targets = [

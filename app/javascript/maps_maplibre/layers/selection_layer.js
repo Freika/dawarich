@@ -1,4 +1,4 @@
-import { BaseLayer } from "./base_layer"
+import { BaseLayer } from "maps_maplibre/layers/base_layer"
 
 /**
  * Selection layer for drawing selection rectangles on the map

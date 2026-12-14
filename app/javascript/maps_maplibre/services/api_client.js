@@ -1,10 +1,10 @@
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
+import { maskPrivacyZones } from "maps_maplibre/services/api/helpers"
+import { pointsApi } from "maps_maplibre/services/api/points_api"
+import { tracksApi } from "maps_maplibre/services/api/tracks_api"
+import { visitsPlacesApi } from "maps_maplibre/services/api/visits_places_api"
 import { apiHeaders } from "maps_maplibre/utils/api_headers"
-import { maskPrivacyZones } from "./api/helpers"
-import { pointsApi } from "./api/points_api"
-import { tracksApi } from "./api/tracks_api"
-import { visitsPlacesApi } from "./api/visits_places_api"
 
 /**
  * API client for Maps V2. Domain reads and writes live in ./api/ and are

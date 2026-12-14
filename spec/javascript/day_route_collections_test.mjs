@@ -11,7 +11,7 @@ const stripImports = (source) =>
 
 const segmenterUrl = moduleUrl(
   (await read("maps_maplibre/utils/route_segmenter.js")).replace(
-    '"./flight_arcs"',
+    '"maps_maplibre/utils/flight_arcs"',
     `"${moduleUrl(await read("maps_maplibre/utils/flight_arcs.js"))}"`,
   ),
 )

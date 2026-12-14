@@ -1,3 +1,4 @@
+import BaseController from "controllers/base_controller"
 import { translate } from "i18n"
 import * as maplibregl from "maplibre-gl"
 import { collapsedAttributionControl } from "maps_maplibre/utils/collapsed_attribution"
@@ -8,7 +9,6 @@ import {
 } from "maps_maplibre/utils/map_loading"
 import { getCurrentTheme } from "maps_maplibre/utils/popup_theme"
 import { getMapStyle } from "maps_maplibre/utils/style_manager"
-import BaseController from "./base_controller"
 
 export default class extends BaseController {
   static values = {

@@ -1,4 +1,4 @@
-import consumer from "../../channels/consumer"
+import consumer from "channels/consumer"
 
 /**
  * Create map channel subscription for maps_maplibre

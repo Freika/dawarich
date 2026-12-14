@@ -1,4 +1,4 @@
-import { BaseLayer } from "./base_layer"
+import { BaseLayer } from "maps_maplibre/layers/base_layer"
 
 export class EditableTrackLayer extends BaseLayer {
   constructor(map, options = {}) {

@@ -1,5 +1,5 @@
 import * as maplibregl from "maplibre-gl"
-import { BaseLayer } from "./base_layer"
+import { BaseLayer } from "maps_maplibre/layers/base_layer"
 
 /**
  * Replay marker layer for displaying a pulsing marker at replay position
