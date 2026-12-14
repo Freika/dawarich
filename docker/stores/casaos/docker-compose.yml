@@ -1,0 +1,160 @@
+name: dawarich
+
+services:
+  dawarich:
+    image: freikin/dawarich:1.26.0
+    container_name: dawarich
+    hostname: dawarich
+    # CasaOS cannot generate per-install secrets, so the first start writes them to the
+    # storage volume and every later start reuses them. A secret shared by every install
+    # would let anyone forge sessions.
+    # No shell variables here: CasaOS interpolates the file once when it stores it and
+    # Compose interpolates it again, so `$$f` would end up empty. `$$(...)` survives both.
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        if [ ! -s /var/app/storage/.dawarich-secrets ]; then
+          umask 077
+          printf 'SECRET_KEY_BASE=%s\nARCHIVE_ENCRYPTION_KEY=%s\n' \
+            "$$(head -c 64 /dev/urandom | od -An -tx1 | tr -d ' \n')" \
+            "$$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" > /var/app/storage/.dawarich-secrets
+        fi
+        set -a; . /var/app/storage/.dawarich-secrets; set +a
+        exec web-entrypoint.sh bin/rails server -p 3000 -b ::
+    restart: unless-stopped
+    stop_grace_period: 60s
+    ports:
+      - target: 3000
+        published: "3842"
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID/storage
+        target: /var/app/storage
+      - type: bind
+        source: /DATA/AppData/$AppID/watched
+        target: /var/app/tmp/imports/watched
+    environment:
+      RAILS_ENV: production
+      SELF_HOSTED: "true"
+      STORE_GEODATA: "true"
+      RAILS_LOG_TO_STDOUT: "true"
+      SIDEKIQ_EMBEDDED: "true"
+      WEB_CONCURRENCY: "0"
+      BACKGROUND_PROCESSING_CONCURRENCY: "2"
+      DATABASE_HOST: dawarich-postgres
+      DATABASE_PORT: "5432"
+      DATABASE_USERNAME: dawarich
+      # Postgres is reachable only on the app's internal network; no port is published.
+      DATABASE_PASSWORD: dawarich
+      DATABASE_NAME: dawarich
+      REDIS_URL: redis://dawarich-redis:6379/0
+      # Empty list turns Rails host authorization off, so LAN IPs and .local names work.
+      APPLICATION_HOSTS: ""
+      APPLICATION_PROTOCOL: http
+      TIME_ZONE: Etc/UTC
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO - http://127.0.0.1:3000/api/v1/health | grep -q '\"status\"\\s*:\\s*\"ok\"'"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+    depends_on:
+      dawarich-postgres:
+        condition: service_healthy
+      dawarich-redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        reservations:
+          memory: 1024M
+    networks:
+      - dawarich
+
+  dawarich-postgres:
+    image: imresamu/postgis:17-3.5-alpine
+    container_name: dawarich-postgres
+    hostname: dawarich-postgres
+    restart: unless-stopped
+    shm_size: 1g
+    environment:
+      POSTGRES_USER: dawarich
+      POSTGRES_PASSWORD: dawarich
+      POSTGRES_DB: dawarich
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID/postgres
+        target: /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dawarich -d dawarich"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - dawarich
+
+  dawarich-redis:
+    image: redis:8-alpine
+    container_name: dawarich-redis
+    hostname: dawarich-redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "900", "1", "--save", "300", "10", "--appendonly", "no"]
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID/redis
+        target: /data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - dawarich
+
+networks:
+  dawarich:
+    name: dawarich
+
+x-casaos:
+  id: app.dawarich
+  main: dawarich
+  index: /
+  port_map: "3842"
+  scheme: http
+  icon: https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@main/Apps/Dawarich/icon.svg
+  title:
+    en_US: Dawarich
+  tagline:
+    en_US: Your self-hosted Google Timeline
+  description:
+    en_US: |
+      Dawarich keeps your location history on your own server. Track your location from your phone, import years of history, and explore it on a map.
+
+      - Import Google Maps Timeline (Takeout), GPX, GeoJSON, OwnTracks and photo EXIF data
+      - Track live with the Dawarich iOS and Android apps, OwnTracks, Overland, GPSLogger or Home Assistant
+      - Heatmap, routes, fog of war and scratch map layers
+      - Trips, visits and places detected from your history
+      - Stats on countries, cities and distance traveled
+      - Show your Immich and PhotoPrism photos on the map
+      - Export your data to GeoJSON and GPX at any time
+  tips:
+    before_install:
+      en_US: |
+        The first time you open Dawarich, it asks you to create the administrator account. Do it right after installing: until that account exists, anyone who can reach Dawarich can create it.
+
+        The first start runs database setup and takes one to two minutes. Dawarich needs at least 2 GB of RAM.
+  author: Dawarich
+  developer: Freika
+  category: Productivity
+  architectures:
+    - amd64
+    - arm64
+  version: "1.26.0"
+  update_at: "2026-12-14"
+  release_notes:
+    en_US: First release in the CasaOS App Store.
+  website: https://dawarich.app
+  repo: https://github.com/Freika/dawarich
+  support: https://github.com/Freika/dawarich/issues
+  docs: https://dawarich.app/docs/intro
