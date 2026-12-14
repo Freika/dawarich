@@ -155,3 +155,14 @@ test("returning to a hidden tab resumes instead of racing ahead", () => {
 test("a device drawing only a few frames a second still moves the marker", () => {
   assert.ok(play(every(1000, 5000), 1).run(3000, 300) >= 30)
 })
+
+test("a fast replay that ends mid-frame shows the last point it reached", () => {
+  // 100 points a second apart, from 05:59:30 to 06:01:09: one 250 ms frame at
+  // 10x covers all of them and runs out of points.
+  const points = every(1000, 100).map((ms) => ms - 30 * 1000)
+  const replay = play(points, 4)
+  replay.run(250, 250)
+
+  assert.equal(replay.panel.isPlaying, false)
+  assert.equal(replay.panel.scrubberMinute, 6 * 60 + 1)
+})

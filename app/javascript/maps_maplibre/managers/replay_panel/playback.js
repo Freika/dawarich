@@ -175,13 +175,20 @@ export const playback = {
 
     // Pass every point whose segment ended before this frame, carrying the
     // remainder, so a high speed moves the marker past several points a frame.
+    // When the replay runs out of points, the readouts still show the last
+    // point it reached.
     let passed = 0
+    let reached = null
     while (now - this.replayLastTime >= this.replaySegmentDurationMs) {
       this.replayLastTime += this.replaySegmentDurationMs
-      if (!this.advancePoint()) return
+      if (!this.advancePoint()) {
+        if (reached) this.showReachedPoint(reached, passed)
+        return
+      }
+      reached = this.replayPoints[this.replayPointIndex]
       passed++
     }
-    if (passed > 0) this.showCurrentPoint(passed)
+    if (reached) this.showReachedPoint(reached, passed)
 
     const progress = (now - this.replayLastTime) / this.replaySegmentDurationMs
 
@@ -253,8 +260,7 @@ export const playback = {
 
   // Readouts for the point the replay reached; once a frame, however many
   // points it passed.
-  showCurrentPoint(passed) {
-    const currentPoint = this.replayPoints[this.replayPointIndex]
+  showReachedPoint(currentPoint, passed) {
     this.updateSpeedDisplay(this.getPointVelocity(currentPoint))
 
     const pointTime = this.parseTimestamp(
