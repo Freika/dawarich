@@ -21,9 +21,9 @@ RSpec.describe Exploration::Catalog do
 
     territories = Exploration::Territory.where(dataset_id: dataset.id).where.not(kind: 'country')
     versions = territories.to_h { |t| [t.name, t.source_metadata['catalog_version']] }
-    expect(versions).to include('Berlin' => 'germany-pilot-20261028-v1', 'Sofia' => 'bulgaria-20261101-v1')
-    expect(territories.where(kind: 'city').count).to eq(30)
-    expect(territories.where(kind: 'city').pluck(:name)).to include('Dresden', 'Plovdiv', 'Veliko Tarnovo', 'Smolyan')
+    expect(versions).to include('Berlin' => 'germany-pilot-20261028-v1', 'Sofia' => 'bulgaria-20261101-v2')
+    expect(territories.where(kind: 'city').count).to eq(18)
+    expect(territories.where(kind: 'city').pluck(:name)).to include('Dresden', 'Plovdiv', 'Yambol', 'Veliko Tarnovo')
     expect(territories.where(kind: 'park').count).to eq(6)
   end
 
@@ -31,10 +31,18 @@ RSpec.describe Exploration::Catalog do
     described_class.import!(dataset)
 
     bulgarian = Exploration::Territory.where(dataset_id: dataset.id, timezone: 'Europe/Sofia')
-    expect(bulgarian.count).to eq(30)
+    expect(bulgarian.count).to eq(18)
     expect(bulgarian.where("NOT ST_IsValid(land) OR land_area <= 0 OR land_area = 'NaN'::float")).to be_empty
     central_balkan = bulgarian.find_by!(code: 'park_osm_relation_1404501')
     expect(central_balkan.source_metadata['local_name']).to eq('Централен Балкан')
+  end
+
+  it 'leaves out Bulgarian cities that OpenStreetMap maps only as a municipality with villages' do
+    described_class.import!(dataset)
+
+    names = Exploration::Territory.where(dataset_id: dataset.id, timezone: 'Europe/Sofia', kind: 'city').pluck(:name)
+    expect(names).not_to include('Sliven', 'Stara Zagora', 'Smolyan')
+    expect(names.size).to eq(15)
   end
 
   it 'refuses a regional file whose checksum does not match' do
