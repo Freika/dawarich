@@ -2,7 +2,7 @@ name: dawarich
 
 services:
   dawarich:
-    image: freikin/dawarich:1.24.0
+    image: freikin/dawarich:1.26.0
     container_name: dawarich
     hostname: dawarich
     # CasaOS cannot generate per-install secrets, so the first start writes them to the
@@ -141,7 +141,7 @@ x-casaos:
   tips:
     before_install:
       en_US: |
-        Dawarich creates an admin account on first start: email demo@dawarich.app, password safepassword. Change the password under Account right after you log in.
+        The first time you open Dawarich, it asks you to create the administrator account. Do it right after installing: until that account exists, anyone who can reach Dawarich can create it.
 
         The first start runs database setup and takes one to two minutes. Dawarich needs at least 2 GB of RAM.
   author: Dawarich
@@ -150,8 +150,8 @@ x-casaos:
   architectures:
     - amd64
     - arm64
-  version: "1.24.0"
-  update_at: "2026-11-29"
+  version: "1.26.0"
+  update_at: "2026-12-14"
   release_notes:
     en_US: First release in the CasaOS App Store.
   website: https://dawarich.app
