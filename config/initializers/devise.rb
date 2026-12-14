@@ -268,6 +268,20 @@ Devise.setup do |config|
   # Add a new OmniAuth provider. Check the wiki for more information on setting
   # up on your models and hooks.
 
+  # OmniAuth builds callback URLs from the request host and warns that it could
+  # be forged. Outside development Rails rejects hosts outside APPLICATION_HOSTS,
+  # so OmniAuth gets the same list, translated to how it compares hosts: without
+  # a port, and with Rails' leading-dot entries as "this domain or a subdomain".
+  # Without the variable it stays unset, and so does development, which also
+  # allows any IP address, which OmniAuth cannot express.
+  unless Rails.env.development?
+    application_hosts = ENV['APPLICATION_HOSTS'].to_s.split(',').map(&:strip).reject(&:empty?).map do |host|
+      host = host.sub(/\A(\[[^\]]+\]|[^:]+):\d+\z/, '\1')
+      host.start_with?('.') ? /(?:[a-z0-9-]+\.)?#{Regexp.escape(host.delete_prefix('.'))}/i : host
+    end
+    OmniAuth.config.allowed_hosts = application_hosts if application_hosts.any?
+  end
+
   # Cloud version: only GitHub, Google (when env vars present)
   unless SELF_HOSTED
     if ENV['GITHUB_OAUTH_CLIENT_ID'].present? && ENV['GITHUB_OAUTH_CLIENT_SECRET'].present?
