@@ -5,17 +5,21 @@ class Users::DigestsMailer < ApplicationMailer
   helper CountryFlagHelper
   helper Users::DigestsMailerHelper
   helper WeekStartHelper
+  helper Users::WrappedEmailHelper
 
   SIGNIFICANT_MINUTES = 60
+  TOP_LIMIT = 5
 
   def year_end_digest
     @user = params[:user]
     @digest = params[:digest]
-    @distance_unit = @user.safe_settings.distance_unit || 'km'
-
-    @daily_values = yearly_daily_values
-    @monthly_distances = converted_monthly_distances
-    @top_countries = significant_locations(@digest.time_spent_by_location.to_h['countries'])
+    @distance_unit = distance_unit
+    @wrapped_url = users_digest_wrapped_url(@digest.year)
+    @card_attached = attach_wrapped_card
+    @top_countries = significant_locations(@digest.top_countries_by_time).first(TOP_LIMIT)
+    @top_cities = significant_locations(@digest.top_cities_by_time).first(TOP_LIMIT)
+    @transport_modes = transport_modes
+    @upgrade_url = wrapped_upgrade_url
 
     mail(
       to: @user.email,
@@ -26,7 +30,7 @@ class Users::DigestsMailer < ApplicationMailer
   def monthly_digest
     @user = params[:user]
     @digest = params[:digest]
-    @distance_unit = @user.safe_settings.distance_unit || 'km'
+    @distance_unit = distance_unit
 
     @daily_distances = converted_monthly_distances
     @weekday_totals = weekday_totals(@daily_distances, @digest.year, @digest.month)
@@ -46,7 +50,48 @@ class Users::DigestsMailer < ApplicationMailer
     )
   end
 
+  def wrapped_ready
+    @user = params[:user]
+    @digest = params[:digest]
+    @wrapped_url = users_digest_wrapped_url(@digest.year)
+    @card_attached = attach_wrapped_card
+
+    mail(to: @user.email, subject: I18n.t('wrapped.nudge.subject', year: @digest.year))
+  end
+
   private
+
+  def attach_wrapped_card
+    card = Users::Digests::Wrapped::Card.new(
+      @digest,
+      format: :story,
+      scene: :summary,
+      distance_unit: distance_unit,
+      visibility: @digest.wrapped_visibility
+    )
+    attachments.inline['wrapped.png'] = card.call
+    true
+  rescue StandardError => e
+    Rails.logger.warn "Users::DigestsMailer##{action_name}: card render failed: #{e.class}"
+    ExceptionReporter.call(e, "Wrapped card render failed for the #{action_name} email")
+    false
+  end
+
+  def distance_unit
+    @user.safe_settings.distance_unit || 'km'
+  end
+
+  def wrapped_upgrade_url
+    return if DawarichSettings.self_hosted? || @user.full_access?
+
+    trial_upgrade_url(
+      plan: 'pro', utm_source: 'email', utm_medium: 'email', utm_campaign: 'wrapped_2026', utm_content: 'upgrade'
+    )
+  end
+
+  def transport_modes
+    @digest.transport_shares.map { |mode, percentage| [Users::Digest.transport_mode_name(mode), percentage] }
+  end
 
   def converted_monthly_distances
     @digest.monthly_distances.to_h.transform_keys(&:to_s).transform_values do |v|
@@ -63,19 +108,6 @@ class Users::DigestsMailer < ApplicationMailer
       next
     end
     (totals[1..6] + [totals[0]]).map(&:round)
-  end
-
-  def yearly_daily_values
-    values = {}
-    @user.stats.where(year: @digest.year).find_each do |stat|
-      (stat.daily_distance || {}).each do |day_str, distance|
-        values[Date.new(stat.year, stat.month, day_str.to_i)] =
-          Users::Digest.convert_distance(distance, @distance_unit)
-      rescue ArgumentError
-        next
-      end
-    end
-    values
   end
 
   def significant_locations(entries)

@@ -316,6 +316,8 @@ RSpec.describe 'OAuth account-link password challenge', type: :request do
   end
 
   describe 'POST /auth/account_link/email' do
+    before { allow(DawarichSettings).to receive(:email_configured?).and_return(true) }
+
     it 'enqueues the OAuth link mailer and flashes the affirmative notice on the genuine first send' do
       trigger_collision
       expect do
@@ -372,6 +374,31 @@ RSpec.describe 'OAuth account-link password challenge', type: :request do
       expect(response).to redirect_to(new_user_session_path)
       expect(flash[:alert]).to match(/confirmation link was already sent|wait before requesting/i)
       expect(flash[:notice]).to be_nil
+    end
+  end
+
+  context 'when email is not configured' do
+    before { allow(DawarichSettings).to receive(:email_configured?).and_return(false) }
+
+    it 'offers neither the confirmation email nor a password reset on the challenge' do
+      trigger_collision
+      get auth_account_link_challenge_path
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).not_to include(email_fallback_auth_account_link_path)
+      expect(response.body).not_to include(new_user_password_path)
+      expect(response.body).to include(new_user_session_path)
+    end
+
+    it 'does not queue the confirmation email' do
+      trigger_collision
+
+      expect do
+        post email_fallback_auth_account_link_path
+      end.not_to have_enqueued_job(Users::MailerSendingJob)
+
+      expect(response).to redirect_to(auth_account_link_challenge_path)
+      expect(flash[:alert]).to eq(I18n.t('devise.email_not_configured'))
     end
   end
 end

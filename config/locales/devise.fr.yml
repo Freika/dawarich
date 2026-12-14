@@ -1,6 +1,7 @@
 ---
 fr:
   devise:
+    email_not_configured: "L'envoi d'e-mails n'est pas configuré sur ce serveur, cet e-mail ne peut donc pas être envoyé. Demandez de l'aide à l'administrateur du serveur."
     confirmations:
       confirmed: Votre compte a bien été confirmé.
       send_instructions: Vous allez recevoir sous quelques minutes un email comportant

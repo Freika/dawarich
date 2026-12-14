@@ -3,13 +3,11 @@
  * Handles API calls for location search (suggestions and visits)
  */
 
+import { apiHeaders } from "maps_maplibre/utils/api_headers"
+
 export class LocationSearchService {
-  constructor(apiKey) {
-    this.apiKey = apiKey
-    this.baseHeaders = {
-      Authorization: `Bearer ${this.apiKey}`,
-      "Content-Type": "application/json",
-    }
+  get baseHeaders() {
+    return apiHeaders()
   }
 
   /**

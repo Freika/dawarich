@@ -12,7 +12,7 @@ test("history bounds request opts into robust bounds without affecting fog", asy
   }
 
   try {
-    const client = new ApiClient("test-key", "42")
+    const client = new ApiClient("42")
     await client.fetchHistoryBounds({
       start_at: "2024-06-01",
       end_at: "2024-06-30",
@@ -41,7 +41,7 @@ test("focused Track forwards a requested date range", async () => {
   }
 
   try {
-    const client = new ApiClient("test-key")
+    const client = new ApiClient()
     await client.fetchTrackWithSegments(7, {
       startAt: "2024-06-01T00:00+02:00",
       endAt: "2024-06-01T23:59+02:00",
@@ -76,7 +76,7 @@ test("focused Track and editor Points keep the selected import scope", async () 
   }
 
   try {
-    const client = new ApiClient("test-key", "42")
+    const client = new ApiClient("42")
     await client.fetchTrackWithSegments(7)
     await client.fetchTrackPointsPage(7)
 

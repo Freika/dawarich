@@ -32,6 +32,17 @@ RSpec.describe Trips::Detection::Candidates do
     expect(result).to eq([candidate(t[2026, 10, 10, 16], t[2026, 10, 14, 11])])
   end
 
+  # A point at home in the same second as a far point lands inside the run.
+  it 'never joins to a point at home that lies inside the far run' do
+    result = periods(run(t[2026, 10, 10, 16], t[2026, 10, 14, 11],
+                         home_before: t[2026, 10, 12, 9], home_after: t[2026, 10, 10, 16]))
+    expect(result).to eq([candidate(t[2026, 10, 10, 16], t[2026, 10, 14, 11])])
+  end
+
+  it 'drops a lone far point at 03:00, which has no length' do
+    expect(periods(run(t[2026, 10, 11, 3], t[2026, 10, 11, 3]))).to be_empty
+  end
+
   it 'drops five hours of far points surrounded by silence' do
     expect(periods(run(t[2026, 10, 10, 12], t[2026, 10, 10, 17],
                        home_before: t[2026, 9, 26, 8], home_after: t[2026, 10, 17, 20]))).to be_empty

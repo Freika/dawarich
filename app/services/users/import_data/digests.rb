@@ -9,7 +9,7 @@ class Users::ImportData::Digests
   def call
     return 0 unless digests_data.is_a?(Array)
 
-    Rails.logger.info "Importing #{digests_data.size} digests for user: #{user.email}"
+    Rails.logger.info "Importing #{digests_data.size} digests for user #{user.id}"
 
     digests_created = 0
 

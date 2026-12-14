@@ -74,7 +74,7 @@ RSpec.describe ReverseGeocoding::Points::FetchData do
       ActiveSupport::Notifications.subscribed(collect, 'sql.active_record') { fetch_data }
 
       expect(country_queries).to include(/"name" = /, /"iso_a2" = /)
-      expect(country_queries.grep(/SELECT "countries"\.\*/)).to be_empty
+      expect(country_queries.grep(/SELECT "countries"\.\*|"countries"\."geom"/)).to be_empty
     end
   end
 

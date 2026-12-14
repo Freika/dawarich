@@ -63,11 +63,16 @@ RSpec.describe 'Distance charts keep small bars visible beside an outlier', type
       expect_small_bars_visible(column_chart_with(response.body, 10_000), small_value: 150)
     end
 
-    it 'does the same on the shared digest page' do
+    it 'does the same in the travel log of the shared Wrapped passport' do
+      digest.update_wrapped_visibility!('monthly' => true)
+
       get shared_users_digest_url(digest.sharing_uuid)
 
       expect(response).to have_http_status(:ok)
-      expect_small_bars_visible(column_chart_with(response.body, 10_000), small_value: 150)
+      months = Nokogiri::HTML(response.body).css('.pp-month').to_h do |row|
+        [row.at_css('.pp-month__name').text.split.first, row.at_css('.pp-month__bar').present?]
+      end
+      expect(months).to eq('January' => true, 'February' => true, 'March' => false, 'April' => false)
     end
   end
 end

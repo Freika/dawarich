@@ -66,10 +66,40 @@ test("the server returns every setting the map reads, so the map keeps no defaul
 })
 
 test("before settings load there are no client-side defaults", () => {
-  SettingsManager.initialize("test-key")
+  SettingsManager.initialize()
   const settings = SettingsManager.getSettings()
   assert.equal(settings.fogOfWarMode, undefined)
   assert.equal(settings.mapStyle, undefined)
+})
+
+test("settings requests ride on the session: CSRF token, no API key", async () => {
+  const requests = []
+  const originalFetch = globalThis.fetch
+  const originalDocument = globalThis.document
+  globalThis.document = {
+    querySelector: (selector) =>
+      selector === 'meta[name="csrf-token"]' ? { content: "csrf-token" } : null,
+  }
+  globalThis.fetch = async (_url, options = {}) => {
+    requests.push(options.headers)
+    return { ok: true, json: async () => ({ settings: freshAccountSettings }) }
+  }
+
+  try {
+    SettingsManager.initialize()
+    const loaded = await SettingsManager.loadFromBackend()
+    await SettingsManager.saveToBackend(loaded)
+    await SettingsManager.resetToDefaults(["track_color"])
+
+    assert.equal(requests.length, 3)
+    for (const headers of requests) {
+      assert.equal(headers.Authorization, undefined)
+      assert.equal(headers["X-CSRF-Token"], "csrf-token")
+    }
+  } finally {
+    globalThis.fetch = originalFetch
+    globalThis.document = originalDocument
+  }
 })
 
 test("a fresh account loads the server defaults", async () => {
@@ -77,7 +107,7 @@ test("a fresh account loads the server defaults", async () => {
     jsonResponse({ settings: freshAccountSettings }),
   )
   try {
-    SettingsManager.initialize("test-key")
+    SettingsManager.initialize()
     const loaded = await SettingsManager.loadFromBackend()
     assert.equal(loaded.fogOfWarMode, "hexagons")
     assert.equal(loaded.globeProjection, true)
@@ -91,7 +121,7 @@ test("a fresh account loads the server defaults", async () => {
 test("nothing is saved after settings failed to load", async () => {
   const fetchStub = stubFetch(() => jsonResponse({}, false))
   try {
-    SettingsManager.initialize("test-key")
+    SettingsManager.initialize()
     await SettingsManager.sync()
     assert.equal(SettingsManager.loaded, false)
     await SettingsManager.updateSetting("globeProjection", false)
@@ -113,7 +143,7 @@ test("reset asks the server to delete appearance settings and uses its answer", 
         }),
   )
   try {
-    SettingsManager.initialize("test-key")
+    SettingsManager.initialize()
     await SettingsManager.loadFromBackend()
     const settings = await SettingsManager.resetToDefaults()
     const reset = fetchStub.calls.find((call) => call.method === "DELETE")
@@ -130,7 +160,7 @@ test("reset can be limited to some appearance settings", async () => {
     jsonResponse({ settings: freshAccountSettings }),
   )
   try {
-    SettingsManager.initialize("test-key")
+    SettingsManager.initialize()
     await SettingsManager.resetToDefaults(["track_color"])
     const reset = fetchStub.calls.find((call) => call.method === "DELETE")
     assert.equal(reset.url, "/api/v1/settings/appearance?keys[]=track_color")
@@ -149,7 +179,8 @@ test("a settings object loaded earlier sees a reset", async () => {
   }))
 
   try {
-    SettingsManager.apiKey = "key"
+    SettingsManager.initialize()
+    SettingsManager.cachedSettings = loaded
     await SettingsManager.resetToDefaults(["track_color"])
     assert.equal(loaded.trackColor, "#6366F1")
   } finally {
@@ -160,7 +191,7 @@ test("a settings object loaded earlier sees a reset", async () => {
 test("a failed reset reports no settings", async () => {
   const fetchStub = stubFetch(() => jsonResponse({}, false))
   try {
-    SettingsManager.initialize("test-key")
+    SettingsManager.initialize()
     assert.equal(await SettingsManager.resetToDefaults(), null)
   } finally {
     fetchStub.restore()
@@ -172,7 +203,7 @@ async function patchBodyAfter(change) {
     jsonResponse({ settings: freshAccountSettings }),
   )
   try {
-    SettingsManager.initialize("test-key")
+    SettingsManager.initialize()
     await SettingsManager.loadFromBackend()
     await change()
     const patch = fetchStub.calls.find((call) => call.method === "PATCH")
@@ -224,7 +255,7 @@ test("speed coloring preferences load and persist with the existing backend keys
     }
   }
   try {
-    SettingsManager.initialize("test-key")
+    SettingsManager.initialize()
     const loaded = await SettingsManager.loadFromBackend()
     assert.equal(loaded.speedColoredRoutes, true)
     assert.equal(loaded.speedColorScale, "0:#000000|80:#ffffff")
@@ -347,7 +378,7 @@ test("Track generation thresholds load and persist with their existing backend k
   }
 
   try {
-    SettingsManager.apiKey = "test-key"
+    SettingsManager.initialize()
     const loaded = await SettingsManager.loadFromBackend()
     assert.equal(loaded.metersBetweenRoutes, 1200)
     assert.equal(loaded.minutesBetweenRoutes, 45)
@@ -371,7 +402,7 @@ test("a saved Areas layer carries over to Places with their boundaries", async (
   })
 
   try {
-    SettingsManager.apiKey = "test-key"
+    SettingsManager.initialize()
     const loaded = await SettingsManager.loadFromBackend()
     assert.equal(loaded.placesEnabled, true)
     assert.equal(loaded.placeBoundariesEnabled, true)

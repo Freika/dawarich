@@ -57,7 +57,6 @@ export default class extends BaseController {
       this.element.dataset.month || `${new Date().getMonth() + 1}`,
       10,
     )
-    this.apiKey = this.element.dataset.apiKey
     this.initializeMap()
   }
 
@@ -146,10 +145,7 @@ export default class extends BaseController {
         `/api/v1/points?slim=true&start_at=${encodeURIComponent(startDate)}&end_at=${encodeURIComponent(endDate)}&per_page=1000&page=${page}&mask_privacy_zones=true`,
         {
           method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${this.apiKey}`,
-          },
+          headers: { Accept: "application/json" },
         },
       )
 
