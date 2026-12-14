@@ -13,7 +13,8 @@ services:
       PROXY_AUTH_BLACKLIST: "/api/v1/auth/*"
 
   web:
-    image: freikin/dawarich:1.24.0@sha256:5634307e9c9a50abf86112dbda896ea20fc4116c51cf90e391b9c8633b563cf1
+    # Pin the multi-arch digest of 1.26.0 (docker buildx imagetools inspect freikin/dawarich:1.26.0) before submitting.
+    image: freikin/dawarich:1.26.0
     entrypoint: web-entrypoint.sh
     command: ["bin/rails", "server", "-p", "3000", "-b", "::"]
     restart: on-failure

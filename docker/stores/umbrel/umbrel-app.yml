@@ -11,10 +11,10 @@ environment:
       Time zone used to group your points into days, for example Europe/Berlin or America/New_York.
 category: files
 name: Dawarich
-version: "1.24.0"
+version: "1.26.0"
 tagline: Your self-hosted Google Timeline
 description: >-
-  ⚠️ Dawarich creates an admin account on first start: email demo@dawarich.app, password safepassword. Change the password under Account right after you log in.
+  The first time you open Dawarich, it asks you to create the administrator account.
 
 
   Dawarich keeps your location history on your own server. Track your location from your phone, import years of history, and explore it on a map.
@@ -50,8 +50,8 @@ port: 3842
 gallery: []
 path: ""
 
-defaultUsername: "demo@dawarich.app"
-defaultPassword: "safepassword"
+defaultUsername: ""
+defaultPassword: ""
 
 submitter: Dawarich
 submission: ""
