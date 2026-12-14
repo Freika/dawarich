@@ -69,6 +69,17 @@ RSpec.describe '/settings/users', type: :request do
             expect(response.body).to include(active_user.email)
           end
 
+          # The edit form shows the stored flag, so the list must too: re-enabling
+          # the account gives the role back.
+          it 'still marks a disabled admin as an admin' do
+            disabled_admin = create(:user, :admin).tap { |user| user.update!(status: :inactive) }
+
+            get settings_users_url
+
+            row = Nokogiri::HTML(response.body).css('tr').find { |tr| tr.text.include?(disabled_admin.email) }
+            expect(row.css('.badge').map { |badge| badge.text.strip }).to include(I18n.t('settings.users.index.admin'))
+          end
+
           it 'shows admin badge for admin users' do
             get settings_users_url
 
@@ -226,6 +237,15 @@ RSpec.describe '/settings/users', type: :request do
 
             expect(response).to have_http_status(:ok)
             expect(response.body).to include(user.email)
+          end
+
+          it 'still marks a disabled admin as an admin' do
+            disabled_admin = create(:user, :admin).tap { |u| u.update!(status: :inactive) }
+
+            get settings_user_url(disabled_admin)
+
+            badges = Nokogiri::HTML(response.body).css('.badge').map { |badge| badge.text.strip }
+            expect(badges).to include(I18n.t('settings.users.show.admin'))
           end
 
           it 'shows the user API key' do
