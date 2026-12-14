@@ -24,6 +24,11 @@ module Api
         extract_bearer_token
       end
 
+      # MCP clients are tools outside the browser: Bearer token only.
+      def session_api_user
+        nil
+      end
+
       def transport
         server = MCP::Server.new(
           name: 'dawarich',

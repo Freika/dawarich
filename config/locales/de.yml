@@ -4234,7 +4234,7 @@ de:
       failed_to_load_anomalies: Anomalien konnten nicht geladen werden
       cannot_update_recalculation_is_already_in_progress: 'Aktualisierung nicht möglich: Eine Neuberechnung läuft bereits.'
       reloading_map_data_with_new_settings: Kartendaten werden mit den neuen Einstellungen neu geladen...
-      api_key_not_available_please_reload_the_page: API-Schlüssel nicht verfügbar; bitte die Seite neu laden.
+      session_ended_please_reload_the_page: Die Sitzung ist beendet. Bitte die Seite neu laden, um sich erneut anzumelden.
       click_on_the_map_to_place_a_visit_esc_to: Klicke auf die Karte, um einen Aufenthalt zu platzieren (Esc zum Abbrechen)
       visit_creation_modal_not_available: Dialog zum Erstellen eines Aufenthalts ist nicht verfügbar
       visit_creation_controller_not_available: Controller für Aufenthalt-Erstellung nicht verfügbar
@@ -4322,6 +4322,7 @@ de:
       services_civic: Dienstleistungen & öffentliche Einrichtungen
       urban_amenities: Städtische Einrichtungen
     common:
+      reload: Neu laden
       add_row: Zeile hinzufügen
       and: und
       cancel: Abbrechen

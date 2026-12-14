@@ -3,9 +3,8 @@
  * can reopen where the user left off instead of the zoomed-out globe — most
  * importantly when the selected date range has no data to fit bounds to.
  *
- * The storage key is scoped per user so a shared browser doesn't leak one
- * account's last viewport into another's. The scope is hashed (not stored raw)
- * so the API key never appears in the key name.
+ * The storage key is scoped per user (User#client_cache_scope) so a shared
+ * browser doesn't leak one account's last viewport into another's.
  */
 
 const STORAGE_PREFIX = "dawarich:map:lastView"
@@ -23,7 +22,7 @@ function storageKey(scope) {
 }
 
 /**
- * @param {string} [scope] - Per-user scope (e.g. the API key)
+ * @param {string} [scope] - Per-user cache scope
  * @returns {{center: [number, number], zoom: number} | null}
  */
 export function loadLastView(scope) {
@@ -56,7 +55,7 @@ export function loadLastView(scope) {
 
 /**
  * @param {maplibregl.Map} map
- * @param {string} [scope] - Per-user scope (e.g. the API key)
+ * @param {string} [scope] - Per-user cache scope
  */
 export function saveView(map, scope) {
   if (!scope) return

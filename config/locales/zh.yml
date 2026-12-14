@@ -4246,7 +4246,7 @@ zh:
       failed_to_load_anomalies: 无法加载异常轨迹点
       cannot_update_recalculation_is_already_in_progress: 无法更新：重新计算已在进行中
       reloading_map_data_with_new_settings: 正在使用新设置重新加载地图数据...
-      api_key_not_available_please_reload_the_page: API 密钥不可用；请重新加载页面。
+      session_ended_please_reload_the_page: 会话已结束。请重新加载页面以重新登录。
       click_on_the_map_to_place_a_visit_esc_to: 点击地图以添加到访记录（Esc 取消）
       visit_creation_modal_not_available: 到访记录创建模式不可用
       visit_creation_controller_not_available: 到访记录创建控制器不可用
@@ -4335,6 +4335,7 @@ zh:
       urban_amenities: 城市设施
       failed_to_load_track_details: 加载轨迹详情失败
     common:
+      reload: 重新加载
       add_row: 添加行
       and: 和
       cancel: 取消

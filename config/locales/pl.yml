@@ -4345,7 +4345,7 @@ pl:
       failed_to_load_anomalies: Nie udało się załadować anomalii
       cannot_update_recalculation_is_already_in_progress: 'Nie można zaktualizować: przeliczanie już trwa'
       reloading_map_data_with_new_settings: Odświeżanie danych mapy z nowymi ustawieniami...
-      api_key_not_available_please_reload_the_page: Klucz API niedostępny; odśwież stronę.
+      session_ended_please_reload_the_page: Sesja została zakończona. Odśwież stronę, aby zalogować się ponownie.
       click_on_the_map_to_place_a_visit_esc_to: Kliknij na mapie, aby dodać wizytę (Esc aby anulować)
       visit_creation_modal_not_available: Okno tworzenia wizyty jest niedostępne
       visit_creation_controller_not_available: Kontroler tworzenia wizyty jest niedostępny
@@ -4433,6 +4433,7 @@ pl:
       services_civic: Usługi i sprawy publiczne
       urban_amenities: Udogodnienia miejskie
     common:
+      reload: Odśwież
       add_row: Dodaj wiersz
       and: i
       cancel: Anuluj

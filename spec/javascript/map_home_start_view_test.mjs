@@ -27,7 +27,9 @@ const startup = await import(
         addTo() { globalThis.__homeTest.marker.added = true; return this }
       },
     }
-    const loadLastView = () => ({ center: [0, 20], zoom: 1 })
+    // The last view is stored per user, under the cache scope.
+    const loadLastView = (scope) =>
+      scope === "scope-1" ? { center: [0, 20], zoom: 1 } : null
     const saveView = () => {}
     const syncSidebarLayout = () => {}
     ${startupSource}
@@ -38,7 +40,7 @@ function controller(homePosition) {
   globalThis.__homeTest = {}
   return {
     settings: {},
-    apiKeyValue: "key",
+    cacheScopeValue: "scope-1",
     hasHomePositionValue: Boolean(homePosition),
     homePositionValue: homePosition || {},
   }

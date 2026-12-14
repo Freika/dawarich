@@ -4170,7 +4170,7 @@ en:
       failed_to_load_anomalies: Failed to load anomalies
       cannot_update_recalculation_is_already_in_progress: 'Cannot update: recalculation is already in progress'
       reloading_map_data_with_new_settings: Reloading map data with new settings...
-      api_key_not_available_please_reload_the_page: API key not available; please reload the page.
+      session_ended_please_reload_the_page: Your session has ended. Reload the page to sign in again.
       click_on_the_map_to_place_a_visit_esc_to: Click on the map to place a visit (Esc to cancel)
       visit_creation_modal_not_available: Visit creation modal not available
       visit_creation_controller_not_available: Visit creation controller not available
@@ -4258,6 +4258,7 @@ en:
       services_civic: Services & Civic
       urban_amenities: Urban Amenities
     common:
+      reload: Reload
       add_row: Add Row
       and: and
       cancel: Cancel

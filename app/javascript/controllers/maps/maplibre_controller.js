@@ -29,7 +29,7 @@ import { TimelineMapBridge } from "./maplibre/timeline_map_bridge"
  */
 export default class MapController extends Controller {
   static values = {
-    apiKey: String,
+    cacheScope: String,
     startDate: String,
     endDate: String,
     timezone: String,
@@ -141,7 +141,7 @@ export default class MapController extends Controller {
     setPrivacyZonesFingerprint(this.privacyZonesFingerprintValue)
 
     // Initialize API and settings
-    SettingsManager.initialize(this.apiKeyValue)
+    SettingsManager.initialize()
     this.familyManager = new FamilyManager(this)
     this.loadingBadge = new LoadingBadge(this)
     this.infoPanel = new InfoPanel(this)
@@ -340,10 +340,7 @@ export default class MapController extends Controller {
   async openVisitModal(visitId) {
     try {
       const response = await fetch(`/api/v1/visits/${visitId}`, {
-        headers: {
-          Authorization: `Bearer ${this.apiKeyValue}`,
-          "Content-Type": "application/json",
-        },
+        headers: { Accept: "application/json" },
       })
       if (!response.ok) {
         throw new Error(`Failed to fetch visit: ${response.status}`)

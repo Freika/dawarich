@@ -160,6 +160,14 @@ class User < ApplicationRecord
     Users::SafeSettings.new(settings, plan: entitlements.full_access? ? :pro : :lite)
   end
 
+  # A non-secret per-user value the web app keys browser caches with (tile
+  # URLs, the map's last view), so one account's cached data never serves
+  # another on a shared browser. Derived from the API key, so it can't be
+  # guessed from a user id and it changes when the key is rotated.
+  def client_cache_scope
+    Digest::SHA256.hexdigest("client-cache-scope:#{api_key}").first(16)
+  end
+
   # Reads the raw hash: the family gate runs on every ingested point, and
   # safe_settings deep-dups the whole settings hash on each call.
   def feature_enabled?(feature)
@@ -486,6 +494,7 @@ class User < ApplicationRecord
   def invalidate_plan_rate_limit_cache
     key = api_key_previously_was || api_key_was || api_key
     Rails.cache.delete("rack_attack/plan/#{key}") if key.present?
+    Rails.cache.delete("rack_attack/session_plan/#{id}")
   end
 
   def reset_archival_warnings
