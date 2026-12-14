@@ -1,0 +1,151 @@
+fr:
+  wrapped:
+    scenes:
+      distance:
+        title: "Distance parcourue"
+      countries:
+        title: "Pays"
+        new:
+          one: "1 nouveau cette année"
+          other: "%{count} nouveaux cette année"
+        all_time:
+          one: "1 au total"
+          other: "%{count} au total"
+      cities:
+        title: "Villes"
+        new:
+          one: "1 nouvelle cette année"
+          other: "%{count} nouvelles cette année"
+        all_time:
+          one: "1 au total"
+          other: "%{count} au total"
+      busiest_month:
+        title: "Mois le plus actif"
+      transport:
+        title: "Vos déplacements"
+        mode: "%{mode} %{percentage}%"
+      year_over_year:
+        title: "Comparé à %{year}"
+        detail: "Pays %{countries} · Villes %{cities}"
+      summary:
+        title: "Votre année en bref"
+        countries:
+          one: "1 pays"
+          other: "%{count} pays"
+        cities:
+          one: "1 ville"
+          other: "%{count} villes"
+    card:
+      eyebrow: "Mon année %{year} en voyage"
+    show:
+      title: "Votre Wrapped %{year}"
+      back: "Retour au bilan"
+      previous: "Précédent"
+      next: "Suivant"
+      share: "Partager"
+      download: "Télécharger"
+      share_failed: "Impossible de préparer l’image. Réessayez."
+      link_copied: "Lien copié"
+      hidden_from_public: "Masqué sur votre carte publique. Activez-le ci-dessous pour le partager."
+      not_enough_data: "Pas encore assez de données pour un Wrapped. Dès que des pays seront associés à vos points, votre année apparaîtra ici."
+    panel:
+      title: "Partagez votre Wrapped"
+      enabled: "Lien public"
+      enabled_hint: "Toute personne disposant du lien peut voir la version publique de votre année."
+      visibility_heading: "Afficher sur la carte et la page publiques"
+      visibility:
+        map: "Carte des pays visités"
+        distance: "Distance"
+        counts: "Nombre de pays et de villes"
+        transport: "Vos modes de déplacement"
+        year_over_year: "Comparaison avec l’année précédente"
+        city_names: "Noms des villes"
+        time_by_country: "Temps passé par pays"
+        monthly: "Graphique mensuel"
+      never_shared: "Les points et les traces ne sont jamais partagés."
+      link_label: "Lien"
+      copy_link: "Copier le lien"
+      sticker_hint: "Ajoutez-le comme sticker lien"
+      link_disabled: "Activez le lien public pour obtenir une URL à partager."
+      new_link: "Nouveau lien"
+      new_link_confirm: "Créer un nouveau lien ? Le lien actuel et les stickers qui l’utilisent ne fonctionneront plus."
+    digests:
+      open_wrapped: "Votre Wrapped"
+      refresh: "Actualiser"
+      never_expires: "Jamais"
+    public:
+      description: "Une année de voyages en un coup d'œil, créée avec Dawarich."
+      cities_heading: "Villes visitées"
+      time_by_country_heading: "Temps passé par pays"
+      monthly_heading: "Distance par mois"
+      month: "Mois"
+      distance: "Distance"
+      cta_heading: "Créez votre propre Wrapped"
+      cta_body: "Dawarich transforme votre historique de positions en une année à revivre et à partager."
+      cta_button: "Commencer sur dawarich.app"
+    nudge:
+      subject: "Votre Wrapped %{year} est prêt"
+      title: "Votre Wrapped %{year} est prêt"
+      content: "Jetez un œil à votre année de voyages."
+      body: "Votre année de voyages %{year} est prête. Voici votre année en un coup d'œil."
+      cta: "Ouvrir mon Wrapped"
+      alt: "Carte récapitulative de votre Wrapped %{year}"
+      footer: "Vous recevez cet e-mail parce que les bilans annuels par e-mail sont activés."
+      manage: "Gérer les préférences d'e-mail"
+    email:
+      title: "Votre Wrapped %{year}, en détail"
+      intro: "Votre année de voyages, avec tous les détails. Cet e-mail vous est réservé, il affiche donc aussi les noms de villes et le temps passé à chaque endroit."
+      numbers:
+        heading: "%{year} en chiffres"
+        distance: "Distance"
+        countries: "Pays"
+        cities: "Villes"
+      first_time:
+        heading: "Premières visites"
+        countries: "Nouveaux pays"
+        cities: "Nouvelles villes"
+        more: "+%{count} de plus"
+      time:
+        countries: "Le plus de temps, par pays"
+        cities: "Le plus de temps, par ville"
+      monthly:
+        heading: "Distance par mois"
+      transport:
+        heading: "Comment vous vous êtes déplacé"
+      year_over_year:
+        heading: "Comparé à %{year}"
+      all_time:
+        heading: "Totaux de tous les temps"
+        note: "Sur toutes les années que vous avez enregistrées, pas seulement celle-ci."
+      share:
+        body: "Vous voulez partager votre année ? Ouvrez votre Wrapped et choisissez ce qui devient public."
+        cta: "Partager mon Wrapped"
+      upsell:
+        title: "Découvrez votre historique complet au-delà de 12 mois"
+        body: "Votre offre couvre les 12 derniers mois de votre historique. Avec l'historique complet, vous pouvez revenir sur chaque année que vous avez enregistrée."
+        cta: "Voir les offres"
+    passport:
+      cover_title: "Passeport de voyage"
+      open: "Ouvrir le passeport"
+      mrz_name: "Voyageur"
+      map_spread: "Le monde en %{year}"
+      fields:
+        year: "Année"
+        distance: "Distance"
+        countries: "Pays"
+        cities: "Villes"
+        new_countries: "Premières entrées"
+        busiest_month: "Mois le plus actif"
+      visas: "Entrées"
+      first_entry: "Première entrée"
+      days:
+        one: "%{count} jour"
+        other: "%{count} jours"
+      places_hidden: "Les lieux de ce passeport sont privés."
+      log: "Carnet de voyage"
+      by_month: "Par mois"
+      peak: "Pic"
+      transport: "Moyens de transport"
+      issued: "Délivré par Dawarich à partir d'un historique de positions que son titulaire conserve lui-même."
+      share_page: "Partager une page"
+      page: "Page %{number}"

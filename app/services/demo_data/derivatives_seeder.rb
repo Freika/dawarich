@@ -112,10 +112,9 @@ class DemoData::DerivativesSeeder
     return if rows.blank?
 
     buckets = Hash.new { |h, k| h[k] = { days: [], prague: false } }
-    # day_offset 0 is the fixture's seed day. PointsSeeder maps the end of
-    # that day onto the anchor (the start of today), so it is yesterday.
-    seed_day = @anchor.to_date - 1
 
+    # The seed day (day_offset 0) ends at the anchor, like the points do.
+    seed_day = @anchor.to_date - 1
     rows.each do |row|
       date = seed_day + row['day_offset'].to_i
       bucket = buckets[[date.year, date.month]]

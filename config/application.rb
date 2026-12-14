@@ -14,6 +14,7 @@ module Dawarich
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
+    config.active_record.enumerate_columns_in_select_statements = true
 
     # The 8.1 default, :json_allow_marshal, Marshal-loads any signed message
     # that looks like Marshal, so a known SECRET_KEY_BASE becomes code
@@ -35,7 +36,7 @@ module Dawarich
     # in config/environments, which are processed later.
     #
     config.time_zone = ENV.fetch('TIME_ZONE', 'Europe/Berlin')
-    config.i18n.available_locales = %i[en de es fr pl ca zh]
+    config.i18n.available_locales = %i[en de es fr pl ca zh ru]
     config.i18n.default_locale = :en
     # config.eager_load_paths << Rails.root.join("extras")
 
@@ -49,6 +50,7 @@ module Dawarich
     end
 
     config.active_job.queue_adapter = :sidekiq
+    config.active_job.log_arguments = false
 
     config.action_mailer.preview_paths << Rails.root.join('spec/mailers/previews').to_s
 

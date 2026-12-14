@@ -3,6 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe 'OTP challenge preserves the sign-in session locale', type: :request do
+  # With no account at all, sign-in and sign-up redirect to first-admin setup.
+  before { create(:user) }
+
   let(:password) { 'synthetic-password-123' }
   let(:user) do
     create(:user, password: password, otp_secret: User.generate_otp_secret, otp_required_for_login: true)

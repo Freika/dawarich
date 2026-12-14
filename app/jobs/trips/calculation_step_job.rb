@@ -19,6 +19,15 @@ class Trips::CalculationStepJob < ApplicationJob
 
   private
 
+  # The owner is loaded once, so a deletion during the calculation cannot turn
+  # it into nil halfway; a soft-deleted owner's trip is discarded like a missing one.
+  def find_trip_with_owner(trip_id)
+    trip = Trip.find(trip_id)
+    return trip if trip.user
+
+    raise ActiveRecord::RecordNotFound.new("Trip #{trip_id} belongs to a deleted user", 'User', 'id', trip.user_id)
+  end
+
   def broadcast_section(trip, distance_unit, section)
     Turbo::StreamsChannel.broadcast_update_to(
       trip,

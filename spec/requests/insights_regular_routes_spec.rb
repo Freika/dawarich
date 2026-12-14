@@ -109,6 +109,18 @@ RSpec.describe 'Regular routes on /insights', :regular_routes, type: :request do
     expect(slides).to be_empty
   end
 
+  it 'leaves out a route whose place was moved into a privacy zone after the routes were cached' do
+    clinic = create(:place, user:, name: 'Clinic', latitude: 52.60, longitude: 13.60, lonlat: 'POINT(13.60 52.60)')
+    create(:tag, :privacy_zone, user:, places: [clinic])
+    commute_week(from: home, to: office)
+    expect(slides.size).to eq(1)
+
+    office.update!(latitude: 52.60, longitude: 13.60, lonlat: 'POINT(13.60 52.60)')
+
+    expect(card.text).not_to include('Office')
+    expect(card.to_html).not_to include('13.6')
+  end
+
   it 'shows the rest of the details when route detection fails in the database' do
     allow(RegularRoutes::Detector).to receive(:new).and_raise(ActiveRecord::StatementInvalid, 'GEOSIntersects')
 

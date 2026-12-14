@@ -306,6 +306,7 @@ RSpec.describe '/settings/users', type: :request do
           before do
             sign_in admin
             allow(Devise).to receive(:mailer_sender).and_return('test@dawarich.app')
+            allow(DawarichSettings).to receive(:email_configured?).and_return(true)
           end
 
           it 'sends a password reset email' do

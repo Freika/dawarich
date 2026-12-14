@@ -68,6 +68,11 @@ class Visit < ApplicationRecord
     deleted_at.present?
   end
 
+  # The opposite of the active scope.
+  def tombstone?
+    soft_deleted? || declined?
+  end
+
   def confidence_band
     return nil if confidence.nil?
     return :high if confidence >= 70
