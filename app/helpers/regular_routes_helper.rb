@@ -14,7 +14,10 @@ module RegularRoutesHelper
 
   def regular_route_rows(routes, distance_unit:)
     routes = routes.first(CARD_LIMIT)
-    places = current_user.places.where(id: routes.flat_map { [it.origin_place_id, it.destination_place_id] })
+    # Masked here too: the cache key follows zone edits, not a place moved into one.
+    places = current_privacy_zone_masker.mask_places(
+      current_user.places.where(id: routes.flat_map { [it.origin_place_id, it.destination_place_id] })
+    )
     names = places.pluck(:id, :name).to_h
     spots = places.pluck(:id, Arel.sql('ST_X(places.lonlat::geometry)'), Arel.sql('ST_Y(places.lonlat::geometry)'))
                   .to_h { |id, lon, lat| [id, [lon, lat]] }

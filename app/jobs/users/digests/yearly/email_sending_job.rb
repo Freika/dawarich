@@ -11,6 +11,7 @@ class Users::Digests::Yearly::EmailSendingJob < ApplicationJob
 
     return unless user.safe_settings.yearly_digest_emails_enabled?
     return if digest.blank?
+    return if digest.year >= Time.current.year
     return if digest.sent_at.present?
     return if digest.distance.to_i.zero?
 

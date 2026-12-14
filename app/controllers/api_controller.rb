@@ -29,7 +29,7 @@ class ApiController < ApplicationController
   end
 
   def set_version_header
-    authenticated = api_key.present? && current_api_user.present?
+    authenticated = current_api_user.present?
     message = "Hey, I'm alive#{authenticated ? ' and authenticated' : ''}!"
 
     response.set_header('X-Dawarich-Response', message)
@@ -154,8 +154,27 @@ class ApiController < ApplicationController
     false
   end
 
+  # External clients authenticate with their API key. The web app sends no key
+  # and rides on the browser's sign-in session instead, so the key is never
+  # rendered into a page. A request that carries a key is judged by the key
+  # alone: a wrong key is a 401, never a fall-through to the session.
   def current_api_user
-    @current_api_user ||= User.find_by(api_key:)
+    return @current_api_user if defined?(@current_api_user)
+
+    @current_api_user = api_key.present? ? User.find_by(api_key:) : session_api_user
+  end
+
+  # A cookie travels with any request the browser makes, so a session counts
+  # only for reads or for writes that prove they came from our own pages
+  # (the X-CSRF-Token header). A forged write is treated as unauthenticated.
+  # A refused write from a signed-in browser is logged with Rails' reason, as
+  # an Origin mismatch behind a misconfigured proxy otherwise looks like a
+  # lost session.
+  def session_api_user
+    return current_user if verified_request?
+
+    Rails.logger.warn("API session write refused: #{unverified_request_warning_message}") if current_user
+    nil
   end
 
   def api_key

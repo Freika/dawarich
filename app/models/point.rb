@@ -187,25 +187,32 @@ class Point < ApplicationRecord
 
   private
 
-  # Metrics/AbcSize
+  # A point inside a Privacy Zone goes to no live channel: not the owner's
+  # live map and not the family.
   def broadcast_coordinates
-    if user.safe_settings.live_map_enabled && !Maps::PrivacyZoneMasker.new(user).in_zone?(lon, lat)
-      PointsChannel.broadcast_to(
-        user,
-        [
-          lat,
-          lon,
-          battery.to_s,
-          altitude.to_s,
-          timestamp.to_s,
-          velocity.to_s,
-          id.to_s,
-          country_name.to_s
-        ]
-      )
-    end
+    live_map = user.safe_settings.live_map_enabled
+    family = should_broadcast_to_family?
+    return unless live_map || family
+    return if Maps::PrivacyZoneMasker.new(user).in_zone?(lon, lat)
 
-    broadcast_to_family if should_broadcast_to_family?
+    broadcast_to_live_map if live_map
+    broadcast_to_family if family
+  end
+
+  def broadcast_to_live_map
+    PointsChannel.broadcast_to(
+      user,
+      [
+        lat,
+        lon,
+        battery.to_s,
+        altitude.to_s,
+        timestamp.to_s,
+        velocity.to_s,
+        id.to_s,
+        country_name.to_s
+      ]
+    )
   end
 
   # family_sharing_enabled? goes first: it answers from already-loaded data,

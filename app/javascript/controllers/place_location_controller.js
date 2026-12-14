@@ -14,10 +14,13 @@ export default class extends Controller {
 
   async connect() {
     this.disposed = false
+    // 0,0 means no spot yet (a new Home): show the world and no pin, rather
+    // than a pin on the empty ocean off West Africa.
+    const hasSpot = Boolean(this.latitudeValue || this.longitudeValue)
     const center = [this.longitudeValue, this.latitudeValue]
     const map = await MapInitializer.initialize(this.mapTarget, {
-      center,
-      zoom: this.latitudeValue || this.longitudeValue ? 14 : 2,
+      center: hasSpot ? center : [0, 20],
+      zoom: hasSpot ? 14 : 1,
       vectorTilesUrl: this.tilesUrlValue || null,
       tilesFallback: this.tilesFallbackValue,
     })
@@ -26,14 +29,9 @@ export default class extends Controller {
       return
     }
     this.map = map
-    this.marker = new maplibregl.Marker({ draggable: this.editableValue })
-      .setLngLat(center)
-      .addTo(map)
+    if (hasSpot) this.placeMarker(center)
     if (this.editableValue) {
       map.on("click", (event) => this.setCoordinates(event.lngLat))
-      this.marker.on("dragend", () =>
-        this.setCoordinates(this.marker.getLngLat()),
-      )
     }
     // Fields filled while the map was loading (e.g. an early geolocation answer).
     if (
@@ -48,7 +46,7 @@ export default class extends Controller {
   setCoordinates({ lat, lng }) {
     this.latitudeTarget.value = lat.toFixed(6)
     this.longitudeTarget.value = lng.toFixed(6)
-    this.marker.setLngLat([lng, lat])
+    this.placeMarker([lng, lat])
     this.showCoordinates(lat, lng)
     for (const field of [this.latitudeTarget, this.longitudeTarget]) {
       field.dispatchEvent(new Event("input", { bubbles: true }))
@@ -66,9 +64,24 @@ export default class extends Controller {
       Math.abs(lng) > 180
     )
       return
-    this.marker.setLngLat([lng, lat])
+    this.placeMarker([lng, lat])
     this.showCoordinates(lat, lng)
     this.map.easeTo({ center: [lng, lat], zoom: 14 })
+  }
+
+  placeMarker(lngLat) {
+    if (this.marker) {
+      this.marker.setLngLat(lngLat)
+      return
+    }
+    this.marker = new maplibregl.Marker({ draggable: this.editableValue })
+      .setLngLat(lngLat)
+      .addTo(this.map)
+    if (this.editableValue) {
+      this.marker.on("dragend", () =>
+        this.setCoordinates(this.marker.getLngLat()),
+      )
+    }
   }
 
   showCoordinates(lat, lng) {

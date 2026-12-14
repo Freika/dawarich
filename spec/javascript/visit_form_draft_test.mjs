@@ -39,7 +39,6 @@ const place = {
 }
 function controller() {
   return {
-    apiKeyValue: "test",
     editingVisitId: null,
     latitudeInputTarget: field(52),
     longitudeInputTarget: field(13),
@@ -55,7 +54,7 @@ function controller() {
 }
 class Search {
   constructor(...args) {
-    this.options = args[5]
+    this.options = args[4]
   }
   distanceMeters(lat) {
     return lat === 52 ? 20 : 200

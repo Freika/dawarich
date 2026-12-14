@@ -11,8 +11,8 @@
     "trix": "^2.1.19"
   },
   "engines": {
-    "node": "18.17.1",
-    "npm": "9.6.7"
+    "node": "22.24.0",
+    "npm": "10.9.9"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.11",

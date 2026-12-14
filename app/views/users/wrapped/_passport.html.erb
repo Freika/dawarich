@@ -1,0 +1,97 @@
+<%# Locals: passport (Users::Digests::Wrapped::Passport), cta (show the "make your own" back cover) %>
+<% stamps = passport.stamps %>
+<% pages = stamps.each_slice(6).map { |page_stamps| [:stamps, page_stamps] } %>
+<% pages << [:entries, stamps] if stamps.any? { |stamp| stamp[:cities].any? || stamp[:days] } %>
+<% pages << [:cities, passport.loose_cities] if stamps.empty? && passport.loose_cities.any? %>
+<% pages << [:log, nil] if passport.log? %>
+<% page_number = 1 %>
+<div class="pp" data-controller="passport" data-passport-scene-key="summary">
+  <section class="pp-closed" aria-label="<%= t('wrapped.passport.cover_title') %> <%= passport.year %>">
+    <div class="pp-cover" data-passport-target="cover">
+      <span class="pp-cover__issuer">Dawarich</span>
+      <%= icon 'passport-emblem', library: 'wrapped', class: 'pp-cover__emblem' %>
+      <p class="pp-cover__title"><%= t('wrapped.passport.cover_title') %></p>
+      <p class="pp-cover__year"><%= passport.year %></p>
+      <% if passport.distance %>
+        <p class="pp-cover__foot"><%= passport.distance %></p>
+      <% end %>
+    </div>
+    <a href="#pp-map" class="pp-open" data-action="passport#open" data-testid="wrapped-open">
+      <%= t('wrapped.passport.open') %>
+    </a>
+  </section>
+
+  <section id="pp-map" class="pp-spread pp-spread--map" data-testid="wrapped-scene-summary">
+    <div class="pp-page pp-paper--mint">
+      <header class="pp-page__head">
+        <h2 class="pp-page__title"><%= t('wrapped.passport.map_spread', year: passport.year) %></h2>
+        <span class="pp-page__number"><%= t('wrapped.passport.page', number: page_number) %></span>
+      </header>
+      <% if passport.map? %>
+        <figure class="pp-map">
+          <%= wrapped_passport_map(passport) %>
+          <%= wrapped_passport_loupe(passport) %>
+        </figure>
+      <% else %>
+        <p class="pp-note"><%= t('wrapped.passport.places_hidden') %></p>
+      <% end %>
+      <dl class="pp-fields">
+        <div class="pp-field"><dt><%= t('wrapped.passport.fields.year') %></dt><dd><%= passport.year %></dd></div>
+        <% if passport.distance %>
+          <div class="pp-field pp-field--lead">
+            <dt><%= t('wrapped.scenes.distance.title') %></dt>
+            <dd data-passport-target="count"><%= passport.distance %></dd>
+          </div>
+        <% end %>
+        <% if passport.countries_count&.positive? %>
+          <div class="pp-field">
+            <dt><%= t('wrapped.passport.fields.countries') %></dt>
+            <dd data-passport-target="count"><%= passport.countries_count %></dd>
+          </div>
+        <% end %>
+        <% if passport.cities_count&.positive? %>
+          <div class="pp-field">
+            <dt><%= t('wrapped.passport.fields.cities') %></dt>
+            <dd data-passport-target="count"><%= passport.cities_count %></dd>
+          </div>
+        <% end %>
+        <% if passport.new_countries_count&.positive? %>
+          <div class="pp-field pp-field--new">
+            <dt><%= t('wrapped.passport.fields.new_countries') %></dt>
+            <dd><%= passport.new_countries_count %></dd>
+          </div>
+        <% end %>
+        <% if (busiest = passport.busiest_month) %>
+          <div class="pp-field">
+            <dt><%= t('wrapped.passport.fields.busiest_month') %></dt>
+            <dd><%= busiest[:name] %></dd>
+          </div>
+        <% end %>
+      </dl>
+      <p class="pp-mrz" aria-hidden="true"><% passport.mrz.each do |line| %><span><%= line %></span><% end %></p>
+    </div>
+  </section>
+
+  <% pages.each_slice(2) do |pair| %>
+    <section class="pp-spread <%= pair.size == 2 ? 'pp-spread--pair' : 'pp-spread--single' %>"
+             data-testid="wrapped-scene-<%= { stamps: 'countries', entries: 'countries', cities: 'cities', log: 'log' }[pair.first.first] %>">
+      <% pair.each_with_index do |(kind, data), side| %>
+        <%= render 'users/wrapped/passport_page', passport: passport, kind: kind, data: data,
+                                                  number: page_number += 1, paper: side.zero? ? 'peach' : 'mint' %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <section class="pp-closed pp-closed--back">
+    <div class="pp-cover pp-cover--back">
+      <%= icon 'passport-emblem', library: 'wrapped', class: 'pp-cover__emblem pp-cover__emblem--small' %>
+      <p class="pp-cover__issued"><%= t('wrapped.passport.issued') %></p>
+      <% if cta %>
+        <h2 class="pp-cover__cta-title"><%= t('wrapped.public.cta_heading') %></h2>
+        <p class="pp-cover__cta-body"><%= t('wrapped.public.cta_body') %></p>
+        <a href="https://dawarich.app/wrapped?utm_source=wrapped&amp;utm_medium=shared_page&amp;utm_campaign=wrapped_2026"
+           class="pp-cta" data-testid="wrapped-cta" target="_blank" rel="noopener"><%= t('wrapped.public.cta_button') %></a>
+      <% end %>
+    </div>
+  </section>
+</div>

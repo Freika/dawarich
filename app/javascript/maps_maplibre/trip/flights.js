@@ -16,7 +16,7 @@ export async function toggleTripFlights(controller) {
   }
 
   if (!controller.flightsGeoJSON) {
-    const apiClient = new ApiClient(controller.apiKeyValue)
+    const apiClient = new ApiClient()
     try {
       controller.flightsGeoJSON = await apiClient.fetchFlights({
         start_at: controller.startedAtValue,

@@ -16,7 +16,7 @@ globalThis.fetch = async (_url, options = {}) => {
   }
 }
 
-SettingsManager.initialize("test-key")
+SettingsManager.initialize()
 const settings = await SettingsManager.sync()
 assert.deepEqual(JSON.parse(JSON.stringify(settings.placesTagFilters)), [
   11,
@@ -38,14 +38,14 @@ await SettingsManager.updateSetting("pointsVisible", false)
 settings.pointsVisible = false
 settings.placesEnabled = true
 
-const loader = new DataLoader(api, "test-key", settings)
+const loader = new DataLoader(api, settings)
 await loader.fetchMapData("2026-06-01", "2026-06-30")
 
 assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{ tag_ids: [12] }])
 
 settings.placesTagFilters = []
 calls.length = 0
-const emptyLoader = new DataLoader(api, "test-key", settings)
+const emptyLoader = new DataLoader(api, settings)
 await emptyLoader.fetchMapData("2026-06-01", "2026-06-30")
 assert.deepEqual(calls, [])
 

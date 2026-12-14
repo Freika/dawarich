@@ -107,4 +107,31 @@ RSpec.describe 'Observed nature and geographic achievements' do
     expect(card.reload.revoked_at).to be_present
     expect(card.events.where(kind: 'revoked').count).to eq(1)
   end
+
+  it 'keeps earned park cards and adds new ones silently when the boundary dataset is replaced' do
+    record(minutes: 30)
+    Achievements::CollectionChecker.new(user).call
+    card = user.achievement_collectibles.find_by!(series: 'park')
+    earned_at = card.earned_at
+
+    upgraded = Exploration::Dataset.create!(version: 'observed-test-v2', completed_at: Time.current)
+    ApplicationRecord.connection.execute(<<~SQL)
+      INSERT INTO exploration_territories(dataset_id,code,name,kind,timezone,boundary,land,land_area)
+      SELECT #{upgraded.id},code,name,kind,timezone,boundary,land,land_area
+      FROM exploration_territories WHERE dataset_id = #{dataset.id}
+      UNION ALL
+      SELECT #{upgraded.id},'park_new','New Park',kind,timezone,boundary,land,land_area
+      FROM exploration_territories WHERE dataset_id = #{dataset.id}
+    SQL
+    allow(Exploration::Geography).to receive_messages(current: upgraded, install!: upgraded)
+
+    expect { Achievements::CollectionChecker.new(user).call }
+      .not_to(change { [user.notifications.count, Achievements::UnlockEvent.count] })
+    expect(card.reload).to have_attributes(level: 1, earned_at: earned_at, revoked_at: nil)
+    expect(card.events.where(kind: 'earned').count).to eq(1)
+    expect(user.achievement_collectibles.find_by!(series: 'park', subject_key: 'park_new').level).to eq(1)
+    expect(Achievements::CollectionState.find_by!(user_id: user.id)).to have_attributes(
+      published_dataset_id: upgraded.id, shareable?: true
+    )
+  end
 end

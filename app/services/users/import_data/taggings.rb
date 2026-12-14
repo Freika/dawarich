@@ -11,7 +11,7 @@ class Users::ImportData::Taggings
   def call
     return 0 unless taggings_data.is_a?(Array)
 
-    Rails.logger.info "Importing #{taggings_data.size} taggings for user: #{user.email}"
+    Rails.logger.info "Importing #{taggings_data.size} taggings for user #{user.id}"
 
     taggings_created = 0
 

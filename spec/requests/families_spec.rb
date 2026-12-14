@@ -148,6 +148,67 @@ RSpec.describe 'Family', type: :request do
     end
   end
 
+  describe 'delete, leave and remove links' do
+    let(:member) { create(:user) }
+    let!(:member_membership) { create(:family_membership, user: member, family: family) }
+
+    def expect_turbo_only_delete_link(href)
+      links = Nokogiri::HTML(response.body).css(%(a[href="#{href}"][data-turbo-method], a[href="#{href}"][data-method]))
+      expect(links).not_to be_empty
+      links.each do |link|
+        expect(link['data-turbo-method']).to eq('delete')
+        expect(link['data-turbo-confirm']).to be_present
+        expect(link['data-method']).to be_nil
+      end
+    end
+
+    it 'leaves the owner remove and delete links on the family page to Turbo alone' do
+      get '/family'
+      expect_turbo_only_delete_link(family_member_path(member_membership))
+      expect_turbo_only_delete_link(family_path)
+    end
+
+    it 'leaves the member leave link to Turbo alone' do
+      sign_in member
+      get '/family'
+      expect_turbo_only_delete_link(family_member_path(member_membership))
+    end
+
+    it 'leaves the delete link on the edit page to Turbo alone' do
+      get '/family/edit'
+      expect_turbo_only_delete_link(family_path)
+    end
+
+    it 'asks before cancelling an invitation on the family page' do
+      invitation = create(:family_invitation, family: family, invited_by: user)
+      get '/family'
+
+      form = Nokogiri::HTML(response.body).at_css(%(form[action="#{family_invitation_path(invitation.token)}"]))
+      expect(form['data-turbo-confirm']).to be_present
+      expect(form.at_css('input[name="_method"]')['value']).to eq('delete')
+      expect(form.css('[data-method], [data-remote]')).to be_empty
+    end
+
+    context 'when the family plan has lapsed' do
+      before do
+        allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+        user.update!(plan: :pro)
+      end
+
+      it 'leaves the owner remove and delete links to Turbo alone' do
+        get '/family/new'
+        expect_turbo_only_delete_link(family_member_path(member_membership))
+        expect_turbo_only_delete_link(family_path)
+      end
+
+      it 'leaves the member leave link to Turbo alone' do
+        sign_in member
+        get '/family/new'
+        expect_turbo_only_delete_link(family_member_path(member_membership))
+      end
+    end
+  end
+
   describe 'PATCH /family' do
     let(:new_attributes) { { family: { name: 'Updated Family Name' } } }
 

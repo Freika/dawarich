@@ -8,8 +8,8 @@ module Points
 
       class KeyNotConfigured < StandardError
         def initialize(msg = 'ARCHIVE_ENCRYPTION_KEY must be set in production before raw data is archived. ' \
-                             'If this instance already has archives, set it to the current SECRET_KEY_BASE value ' \
-                             'so they keep the same key; otherwise generate one with `bin/rails secret`.')
+                             'Generate one with `bin/rails secret`. Archives written before it was set ' \
+                             'stay readable.')
           super
         end
       end
@@ -51,26 +51,30 @@ module Points
         # Call after changing ARCHIVE_ENCRYPTION_KEY to clear the cached encryptors.
         def reset!
           @encryptor = nil
-          @legacy_encryptor = nil
+          @decryptors = nil
         end
 
         private
 
         def decrypt_and_verify(data)
-          encryptor.decrypt_and_verify(data)
-        rescue ActiveSupport::MessageEncryptor::InvalidMessage
-          raise unless explicit_key
+          decryptors.each do |decryptor|
+            return decryptor.decrypt_and_verify(data)
+          rescue ActiveSupport::MessageEncryptor::InvalidMessage
+            next
+          end
+          raise ActiveSupport::MessageEncryptor::InvalidMessage
+        end
 
-          # Archives written before ARCHIVE_ENCRYPTION_KEY was set used SECRET_KEY_BASE.
-          legacy_encryptor.decrypt_and_verify(data)
+        # Archives written before ARCHIVE_ENCRYPTION_KEY was set used SECRET_KEY_BASE:
+        # the current one, the placeholder a generated key replaced, or the Compose
+        # placeholder an instance ran with before SECRET_KEY_BASE was changed.
+        def decryptors
+          @decryptors ||= [explicit_key, Dawarich::SecretKeyBase.legacy, *Dawarich::SecretKeyBase::PLACEHOLDER_VALUES]
+                          .compact.uniq.map { |secret| build_encryptor(secret) }
         end
 
         def encryptor
-          @encryptor ||= build_encryptor(explicit_key || Rails.application.secret_key_base)
-        end
-
-        def legacy_encryptor
-          @legacy_encryptor ||= build_encryptor(Rails.application.secret_key_base)
+          @encryptor ||= build_encryptor(explicit_key || Dawarich::SecretKeyBase.legacy)
         end
 
         # Not .presence: an instance that ran with an empty value encrypted with

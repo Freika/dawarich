@@ -1,0 +1,151 @@
+ca:
+  wrapped:
+    scenes:
+      distance:
+        title: "Distància recorreguda"
+      countries:
+        title: "Països"
+        new:
+          one: "1 nou aquest any"
+          other: "%{count} nous aquest any"
+        all_time:
+          one: "1 en total"
+          other: "%{count} en total"
+      cities:
+        title: "Ciutats"
+        new:
+          one: "1 nova aquest any"
+          other: "%{count} noves aquest any"
+        all_time:
+          one: "1 en total"
+          other: "%{count} en total"
+      busiest_month:
+        title: "Mes més actiu"
+      transport:
+        title: "Com t'has desplaçat"
+        mode: "%{mode} %{percentage}%"
+      year_over_year:
+        title: "En comparació amb %{year}"
+        detail: "Països %{countries} · Ciutats %{cities}"
+      summary:
+        title: "El teu any en resum"
+        countries:
+          one: "1 país"
+          other: "%{count} països"
+        cities:
+          one: "1 ciutat"
+          other: "%{count} ciutats"
+    card:
+      eyebrow: "Els meus viatges del %{year}"
+    show:
+      title: "El teu Wrapped del %{year}"
+      back: "Torna al resum"
+      previous: "Anterior"
+      next: "Següent"
+      share: "Comparteix"
+      download: "Baixa"
+      share_failed: "No s’ha pogut preparar la imatge. Torna-ho a provar."
+      link_copied: "Enllaç copiat"
+      hidden_from_public: "Amagat a la teva targeta pública. Activa-ho a sota per compartir-ho."
+      not_enough_data: "Encara no hi ha prou dades per a un Wrapped. Quan els teus punts tinguin països assignats, el teu any apareixerà aquí."
+    panel:
+      title: "Comparteix el teu Wrapped"
+      enabled: "Enllaç públic"
+      enabled_hint: "Qualsevol persona amb l’enllaç pot veure la versió pública del teu any."
+      visibility_heading: "Mostra a la targeta i la pàgina públiques"
+      visibility:
+        map: "Mapa dels països visitats"
+        distance: "Distància"
+        counts: "Nombre de països i ciutats"
+        transport: "Com t’has desplaçat"
+        year_over_year: "Comparació amb l’any anterior"
+        city_names: "Noms de ciutats"
+        time_by_country: "Temps per país"
+        monthly: "Gràfic mensual"
+      never_shared: "Els punts i les rutes no es comparteixen mai."
+      link_label: "Enllaç"
+      copy_link: "Copia l’enllaç"
+      sticker_hint: "Afegeix-lo com a adhesiu d’enllaç"
+      link_disabled: "Activa l’enllaç públic per obtenir un URL per compartir."
+      new_link: "Enllaç nou"
+      new_link_confirm: "Vols crear un enllaç nou? L’enllaç actual i els adhesius que l’utilitzen deixaran de funcionar."
+    digests:
+      open_wrapped: "El teu Wrapped"
+      refresh: "Actualitza"
+      never_expires: "Mai"
+    public:
+      description: "Un any de viatges d'un cop d'ull, fet amb Dawarich."
+      cities_heading: "Ciutats visitades"
+      time_by_country_heading: "Temps passat a cada país"
+      monthly_heading: "Distància per mes"
+      month: "Mes"
+      distance: "Distància"
+      cta_heading: "Crea el teu propi Wrapped"
+      cta_body: "Dawarich converteix el teu historial d'ubicacions en un any que pots recordar i compartir."
+      cta_button: "Comença a dawarich.app"
+    nudge:
+      subject: "El teu Wrapped de %{year} ja és a punt"
+      title: "El teu Wrapped de %{year} ja és a punt"
+      content: "Fes un cop d'ull al teu any de viatges."
+      body: "El teu any de viatges %{year} ja és a punt. Aquí tens el teu any d'un cop d'ull."
+      cta: "Obrir el meu Wrapped"
+      alt: "Targeta resum del teu Wrapped de %{year}"
+      footer: "Reps aquest correu perquè els resums anuals per correu estan activats."
+      manage: "Gestionar les preferències de correu"
+    email:
+      title: "El teu Wrapped %{year}, al detall"
+      intro: "El teu any de viatges, amb tots els detalls. Aquest correu és privat, per això també mostra els noms de les ciutats i el temps que vas passar a cada lloc."
+      numbers:
+        heading: "%{year} en xifres"
+        distance: "Distància"
+        countries: "Països"
+        cities: "Ciutats"
+      first_time:
+        heading: "Primeres visites"
+        countries: "Països nous"
+        cities: "Ciutats noves"
+        more: "+%{count} més"
+      time:
+        countries: "Més temps, per país"
+        cities: "Més temps, per ciutat"
+      monthly:
+        heading: "Distància per mes"
+      transport:
+        heading: "Com t'has desplaçat"
+      year_over_year:
+        heading: "Comparat amb %{year}"
+      all_time:
+        heading: "Totals de tots els temps"
+        note: "De tots els anys que has registrat, no només d'aquest."
+      share:
+        body: "Vols compartir el teu any? Obre el teu Wrapped i tria què es fa públic."
+        cta: "Comparteix el meu Wrapped"
+      upsell:
+        title: "Mira el teu historial complet més enllà de 12 mesos"
+        body: "El teu pla cobreix els últims 12 mesos del teu historial. Amb l'historial complet pots tornar a mirar cada any que has registrat."
+        cta: "Veure els plans"
+    passport:
+      cover_title: "Passaport de viatge"
+      open: "Obre el passaport"
+      mrz_name: "Viatger"
+      map_spread: "El món el %{year}"
+      fields:
+        year: "Any"
+        distance: "Distància"
+        countries: "Països"
+        cities: "Ciutats"
+        new_countries: "Primeres entrades"
+        busiest_month: "Mes més actiu"
+      visas: "Entrades"
+      first_entry: "Primera entrada"
+      days:
+        one: "%{count} dia"
+        other: "%{count} dies"
+      places_hidden: "Els llocs d'aquest passaport són privats."
+      log: "Diari de viatge"
+      by_month: "Per mesos"
+      peak: "Màxim"
+      transport: "Mitjans de transport"
+      issued: "Expedit per Dawarich a partir d'un historial d'ubicacions que en guarda el titular."
+      share_page: "Comparteix una pàgina"
+      page: "Pàgina %{number}"

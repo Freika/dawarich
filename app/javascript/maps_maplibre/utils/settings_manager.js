@@ -81,7 +81,9 @@ export const BACKEND_SETTINGS_MAP = {
 
 // biome-ignore lint/complexity/noStaticOnlyClass: retain the established public API
 export class SettingsManager {
-  static apiKey = null
+  // Backend calls wait for initialize(): the map page sets it up once the
+  // signed-in user's map is on screen.
+  static initialized = false
   static cachedSettings = null
   // False until settings load from the server; saving is refused meanwhile so
   // a partial snapshot can never overwrite the stored settings.
@@ -89,11 +91,11 @@ export class SettingsManager {
   static saveQueue = Promise.resolve()
 
   /**
-   * Initialize settings manager with API key
-   * @param {string} apiKey - User's API key for backend requests
+   * Initialize settings manager. Requests authenticate with the browser's
+   * sign-in session.
    */
-  static initialize(apiKey) {
-    SettingsManager.apiKey = apiKey
+  static initialize() {
+    SettingsManager.initialized = true
     SettingsManager.cachedSettings = null
     SettingsManager.loaded = false
   }
@@ -158,8 +160,8 @@ export class SettingsManager {
    * @returns {Promise<Object|null>} Settings, or null when loading failed
    */
   static async loadFromBackend() {
-    if (!SettingsManager.apiKey) {
-      console.warn("[Settings] API key not set, cannot load from backend")
+    if (!SettingsManager.initialized) {
+      console.warn("[Settings] Not initialized, cannot load from backend")
       return null
     }
 
@@ -180,10 +182,14 @@ export class SettingsManager {
     }
   }
 
+  // Same as utils/api_headers, inlined: spec/regressions harnesses load this
+  // file without its imports.
   static _headers() {
     return {
-      Authorization: `Bearer ${SettingsManager.apiKey}`,
       "Content-Type": "application/json",
+      "X-CSRF-Token":
+        globalThis.document?.querySelector('meta[name="csrf-token"]')
+          ?.content ?? "",
     }
   }
 
@@ -244,8 +250,8 @@ export class SettingsManager {
    * @returns {Promise<Object|null>} API response data or null on failure
    */
   static async saveToBackend(settings) {
-    if (!SettingsManager.apiKey) {
-      console.warn("[Settings] API key not set, cannot save to backend")
+    if (!SettingsManager.initialized) {
+      console.warn("[Settings] Not initialized, cannot save to backend")
       return null
     }
     if (!SettingsManager.loaded) {
@@ -357,7 +363,7 @@ export class SettingsManager {
    * @returns {Promise<Object|null>} Settings after the reset, or null on failure
    */
   static async resetToDefaults(keys = null) {
-    if (!SettingsManager.apiKey) return null
+    if (!SettingsManager.initialized) return null
 
     const query = keys
       ? `?${keys.map((key) => `keys[]=${encodeURIComponent(key)}`).join("&")}`
