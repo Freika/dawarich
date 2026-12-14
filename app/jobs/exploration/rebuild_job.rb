@@ -5,6 +5,9 @@ class Exploration::RebuildJob < ApplicationJob
 
   def perform(user_id)
     user = User.find_by(id: user_id)
-    Exploration::Rebuild.new(user).call if user
+    # A job queued during a long rebuild must not start another one right after it.
+    return if user.nil? || Exploration::State.settled_for?(user)
+
+    Exploration::Rebuild.new(user).call
   end
 end
