@@ -41,8 +41,8 @@ export class LazyLoader {
 
   async #load(name) {
     const paths = {
-      fog: () => import("../layers/fog_layer.js"),
-      scratch: () => import("../layers/scratch_layer.js"),
+      fog: () => import("maps_maplibre/layers/fog_layer"),
+      scratch: () => import("maps_maplibre/layers/scratch_layer"),
     }
 
     const loader = paths[name]

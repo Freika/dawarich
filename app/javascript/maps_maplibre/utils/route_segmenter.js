@@ -1,4 +1,4 @@
-import { greatCircleLines } from "./flight_arcs"
+import { greatCircleLines } from "maps_maplibre/utils/flight_arcs"
 
 /**
  * RouteSegmenter - Utility for converting points into route segments

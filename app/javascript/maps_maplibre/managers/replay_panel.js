@@ -1,9 +1,9 @@
 import { ReplayMarkerLayer } from "maps_maplibre/layers/replay_marker_layer"
 import { ReplayManager } from "maps_maplibre/managers/replay_manager"
-import { displays } from "./replay_panel/displays"
-import { photos } from "./replay_panel/photos"
-import { playback } from "./replay_panel/playback"
-import { range } from "./replay_panel/range"
+import { displays } from "maps_maplibre/managers/replay_panel/displays"
+import { photos } from "maps_maplibre/managers/replay_panel/photos"
+import { playback } from "maps_maplibre/managers/replay_panel/playback"
+import { range } from "maps_maplibre/managers/replay_panel/range"
 
 // ponytail: past this many days one day is too narrow to hit on a shared
 // scrubber, so it goes back to one day at a time. Zoomable scale if needed.

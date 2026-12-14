@@ -1,3 +1,4 @@
+import { SelectedVisitsPanel } from "controllers/maps/maplibre/selected_visits_panel"
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
 import { SelectedPointsLayer } from "maps_maplibre/layers/selected_points_layer"
@@ -5,7 +6,6 @@ import { SelectionLayer } from "maps_maplibre/layers/selection_layer"
 import { pointsToGeoJSON } from "maps_maplibre/utils/geojson_transformers"
 import { anomaliesVisible } from "maps_maplibre/utils/layer_dependencies"
 import { SettingsManager } from "maps_maplibre/utils/settings_manager"
-import { SelectedVisitsPanel } from "./selected_visits_panel"
 
 /**
  * Manages area selection and bulk operations for Maps V2

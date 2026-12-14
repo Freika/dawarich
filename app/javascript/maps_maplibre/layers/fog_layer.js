@@ -1,4 +1,4 @@
-import { FogHexagonSource } from "./fog_hexagon_source"
+import { FogHexagonSource } from "maps_maplibre/layers/fog_hexagon_source"
 
 /**
  * Fog of war layer

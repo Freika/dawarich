@@ -1,4 +1,8 @@
-import { dateRange, fetchPagesInOrder, maskPrivacyZones } from "./helpers"
+import {
+  dateRange,
+  fetchPagesInOrder,
+  maskPrivacyZones,
+} from "maps_maplibre/services/api/helpers"
 
 /** Visit and Place reads and writes. Mixed into ApiClient; `this` is the client. */
 export const visitsPlacesApi = {

@@ -3,7 +3,7 @@ import {
   escapeAttribute,
   escapeHtml,
   formatTimestamp,
-} from "../utils/geojson_transformers"
+} from "maps_maplibre/utils/geojson_transformers"
 
 /**
  * Factory for creating photo popups

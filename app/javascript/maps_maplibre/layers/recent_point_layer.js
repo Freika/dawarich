@@ -1,7 +1,7 @@
 import { formatDateTime } from "i18n"
 import * as maplibregl from "maplibre-gl"
-import { escapeHtml } from "../utils/geojson_transformers"
-import { BaseLayer } from "./base_layer"
+import { BaseLayer } from "maps_maplibre/layers/base_layer"
+import { escapeHtml } from "maps_maplibre/utils/geojson_transformers"
 
 /**
  * Recent point layer for displaying the user's most recent location

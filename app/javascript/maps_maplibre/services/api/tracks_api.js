@@ -1,4 +1,7 @@
-import { fetchRemainingPages, maskPrivacyZones } from "./helpers"
+import {
+  fetchRemainingPages,
+  maskPrivacyZones,
+} from "maps_maplibre/services/api/helpers"
 
 /** Track reads. Mixed into ApiClient; `this` is the client. */
 export const tracksApi = {

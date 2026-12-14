@@ -1,4 +1,4 @@
-import { BaseLayer } from "./base_layer"
+import { BaseLayer } from "maps_maplibre/layers/base_layer"
 
 /**
  * Layer for displaying selected points with distinct styling

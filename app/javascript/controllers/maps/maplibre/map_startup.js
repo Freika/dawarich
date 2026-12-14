@@ -1,7 +1,7 @@
+import { MapInitializer } from "controllers/maps/maplibre/map_initializer"
 import * as maplibregl from "maplibre-gl"
 import { loadLastView, saveView } from "maps_maplibre/utils/map_view_store"
 import { syncSidebarLayout } from "maps_maplibre/utils/sidebar_layout"
-import { MapInitializer } from "./map_initializer"
 
 /** Whether the browser can create a WebGL2 context. */
 export function isWebGLSupported() {

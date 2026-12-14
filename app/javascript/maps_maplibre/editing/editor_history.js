@@ -1,7 +1,7 @@
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
-import { PointEditHistory } from "./point_edit_history"
-import { PointEditHistoryPanel } from "./point_edit_history_panel"
+import { PointEditHistory } from "maps_maplibre/editing/point_edit_history"
+import { PointEditHistoryPanel } from "maps_maplibre/editing/point_edit_history_panel"
 
 // Connects a MapEditor to its undo/redo history and the panel that shows it.
 // The panel is on the map only while editing is on and there is history; a

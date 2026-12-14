@@ -1,4 +1,21 @@
 import { Controller } from "@hotwired/stimulus"
+import { MapDateRange } from "controllers/maps/maplibre/date_range"
+import { FamilyManager } from "controllers/maps/maplibre/family_manager"
+import { InfoPanel } from "controllers/maps/maplibre/info_panel"
+import { LoadingBadge } from "controllers/maps/maplibre/loading_badge"
+import {
+  buildMapFeatures,
+  listenToDocument,
+} from "controllers/maps/maplibre/map_bootstrap"
+import { MapReplayActions } from "controllers/maps/maplibre/map_replay"
+import {
+  initializeMap,
+  isWebGLSupported,
+  loadViewSettings,
+  showWebGLError,
+} from "controllers/maps/maplibre/map_startup"
+import { SettingsController } from "controllers/maps/maplibre/settings_manager"
+import { TimelineMapBridge } from "controllers/maps/maplibre/timeline_map_bridge"
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
 import { CleanupHelper } from "maps_maplibre/utils/cleanup_helper"
@@ -8,20 +25,6 @@ import { performanceMonitor } from "maps_maplibre/utils/performance_monitor"
 import { SettingsManager } from "maps_maplibre/utils/settings_manager"
 import { syncSidebarLayout } from "maps_maplibre/utils/sidebar_layout"
 import { setPrivacyZonesFingerprint } from "maps_maplibre/utils/tile_freshness"
-import { MapDateRange } from "./maplibre/date_range"
-import { FamilyManager } from "./maplibre/family_manager"
-import { InfoPanel } from "./maplibre/info_panel"
-import { LoadingBadge } from "./maplibre/loading_badge"
-import { buildMapFeatures, listenToDocument } from "./maplibre/map_bootstrap"
-import { MapReplayActions } from "./maplibre/map_replay"
-import {
-  initializeMap,
-  isWebGLSupported,
-  loadViewSettings,
-  showWebGLError,
-} from "./maplibre/map_startup"
-import { SettingsController } from "./maplibre/settings_manager"
-import { TimelineMapBridge } from "./maplibre/timeline_map_bridge"
 
 /**
  * Main map controller for Maps V2

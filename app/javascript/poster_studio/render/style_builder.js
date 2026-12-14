@@ -4,7 +4,7 @@ import {
   ROAD_BUCKETS,
   SOURCE_ID,
   SOURCE_MAX_ZOOM,
-} from "../data/protomaps_schema.js"
+} from "poster_studio/data/protomaps_schema"
 
 export const TRACK_SOURCE_ID = "poster-track"
 

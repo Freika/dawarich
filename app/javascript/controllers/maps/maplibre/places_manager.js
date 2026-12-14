@@ -1,8 +1,8 @@
+import { PlacesTagFilters } from "controllers/maps/maplibre/places_tag_filters"
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
 import { SettingsManager } from "maps_maplibre/utils/settings_manager"
 import { setPrivacyZonesFingerprint } from "maps_maplibre/utils/tile_freshness"
-import { PlacesTagFilters } from "./places_tag_filters"
 
 /**
  * Manages places-related operations for Maps V2
