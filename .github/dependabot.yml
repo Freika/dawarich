@@ -30,6 +30,11 @@ updates:
         update-types:
           - 'version-update:semver-major'
           - 'version-update:semver-minor'
+      # Node majors are upgraded by hand: the poster renderer (maplibre-gl-native)
+      # ships prebuilt bindings per Node ABI, and Node 26 broke poster rendering.
+      - dependency-name: 'node'
+        update-types:
+          - 'version-update:semver-major'
 
   - package-ecosystem: 'github-actions'
     directory: '/'
