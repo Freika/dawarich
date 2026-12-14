@@ -693,7 +693,6 @@
           <% if current_user.immich_integration_configured? && current_user.full_access? %>
             <div class="hidden mt-4"
                  data-controller="maps--immich-enrich"
-                 data-maps--immich-enrich-api-key-value="<%= current_user.api_key %>"
                  data-maps--immich-enrich-toggle-btn-value="immich-enrich-toggle-btn"
                  data-maps--immich-enrich-immich-url-value="<%= current_user.safe_settings.immich_url %>">
               <div class="card bg-base-200 shadow-md">

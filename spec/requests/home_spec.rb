@@ -3,6 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe 'Homes', type: :request do
+  # With no account at all, sign-in and sign-up redirect to first-admin setup.
+  before { create(:user) }
+
   describe 'GET /' do
     it 'sends a visitor straight to the sign-in page' do
       get '/'

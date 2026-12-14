@@ -11,7 +11,8 @@
         <div>
           <h2 class="text-2xl font-medium"><%= @user.email %></h2>
           <div class="flex gap-2 mt-2">
-            <% if @user.admin? %>
+            <%# The stored flag, like the edit form: re-enabling the account restores the role. %>
+            <% if @user[:admin] %>
               <span class="badge badge-primary"><%= t('.admin') %></span>
             <% else %>
               <span class="badge badge-ghost"><%= t('.user') %></span>
@@ -133,10 +134,12 @@
           <div class="card-body">
             <h3 class="card-title"><%= t('.actions') %></h3>
             <div class="flex flex-col gap-3">
-              <%= button_to t('.send_password_reset_email'),
-                    send_password_reset_settings_user_path(@user),
-                    method: :post,
-                    class: 'btn btn-outline btn-sm' %>
+              <% if DawarichSettings.email_configured? %>
+                <%= button_to t('.send_password_reset_email'),
+                      send_password_reset_settings_user_path(@user),
+                      method: :post,
+                      class: 'btn btn-outline btn-sm' %>
+              <% end %>
               <%= link_to t('.edit_user'), edit_settings_user_path(@user), class: 'btn btn-primary btn-sm' %>
             </div>
           </div>

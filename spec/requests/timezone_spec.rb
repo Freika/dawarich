@@ -3,6 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe 'Timezone Switching', type: :request do
+  # With no account at all, sign-in and sign-up redirect to first-admin setup.
+  before { create(:user) }
+
   let(:user) { create(:user, settings: { 'timezone' => 'America/New_York' }) }
 
   describe 'ApplicationController timezone switching' do

@@ -220,6 +220,23 @@ RSpec.describe Visits::Suggest do
       end
     end
 
+    context 'when the database connection drops' do
+      before do
+        Sidekiq.redis { |redis| redis.del("visit_suggest_error:user:#{user.id}") }
+        allow(ExceptionReporter).to receive(:call)
+      end
+
+      [ActiveRecord::ConnectionFailed, ActiveRecord::ConnectionNotEstablished].each do |error_class|
+        it "re-raises #{error_class.name.demodulize} without notifying or reporting" do
+          allow(Visits::SmartDetect).to receive(:new).and_raise(error_class, 'database unavailable')
+
+          expect { expect { subject }.to raise_error(error_class, 'database unavailable') }
+            .not_to change(Notification, :count)
+          expect(ExceptionReporter).not_to have_received(:call)
+        end
+      end
+    end
+
     # The Lite plan window is enforced inside `Visits::SmartDetect` (which is
     # what `Visits::Suggest#call` delegates to). The corresponding regression
     # test lives in spec/services/visits/smart_detect_spec.rb.

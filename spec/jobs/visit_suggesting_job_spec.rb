@@ -115,6 +115,35 @@ RSpec.describe VisitSuggestingJob, type: :job do
         described_class.perform_now(user_id: user.id, start_at: start_at, end_at: end_at)
       end
     end
+
+    context 'when the database connection drops' do
+      [ActiveRecord::ConnectionFailed, ActiveRecord::ConnectionNotEstablished].each do |error_class|
+        it "retries after #{error_class.name.demodulize}" do
+          allow(Visits::SmartDetect).to receive(:new).and_raise(error_class, 'database unavailable')
+
+          expect { subject }
+            .to have_enqueued_job(described_class)
+            .with(user_id: user.id, start_at:, end_at:)
+            .on_queue('visit_suggesting')
+            .at(a_value >= 3.seconds.from_now)
+        end
+      end
+
+      it 'raises after the third retry fails' do
+        allow(Visits::SmartDetect).to receive(:new).and_invoke(
+          proc { raise ActiveRecord::ConnectionFailed, 'database disconnected' },
+          proc { raise ActiveRecord::ConnectionNotEstablished, 'database unavailable' }
+        )
+
+        described_class.perform_later(user_id: user.id, start_at:, end_at:)
+        3.times { perform_enqueued_jobs }
+
+        expect { perform_enqueued_jobs }
+          .to raise_error(ActiveRecord::ConnectionNotEstablished, 'database unavailable')
+        expect(enqueued_jobs).to be_empty
+        expect(Visits::SmartDetect).to have_received(:new).exactly(4).times
+      end
+    end
   end
 
   describe 'realtime debounce key' do

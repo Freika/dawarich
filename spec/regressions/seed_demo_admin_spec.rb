@@ -2,19 +2,27 @@
 
 require 'rails_helper'
 
-# Every install, production included, starts with the documented demo admin.
+# Outside development the first admin registers through /setup, so seeds must
+# not create the publicly documented demo account there.
 RSpec.describe 'db/seeds.rb first user' do
   before do
     create(:country)
     create(:region)
     create(:disputed_area)
     Timezone.create!(tzid: 'Etc/UTC', geom: 'SRID=4326;POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))')
-    allow(Rails.env).to receive(:production?).and_return(true)
-    stub_const('ENV', ENV.to_h.merge('INITIAL_ADMIN_EMAIL' => 'admin@example.com',
-                                     'INITIAL_ADMIN_PASSWORD' => 'another-password'))
   end
 
-  it 'creates demo@dawarich.app with the documented password in production' do
+  it 'creates no user in production' do
+    allow(Rails.env).to receive(:production?).and_return(true)
+
+    load Rails.root.join('db/seeds.rb')
+
+    expect(User.count).to eq(0)
+  end
+
+  it 'creates demo@dawarich.app with the documented password in development' do
+    allow(Rails.env).to receive(:development?).and_return(true)
+
     load Rails.root.join('db/seeds.rb')
 
     user = User.sole

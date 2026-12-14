@@ -1,0 +1,60 @@
+ru:
+  notes:
+    flash:
+      saved: Заметка сохранена
+      deleted: Заметка удалена
+      pick_a_point_on_the_map: Выберите точку на карте для этой заметки
+    form:
+      note: Заметка
+      what_happened_here: Что здесь произошло?
+      when: Когда
+      delete: Удалить
+      delete_this_note: Удалить эту заметку?
+      cancel: Отмена
+      save: Сохранить
+    index:
+      notes: Дневник
+      search: Поиск
+      search_placeholder: Искать в заметках
+      from: С
+      to: По
+      clear: Очистить
+      nothing_found: Нет заметок, подходящих под этот поиск
+      no_notes_yet: Заметок пока нет
+      no_notes_yet_hint: Откройте карту, выберите «Добавить заметку» в инструментах и нажмите на место, которое хотите запомнить.
+      open_the_map: Открыть карту
+    note:
+      trip: 'Поездка: %{name}'
+      open_this_day_on_the_map: Открыть этот день на карте
+  map:
+    maplibre:
+      note_modal:
+        map_note: Заметка на карте
+      settings_panel:
+        notes: Заметки
+        show_your_map_notes: Показывать заметки, которые вы оставили на карте
+        add_note: Добавить заметку
+    timeline_feeds:
+      note_entry:
+        edit: Изменить
+      on_this_day:
+        on_this_day: В этот день
+        more: ещё +%{count}
+  javascript:
+    messages:
+      click_on_the_map_to_place_a_note_esc_to: Нажмите на карту, чтобы оставить заметку. Esc — отмена.
+      failed_to_load_notes: Не удалось загрузить заметки
+  shared:
+    navbar:
+      notes: Дневник
+    links:
+      map_notes:
+        notes: Заметки
+  shared_links:
+    map_notes_toggle:
+      label: Показывать мои заметки на карте
+      hint: Показывает текст и время заметок об этом периоде, но не место, где они написаны. Заметки об этом периоде, которые вы напишете позже, тоже появятся.
+  ux_p2:
+    sharing:
+      sections:
+        show_map_notes: Заметки на карте

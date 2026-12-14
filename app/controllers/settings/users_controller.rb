@@ -91,6 +91,10 @@ class Settings::UsersController < ApplicationController
 
   def send_password_reset
     @user = User.find(params[:id])
+    unless DawarichSettings.email_configured?
+      return redirect_to settings_user_url(@user), alert: I18n.t('devise.email_not_configured')
+    end
+
     @user.send_reset_password_instructions
 
     redirect_to settings_user_url(@user),
