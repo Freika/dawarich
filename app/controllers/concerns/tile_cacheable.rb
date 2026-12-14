@@ -16,7 +16,9 @@ module TileCacheable
 
   def show
     started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    # Auth is header-only, so URL-keyed caches need Vary to keep users' tiles apart.
+    # Key clients authenticate by header, so URL-keyed caches need Vary to keep
+    # their tiles apart. The web app rides on its session cookie instead; its tile
+    # URLs carry the user's cache scope (`u`) for the same reason.
     response.headers['Vary'] = [response.headers['Vary'], 'Authorization'].compact.join(', ')
 
     # A partial or unparsable range used to fall back to "now"/whole-account in
@@ -29,13 +31,14 @@ module TileCacheable
                     status: :bad_request
     end
 
-    if cacheable_range?
+    if cacheable_range? && own_cache_scope?
       # Must precede fresh_when, or a 304 goes out without Cache-Control.
       expires_in 5.minutes, public: false
       fresh_when(etag: tile_etag, public: false)
       return if performed?
     else
       # No range means an unbounded scan whose content moves as rows arrive.
+      # A foreign cache scope is never cached either (see own_cache_scope?).
       force_uncacheable_response
     end
 
@@ -73,6 +76,18 @@ module TileCacheable
   end
 
   private
+
+  # Web tile URLs carry the signed-in user's cache scope (`u`), because the
+  # session cookie doesn't key the browser cache. A URL without it, or built for
+  # another scope (a tab left open across a sign-in switch or a key rotation, a
+  # page loaded before an update), is served, but caching it would let the
+  # browser hand one account's tiles to another. Key clients are kept apart by
+  # Vary: Authorization and need no scope.
+  def own_cache_scope?
+    return true if params[:u] == current_api_user.client_cache_scope
+
+    api_key.present? && params[:u].blank?
+  end
 
   # Tiles always mask Privacy Zones.
   def map_read_masked?

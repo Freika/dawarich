@@ -91,26 +91,26 @@ RSpec.describe Achievements::RegionSetChecker do
   end
 
   describe 'flat countries' do
-    let(:normandy) { 'MULTIPOLYGON (((2.0 48.0, 2.0 49.0, 3.0 49.0, 3.0 48.0, 2.0 48.0)))' }
+    let(:luxembourg_geom) { 'MULTIPOLYGON (((5.8 49.4, 5.8 50.2, 6.5 50.2, 6.5 49.4, 5.8 49.4)))' }
 
     before do
-      france = create(:country, name: 'France', iso_a2: 'FR', iso_a3: 'FRA', geom: normandy)
-      create_dwell_points(lon: 2.5, lat: 48.5)
-      user.points.update_all(country_id: france.id)
+      luxembourg = create(:country, name: 'Luxembourg', iso_a2: 'LU', iso_a3: 'LUX', geom: luxembourg_geom)
+      create_dwell_points(lon: 6.1, lat: 49.6)
+      user.points.update_all(country_id: luxembourg.id)
     end
 
     it 'awards a flat country as soon as it is visited' do
       described_class.new(user, notify: true).call
 
-      expect(user.user_achievements.pluck(:achievement_key)).to include('country_fr')
-      expect(user.achievement_unlock_events.pending.pluck(:kind, :key)).to include(%w[geography FR])
-      expect(user.achievement_unlock_events.where(kind: 'set', key: 'country_fr')).to be_empty
+      expect(user.user_achievements.pluck(:achievement_key)).to include('country_lu')
+      expect(user.achievement_unlock_events.pending.pluck(:kind, :key)).to include(%w[geography LU])
+      expect(user.achievement_unlock_events.where(kind: 'set', key: 'country_lu')).to be_empty
     end
 
     it 'awards silently without queueing reveal cards' do
       described_class.new(user, notify: false).call
 
-      expect(user.user_achievements.pluck(:achievement_key)).to include('country_fr')
+      expect(user.user_achievements.pluck(:achievement_key)).to include('country_lu')
       expect(user.achievement_unlock_events).to be_empty
     end
 

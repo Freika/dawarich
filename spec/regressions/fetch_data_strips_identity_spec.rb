@@ -9,10 +9,10 @@ require 'rails_helper'
 # `semantic_type` identity keys the enhanced-import `PlaceWriter` wrote and
 # `find_by_external_id` depends on. The fix merges the Photon payload into
 # the existing `geodata` and stops rewriting `source` for `gpx_waypoint`
-# imports, on both the primary and the sibling (bulk) update paths. It also
-# brings this writer in line with its peers on `store_geodata?`: on an opt-out
-# instance only the import identity and the four osm properties the app itself
-# looks up are kept, not the whole provider payload.
+# imports; geocoding a neighbouring place must not touch the import either.
+# It also brings this writer in line with its peers on `store_geodata?`: on an
+# opt-out instance only the import identity and the four osm properties the app
+# itself looks up are kept, not the whole provider payload.
 RSpec.describe 'ReverseGeocoding::Places::FetchData preserves import identity' do
   let(:user) { create(:user) }
   let(:import) { create(:import, user: user, source: :gpx, name: 'favourites.gpx') }
@@ -136,22 +136,19 @@ RSpec.describe 'ReverseGeocoding::Places::FetchData preserves import identity' d
       expect(place.country).to eq('Germany')
     end
 
-    it 'keeps the sibling path reduced too' do
-      imported, = writer.upsert(extracted)
-      fetch_data(imported.id)
+    it 'reduces the geodata of a place without an import identity too' do
+      place = create(:place, user: user, latitude: 51.3372, longitude: 12.3760, source: :photon)
+      allow(Geocoding::Search).to receive(:call).and_return([street_result])
 
-      neighbour = create(:place, user: user, latitude: 51.3372, longitude: 12.3760, source: :photon)
-      allow(Geocoding::Search).to receive(:call).and_return([street_result, photon_venue_result])
+      fetch_data(place.id)
 
-      fetch_data(neighbour.id)
-
-      expect(neighbour.reload.geodata['properties'].keys)
+      expect(place.reload.geodata['properties'].keys)
         .to match_array(%w[osm_id osm_key osm_value])
     end
   end
 
-  context 'when the imported place comes back as a sibling of another place' do
-    it 'keeps identity and source through the bulk sibling update' do
+  context "when the imported place comes back in another place's lookup" do
+    it 'keeps its identity and source' do
       imported, = writer.upsert(extracted)
       fetch_data(imported.id)
 

@@ -118,6 +118,10 @@ class Auth::AccountLinksController < ApplicationController
   end
 
   def email_fallback
+    unless DawarichSettings.email_configured?
+      return redirect_to(auth_account_link_challenge_path, alert: I18n.t('devise.email_not_configured'))
+    end
+
     pending = pending_oauth_link
     unless pending
       return redirect_to(new_user_session_path,

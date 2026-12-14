@@ -66,8 +66,16 @@ const extensions = [
   "zip",
 ]
 
+// queueAnalyticsEvent (services/analytics_event) appends a signal element.
+const queuedEvents = []
+globalThis.document = {
+  createElement: () => ({ dataset: {} }),
+  body: { appendChild: (node) => queuedEvents.push(node.dataset) },
+}
+
 function fixture() {
   globalThis.uploadFlashes = []
+  queuedEvents.length = 0
   const controller = new UploadController()
   controller.inputTarget = { value: "selected" }
   controller.validateZipValue = false
@@ -168,4 +176,39 @@ test("empty-type supported files survive upload preparation with their bytes and
     }
   }
   assert.deepEqual(globalThis.uploadFlashes, [])
+})
+
+test("an import form reports a rejected selection by its category only", () => {
+  const controller = fixture()
+  controller.analyticsValue = true
+
+  controller.validateFiles([new File(["notes"], "secret-notes.txt")])
+
+  assert.equal(queuedEvents.length, 1)
+  assert.equal(queuedEvents[0].analyticsEventNameValue, "import_upload_failed")
+  assert.deepEqual(JSON.parse(queuedEvents[0].analyticsEventPropsValue), {
+    category: "unsupported_file_type",
+  })
+})
+
+test("an import form reports an upload where no file reached storage", () => {
+  const controller = fixture()
+  controller.analyticsValue = true
+  controller.hiddenFieldCount = () => 0
+  controller.submitTarget = { classList: { toggle() {} } }
+
+  controller.uploadComplete()
+
+  assert.deepEqual(JSON.parse(queuedEvents[0].analyticsEventPropsValue), {
+    category: "upload_failed",
+  })
+})
+
+test("a form without analytics reports nothing", () => {
+  const controller = fixture()
+  controller.analyticsValue = false
+
+  controller.validateFiles([new File(["notes"], "notes.txt")])
+
+  assert.deepEqual(queuedEvents, [])
 })

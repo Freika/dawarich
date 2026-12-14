@@ -1,3 +1,4 @@
+import * as maplibregl from "maplibre-gl"
 import { loadLastView, saveView } from "maps_maplibre/utils/map_view_store"
 import { syncSidebarLayout } from "maps_maplibre/utils/sidebar_layout"
 import { MapInitializer } from "./map_initializer"
@@ -45,24 +46,22 @@ export async function initializeMap(controller) {
   // Reopen at the user's last viewport instead of the zoomed-out globe.
   // When the date range has data, fitBounds overrides this; when it has
   // none, the map stays on the last-known view rather than the world.
-  const lastView = loadLastView(controller.apiKeyValue)
+  // A user with no points at all starts on their Home instead.
+  const homeView = homeStartView(controller)
+  const lastView = homeView || loadLastView(controller.cacheScopeValue)
 
   let map
   try {
-    map = await MapInitializer.initialize(
-      controller.containerTarget,
-      {
-        mapStyle: controller.settings.mapStyle,
-        globeProjection: controller.settings.globeProjection,
-        hiddenTileCategories: controller.settings.hiddenTileCategories || [],
-        disabledPoiGroups: controller.settings.disabledPoiGroups || [],
-        customTheme: controller.settings.customTheme,
-        vectorTilesUrl: controller.settings.vectorTilesUrl,
-        tilesFallback: controller.settings.tilesFallback === true,
-        ...(lastView ? { center: lastView.center, zoom: lastView.zoom } : {}),
-      },
-      controller.apiKeyValue,
-    )
+    map = await MapInitializer.initialize(controller.containerTarget, {
+      mapStyle: controller.settings.mapStyle,
+      globeProjection: controller.settings.globeProjection,
+      hiddenTileCategories: controller.settings.hiddenTileCategories || [],
+      disabledPoiGroups: controller.settings.disabledPoiGroups || [],
+      customTheme: controller.settings.customTheme,
+      vectorTilesUrl: controller.settings.vectorTilesUrl,
+      tilesFallback: controller.settings.tilesFallback === true,
+      ...(lastView ? { center: lastView.center, zoom: lastView.zoom } : {}),
+    })
   } catch (error) {
     // The isWebGLSupported() probe passes, yet the browser can still refuse
     // the map its own context, e.g. iOS Safari past its WebGL context limit.
@@ -81,7 +80,28 @@ export async function initializeMap(controller) {
   }
 
   controller.map = map
+  if (homeView)
+    addHomeMarker(map, homeView.center, controller.homePositionValue.name)
   controller._persistView = () =>
-    saveView(controller.map, controller.apiKeyValue)
+    saveView(controller.map, controller.cacheScopeValue)
   controller.map.on("moveend", controller._persistView)
+}
+
+/**
+ * The server sends a Home only for a user without points: the map has no data
+ * to fit, and the last saved view is usually the zoomed-out globe.
+ */
+export function homeStartView(controller) {
+  if (!controller.hasHomePositionValue) return null
+  const { longitude, latitude } = controller.homePositionValue
+  if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return null
+  return { center: [longitude, latitude], zoom: 13 }
+}
+
+// The Places layer is off by default, so without this marker the Home just
+// picked would not be visible anywhere on the map.
+function addHomeMarker(map, center, name) {
+  const marker = new maplibregl.Marker({ color: "#6366F1" }).setLngLat(center)
+  marker.getElement().setAttribute("aria-label", name || "Home")
+  marker.addTo(map)
 }

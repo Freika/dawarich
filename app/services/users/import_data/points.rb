@@ -26,7 +26,7 @@ class Users::ImportData::Points
   def call
     return 0 unless points_data.respond_to?(:each)
 
-    logger.info "Importing #{collection_description(points_data)} points for user: #{user.email}"
+    logger.info "Importing #{collection_description(points_data)} points for user #{user.id}"
 
     enumerate(points_data) do |point_data|
       add(point_data)
@@ -52,7 +52,7 @@ class Users::ImportData::Points
       end
     else
       @skipped_count += 1
-      logger.debug "Skipped point: invalid data - #{point_data.inspect}"
+      logger.debug 'Skipped point: invalid data'
     end
   end
 
@@ -91,7 +91,6 @@ class Users::ImportData::Points
     return if @buffer.empty?
 
     logger.debug "Processing batch of #{@buffer.size} points"
-    logger.debug "First point in batch: #{@buffer.first.inspect}"
 
     normalized_batch = normalize_point_keys(@buffer)
 
@@ -124,7 +123,6 @@ class Users::ImportData::Points
       @failed_count += @buffer.size
       logger.error "Failed to process point batch: #{e.message}"
       logger.error "Batch size: #{@buffer.size}"
-      logger.error "First point in failed batch: #{@buffer.first.inspect}"
       logger.error "Backtrace: #{e.backtrace.first(5).join('\n')}"
       ExceptionReporter.call(e, 'Failed to process point batch')
     ensure
@@ -196,7 +194,7 @@ class Users::ImportData::Points
 
     has_lonlat || has_coordinates
   rescue StandardError => e
-    logger.debug "Point validation failed: #{e.message} for data: #{point_data.inspect}"
+    logger.debug "Point validation failed: #{e.message}"
     false
   end
 
@@ -241,10 +239,7 @@ class Users::ImportData::Points
     resolve_country_reference(attributes, point_data['country_info'])
     resolve_visit_reference(attributes, point_data['visit_reference'])
 
-    result = attributes.slice(*Point.column_names).symbolize_keys
-
-    logger.debug "Prepared point attributes: #{result.slice(:lonlat, :timestamp, :import_id, :country_id, :visit_id)}"
-    result
+    attributes.slice(*Point.column_names).symbolize_keys
   rescue StandardError => e
     ExceptionReporter.call(e, 'Failed to prepare point attributes')
     nil
@@ -266,8 +261,7 @@ class Users::ImportData::Points
       attributes['import_id'] = import.id
       logger.debug "Resolved import reference: #{import_reference['name']} -> #{import.id}"
     else
-      logger.debug "Import not found for reference: #{import_reference.inspect}"
-      logger.debug "Available imports: #{imports_lookup.keys.inspect}"
+      logger.debug "Import not found for reference (#{imports_lookup.size} imports available)"
     end
   end
 
@@ -307,8 +301,7 @@ class Users::ImportData::Points
       attributes['visit_id'] = visit.id
       logger.debug "Resolved visit reference: #{visit_reference['name']} -> #{visit.id}"
     else
-      logger.debug "Visit not found for reference: #{visit_reference.inspect}"
-      logger.debug "Available visits: #{visits_lookup.keys.inspect}"
+      logger.debug "Visit not found for reference (#{visits_lookup.size} visits available)"
     end
   end
 
@@ -359,7 +352,6 @@ class Users::ImportData::Points
     longitude = point_data['longitude'].to_f
     latitude = point_data['latitude'].to_f
     attributes['lonlat'] = "POINT(#{longitude} #{latitude})"
-    logger.debug "Reconstructed lonlat: #{attributes['lonlat']}"
   end
 
   def normalize_timestamp_for_lookup(timestamp)

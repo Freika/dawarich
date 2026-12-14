@@ -119,38 +119,32 @@ test("low-zoom aggregates are flight-masked only when their full time span overl
   assert.equal(evaluate(filter, { timestamp: 80, max_timestamp: 180 }), true)
 })
 
-test("tile URLs carry no raw api key under any input combination", () => {
+test("tile URLs never carry an api key", () => {
   const cases = [
     {},
     { startAt: "2024-01-01T00:00", endAt: "2024-12-31T23:59" },
-    { apiKey: "secret-key-123" },
-    {
-      apiKey: "secret-key-123",
-      startAt: "2024-01-01T00:00",
-      endAt: "2024-12-31T23:59",
-    },
+    { cacheScope: "scope-1" },
   ]
 
   for (const options of cases) {
-    const layer = new PointsMvtLayer(fakeMap(), options)
-    const url = layer._buildTileUrl()
+    const url = new PointsMvtLayer(fakeMap(), options)._buildTileUrl()
 
-    assert.ok(!url.includes("api_key"), `api_key leaked in: ${url}`)
-    assert.ok(!url.includes("secret-key-123"), `raw key leaked in: ${url}`)
+    assert.ok(!url.includes("api_key"), `api_key in: ${url}`)
   }
 })
 
-test("tile URLs carry a stable non-secret per-user cache partitioner", () => {
-  const layerA = new PointsMvtLayer(fakeMap(), { apiKey: "key-one" })
-  const layerA2 = new PointsMvtLayer(fakeMap(), { apiKey: "key-one" })
-  const layerB = new PointsMvtLayer(fakeMap(), { apiKey: "key-two" })
+test("tile URLs carry the per-user cache scope", () => {
+  // Auth is the session cookie, so the URL is the only thing keeping two
+  // accounts' tiles apart in a shared browser's HTTP cache.
+  const partition = (scope) =>
+    new URLSearchParams(
+      new PointsMvtLayer(fakeMap(), { cacheScope: scope })
+        ._buildTileUrl()
+        .split("?")[1],
+    ).get("u")
 
-  const partitioner = (layer) =>
-    new URLSearchParams(layer._buildTileUrl().split("?")[1]).get("u")
-
-  assert.ok(partitioner(layerA), "u= partitioner missing")
-  assert.equal(partitioner(layerA), partitioner(layerA2))
-  assert.notEqual(partitioner(layerA), partitioner(layerB))
+  assert.equal(partition("scope-1"), "scope-1")
+  assert.notEqual(partition("scope-1"), partition("scope-2"))
 })
 
 test("tile URLs preserve the selected import scope", () => {

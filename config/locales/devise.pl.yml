@@ -2,6 +2,7 @@
 
 pl:
   devise:
+    email_not_configured: "Poczta e-mail nie jest skonfigurowana na tym serwerze, więc nie można wysłać tej wiadomości. Poproś o pomoc administratora serwera."
     confirmations:
       confirmed: "Twój adres e-mail został pomyślnie potwierdzony."
       send_instructions: "Za kilka minut otrzymasz wiadomość e-mail z instrukcją, jak potwierdzić swój adres e-mail."
