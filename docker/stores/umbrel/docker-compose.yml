@@ -1,0 +1,94 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: dawarich_web_1
+      APP_PORT: 3000
+      # Tracking apps (Dawarich mobile, OwnTracks, Overland, Home Assistant) post points
+      # with an API key and cannot send the Umbrel login cookie.
+      PROXY_AUTH_WHITELIST: "/api/*"
+      # Email/password sign-in stays behind the Umbrel login: the seeded admin has a
+      # known password, and self-hosted mobile apps pair with an API key, not a password.
+      PROXY_AUTH_BLACKLIST: "/api/v1/auth/*"
+
+  web:
+    # Pin the multi-arch digest of 1.26.0 (docker buildx imagetools inspect freikin/dawarich:1.26.0) before submitting.
+    image: freikin/dawarich:1.26.0
+    entrypoint: web-entrypoint.sh
+    command: ["bin/rails", "server", "-p", "3000", "-b", "::"]
+    restart: on-failure
+    stop_grace_period: 1m
+    environment:
+      # The entrypoint fixes ownership of the data directories, then drops to this user.
+      PUID: "1000"
+      PGID: "1000"
+      RAILS_ENV: production
+      SELF_HOSTED: "true"
+      STORE_GEODATA: "true"
+      RAILS_LOG_TO_STDOUT: "true"
+      SIDEKIQ_EMBEDDED: "true"
+      WEB_CONCURRENCY: "0"
+      BACKGROUND_PROCESSING_CONCURRENCY: "2"
+      DATABASE_HOST: dawarich_postgres_1
+      DATABASE_PORT: "5432"
+      DATABASE_USERNAME: dawarich
+      DATABASE_PASSWORD: ${APP_DAWARICH_DB_PASSWORD}
+      DATABASE_NAME: dawarich
+      REDIS_URL: redis://dawarich_redis_1:6379/0
+      # Empty list turns Rails host authorization off, so umbrel.local, renamed
+      # .local hosts, LAN IPs and Tailscale names all work.
+      APPLICATION_HOSTS: ""
+      # Umbrel serves HTTPS in front of the app; "https" here would make Rails
+      # redirect the internal healthcheck.
+      APPLICATION_PROTOCOL: http
+      TIME_ZONE: ${TIME_ZONE:-Etc/UTC}
+      SECRET_KEY_BASE: ${APP_DAWARICH_SECRET_KEY_BASE}
+      ARCHIVE_ENCRYPTION_KEY: ${APP_DAWARICH_ARCHIVE_ENCRYPTION_KEY}
+    volumes:
+      # Not data/storage: umbrelOS rewrites ${APP_DATA_DIR}/data/storage to the app's
+      # home folder, outside data/, so it would not move with the app's data.
+      - ${APP_DATA_DIR}/data/uploads:/var/app/storage
+      - ${APP_DATA_DIR}/data/watched:/var/app/tmp/imports/watched
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO - http://127.0.0.1:3000/api/v1/health | grep -q '\"status\"\\s*:\\s*\"ok\"'"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: imresamu/postgis:17-3.5.4-alpine3.23@sha256:cd3e4f2acea6d27e5314c70ca478e6e4d2d97b1a4a594de0a7c71456472c65ef
+    restart: on-failure
+    stop_grace_period: 1m
+    shm_size: 1g
+    environment:
+      POSTGRES_USER: dawarich
+      POSTGRES_PASSWORD: ${APP_DAWARICH_DB_PASSWORD}
+      POSTGRES_DB: dawarich
+    volumes:
+      - ${APP_DATA_DIR}/data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dawarich -d dawarich"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  redis:
+    image: redis:8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+    user: "1000:1000"
+    restart: on-failure
+    command: ["redis-server", "--save", "900", "1", "--save", "300", "10", "--appendonly", "no"]
+    volumes:
+      - ${APP_DATA_DIR}/data/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
