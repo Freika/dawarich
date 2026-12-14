@@ -40,6 +40,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - When the database restarts or its connection drops while visits are being suggested, the run is retried three times over about two minutes instead of failing straight away with an "Error suggesting visits" notification. If the database is still unavailable after that, the run is skipped without a notification.
 - From upgrades that start on 1.26.0 or later, a migration that adds a database column no longer makes most requests or background jobs that are still running on the previous version fail with a "cached plan must not change result type" error. This affects setups that keep the old app or a separate Sidekiq container running while migrations apply.
 - Looking up the address of a place no longer saves up to 9 nearby features, such as neighbouring houses, the street and the postcode, as extra Places with no visits. They no longer come back after you merge or delete them. Places already created this way stay until you delete them. Visit place suggestions are unaffected, because they are looked up live. Thanks @wmorland! (#4000)
+- Editing a visit's start or end time now updates its duration too, so Timeline shows the right minutes. The upgrade repairs visits whose duration was left behind by earlier edits. (#4116)
+- GPX, KML, CSV, TCX and OwnTracks imports now show a rising point count while they run instead of stopping at 1,000. CSV imports also report their last batch. (#4086)
+- The current page in a list with several pages now stands out in the dark theme, and screen readers announce it as the current page. (#4085)
+- The transportation mode dropdowns on the track timeline no longer show light text on a white list in the dark theme. (#4082)
+- Signing in with OIDC no longer logs a warning about an untrusted request host on every login: Dawarich now passes the hosts from `APPLICATION_HOSTS` to OmniAuth. Development setups are unchanged. (#4073)
+- The map loads its JavaScript modules by their fingerprinted names, so browsers cache them and a web application firewall such as CrowdSec no longer flags the requests. (#4118)
 
 ## [1.25.0] - 2026-12-10, Berlin
 
