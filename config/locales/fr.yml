@@ -5358,8 +5358,7 @@ fr:
         jour : le recalcul est déjà en cours'
       reloading_map_data_with_new_settings: Rechargement des données de carte avec
         les nouveaux paramètres...
-      api_key_not_available_please_reload_the_page: Clé API non disponible ; veuillez
-        recharger la page.
+      session_ended_please_reload_the_page: Votre session a pris fin. Rechargez la page pour vous reconnecter.
       click_on_the_map_to_place_a_visit_esc_to: Cliquez sur la carte pour placer une
         visite (Esc pour annuler)
       visit_creation_modal_not_available: Fenêtre de création de visite non disponible
@@ -5459,6 +5458,7 @@ fr:
       services_civic: Services et civiques
       urban_amenities: Confort urbain
     common:
+      reload: Recharger
       add_row: Ajouter une ligne
       and: et
       cancel: Annuler

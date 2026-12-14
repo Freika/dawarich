@@ -4392,7 +4392,7 @@ ru:
       failed_to_load_anomalies: Не удалось загрузить аномалии
       cannot_update_recalculation_is_already_in_progress: 'Нельзя обновить: пересчёт уже выполняется'
       reloading_map_data_with_new_settings: Перезагрузка данных карты с новыми настройками...
-      api_key_not_available_please_reload_the_page: API-ключ недоступен; пожалуйста, перезагрузите страницу.
+      session_ended_please_reload_the_page: Сеанс завершён. Перезагрузите страницу, чтобы войти снова.
       click_on_the_map_to_place_a_visit_esc_to: Нажмите на карту, чтобы разместить посещение (Esc — отмена)
       visit_creation_modal_not_available: Модальное окно создания посещения недоступно
       visit_creation_controller_not_available: Контроллер создания посещения недоступен
@@ -4480,6 +4480,7 @@ ru:
       services_civic: Услуги и гражданские объекты
       urban_amenities: Городские удобства
     common:
+      reload: Перезагрузить
       add_row: Добавить строку
       and: и
       cancel: Отмена

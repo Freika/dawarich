@@ -167,8 +167,14 @@ class ApiController < ApplicationController
   # A cookie travels with any request the browser makes, so a session counts
   # only for reads or for writes that prove they came from our own pages
   # (the X-CSRF-Token header). A forged write is treated as unauthenticated.
+  # A refused write from a signed-in browser is logged with Rails' reason, as
+  # an Origin mismatch behind a misconfigured proxy otherwise looks like a
+  # lost session.
   def session_api_user
-    current_user if verified_request?
+    return current_user if verified_request?
+
+    Rails.logger.warn("API session write refused: #{unverified_request_warning_message}") if current_user
+    nil
   end
 
   def api_key

@@ -4179,7 +4179,7 @@ es:
       failed_to_load_anomalies: No se pudo cargar las anomalías
       cannot_update_recalculation_is_already_in_progress: 'No se puede actualizar: la recálculo ya está en curso'
       reloading_map_data_with_new_settings: Recargando los datos del mapa con los nuevos ajustes…
-      api_key_not_available_please_reload_the_page: No está disponible la clave API; por favor, recarga la página.
+      session_ended_please_reload_the_page: Tu sesión ha terminado. Recarga la página para volver a iniciar sesión.
       click_on_the_map_to_place_a_visit_esc_to: Haz clic en el mapa para colocar una visita (Pulsa Esc para cancelar)
       visit_creation_modal_not_available: Modal de creación de visitas no disponible
       visit_creation_controller_not_available: No se puede crear la visita
@@ -4267,6 +4267,7 @@ es:
       services_civic: Servicios e instalaciones públicas
       urban_amenities: Servicios urbanos
     common:
+      reload: Recargar
       add_row: Agregar fila
       and: "y"
       cancel: Cancelar

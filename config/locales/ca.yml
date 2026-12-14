@@ -4181,7 +4181,7 @@ ca:
       failed_to_load_anomalies: No s'han pogut carregar les anomalies
       cannot_update_recalculation_is_already_in_progress: 'No es pot actualitzar: ja hi ha un recàlcul en curs'
       reloading_map_data_with_new_settings: Tornant a carregar les dades del mapa amb la nova configuració...
-      api_key_not_available_please_reload_the_page: Clau API no disponible; torna a carregar la pàgina.
+      session_ended_please_reload_the_page: La sessió ha finalitzat. Torna a carregar la pàgina per tornar a iniciar la sessió.
       click_on_the_map_to_place_a_visit_esc_to: Fes clic al mapa per col·locar una visita (Esc per cancel·lar)
       visit_creation_modal_not_available: Diàleg de creació de visites no disponible
       visit_creation_controller_not_available: Controlador de creació de visites no disponible
@@ -4270,6 +4270,7 @@ ca:
       urban_amenities: Serveis urbans
       failed_to_load_track_details: "No s'han pogut carregar els detalls del trajecte"
     common:
+      reload: Torna a carregar
       add_row: Afegeix una fila
       and: i
       cancel: Cancel·la

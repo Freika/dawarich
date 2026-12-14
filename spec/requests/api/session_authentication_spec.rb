@@ -59,6 +59,21 @@ RSpec.describe 'API session authentication', type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
+    # A reverse proxy that doesn't pass the original host or scheme makes the
+    # browser's Origin differ from what Rails sees, so every write from the web
+    # app is refused. The log has to say why, or the 401 looks like a lost session.
+    it 'logs why a signed-in write was refused' do
+      token = csrf_token
+      allow(Rails.logger).to receive(:warn)
+
+      update_settings('X-CSRF-Token' => token, 'Origin' => 'https://dawarich.example.com')
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(Rails.logger).to have_received(:warn).with(
+        a_string_including("HTTP Origin header (https://dawarich.example.com) didn't match")
+      )
+    end
+
     it 'does not fall back to the session when a wrong API key is sent' do
       get '/api/v1/settings', headers: { 'Authorization' => 'Bearer wrong-key' }
 
@@ -119,6 +134,15 @@ RSpec.describe 'API session authentication', type: :request do
       expect(response).to have_http_status(:ok)
       expect(user.reload.safe_settings.route_opacity.to_f).to eq(0.42)
     end
+
+    it 'does not check the Origin of a key client' do
+      allow(Rails.logger).to receive(:warn)
+
+      update_settings('Authorization' => "Bearer #{user.api_key}", 'Origin' => 'https://elsewhere.example.com')
+
+      expect(response).to have_http_status(:ok)
+      expect(Rails.logger).not_to have_received(:warn).with(a_string_including('Origin header'))
+    end
   end
 
   context 'without a session or an API key' do
@@ -126,6 +150,15 @@ RSpec.describe 'API session authentication', type: :request do
       get '/api/v1/settings'
 
       expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'does not log a refused anonymous write' do
+      allow(Rails.logger).to receive(:warn)
+
+      update_settings('Origin' => 'https://elsewhere.example.com')
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(Rails.logger).not_to have_received(:warn).with(a_string_including('Origin header'))
     end
   end
 
