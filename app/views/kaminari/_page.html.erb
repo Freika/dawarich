@@ -8,8 +8,8 @@
     remote:        data-remote
 -%>
 <% if page.current? -%>
-  <%# btn-active barely differs from btn in the dark theme, so the current page uses the primary colour. %>
-  <button type="button" class="join-item btn btn-primary" aria-current="page"><%= page %></button>
+  <%# btn-active alone barely differs from btn in the dark theme, so the current page adds the primary colour. %>
+  <button type="button" class="join-item btn btn-primary btn-active" aria-current="page"><%= page %></button>
 <% else -%>
   <%= link_to page, url, remote: remote, rel: page.rel, class: "join-item btn" %>
 <% end -%>

@@ -25,7 +25,7 @@ RSpec.describe 'The current pagination page stands out in the dark theme', type:
       expect(pager.css('button.join-item.btn').map { |button| button.text.strip }).to eq(['2'])
 
       aggregate_failures 'current page has a distinct color and an accessible current-page marker' do
-        expect(pager.css('.join-item.btn.btn-primary').map { |item| item.text.strip }).to eq(['2'])
+        expect(pager.css('.join-item.btn.btn-primary.btn-active').map { |item| item.text.strip }).to eq(['2'])
         expect(pager.css('[aria-current="page"]').map { |item| item.text.strip }).to eq(['2'])
       end
     end
