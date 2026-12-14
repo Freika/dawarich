@@ -18,7 +18,9 @@ RSpec.describe 'Transportation dropdown background in the dark timeline', type: 
 
   # Inspect the shipped type/class rules rather than require a particular CSS
   # class or fix. Chromium uses the select's background for its native popup,
-  # even when the closed select is transparent over the leg label.
+  # even when the closed select is transparent over the leg label. The last
+  # matching rule wins here: source order stands in for the cascade, which
+  # holds while every candidate is a single type or class selector.
   def background_for(control)
     selectors = ['select'] + control['class'].split.map { |name| ".#{name}" }
     css = %w[tailwind application].map do |name|
@@ -44,13 +46,16 @@ RSpec.describe 'Transportation dropdown background in the dark timeline', type: 
 
     get track_segments_path(track)
     expect(response).to have_http_status(:ok)
-    control = Nokogiri::HTML(response.body).at_css("select[data-testid='leg-mode-select-#{segment.id}']")
-    expect(control).to be_present
-    expect(control.css('option').map { |option| option['value'] }).to include('walking', 'cycling')
+    page = Nokogiri::HTML(response.body)
 
-    background = background_for(control)
-    expect(background).to be_present
-    expect(background).not_to match(/\A(?:white|#fff(?:fff)?|rgb\(255[ ,]+255[ ,]+255\))\z/i),
-                              "dark timeline dropdown inherits light text but its popup background is #{background}"
+    %w[leg-mode-select segment-mode-select].each do |testid|
+      control = page.at_css("select[data-testid='#{testid}-#{segment.id}']")
+      expect(control).to be_present, "#{testid} is not rendered"
+      expect(control.css('option').map { |option| option['value'] }).to include('walking', 'cycling')
+
+      background = background_for(control)
+      expect(background).to include('--b1'),
+                            "#{testid} inherits light text but its popup background is #{background.inspect}"
+    end
   end
 end
