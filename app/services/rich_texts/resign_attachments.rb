@@ -29,8 +29,13 @@ module RichTexts
       return sgid if SignedGlobalID.parse(sgid, for: ActionText::Attachable::LOCATOR_NAME)
 
       old = SignedGlobalID.parse(sgid, for: ActionText::Attachable::LOCATOR_NAME, verifier: @old_verifier)
-      record = old && GlobalID::Locator.locate(old)
+      # Trip descriptions only attach blobs. A deleted blob is left as it is,
+      # like ActionText leaves it: a raise here would stop the migration and
+      # with it every boot.
+      record = old && GlobalID::Locator.locate(old, only: ActiveStorage::Blob)
       record ? record.attachable_sgid : sgid
+    rescue ActiveRecord::RecordNotFound
+      sgid
     end
   end
 end
