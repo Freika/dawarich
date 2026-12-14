@@ -175,24 +175,17 @@ export const playback = {
 
     // Pass every point whose segment ended before this frame, carrying the
     // remainder, so a high speed moves the marker past several points a frame.
-    // When the replay runs out of points, the marker and readouts still show
-    // the last point it reached.
+    // When the replay runs out of points, this last frame still draws the
+    // point it stopped on.
     let passed = 0
-    let reached = null
+    let playing = true
     while (now - this.replayLastTime >= this.replaySegmentDurationMs) {
       this.replayLastTime += this.replaySegmentDurationMs
-      if (!this.advancePoint()) {
-        if (reached) {
-          this.showReachedPoint(reached, passed)
-          const { lon, lat } = this.replayManager.getCoordinates(reached)
-          this.showMarkerAt(lon, lat)
-        }
-        return
-      }
-      reached = this.replayPoints[this.replayPointIndex]
+      playing = this.advancePoint()
+      if (!playing) break
       passed++
     }
-    if (reached) this.showReachedPoint(reached, passed)
+    if (passed > 0) this.showCurrentPoint(passed)
 
     const progress = (now - this.replayLastTime) / this.replaySegmentDurationMs
 
@@ -219,15 +212,17 @@ export const playback = {
       this.updateRevealedPhotos(curTs + (nextTs - curTs) * progress)
     }
 
-    this.replayAnimationId = requestAnimationFrame(() => this.frame())
+    if (playing) {
+      this.replayAnimationId = requestAnimationFrame(() => this.frame())
+    }
   },
 
   // Moves to the next point, rolling over to the next day. False when the
-  // replay ran out of points and stopped.
+  // replay ran out of points and stopped; the index stays on the last point.
   advancePoint() {
-    this.replayPointIndex++
-
-    if (this.replayPointIndex >= this.replayPoints.length) {
+    if (this.replayPointIndex + 1 < this.replayPoints.length) {
+      this.replayPointIndex++
+    } else {
       if (!this.replayManager.canGoNext()) {
         this.stopPlayback()
         return false
@@ -264,7 +259,9 @@ export const playback = {
 
   // Readouts for the point the replay reached; once a frame, however many
   // points it passed.
-  showReachedPoint(currentPoint, passed) {
+  showCurrentPoint(passed) {
+    const currentPoint = this.replayPoints[this.replayPointIndex]
+    if (!currentPoint) return
     this.updateSpeedDisplay(this.getPointVelocity(currentPoint))
 
     const pointTime = this.parseTimestamp(
