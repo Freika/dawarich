@@ -18,15 +18,26 @@ module Exploration
       end
     end
 
+    # A cell's land in each country is already measured once per dataset in
+    # exploration_cell_coverages. Only a cell shared by several countries, or not
+    # measured yet, is clipped again, so overlapping land still counts once.
     def self.opened_area(snapshot)
       ApplicationRecord.connection.select_value(<<~SQL).to_f
-        SELECT COALESCE(SUM(ST_Area(clipped.land::geography)),0)
-        FROM exploration_openings o JOIN exploration_cells c ON c.id=o.cell_id
-        CROSS JOIN LATERAL (
-          SELECT ST_UnaryUnion(ST_Collect(ST_CollectionExtract(ST_Intersection(c.geom,t.land),3))) AS land
-          FROM exploration_territories t WHERE t.dataset_id=#{snapshot.dataset_id} AND t.kind='country'
-            AND t.land && c.geom AND ST_Intersects(t.land,c.geom)
-        ) clipped WHERE o.snapshot_id=#{snapshot.id}
+        WITH cells AS MATERIALIZED (
+          SELECT o.cell_id, bool_and(v.cell_id IS NOT NULL) AS measured, COUNT(t.id) AS countries,
+                 COALESCE(SUM(a.value::float) FILTER (WHERE t.id IS NOT NULL),0) AS area
+          FROM exploration_openings o
+          LEFT JOIN exploration_cell_coverages v ON v.cell_id=o.cell_id AND v.dataset_id=#{snapshot.dataset_id}
+          LEFT JOIN LATERAL jsonb_each_text(v.areas) a ON true
+          LEFT JOIN exploration_territories t ON t.id=a.key::bigint AND t.kind='country'
+          WHERE o.snapshot_id=#{snapshot.id} GROUP BY o.cell_id
+        )
+        SELECT COALESCE(SUM(CASE WHEN measured AND countries < 2 THEN area ELSE (
+          SELECT ST_Area(ST_UnaryUnion(ST_Collect(ST_CollectionExtract(ST_Intersection(c.geom,t.land),3)))::geography)
+          FROM exploration_cells c JOIN exploration_territories t ON t.dataset_id=#{snapshot.dataset_id}
+            AND t.kind='country' AND t.land && c.geom AND ST_Intersects(t.land,c.geom)
+          WHERE c.id=cells.cell_id
+        ) END),0) FROM cells
       SQL
     end
   end

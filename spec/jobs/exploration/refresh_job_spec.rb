@@ -3,6 +3,8 @@
 require 'rails_helper'
 
 RSpec.describe Exploration::RefreshJob do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:user) { create(:user) }
 
   before do
@@ -50,5 +52,21 @@ RSpec.describe Exploration::RefreshJob do
     clear_enqueued_jobs
 
     expect { described_class.perform_now }.to have_enqueued_job(Exploration::RebuildJob).with(user.id)
+  end
+
+  it 'waits at least as long as the previous rebuild took before rebuilding a changed history' do
+    dataset = Exploration::Dataset.create!(version: "slow-#{SecureRandom.hex(4)}", completed_at: Time.current)
+    allow(Exploration::Geography).to receive(:current).and_return(dataset)
+    state = Exploration::State.find_by!(user_id: user.id)
+    snapshot = Exploration::Snapshot.create!(user_id: user.id, dataset_id: dataset.id, revision: state.revision,
+                                             world_opened_area: 1.0, created_at: 5.hours.ago,
+                                             completed_at: 2.hours.ago)
+    state.update!(activated_at: Time.current, snapshot_id: snapshot.id, published_revision: state.revision - 1)
+    clear_enqueued_jobs
+
+    expect { described_class.perform_now }.not_to have_enqueued_job(Exploration::RebuildJob)
+    travel(61.minutes) do
+      expect { described_class.perform_now }.to have_enqueued_job(Exploration::RebuildJob).with(user.id)
+    end
   end
 end

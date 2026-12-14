@@ -18,7 +18,8 @@ module Achievements
     end
 
     # Published cards follow the current boundaries, timezone rules and privacy zones.
-    # They may lag new points by up to Exploration::State::REFRESH_INTERVAL.
+    # They may lag new points by up to Exploration::State::REFRESH_INTERVAL; city
+    # cards follow the exploration snapshot, which may lag longer (State#settled?).
     def shareable?
       completed_at.present? &&
         published_dataset_id == Exploration::Geography.current&.id &&

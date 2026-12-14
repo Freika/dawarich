@@ -13,7 +13,7 @@ module Achievements
         Selection.where(user: @user).includes(:place).order(:id).each { |selection| resolve_timezone(selection) }
         @selection_signature = selection_signature
         if @user.achievement_city_selections.exists?
-          Exploration::Rebuild.new(@user).call
+          Exploration::Rebuild.new(@user).call unless Exploration::State.settled_for?(@user)
           state = Exploration::State.find_by!(user_id: @user.id)
           @snapshot = Exploration::Snapshot.find_by(id: state.snapshot_id, user_id: @user.id)
           return unless state.settled?(@snapshot)
@@ -47,7 +47,9 @@ module Achievements
       return unless @selections.all? { |selection| timezone_coordinates_match?(selection) }
 
       city_selections = @user.achievement_city_selections.to_a
-      return if city_selections.any? && @snapshot.nil?
+      # A rebuild that published after @snapshot was read leaves the collection dirty for a later check.
+      return if city_selections.any? &&
+                (@snapshot.nil? || Exploration::State.where(user_id: @user.id).pick(:snapshot_id) != @snapshot.id)
 
       results = @selections.flat_map { |selection| place_results(selection) }
       results.concat(city_selections.filter_map do |selection|
