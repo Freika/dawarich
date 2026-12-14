@@ -39,6 +39,25 @@ RSpec.describe Visit, type: :model do
     end
   end
 
+  describe 'duration' do
+    let(:visit) do
+      create(:visit, started_at: Time.zone.parse('2026-01-15 08:00'), ended_at: Time.zone.parse('2026-01-15 10:00'),
+                     duration: 120)
+    end
+
+    it 'follows an edit of the times, as on the web form and the API' do
+      visit.update!(ended_at: Time.zone.parse('2026-01-15 11:30:59'))
+
+      expect(visit.reload.duration).to eq(210)
+    end
+
+    it 'keeps a duration set together with the times' do
+      visit.update!(started_at: Time.zone.parse('2026-01-15 07:59:30'), duration: 121)
+
+      expect(visit.reload.duration).to eq(121)
+    end
+  end
+
   describe 'factory' do
     it { expect(build(:visit)).to be_valid }
   end
