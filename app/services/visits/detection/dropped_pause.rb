@@ -42,7 +42,7 @@ module Visits
         settled_ts = [resumed_ts + policy.sweep_gap_s, end_at].min
         evidence = CandidateLoader.new(user, start_at: earliest, end_at: settled_ts, policy: policy).call
         fragments = GapBridger.new(policy).call(DwellSweep.new(policy).call(evidence[:points]))
-        stay = fragments.find { |fragment| fragment[:end_ts] >= start_at }
+        stay = fragments.find { |fragment| fragment[:end_ts] > start_at }
         return unless stay
 
         snapped = MovementReconciler.new(policy).call(fragments, evidence[:segments])

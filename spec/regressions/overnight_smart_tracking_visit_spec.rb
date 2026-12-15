@@ -18,9 +18,10 @@ RSpec.describe 'Overnight visits after a smart tracking pause' do
     place
   end
 
-  def fix(at, north_meters = 0, anchor: false)
-    create(:point, user: user, lonlat: "POINT(-140.0 #{-40.0 + (north_meters / 111_195.0)})", timestamp: at.to_i,
-                   accuracy: 10, motion_data: anchor ? { 'action' => 'stationary_presence' } : {})
+  def fix(at, north_meters = 0, east_meters = 0, anchor: false)
+    lonlat = "POINT(#{-140.0 + (east_meters / 85_180.0)} #{-40.0 + (north_meters / 111_195.0)})"
+    create(:point, user: user, lonlat: lonlat, timestamp: at.to_i, accuracy: 10,
+                   motion_data: anchor ? { 'action' => 'stationary_presence' } : {})
   end
 
   def detect(ending_at, lookback: Visits::RealtimeDebouncer::LOOKBACK_WINDOW)
@@ -423,6 +424,25 @@ RSpec.describe 'Overnight visits after a smart tracking pause' do
         expect(visits.last.drop(1)).to eq([at['07:30'] + 1.day, at['08:30'] + 1.day])
         expect(runs.uniq.size).to eq(1)
       end
+    end
+
+    # The evening fragment ends on the fix that starts the stored visit, so it must not pass for that visit.
+    it 'keeps a visit that starts on the fix that ended the pause' do
+      at = ->(time) { Time.zone.parse("2026-01-#{time} UTC") }
+      [['05 12:48', 0, 0, true], ['05 19:57', -67, 0, false], ['05 20:06', -91, 0, true], ['06 02:53', 10, 50, true],
+       ['06 16:28', 60, -39, false], ['06 16:32', 50, -26, true]].each do |time, north, east, anchor|
+        fix(at[time], north, east, anchor: anchor)
+      end
+      own = overnight_visit(status: :confirmed, started_at: at['05 19:47'], ended_at: at['05 20:19'], duration: 32)
+      user.points.where(timestamp: own.started_at.to_i..own.ended_at.to_i).update_all(visit_id: own.id)
+      runs = Array.new(4) do
+        detect(at['06 19:03'])
+        rows
+      end
+
+      expect(visits.map { |row| row.drop(1) })
+        .to eq([[own.started_at, own.ended_at], [at['06 02:53'], at['06 16:32']]])
+      expect(runs.uniq.size).to eq(1)
     end
 
     it 'keeps a confirmed visit in the silence and does not overlap it' do
