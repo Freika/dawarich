@@ -11,6 +11,7 @@ module Visits
     class Runner
       BATCH_THRESHOLD_DAYS = 31
       MIN_SPLIT_SECONDS = 1.hour.to_i
+      FIX_COLUMNS = [:timestamp, Arel.sql('ST_Y(lonlat::geometry)'), Arel.sql('ST_X(lonlat::geometry)')].freeze
 
       attr_reader :skipped_ranges
 
@@ -24,7 +25,7 @@ module Visits
 
       def call
         started_clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        widen_window_to_machine_visits
+        widen_window
         created = batch_ranges.flat_map { |batch_start, batch_end| run_batch(batch_start, batch_end) }
         created = stitch_adjacent(created)
         log_summary(created.size, started_clock)
@@ -35,20 +36,35 @@ module Visits
 
       attr_reader :user, :start_at, :end_at, :policy
 
+      def widen_window
+        earliest_pause = start_at - policy.dropped_pause_lookback_s
+        widen_window_to_machine_visits
+        widen_window_back_across_silence
+        widen_window_back_to_dropped_fragment(earliest_pause)
+        widen_window_to_machine_visits
+      end
+
       # The Persister replaces every machine visit its window overlaps, so the
       # window must be wide enough to regenerate them from their full point
       # range — otherwise a narrow realtime window would truncate a stay that
-      # started before it.
+      # started before it. That range includes fixes a snapped boundary left
+      # outside the visit, and visits that merely touch the widened edge.
       def widen_window_to_machine_visits
-        overlapping = user.visits.machine_detected
-                          .where('started_at <= ? AND ended_at >= ?',
-                                 Time.zone.at(end_at), Time.zone.at(start_at))
-        earliest = overlapping.minimum(:started_at)
-        latest = overlapping.maximum(:ended_at)
+        loop do
+          window = [start_at, end_at]
+          overlapping = user.visits.machine_detected
+                            .where('started_at <= ? AND ended_at >= ?', Time.zone.at(end_at), Time.zone.at(start_at))
+          first_id, first_start = overlapping.order(:started_at).pick(:id, :started_at)
+          return unless first_id
 
-        @start_at = [@start_at, earliest.to_i].min if earliest
-        @end_at = [@end_at, latest.to_i].max if latest
-        widen_window_back_across_silence
+          last_id, last_end = overlapping.order(ended_at: :desc).pick(:id, :ended_at)
+          first_fix, last_fix = Point.where(user_id: user.id, visit_id: [first_id, last_id])
+                                     .pick(Arel.sql('MIN(timestamp)'), Arel.sql('MAX(timestamp)'))
+
+          @start_at = [start_at, first_start.to_i, first_fix].compact.min
+          @end_at = [end_at, last_end.to_i, last_fix].compact.max
+          break if window == [start_at, end_at]
+        end
       end
 
       # A stay can fall silent before the window opens (arrival fixes, a
@@ -75,13 +91,39 @@ module Visits
         @start_at = previous.started_at.to_i
       end
 
+      # A pause can follow so few fixes that no visit came of them, leaving
+      # nothing above to reach back to. When the window opens inside such a
+      # silence, ask the pipeline's own rules whether the fix that ended it
+      # continues the stay, and start at that stay's first fix. The limit counts
+      # from the requested window, so repeated runs never creep further back.
+      def widen_window_back_to_dropped_fragment(earliest_pause)
+        return if start_at <= earliest_pause
+
+        fixes = CandidateLoader.eligible_points(user)
+        paused_ts, *paused_at = fixes.where(timestamp: earliest_pause...start_at).order(timestamp: :desc)
+                                     .pick(*FIX_COLUMNS)
+        return unless paused_ts
+
+        resumed_ts, *resumed_at = fixes.where(timestamp: start_at..end_at).order(:timestamp).pick(*FIX_COLUMNS)
+        return unless resumed_ts && resumed_ts - paused_ts > policy.sweep_gap_s
+        return unless GeoDistance.meters(paused_at, resumed_at) <= joinable_distance_m
+
+        points = CandidateLoader.new(user, start_at: earliest_pause, end_at: resumed_ts, policy: policy).call[:points]
+        stay = GapBridger.new(policy).call(DwellSweep.new(policy).call(points)).find { |f| f[:end_ts] >= start_at }
+        @start_at = [start_at, stay[:start_ts]].min if stay
+      end
+
+      # No rule joins fixes further apart, so skip reading the day before.
+      def joinable_distance_m
+        [GapBridger::RESUME_NEAR_STOP_M, policy.stay_radius_m * 2].max
+      end
+
       # GapBridger's smart tracking rule: the stay still ends on the app's stop
       # anchor and tracking woke near it. Once bridged, the stay ends when
       # tracking resumed, so later runs no longer reach back for it.
       def resumed_after_stop?(visit, next_point)
         action, timestamp, lat, lon = Point.where(user_id: user.id, visit_id: visit.id).order(timestamp: :desc)
-                                           .pick(Arel.sql("motion_data->>'action'"), :timestamp,
-                                                 Arel.sql('ST_Y(lonlat::geometry)'), Arel.sql('ST_X(lonlat::geometry)'))
+                                           .pick(Arel.sql("motion_data->>'action'"), *FIX_COLUMNS)
         return false unless action == 'stationary_presence' && visit.ended_at.to_i <= timestamp
 
         GeoDistance.meters([lat, lon], [next_point.lat, next_point.lon]) <= GapBridger::RESUME_NEAR_STOP_M
