@@ -361,6 +361,20 @@ RSpec.describe 'Overnight visits after a smart tracking pause' do
       expect(rows).to eq(before)
     end
 
+    it 'keeps its start when the last evening fix is off' do
+      evening = [fix(arrived_at), fix(arrived_at + 5.minutes), fix(paused_at, 65)]
+      own = overnight_visit(status: :confirmed, ended_at: arrived_at + 30.minutes, duration: 30)
+      evening.each { |point| point.update!(visit: own) }
+      12.times { |i| fix(resumed_at + (i * 5).minutes, -40) }
+      runs = Array.new(6) do
+        detect(resumed_at + 55.minutes)
+        rows
+      end
+
+      expect(visits.last.drop(1)).to eq([own.ended_at, resumed_at + 55.minutes])
+      expect(runs.uniq.size).to eq(1)
+    end
+
     it 'keeps a confirmed visit in the silence and does not overlap it' do
       arrive
       own = create(:visit, user: user, status: :confirmed, started_at: arrived_at + 2.hours,
