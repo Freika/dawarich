@@ -9,9 +9,9 @@ module Visits
     # then stitches machine visits across batch edges. Locking, plan-window
     # clamping and the entry seam live in Visits::SmartDetect.
     class Runner
-      BATCH_THRESHOLD_DAYS = 31
+      # A month, its overlap into the next and the look-back before it.
+      BATCH_THRESHOLD_DAYS = 32
       MIN_SPLIT_SECONDS = 1.hour.to_i
-      FIX_COLUMNS = [:timestamp, Arel.sql('ST_Y(lonlat::geometry)'), Arel.sql('ST_X(lonlat::geometry)')].freeze
 
       attr_reader :skipped_ranges
 
@@ -36,11 +36,15 @@ module Visits
 
       attr_reader :user, :start_at, :end_at, :policy
 
+      # The limit for a dropped pause counts from the requested window, so
+      # repeated runs never creep further back.
       def widen_window
         earliest_pause = start_at - policy.dropped_pause_lookback_s
         widen_window_to_machine_visits
         widen_window_back_across_silence
-        widen_window_back_to_dropped_fragment(earliest_pause)
+        pause_start = DroppedPause.new(user, earliest: earliest_pause, start_at: start_at, end_at: end_at,
+                                             policy: policy).stay_start
+        @start_at = [start_at, pause_start].compact.min
         widen_window_to_machine_visits
       end
 
@@ -58,7 +62,9 @@ module Visits
           return unless first_id
 
           last_id, last_end = overlapping.order(ended_at: :desc).pick(:id, :ended_at)
-          first_fix, last_fix = Point.where(user_id: user.id, visit_id: [first_id, last_id])
+          # By visit_id alone: with user_id Postgres may answer MIN from the
+          # (user_id, timestamp) index, reading the history from its first point.
+          first_fix, last_fix = Point.where(visit_id: [first_id, last_id])
                                      .pick(Arel.sql('MIN(timestamp)'), Arel.sql('MAX(timestamp)'))
 
           @start_at = [start_at, first_start.to_i, first_fix].compact.min
@@ -91,39 +97,13 @@ module Visits
         @start_at = previous.started_at.to_i
       end
 
-      # A pause can follow so few fixes that no visit came of them, leaving
-      # nothing above to reach back to. When the window opens inside such a
-      # silence, ask the pipeline's own rules whether the fix that ended it
-      # continues the stay, and start at that stay's first fix. The limit counts
-      # from the requested window, so repeated runs never creep further back.
-      def widen_window_back_to_dropped_fragment(earliest_pause)
-        return if start_at <= earliest_pause
-
-        fixes = CandidateLoader.eligible_points(user)
-        paused_ts, *paused_at = fixes.where(timestamp: earliest_pause...start_at).order(timestamp: :desc)
-                                     .pick(*FIX_COLUMNS)
-        return unless paused_ts
-
-        resumed_ts, *resumed_at = fixes.where(timestamp: start_at..end_at).order(:timestamp).pick(*FIX_COLUMNS)
-        return unless resumed_ts && resumed_ts - paused_ts > policy.sweep_gap_s
-        return unless GeoDistance.meters(paused_at, resumed_at) <= joinable_distance_m
-
-        points = CandidateLoader.new(user, start_at: earliest_pause, end_at: resumed_ts, policy: policy).call[:points]
-        stay = GapBridger.new(policy).call(DwellSweep.new(policy).call(points)).find { |f| f[:end_ts] >= start_at }
-        @start_at = [start_at, stay[:start_ts]].min if stay
-      end
-
-      # No rule joins fixes further apart, so skip reading the day before.
-      def joinable_distance_m
-        [GapBridger::RESUME_NEAR_STOP_M, policy.stay_radius_m * 2].max
-      end
-
       # GapBridger's smart tracking rule: the stay still ends on the app's stop
       # anchor and tracking woke near it. Once bridged, the stay ends when
       # tracking resumed, so later runs no longer reach back for it.
       def resumed_after_stop?(visit, next_point)
         action, timestamp, lat, lon = Point.where(user_id: user.id, visit_id: visit.id).order(timestamp: :desc)
-                                           .pick(Arel.sql("motion_data->>'action'"), *FIX_COLUMNS)
+                                           .pick(Arel.sql("motion_data->>'action'"), :timestamp,
+                                                 Arel.sql('ST_Y(lonlat::geometry)'), Arel.sql('ST_X(lonlat::geometry)'))
         return false unless action == 'stationary_presence' && visit.ended_at.to_i <= timestamp
 
         GeoDistance.meters([lat, lon], [next_point.lat, next_point.lon]) <= GapBridger::RESUME_NEAR_STOP_M
