@@ -102,7 +102,7 @@
                 <details class="group mt-2">
                   <summary class="btn btn-sm list-none [&::-webkit-details-marker]:hidden">
                     +<%= hidden_cities.size %> <%= t('.more') %>
-                    <%= icon 'chevron-down', class: 'w-4 h-4 transition-transform duration-200 group-open:rotate-180' %>
+                    <%= icon 'chevron-down', class: 'w-4 h-4 transition-transform duration-200 group-open:rotate-180', 'aria-hidden': true %>
                   </summary>
                   <ul class="flex flex-wrap gap-2 justify-center mt-2">
                     <% hidden_cities.each do |city| %>
