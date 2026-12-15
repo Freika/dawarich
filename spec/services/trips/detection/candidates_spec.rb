@@ -140,6 +140,12 @@ RSpec.describe Trips::Detection::Candidates do
                                                 candidate(t[2026, 4, 29, 6], t[2026, 5, 4, 18])])
   end
 
+  it 'keeps a trip whose road home reaches into a run longer than 90 days' do
+    photos = run(t[2026, 1, 1, 12], t[2026, 5, 1, 12])
+    trip = run(t[2025, 12, 27, 14], t[2025, 12, 31, 20], home_before: t[2025, 12, 27, 6], home_after: t[2026, 1, 1, 18])
+    expect(periods(photos, trip)).to eq([candidate(t[2025, 12, 27, 6], t[2026, 1, 1, 18])])
+  end
+
   it 'makes no trip of a short run inside a real absence longer than 90 days' do
     absence = run(t[2026, 1, 1, 12], t[2026, 5, 1, 12], home_before: t[2026, 1, 1, 6], home_after: t[2026, 5, 1, 20])
     camera = run(t[2026, 2, 1, 12], t[2026, 2, 6, 12], home_before: t[2025, 12, 24, 18], home_after: t[2026, 5, 2, 10])
