@@ -40,6 +40,7 @@ module EnhancedImport
       end
 
       include Imports::ActivityTypeMapping
+      include GooglePlaces
 
       def build_track(segment)
         activity = segment['activity']
@@ -84,19 +85,14 @@ module EnhancedImport
         ended_at   = parse_time(segment['endTime'])
         return nil if started_at.nil? || ended_at.nil?
 
-        place = Extracted::Place.new(
-          external_place_id: "google:#{candidate['placeId']}",
-          name: humanize_semantic_type(candidate['semanticType']) || 'Unknown',
-          latitude: coords[0],
-          longitude: coords[1],
-          semantic_type: candidate['semanticType']
+        place = build_google_place(
+          place_id: candidate['placeId'], coords:, semantic_type: candidate['semanticType']
         )
 
         Extracted::Visit.new(
           started_at: started_at,
           ended_at: ended_at,
           place: place,
-          name: place.name,
           confidence: candidate['probability'],
           source_label: SOURCE_LABEL
         )
@@ -110,12 +106,6 @@ module EnhancedImport
         nil
       end
 
-      def humanize_semantic_type(type)
-        return nil if type.blank?
-
-        type.to_s.sub(/^TYPE_/, '').sub(/^INFERRED_/, '').tr('_', ' ').titleize
-      end
-
       def build_frequent_place(place)
         return nil if place.blank?
         return nil if place['placeId'].blank?
@@ -123,11 +113,8 @@ module EnhancedImport
         coords = parse_lat_lng(place['placeLocation']) || parse_e7_pair(place)
         return nil if coords.nil?
 
-        Extracted::Place.new(
-          external_place_id: "google:#{place['placeId']}",
-          name: place['label'].presence || place['name'].presence || 'Frequent place',
-          latitude: coords[0],
-          longitude: coords[1],
+        build_google_place(
+          place_id: place['placeId'], coords:, name: place['label'].presence || place['name'],
           semantic_type: place['semanticType'] || 'FREQUENT_PLACE'
         )
       end
