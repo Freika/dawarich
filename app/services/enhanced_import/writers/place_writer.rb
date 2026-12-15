@@ -50,7 +50,7 @@ module EnhancedImport
       # For a Place this run created for a visit that turned out to be at another.
       def discard(place)
         claimed_ids.delete(place.id)
-        Place.delete_orphans([place.id])
+        Places::DeleteIfOrphan.call(place.id)
       end
 
       # Places of this run that still wait for a name.

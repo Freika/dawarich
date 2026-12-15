@@ -39,18 +39,24 @@ module EnhancedImport
 
       private
 
-      # A visit imported before from this kind of file can sit at another Place
-      # by now: the user moved it, or the Place its stop belongs to has changed.
+      def find_existing(extracted, place)
+        visits = Visit.where(user_id: @user.id, started_at: extracted.started_at)
+
+        visits.find_by(place_id: place.id) || find_at_other_place(visits, extracted)&.tap do |visit|
+          # The user deleted its Place and extracts the stop again.
+          visit.update!(place:, location_label: place.name) if visit.place_id.nil? && !visit.tombstone?
+        end
+      end
+
+      # A visit from the same kind of Google file can sit at another Place by
+      # now: the user moved it, or the Place its stop belongs to has changed.
       # Two stops of one file with the same times are two visits, so one visit
       # answers for one stop.
-      def find_existing(extracted, place)
-        visits = Visit.where(user_id: @user.id, started_at: extracted.started_at).to_a
+      def find_at_other_place(visits, extracted)
+        return unless @import.google_phone_takeout? || @import.google_semantic_history?
 
-        visits.find { |visit| visit.place_id == place.id } ||
-          visits.find do |visit|
-            visit.ended_at == extracted.ended_at && claimed_ids.exclude?(visit.id) &&
-              visit.import_id && @user.imports.exists?(id: visit.import_id, source: @import.source)
-          end
+        visits.where(ended_at: extracted.ended_at, import_id: @user.imports.where(source: @import.source).select(:id))
+              .find { |visit| claimed_ids.exclude?(visit.id) }
       end
 
       def claim(visit)

@@ -316,6 +316,30 @@ RSpec.describe 'Google phone imports give stops useful place names' do
       expect(import.reload.extraction_counts).to include(visits: 1)
     end
 
+    it 'gives a visit whose place was deleted a place and a name on the next extraction' do
+      extract([segment(id: 'a')])
+      visit = user.visits.sole
+      Places::Destroy.new(user:, place: visit.place).call
+
+      extract([segment(id: 'a')])
+      geocode
+
+      expect(user.visits.sole).to eq(visit)
+      expect(visit.reload).to have_attributes(place: user.places.sole, display_name: 'Synthetic Street Corner',
+                                              location_label: 'Synthetic Street Corner')
+    end
+
+    it 'does not bring a deleted visit back' do
+      extract([segment(id: 'a')])
+      user.visits.sole.soft_delete!
+      user.places.sole.destroy!
+
+      extract([segment(id: 'a')])
+
+      expect(user.visits.active).to be_empty
+      expect(user.places).to be_empty
+    end
+
     it 'keeps two stops of the same time at different places, also when extracted again' do
       segments = [segment(id: 'mall'), segment(id: 'shop', lat: meters_north.call(80))]
       extract(segments)
