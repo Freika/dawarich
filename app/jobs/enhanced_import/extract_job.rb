@@ -97,10 +97,14 @@ module EnhancedImport
           place, = place_writer.upsert(item)
           counts[:places] += 1 if place
         when Extracted::Visit
-          place, = place_writer.upsert(item.place)
-          counts[:places] += 1 if place
+          place, created = place_writer.upsert(item.place)
           visit, = visit_writer.upsert(item, place)
           counts[:visits] += 1 if visit
+          if created && visit && visit.place_id != place.id
+            place_writer.discard(place)
+          elsif place
+            counts[:places] += 1
+          end
         when Extracted::Track
           source_segments_take_over = trust_source?(import) && item.segments.any?
           track, = track_writer.upsert(
@@ -118,7 +122,16 @@ module EnhancedImport
         end
       end
 
+      geocode_unnamed_places(user, place_writer)
       counts
+    end
+
+    def geocode_unnamed_places(user, place_writer)
+      return unless Geocoding::Config.for(user).enabled?
+
+      ActiveJob.perform_all_later(
+        place_writer.unnamed_place_ids.map { |place_id| ReverseGeocodingJob.new('place', place_id) }
+      )
     end
 
     def place_source_for(import)
