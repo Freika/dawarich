@@ -87,15 +87,15 @@ RSpec.describe 'Places management', type: :request do
     survivor, first, second = create_list(:place, 3, user:)
     moved = create(:visit, user:, place: first, started_at: 2.days.ago)
     started_at = 1.day.ago.change(usec: 0)
-    create(:visit, user:, place: survivor, started_at:)
-    create(:visit, user:, place: second, started_at:)
+    conflicting = [survivor, second].map { |place| create(:visit, user:, place:, started_at:) }
 
     post bulk_merge_places_url, params: { place_ids: [survivor.id, first.id, second.id], survivor_id: survivor.id }
 
     expect(response).to have_http_status(:see_other)
     expect(user.places).to contain_exactly(survivor, first, second)
     expect(moved.reload.place).to eq(first)
-    expect(flash[:alert]).to include('both start')
+    follow_redirect!
+    expect(response.body).to include(*conflicting.map { |visit| "Visit ##{visit.id}" })
   end
 
   it 'refuses a foreign or unselected survivor and empty selections' do

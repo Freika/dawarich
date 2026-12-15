@@ -1517,6 +1517,10 @@ de:
     cancel_edit: "Abbrechen"
     place_details: "Ortsdetails"
     close_panel: "Ortsdetails schließen"
+    visit_conflicts:
+      intro: "Diese Orte können nicht zusammengeführt werden, weil Besuche an beiden Orten zur selben Zeit beginnen. Öffne jedes Paar, führe die beiden Besuche zusammen oder lösche einen davon und führe die Orte dann erneut zusammen."
+      visit: "Besuch #%{id}"
+      unlisted: "Weitere Paare, die hier nicht angezeigt werden: %{number}"
     drawer:
       delete_consequences: "Diesen Ort löschen?\nAktive Besuche: %{visits}. Ihre Ortsbezeichnung bleibt erhalten.\nTags mit Privatsphärezone: %{privacy_tags}.\nWebhooks, aus denen dieser Ort entfernt wird: %{webhooks}.\nGeofencing-Ereignisse bleiben mit dem Ortsnamen erhalten. Dies kann nicht rückgängig gemacht werden."
       source: 'Quelle:'
@@ -3507,7 +3511,6 @@ de:
       created: Ort erfolgreich erstellt!
       updated: Ort erfolgreich aktualisiert!
       merged: '„%{duplicate}“ wurde mit „%{survivor}“ zusammengeführt.'
-      merge_visit_conflict: "Diese Orte können nicht zusammengeführt werden, weil Besuch #%{first_id} und Besuch #%{second_id} beide um %{started_at} beginnen. Lösche zuerst einen davon."
     points:
       no_points_selected: Keine Punkte ausgewählt.
       points_were_successfully_destroyed: Punkte wurden erfolgreich gelöscht.
