@@ -86,6 +86,26 @@ RSpec.describe 'Overnight visits after a smart tracking pause' do
     expect(visits).to eq(overnight)
   end
 
+  it 'joins a stop that was too short before the pause when tracking woke at the geofence' do
+    3.times { |i| fix(arrived_at + i.minutes, anchor: i == 2) }
+    detect(arrived_at + 2.minutes)
+    expect(visits).to be_empty
+
+    3.times { |i| fix(resumed_at + i.minutes, 160 + (i * 200)) }
+    2.times { detect(resumed_at + 2.minutes) }
+
+    expect(visits).to eq(overnight)
+  end
+
+  it 'ignores an anomalous fix recorded during the pause' do
+    arrive
+    fix(arrived_at + 2.hours, 90_000).update!(anomaly: true)
+    leave
+    detect(resumed_at + 2.minutes)
+
+    expect(visits).to eq(overnight)
+  end
+
   it 'starts the visit at the evening fragment, not at the approach before it' do
     (1..20).each { |i| fix(arrived_at - i.minutes, i * 400) }
     arrive
@@ -141,6 +161,47 @@ RSpec.describe 'Overnight visits after a smart tracking pause' do
       [2, 5, 350].each { |minutes| detect(resumed_at + minutes.minutes) }
 
       expect(rows).to eq(before)
+    end
+
+    it 'starts the visit at the end of the drive there, as a wider window does' do
+      fix(arrived_at - 10.minutes, 5_000)
+      arrive
+      leave
+      drive(arrived_at - 10.minutes, arrived_at - 4.minutes)
+      detect(resumed_at + 2.minutes)
+      before = rows
+      expect(visits).to eq([[place.id, arrived_at - 4.minutes, resumed_at]])
+
+      detect_day(5)
+      Visits::Detection::HistoryRedetect.new(user).call
+
+      expect(rows).to eq(before)
+    end
+
+    it 'replaces the morning visit that stood before the evening fixes were uploaded' do
+      4.times { |i| fix(resumed_at + (i * 3).minutes) }
+      detect(resumed_at + 9.minutes)
+      expect(visits).to eq([[place.id, resumed_at, resumed_at + 9.minutes]])
+
+      arrive
+      2.times { detect(resumed_at + 9.minutes) }
+
+      expect(visits).to eq([[place.id, arrived_at, resumed_at + 9.minutes]])
+    end
+
+    it 'survives a re-detection of the month it ends in' do
+      pause = Time.utc(2025, 12, 31, 0, 10)
+      fix(pause - 5.minutes)
+      fix(pause, anchor: true)
+      leave(Time.utc(2026, 1, 1, 4))
+      fix(Time.utc(2026, 2, 3), 5_000)
+      expected = [[place.id, pause - 5.minutes, Time.utc(2026, 1, 1, 4)]]
+      detect(Time.utc(2026, 1, 1, 4, 2))
+      expect(visits).to eq(expected)
+
+      Time.use_zone('UTC') { Visits::Detection::HistoryRedetect.new(user).call }
+
+      expect(visits).to eq(expected)
     end
 
     it 'keeps an overnight visit that ends exactly where the next one starts' do
@@ -206,13 +267,17 @@ RSpec.describe 'Overnight visits after a smart tracking pause' do
     end
 
     it 'looks back at most 24 hours from the window' do
+      limit = resumed_at + 2.minutes - 6.hours - 24.hours
+      fix(limit - 10.minutes)
+      fix(limit - 1.minute, anchor: true)
       leave
-      window_start = resumed_at + 2.minutes - 6.hours
-      fix(window_start - 24.hours - 10.minutes)
-      fix(window_start - 24.hours - 1.minute, anchor: true)
       detect(resumed_at + 2.minutes)
-
       expect(visits).to be_empty
+
+      fix(limit + 1.minute)
+      fix(limit + 5.minutes, anchor: true)
+      detect(resumed_at + 2.minutes)
+      expect(visits).to eq([[place.id, limit + 1.minute, resumed_at]])
     end
   end
 
