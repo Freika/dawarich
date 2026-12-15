@@ -108,6 +108,26 @@ RSpec.describe 'OIDC login with configured application hosts' do
     end
   end
 
+  context 'when the application hosts contain subnets' do
+    let(:application_hosts) { 'dawarich.example.test, 172.16.0.0/12, fd00::/8, 10.0.0.0/99' }
+
+    it 'accepts the addresses of the subnets and refuses all others' do
+      load_devise_initializer
+
+      %w[https://dawarich.example.test http://172.20.1.2:3000 http://[fd00::1]:3000].each do |url|
+        _status, redirect = start_oidc_login(url)
+
+        expect(redirect.host).to eq('127.0.0.1'), "expected #{url} to reach the OIDC provider"
+      end
+
+      %w[http://172.32.0.1:3000 http://10.0.0.1:3000 http://[fe80::1]:3000 https://forged.example.test].each do |url|
+        _status, redirect = start_oidc_login(url)
+
+        expect(redirect.to_s).to eq('/failure?message=invalid_host'), "expected #{url} to be refused"
+      end
+    end
+  end
+
   context 'when Rails runs in development' do
     it 'leaves the allowed hosts unset, because development also accepts any IP address' do
       allow(Rails).to receive(:env).and_return(ActiveSupport::EnvironmentInquirer.new('development'))
