@@ -306,7 +306,8 @@ Devise.setup do |config|
     Rails.logger.info "OIDC: PKCE #{oidc_config[:pkce] ? 'enabled' : 'disabled'}"
     Rails.logger.info 'OIDC: Public client (no client secret, PKCE only)' if OidcConfig.public_client?
     Rails.logger.info "OIDC: Client ID: #{oidc_config[:client_options][:identifier]}, " \
-                      "Redirect URI: #{oidc_config[:client_options][:redirect_uri]}"
+                      "Redirect URI: #{oidc_config[:client_options][:redirect_uri]}" \
+                      "#{' (a login on another host in APPLICATION_HOSTS returns to that host)' if oidc_config[:setup]}"
     config.omniauth :openid_connect, oidc_config
   else
     Rails.logger.warn 'OIDC: Not configured (set OIDC_CLIENT_ID plus either OIDC_CLIENT_SECRET or OIDC_PKCE_ENABLED=true)'
