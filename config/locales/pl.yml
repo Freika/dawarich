@@ -1497,6 +1497,10 @@ pl:
     cancel_edit: "Anuluj"
     place_details: "Szczegóły miejsca"
     close_panel: "Zamknij szczegóły miejsca"
+    visit_conflicts:
+      intro: "Tych miejsc nie można scalić, ponieważ wizyty w obu zaczynają się o tej samej porze. Otwórz każdą parę, scal obie wizyty lub usuń jedną z nich, a potem ponownie scal miejsca."
+      visit: "Wizyta #%{id}"
+      unlisted: "Pozostałe pary, których tu nie widać: %{number}"
     drawer:
       delete_consequences: "Usunąć to miejsce?\nAktywne wizyty: %{visits}. Zachowają etykietę lokalizacji.\nTagi stref prywatności: %{privacy_tags}.\nWebhooki, z których zostanie usunięte to miejsce: %{webhooks}.\nZdarzenia geostrefy zostają zachowane z nazwą miejsca. Tej operacji nie można cofnąć."
       source: 'Źródło:'
@@ -3566,7 +3570,6 @@ pl:
       created: Miejsce utworzono pomyślnie!
       updated: Miejsce zaktualizowano pomyślnie!
       merged: Połączono „%{duplicate}” z „%{survivor}”.
-      merge_visit_conflict: "Tych miejsc nie można scalić, ponieważ wizyta #%{first_id} i wizyta #%{second_id} zaczynają się o %{started_at}. Najpierw usuń jedną z nich."
     points:
       no_points_selected: Nie wybrano punktów.
       points_were_successfully_destroyed: Punkty zostały pomyślnie usunięte.
