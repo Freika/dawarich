@@ -97,6 +97,19 @@ RSpec.describe 'Overnight visits after a smart tracking pause' do
     expect(visits).to eq(overnight)
   end
 
+  it 'joins when only the first fix after the silence lies outside the visit radius' do
+    arrive(anchor: false)
+    fix(resumed_at, 130)
+    6.times { |i| fix(resumed_at + ((i + 1) * 3).minutes, 35) }
+    detect(resumed_at + 18.minutes)
+    before = rows
+
+    Visits::Detection::HistoryRedetect.new(user).call
+
+    expect(visits).to eq([[place.id, arrived_at, resumed_at + 18.minutes]])
+    expect(rows).to eq(before)
+  end
+
   it 'ignores an anomalous fix recorded during the pause' do
     arrive
     fix(arrived_at + 2.hours, 90_000).update!(anomaly: true)
@@ -225,7 +238,7 @@ RSpec.describe 'Overnight visits after a smart tracking pause' do
       fix(arrived_at - 12.hours + 5.minutes, anchor: true)
       arrive
       leave
-      2.times { detect(resumed_at + 2.minutes) }
+      [2, 2, 60, 350].each { |minutes| detect(resumed_at + minutes.minutes) }
 
       expect(visits).to eq([[place.id, arrived_at - 12.hours, resumed_at]])
     end
@@ -315,6 +328,37 @@ RSpec.describe 'Overnight visits after a smart tracking pause' do
 
       expect(rows.first).to eq(before.first)
       expect(visits.drop(1)).to eq([[place.id, paused_at, resumed_at + 9.minutes]])
+    end
+
+    it 'keeps the rest of the stay after a confirmed visit when the user stays home for another day' do
+      evening = arrive
+      own = overnight_visit(status: :confirmed, ended_at: arrived_at + 1.hour, duration: 60)
+      evening.each { |point| point.update!(visit: own) }
+      (0..126).each { |i| fix(resumed_at + (i * 10).minutes) }
+      detect(resumed_at + 1.hour)
+      before = user.visits.pluck(:id)
+      expect(user.visits.maximum(:started_at)).to eq(own.ended_at)
+
+      [10, 21].each { |hours| detect(resumed_at + hours.hours) }
+
+      expect(user.visits.reload.pluck(:id)).to match_array(before)
+      expect(visits.map { |row| row.drop(1) })
+        .to eq([[own.started_at, own.ended_at], [own.ended_at, resumed_at + 21.hours]])
+    end
+
+    it 'keeps its start when another fix follows the end of the confirmed visit' do
+      evening = arrive
+      fix(arrived_at + 40.minutes)
+      own = overnight_visit(status: :confirmed, ended_at: arrived_at + 30.minutes, duration: 30)
+      evening.each { |point| point.update!(visit: own) }
+      4.times { |i| fix(resumed_at + (i * 3).minutes) }
+      detect(resumed_at + 9.minutes)
+      before = rows
+      expect(user.visits.maximum(:started_at)).to eq(own.ended_at)
+
+      2.times { detect(resumed_at + 9.minutes) }
+
+      expect(rows).to eq(before)
     end
 
     it 'keeps a confirmed visit in the silence and does not overlap it' do

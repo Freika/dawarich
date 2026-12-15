@@ -4,8 +4,8 @@ module Visits
   module Detection
     # A tracking pause can follow so few fixes that no visit came of them, so a
     # later window has no stored visit to reach back to. When the window opens
-    # inside such a silence, the pipeline's own rules decide whether the fix
-    # that ended it continues the stay.
+    # inside such a silence, the pipeline's own rules decide whether the fixes
+    # that ended it continue the stay.
     class DroppedPause
       FIX_COLUMNS = [:timestamp, Arel.sql('ST_Y(lonlat::geometry)'), Arel.sql('ST_X(lonlat::geometry)')].freeze
 
@@ -25,7 +25,9 @@ module Visits
         resumed_ts = resumed_after_silence
         return unless resumed_ts
 
-        evidence = CandidateLoader.new(user, start_at: earliest, end_at: resumed_ts, policy: policy).call
+        # The first fix alone can be off; the fixes soon after it place the stay.
+        settled_ts = [resumed_ts + policy.sweep_gap_s, end_at].min
+        evidence = CandidateLoader.new(user, start_at: earliest, end_at: settled_ts, policy: policy).call
         fragments = GapBridger.new(policy).call(DwellSweep.new(policy).call(evidence[:points]))
         stay = fragments.find { |fragment| fragment[:end_ts] >= start_at }
         return unless stay
@@ -55,7 +57,7 @@ module Visits
 
       # No bridging rule joins fixes further apart.
       def joinable_distance_m
-        [GapBridger::RESUME_NEAR_STOP_M, policy.stay_radius_m * 2].max
+        [GapBridger::RESUME_NEAR_STOP_M, policy.stay_radius_m * 3].max
       end
     end
   end
