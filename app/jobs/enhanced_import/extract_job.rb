@@ -97,10 +97,14 @@ module EnhancedImport
           place, = place_writer.upsert(item)
           counts[:places] += 1 if place
         when Extracted::Visit
-          place, = place_writer.upsert(item.place)
-          counts[:places] += 1 if place
+          place, created = place_writer.upsert(item.place)
           visit, = visit_writer.upsert(item, place)
           counts[:visits] += 1 if visit
+          if created && visit && visit.place_id != place.id
+            place_writer.discard(place)
+          elsif place
+            counts[:places] += 1
+          end
         when Extracted::Track
           source_segments_take_over = trust_source?(import) && item.segments.any?
           track, = track_writer.upsert(

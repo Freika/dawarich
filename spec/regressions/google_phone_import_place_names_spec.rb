@@ -305,6 +305,17 @@ RSpec.describe 'Google phone imports give stops useful place names' do
       expect { extract(segments) }.not_to(change { user.visits.order(:id).pluck(:id, :place_id) })
     end
 
+    it 'leaves no empty place behind when the visit of a stop sits elsewhere by now' do
+      segments = [segment(id: 'a')]
+      extract(segments)
+      user.visits.sole.update!(place: existing_place(name: 'Picked by hand', meters: 500))
+      user.places.where(name: Place::DEFAULT_NAME).destroy_all
+
+      expect { extract(segments) }.not_to have_enqueued_job(ReverseGeocodingJob)
+      expect(user.places.sole.name).to eq('Picked by hand')
+      expect(import.reload.extraction_counts).to include(visits: 1)
+    end
+
     it 'keeps two stops of the same time at different places, also when extracted again' do
       segments = [segment(id: 'mall'), segment(id: 'shop', lat: meters_north.call(80))]
       extract(segments)
