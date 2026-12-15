@@ -18,14 +18,16 @@ class ReverseGeocoding::Places::FetchData
     # places: they had no visit, so they cluttered the Places list and Possible
     # Duplicates, and came back after every merge. The visit place picker
     # (Places::NearbySearch) fetches its candidates live.
-    update_place(geocoder_places.first)
+    result = geocoder_places.first
+    # Locking reloads the place: the user may have renamed it during the lookup.
+    place.with_lock { update_place(result) } if result
+  rescue ActiveRecord::RecordNotFound
+    Rails.logger.info("Place #{place.id} was deleted while it was being geocoded")
   end
 
   private
 
   def update_place(reverse_geocoded_place)
-    return if reverse_geocoded_place.nil?
-
     data = normalize_geocoder_data(reverse_geocoded_place.data)
 
     attributes = {
@@ -51,8 +53,8 @@ class ReverseGeocoding::Places::FetchData
     address = "#{data.dig('properties', 'postcode')} #{data.dig('properties', 'street')}".strip
     address += " #{data.dig('properties', 'housenumber')}" if data.dig('properties', 'housenumber').present?
 
-    name ||= address.presence || Place::DEFAULT_NAME
-
+    name ||= address.presence
+    return Place::DEFAULT_NAME if name.nil?
     return name if type.blank?
 
     "#{name} (#{type})"
