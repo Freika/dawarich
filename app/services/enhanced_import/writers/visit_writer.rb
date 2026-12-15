@@ -39,15 +39,17 @@ module EnhancedImport
 
       private
 
-      # A visit imported before can sit at another Place by now: the user moved
-      # it, or the Place its stop belongs to has changed. Two stops of one file
-      # with the same times are two visits, so one visit answers for one stop.
+      # A visit imported before from this kind of file can sit at another Place
+      # by now: the user moved it, or the Place its stop belongs to has changed.
+      # Two stops of one file with the same times are two visits, so one visit
+      # answers for one stop.
       def find_existing(extracted, place)
         visits = Visit.where(user_id: @user.id, started_at: extracted.started_at).to_a
 
         visits.find { |visit| visit.place_id == place.id } ||
           visits.find do |visit|
-            visit.import_id && visit.ended_at == extracted.ended_at && claimed_ids.exclude?(visit.id)
+            visit.ended_at == extracted.ended_at && claimed_ids.exclude?(visit.id) &&
+              visit.import_id && @user.imports.exists?(id: visit.import_id, source: @import.source)
           end
       end
 
