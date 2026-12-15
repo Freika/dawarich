@@ -32,14 +32,14 @@ services:
   dawarich_redis:
     image: redis:8-alpine
     container_name: dawarich_redis
-    command: redis-server
+    command: redis-server --save 3600 1
     networks:
       - dawarich
     volumes:
       - dawarich_shared:/data
     restart: always
     healthcheck:
-      test: [ "CMD", "redis-cli", "--raw", "incr", "ping" ]
+      test: [ "CMD", "redis-cli", "-e", "ping" ]
       interval: 10s
       retries: 5
       start_period: 30s
