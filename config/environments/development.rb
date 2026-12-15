@@ -94,9 +94,11 @@ Rails.application.configure do
   # Raise error when a before_action's only/except options reference missing actions
   config.action_controller.raise_on_missing_callback_actions = true
 
-  hosts = ENV.fetch('APPLICATION_HOSTS', 'localhost').split(',').map(&:strip)
+  hosts = ApplicationHosts.for_rails
 
-  config.action_mailer.default_url_options = { host: ENV['DOMAIN'] || hosts.first, port: ENV.fetch('PORT', 3000) }
+  config.action_mailer.default_url_options = {
+    host: ENV['DOMAIN'] || ApplicationHosts.url_host(hosts), port: ENV.fetch('PORT', 3000)
+  }
 
   config.hosts.concat(hosts) if hosts.present?
 

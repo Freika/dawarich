@@ -8,6 +8,7 @@ require 'rails/all'
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
+require_relative '../lib/application_hosts'
 require_relative '../lib/dawarich/secret_key_base'
 
 module Dawarich
