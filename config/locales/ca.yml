@@ -1467,6 +1467,10 @@ ca:
     cancel_edit: "Cancel·la"
     place_details: "Detalls del lloc"
     close_panel: "Tanca els detalls del lloc"
+    visit_conflicts:
+      intro: "Aquests llocs no es poden fusionar perquè hi ha visites a tots dos que comencen a la mateixa hora. Obre cada parella, fusiona les dues visites o elimina'n una i torna a fusionar els llocs."
+      visit: "Visita #%{id}"
+      unlisted: "Altres parelles que no es mostren aquí: %{number}"
     drawer:
       delete_consequences: "Vols suprimir aquest lloc?\nVisites actives: %{visits}. Conservaran l’etiqueta d’ubicació.\nEtiquetes de zones de privadesa: %{privacy_tags}.\nWebhooks dels quals es retirarà aquest lloc: %{webhooks}.\nEls esdeveniments de geotanca es conserven amb el nom del lloc. Aquesta acció no es pot desfer."
       source: 'Font:'
@@ -3441,7 +3445,6 @@ ca:
       created: El lloc s'ha creat correctament!
       updated: El lloc s'ha actualitzat correctament!
       merged: "S'ha fusionat \"%{duplicate}\" amb \"%{survivor}\"."
-      merge_visit_conflict: "Aquests llocs no es poden fusionar perquè la visita #%{first_id} i la visita #%{second_id} comencen a les %{started_at}. Elimina'n primer una."
     points:
       no_points_selected: No s'ha seleccionat cap punt.
       points_were_successfully_destroyed: Els punts s'han suprimit correctament.

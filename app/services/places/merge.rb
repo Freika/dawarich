@@ -3,6 +3,8 @@
 module Places
   class Merge
     class VisitConflict < StandardError
+      LISTED_CONFLICTS = 5
+
       attr_reader :conflicts
 
       def initialize(conflicts)
@@ -10,11 +12,14 @@ module Places
         super('Visits with the same start time prevent this Place merge')
       end
 
-      def user_message
-        conflict = conflicts.first
-        I18n.t('controllers.places.merge_visit_conflict', first_id: conflict[:survivor_id],
-                                                          second_id: conflict[:duplicate_id],
-                                                          started_at: I18n.l(conflict[:started_at], format: :long))
+      # Rendered by places/_visit_conflicts. Plain JSON data, and a bounded list:
+      # on a redirect the flash travels in the 4 KB session cookie.
+      def flash_message
+        listed = conflicts.first(LISTED_CONFLICTS).map do |conflict|
+          { 'started_at' => conflict[:started_at].iso8601,
+            'visit_ids' => [conflict[:survivor_id], conflict[:duplicate_id]] }
+        end
+        { 'visit_conflicts' => listed, 'unlisted' => conflicts.size - listed.size }
       end
     end
 

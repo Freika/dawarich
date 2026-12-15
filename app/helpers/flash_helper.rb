@@ -1,6 +1,13 @@
 # frozen_string_literal: true
 
 module FlashHelper
+  # A flash is text, except for visit conflicts (Places::Merge::VisitConflict#flash_message).
+  def flash_content(message)
+    return message unless message.is_a?(Hash)
+
+    render 'places/visit_conflicts', conflicts: message['visit_conflicts'], unlisted: message['unlisted']
+  end
+
   def flash_alert_class(type)
     case type.to_sym
     when :notice, :success then 'alert-success'
