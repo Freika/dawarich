@@ -22,11 +22,15 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Two read-only MCP tools answer questions about longer stretches of history. `get_travel_stats` returns distance, flight distance and the countries visited, per year or per month of one year. `get_places_visited` lists the countries and cities of a year or month with the time spent in each. Both read the monthly stats Dawarich already calculates. Thanks @todorivanov! (#3957)
 - API clients can read a track's transportation-mode segments with `GET /api/v1/tracks/:track_id/segments` and correct a segment's mode, or reset it to automatic detection, with `PATCH /api/v1/tracks/:track_id/segments/:id`, the same corrections the track page offers. Thanks @hrueger! (#3768)
 - API clients can list, read, create, update and delete trips at `/api/v1/trips`. The list can be filtered by date and paginated. A trip's route is drawn from the existing trip vector tiles, so it honours Privacy Zones. Thanks @davidsteg! (#3775)
+- `APPLICATION_HOSTS` accepts subnets such as `192.168.1.0/24` or `fd00::/8` next to host names, so every address in your local network can reach Dawarich. A malformed subnet is named in the log and allows nothing. Thanks @iLuckyW! (#4050)
+- OIDC sign-in works on several addresses, for example a public domain and one in your local network: a login returns to the address it started on. Remove `OIDC_REDIRECT_URI`, set `APPLICATION_URL`, list every address in `APPLICATION_HOSTS` and register each callback URL at your provider. With `OIDC_REDIRECT_URI` set, nothing changes. Thanks @tobiasschuerg! (#4105)
 
 ### Changed
 
 - Pages in the web app no longer contain your API key. The map, trips, stats and photo thumbnails now reach the API with your sign-in session, so the key isn't visible in the page source, in photo links or to browser extensions. OwnTracks, Overland, the mobile app, MCP clients and your own scripts keep using the API key as before; a request that sends a key is judged by the key alone. A browser session can read through the API, but writes are accepted only from Dawarich's own pages. Your key is still under Account settings. The map opens once without your last saved position after the update. If you sign out while the map is open in another tab, the map offers to reload the page. When a reverse proxy doesn't pass the original host and scheme, the server log now says why it refused a change from the map.
 - The year-end digest email on January 2 is redesigned: your Wrapped card on top, then the year in detail, with first-time places, where you spent the most time, monthly distance, how you travelled and the comparison with last year.
+- The year-end digest page now lets you open the full list of new cities. It used to show only the first 10 and a "+N more" badge that could not be opened. (#4048)
+- Redis in the default `docker-compose.yml` now saves its snapshot once an hour. Before, an idle instance rewrote it every 5 minutes, which wears out SD cards. The Redis healthcheck no longer writes to Redis, and it now fails when Redis answers with an error. Your own compose file is not updated for you: replace `--save 900 1` and `--save 300 10` with `--save 3600 1`, set the Redis healthcheck to `[ "CMD", "redis-cli", "-e", "ping" ]`, and recreate the Redis container. A clean stop still saves everything, but a crash or power loss can now lose up to an hour of queued background jobs. (#4038)
 
 ### Fixed
 
@@ -49,6 +53,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - The country list in Insights no longer pushes the page sideways when a country has a long name. Long names end in an ellipsis and show in full on hover. (#4068)
 - The replay speed slider now changes how fast the marker moves. 1x plays one recorded minute per second, and a pause longer than 5 minutes plays as 5 minutes. On recordings with a point every few seconds, the default 2x now plays faster than before. (#4064)
 - Updating fog of war and visited countries after an import no longer keeps PostgreSQL busy for minutes on large histories, and a new full rebuild starts at least an hour after the previous one, or longer if that one took longer. Fog of war and city cards can therefore take up to an hour to show new imports. (#4075, #3986)
+- Overnight visits are now created when smart tracking pauses after only a few points in the evening and resumes at the same place. (#3989)
+- Trip detection no longer loses the trips your phone recorded when a photo import, or another source with few points, covers the same months. Missing trips appear after the next detection run. (#4066)
+- When two places can't be merged because visits to both start at the same time, the error now links the conflicting visits (up to five pairs, then a count of the rest), so you can open them in the Timeline and merge or delete one. (#4072)
+- Google Timeline imports (the phone's Timeline.json and Semantic Location History) no longer name places after Google's category, such as "Unknown", "Searched Address" or "Frequent place". A stop without a name shows as "Suggested place" until your geocoder names it, and its visits follow. Home and Work stops go to your own Home and Work places when they are nearby. Importing the same file again no longer adds a visit twice after you moved it to another place. Places imported earlier keep their names. (#4046)
+- A name you give a place while its address is being looked up is no longer overwritten, and a place the geocoder finds neither a name nor an address for stays "Suggested place" instead of "Suggested place (House)". (#4046)
 
 ## [1.25.0] - 2026-12-10, Berlin
 
@@ -1935,7 +1944,7 @@ The Timeline Feature in Map V2 is now a feature capable to fully replace Google 
 - Fix reverse geocoding job failing on points with nil timestamp or lonlat.
 - Fix unsupported archive format generating Sentry noise instead of a user-friendly notification.
 - Fix deadlock in reverse geocoding places upsert under concurrent Sidekiq workers.
-- Reduce Redis disk I/O by relaxing RDB snapshot frequency. Previously the default `save 60 10000` rule caused a snapshot every ~60 seconds due to Sidekiq polling, generating tens of terabytes of disk writes over weeks. New defaults: snapshots every 15 minutes (10+ changes) or 5 minutes (100+ changes).
+- Reduce Redis disk I/O by relaxing RDB snapshot frequency. Previously the default `save 60 10000` rule caused a snapshot every ~60 seconds due to Sidekiq polling, generating tens of terabytes of disk writes over weeks. New defaults: a snapshot after 15 minutes (1+ change) or 5 minutes (10+ changes).
 - Reduce default Sidekiq concurrency from 10 to 5 threads. Most self-hosted instances don't need 10 workers and the extra threads increase Redis polling traffic.
 - Migration bug for version skippers. #2362
 
