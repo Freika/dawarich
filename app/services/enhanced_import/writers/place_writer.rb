@@ -13,9 +13,9 @@ module EnhancedImport
 
       def upsert(extracted)
         renamed = nil
-        existing = find_by_external_id(extracted)
+        existing = find_own_place(extracted) || find_by_external_id(extracted)
         existing ||= (renamed = find_renamed_waypoint(extracted))
-        existing ||= find_own_place(extracted) || find_nearby(extracted)
+        existing ||= find_nearby(extracted)
 
         if existing
           claim(existing)
@@ -104,6 +104,7 @@ module EnhancedImport
 
         geodata = place.geodata || {}
         return if geodata['external_place_id'].present?
+        return if find_by_external_id(extracted)
 
         place.update_columns(
           geodata: geodata.merge('external_place_id' => extracted.external_place_id),
@@ -163,13 +164,12 @@ module EnhancedImport
       # A Home or Work stop belongs to the Place the user already has for it,
       # whatever that Place is called.
       def find_own_place(extracted)
-        own_places = case extracted.own_place
-                     when :home then @user.places.with_home
-                     when :work then Tag.work_tag(@user)&.places
-                     end
-        return if own_places.nil?
+        return if extracted.own_place.nil?
 
-        nearest(own_places.not_archived, extracted, radius: 'GREATEST(places.visit_radius, :nearby)')
+        own_places = extracted.own_place == :home ? @user.places.with_home : Tag.work_tag(@user)&.places
+        reach = 'GREATEST(places.visit_radius, :nearby)'
+        (own_places && nearest(own_places.not_archived, extracted, radius: reach)) ||
+          find_named(OwnPlace.names_in_any_locale(extracted.own_place), extracted)
       end
 
       # Without this, a Google "Home" lands on the map beside the place Dawarich
@@ -178,23 +178,24 @@ module EnhancedImport
       def find_nearby(extracted)
         return find_around_unnamed(extracted) if unnamed?(extracted)
 
-        names = [extracted.name.to_s.strip.downcase]
-        names |= OwnPlace.names_in_any_locale(extracted.own_place) if extracted.own_place
-        names.compact_blank!
-        return nil if names.empty?
+        name = extracted.name.to_s.strip
+        find_named([name.downcase], extracted) if name.present?
+      end
 
+      def find_named(names, extracted)
         nearest(Place.where(user_id: @user.id).where('LOWER(places.name) IN (?)', names), extracted)
       end
 
       # An unnamed stop has no name to agree on, so it goes to the Place whose
-      # radius it is in, as a recorded visit would. Not to one this provider
-      # already knows as another place: those two stay apart.
+      # radius it is in, as a recorded visit would. Not to one imported from
+      # this provider as another place: those two stay apart.
       def find_around_unnamed(extracted)
         candidates = @user.places.not_archived.containing(extracted.latitude.to_f, extracted.longitude.to_f)
         provider = extracted.external_place_id.to_s[/\A[^:]+:/]
         if provider
           candidates = candidates.where(
-            "COALESCE(places.geodata ->> 'external_place_id', '') NOT LIKE ?", "#{provider}%"
+            "places.import_id IS NULL OR COALESCE(places.geodata ->> 'external_place_id', '') NOT LIKE ?",
+            "#{provider}%"
           )
         end
 

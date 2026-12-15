@@ -11,12 +11,8 @@ module EnhancedImport
       def upsert(extracted, place)
         return nil if place.nil?
 
-        existing = Visit.where(
-          user_id: @user.id,
-          started_at: extracted.started_at,
-          place_id: place.id
-        ).first
-        return [existing, false] if existing
+        existing = find_existing(extracted, place)
+        return [claim(existing), false] if existing
 
         visit = Visit.create!(
           user_id: @user.id,
@@ -29,7 +25,7 @@ module EnhancedImport
           location_label: place.name,
           status: 0
         )
-        [visit, true]
+        [claim(visit), true]
       rescue ActiveRecord::RecordInvalid
         [nil, false]
       rescue ActiveRecord::RecordNotUnique
@@ -39,6 +35,29 @@ module EnhancedImport
           place_id: place.id
         ).first
         [existing, false]
+      end
+
+      private
+
+      # A visit imported before can sit at another Place by now: the user moved
+      # it, or the Place its stop belongs to has changed. Two stops of one file
+      # with the same times are two visits, so one visit answers for one stop.
+      def find_existing(extracted, place)
+        visits = Visit.where(user_id: @user.id, started_at: extracted.started_at).to_a
+
+        visits.find { |visit| visit.place_id == place.id } ||
+          visits.find do |visit|
+            visit.import_id && visit.ended_at == extracted.ended_at && claimed_ids.exclude?(visit.id)
+          end
+      end
+
+      def claim(visit)
+        claimed_ids << visit.id
+        visit
+      end
+
+      def claimed_ids
+        @claimed_ids ||= Set.new
       end
     end
   end

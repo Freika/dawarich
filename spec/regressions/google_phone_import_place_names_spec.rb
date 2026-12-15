@@ -277,6 +277,51 @@ RSpec.describe 'Google phone imports give stops useful place names' do
       expect(user.places.sole.name).to eq('Zuhause')
     end
 
+    it "puts both stops on the user's own named place, whichever comes first" do
+      shop = existing_place(name: 'Hardware Shop')
+
+      extract([segment(id: 'a'), segment(id: 'b', lat: meters_north.call(20), hour: 12)])
+
+      expect(user.places.sole).to eq(shop)
+      expect(shop.visits.count).to eq(2)
+    end
+
+    it 'makes no second Home out of a stop Google first had no category for' do
+      flat = existing_place(name: 'Our flat', meters: 60)
+      create(:home, user:, place: flat)
+
+      extract([segment(id: 'h'), segment(id: 'h', type: 'INFERRED_HOME', hour: 12)])
+
+      expect(user.places.where(name: 'Home')).to be_empty
+      expect(user.visits.order(:started_at).last.place).to eq(flat)
+    end
+
+    it 'does not import a visit twice when its stop would now go to another place' do
+      segments = [segment(id: 'h', type: 'INFERRED_HOME'), segment(id: 'a', lat: meters_north.call(3_000), hour: 12)]
+      extract(segments)
+      create(:home, user:, place: existing_place(name: 'Our flat', meters: 30))
+      user.visits.last.update!(place: existing_place(name: 'Picked by hand', meters: 3_500))
+
+      expect { extract(segments) }.not_to(change { user.visits.order(:id).pluck(:id, :place_id) })
+    end
+
+    it 'keeps two stops of the same time at different places, also when extracted again' do
+      segments = [segment(id: 'mall'), segment(id: 'shop', lat: meters_north.call(80))]
+      extract(segments)
+
+      expect(user.visits.count).to eq(2)
+      expect { extract(segments) }.not_to change(user.visits, :count)
+    end
+
+    it 'looks a stop up again on the next extraction when the first lookup failed' do
+      allow(Geocoder).to receive(:search).and_raise(Timeout::Error)
+      extract([segment(id: 'a')])
+      geocode
+      expect(user.places.sole.name).to eq(Place::DEFAULT_NAME)
+
+      expect { extract([segment(id: 'a')]) }.to have_enqueued_job(ReverseGeocodingJob).once
+    end
+
     it 'reads the HOME label of a frequent place as a category' do
       flat = existing_place(name: 'Our flat', meters: 10)
       create(:home, user:, place: flat)
