@@ -118,7 +118,8 @@ ar:
         we_re_contacting_you_to_notify_you_that_your_password: نراسلك لإبلاغك بأنه تم تغيير كلمة المرور الخاصة بك.
       reset_password_instructions:
         hello: مرحبًا
-        someone_has_requested_a_link_to_change_your_password_you: طلب أحدهم رابطًا لتغيير كلمة المرور الخاصة بك. يمكنك ذلك من خلال الرابط أدناه.
+        we_received_a_request_to_reset_your_password: تلقينا طلبًا لإعادة تعيين كلمة المرور لحسابك على Dawarich. استخدم الرابط أدناه لاختيار كلمة مرور جديدة.
+        link_expires_in: تنتهي صلاحية هذا الرابط خلال %{hours} ساعة.
         if_you_didn_t_request_this_please_ignore_this_email: إذا لم تطلب ذلك، يرجى تجاهل هذه الرسالة.
         your_password_won_t_change_until_you_access_the_link: لن تتغير كلمة المرور الخاصة بك حتى تفتح الرابط أعلاه وتنشئ كلمة مرور جديدة.
         change_my_password: تغيير كلمة المرور
@@ -168,6 +169,8 @@ ar:
         password_confirmation: تأكيد كلمة المرور
         current_password: كلمة المرور الحالية
         required_to_confirm_your_changes: (مطلوبة لتأكيد تغييراتك)
+        oauth_current_password_hint: (لا حاجة إليها إلا لتغيير بريدك الإلكتروني أو كلمة المرور. لم تعيّن كلمة مرور قط؟ سجّل الخروج واستخدم «هل نسيت كلمة المرور؟»)
+        oauth_current_password_hint_ask_administrator: (لا حاجة إليها إلا لتغيير بريدك الإلكتروني أو كلمة المرور. لم تعيّن كلمة مرور قط؟ اطلب من مسؤول الخادم تعيين واحدة من الإعدادات ← المستخدمون.)
         import_your_data: استيراد بياناتك
         upload_a_zip_file_containing_your_exported_dawarich_data_to: ارفع ملف ZIP يحتوي على بيانات Dawarich التي صدّرتها لاستعادة نقاطك ورحلاتك وإعداداتك. لا تُستعاد اتصالات التكامل (Immich وPhotoprism وAirTrail وTeslaMate)؛ أعد ربطها من الإعدادات ← التكاملات.
         select_zip_archive: اختيار أرشيف ZIP
@@ -274,6 +277,7 @@ ar:
         register: إنشاء حساب
         forgot_your_password: هل نسيت كلمة المرور؟
         didn_t_receive_unlock_instructions: لم تصلك تعليمات إلغاء القفل؟
+        ask_administrator: هل نسيت كلمة المرور أو تعذّر دخولك إلى حسابك؟ اطلب المساعدة من مسؤول الخادم.
     unlocks:
       new:
         resend_unlock_instructions: إعادة إرسال تعليمات إلغاء القفل
@@ -1798,6 +1802,12 @@ ar:
         disable: تعطيل
         enable: تفعيل
     general:
+      product_analytics:
+        title: تحليلات المنتج
+        allowed: أنت تسمح بتحليلات المنتج.
+        not_allowed: تحليلات المنتج متوقفة.
+        turn_on: السماح بتحليلات المنتج
+        turn_off: إيقاف تحليلات المنتج
       changelog_consent:
         what_s_new_notices: إشعارات «ما الجديد»
         a_what_s_new_notice_is_shown_when_a_new: يظهر إشعار «ما الجديد» عند صدور إصدار جديد من Dawarich، بما في ذلك إصلاحات الأمان. ويحمّل أداة صغيرة من
@@ -2100,6 +2110,12 @@ ar:
       new:
         share_a_date_range: مشاركة نطاق زمني
   shared:
+    product_analytics_choice:
+      title: هل تساعد في تحسين Dawarich Cloud؟
+      body: 'بإذنك، نقيس كيف يُستخدم التطبيق: زيارات الصفحات وخطوات مثل اكتمال عملية استيراد أو ظهور نقاطها لأول مرة على الخريطة. نستخدم Rybbit، وهو مستضاف لدينا؛ يخزّن معرّف زائر عشوائيًا في متصفحك. ومثل أي موقع ويب، يرى Rybbit أيضًا عنوان IP الخاص بك، ويستنتج منه مدينة تقريبية. لا يُرسَل سجل مواقعك ولا أسماء الملفات ولا بريدك الإلكتروني ولا مفاتيح API أبدًا. يمكنك تغيير ذلك في أي وقت من الإعدادات.'
+      privacy_details: تفاصيل الخصوصية
+      allow: السماح
+      decline: عدم السماح
     flash_message:
       close: إغلاق
     studio_switcher:
@@ -2913,26 +2929,6 @@ ar:
         month_year_in_review: مراجعتك لشهر %{month} %{year}
         new_country_line: ← %{country}  (دولة جديدة)
         new_city_line: ← %{city}  (مدينة جديدة)
-      year_end_digest:
-        year_in_review_title: حصاد عامك %{year}
-        year_at_a_glance: إليك عامك %{year} في لمحة.
-        the_numbers: الأرقام
-        distance: المسافة
-        countries: الدول
-        cities: المدن
-        activity_heatmap: خريطة النشاط الحرارية
-        none_light_moderate_high_peak: · لا نشاط ░ خفيف ▒ متوسط ▓ مرتفع █ ذروة
-        monthly_distance: المسافة الشهرية
-        top_countries: أبرز الدول
-        vs_previous_year: مقارنة بالعام السابق
-        view_full_insights_rarr: عرض الرؤى الكاملة ←
-        share_your_year_rarr: شارك عامك ←
-        you_re_receiving_this_because_yearly_digest_emails_are_on: تصلك هذه الرسالة لأن رسائل الملخص السنوي مفعّلة لحسابك.
-        manage_email_preferences: إدارة تفضيلات البريد الإلكتروني
-        view_full_insights: '← عرض الرؤى الكاملة:'
-        share_your_year: '← شارك عامك:'
-        you_re_receiving_this_because_yearly_digest_emails_are_on_3: تصلك هذه الرسالة لأن رسائل الملخص السنوي مفعّلة.
-        manage_email_preferences_2: 'إدارة تفضيلات البريد الإلكتروني:'
   users_mailer:
     account_destroy_confirmation:
       confirm_account_deletion: تأكيد حذف الحساب
