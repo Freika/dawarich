@@ -404,6 +404,27 @@ RSpec.describe 'Overnight visits after a smart tracking pause' do
       expect(runs.uniq.size).to eq(1)
     end
 
+    # Fixes from the night before count for the confirmed visit's end, not for the morning's window.
+    { 'one confirmed visit' => ['20:50'..'21:30'],
+      'two confirmed visits in a row' => ['20:50'..'21:10', '21:10'..'21:30'] }.each do |cut, ranges|
+      it "finds the same morning visit on every run after #{cut}" do
+        at = ->(time) { Time.zone.parse("2026-01-05 #{time} UTC") }
+        { '00:40' => 90, '00:50' => 90, '21:00' => 0, '21:20' => 0, '21:50' => 45 }.each { |time, m| fix(at[time], m) }
+        7.times { |i| fix(at['07:30'] + 1.day + (i * 10).minutes, -60) }
+        ranges.each do |range|
+          own = overnight_visit(status: :confirmed, started_at: at[range.begin], ended_at: at[range.end], duration: 20)
+          user.points.where(timestamp: own.started_at.to_i..own.ended_at.to_i).update_all(visit_id: own.id)
+        end
+        runs = Array.new(4) do
+          detect(at['08:30'] + 1.day)
+          rows
+        end
+
+        expect(visits.last.drop(1)).to eq([at['07:30'] + 1.day, at['08:30'] + 1.day])
+        expect(runs.uniq.size).to eq(1)
+      end
+    end
+
     it 'keeps a confirmed visit in the silence and does not overlap it' do
       arrive
       own = create(:visit, user: user, status: :confirmed, started_at: arrived_at + 2.hours,

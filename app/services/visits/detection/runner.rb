@@ -36,18 +36,29 @@ module Visits
 
       attr_reader :user, :start_at, :end_at, :policy
 
-      # The limit for a dropped pause counts from the requested window, so
-      # repeated runs never creep further back.
+      # The look-back limit counts from the requested window, so repeated runs
+      # never creep back. A stay found across a user's own visit is cut at that
+      # visit's end, where the next run will start, so judge it from there too.
       def widen_window
-        earliest_pause = start_at - policy.dropped_pause_lookback_s
+        earliest = start_at - policy.dropped_pause_lookback_s
         widen_window_to_machine_visits
-        widen_window_back_across_silence
-        widen_window_to_stay_before_cut
-        pause_start = DroppedPause.new(user, earliest: earliest_pause, start_at: start_at, end_at: end_at,
-                                             policy: policy).stay_start
-        @start_at = [start_at, pause_start].compact.min
+        loop do
+          widen_window_back_across_silence
+          widen_window_to_stay_before_cut
+          pause_start = DroppedPause.new(user, earliest:, start_at:, end_at:, policy:).stay_start
+          cut = pause_start && last_own_visit_end_between(pause_start, start_at)
+          @start_at = [start_at, cut || pause_start].compact.min
+          break unless cut
+        end
         widen_window_to_machine_visits
       end
+
+      def last_own_visit_end_between(from_ts, to_ts)
+        own_visits.where('ended_at > ? AND ended_at < ?', Time.zone.at(from_ts), Time.zone.at(to_ts))
+                  .maximum(:ended_at)&.to_i
+      end
+
+      def own_visits = user.visits.where.not(id: user.visits.machine_detected.select(:id))
 
       # A stay cut off at the end of a user's own visit has no fix at its start,
       # so it must be detected again from the fixes before the cut.
@@ -248,9 +259,7 @@ module Visits
       # manually created rows own no points) — bridging over it would overlap
       # an anchor.
       def anchor_between?(from_ts, to_ts)
-        user.visits.where.not(id: user.visits.machine_detected.select(:id))
-            .where('started_at < ? AND ended_at > ?', Time.zone.at(to_ts), Time.zone.at(from_ts))
-            .exists?
+        own_visits.exists?(['started_at < ? AND ended_at > ?', Time.zone.at(to_ts), Time.zone.at(from_ts)])
       end
 
       def same_place?(previous, visit)
