@@ -158,14 +158,14 @@ ar:
         distance: المسافة
         countries: الدول
         cities: المدن
-        new_countries: الدخول الأولى
+        new_countries: مرات الدخول الأولى
         busiest_month: الشهر الأكثر نشاطًا
       visas: الدخول
       first_entry: أول دخول
       days:
         zero: '%{count} يوم'
         one: '%{count} يوم'
-        two: '%{count} يوم'
+        two: يومان
         few: '%{count} أيام'
         many: '%{count} يومًا'
         other: '%{count} يوم'
