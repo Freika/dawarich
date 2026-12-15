@@ -42,7 +42,7 @@ module Visits
         earliest_pause = start_at - policy.dropped_pause_lookback_s
         widen_window_to_machine_visits
         widen_window_back_across_silence
-        widen_window_to_fix_before_cut
+        widen_window_to_stay_before_cut
         pause_start = DroppedPause.new(user, earliest: earliest_pause, start_at: start_at, end_at: end_at,
                                              policy: policy).stay_start
         @start_at = [start_at, pause_start].compact.min
@@ -50,15 +50,15 @@ module Visits
       end
 
       # A stay cut off at the end of a user's own visit has no fix at its start.
-      # Without the last fix before the cut it would be detected from its next
-      # fix on and lose that start.
-      def widen_window_to_fix_before_cut
+      # It needs the whole run of fixes before the cut, as a wider window sees
+      # it: the last fix alone can be off and then bridges differently.
+      def widen_window_to_stay_before_cut
         return unless user.visits.exists?(ended_at: Time.zone.at(start_at)...Time.zone.at(start_at + 1))
 
-        last_fix = CandidateLoader.eligible_points(user)
-                                  .where(timestamp: (start_at - policy.dropped_pause_lookback_s)..start_at)
-                                  .maximum(:timestamp)
-        @start_at = last_fix if last_fix
+        evidence = CandidateLoader.new(user, start_at: start_at - policy.dropped_pause_lookback_s, end_at: start_at,
+                                             policy: policy).call
+        before_cut = DwellSweep.new(policy).call(evidence[:points]).last
+        @start_at = before_cut[:start_ts] if before_cut
       end
 
       # The Persister replaces every machine visit its window overlaps, so the
