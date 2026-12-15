@@ -118,7 +118,16 @@ module EnhancedImport
         end
       end
 
+      geocode_unnamed_places(user, place_writer)
       counts
+    end
+
+    def geocode_unnamed_places(user, place_writer)
+      return unless Geocoding::Config.for(user).enabled?
+
+      ActiveJob.perform_all_later(
+        place_writer.unnamed_place_ids.map { |place_id| ReverseGeocodingJob.new('place', place_id) }
+      )
     end
 
     def place_source_for(import)
