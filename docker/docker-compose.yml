@@ -10,8 +10,7 @@ services:
     container_name: dawarich_redis
     command: >
       redis-server
-      --save 900 1
-      --save 300 10
+      --save 3600 1
       --appendonly no
     networks:
       - dawarich
@@ -19,7 +18,7 @@ services:
       - dawarich_shared:/data
     restart: always
     healthcheck:
-      test: [ "CMD", "redis-cli", "--raw", "incr", "ping" ]
+      test: [ "CMD", "redis-cli", "-e", "ping" ]
       interval: 10s
       retries: 5
       start_period: 30s
