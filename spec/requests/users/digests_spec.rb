@@ -136,6 +136,41 @@ RSpec.describe '/digests', type: :request do
           expect(response.body).to include('Countries & Cities')
         end
 
+        describe 'new cities' do
+          def new_cities_section
+            Nokogiri::HTML(response.body).css('h3').find { |heading| heading.text == 'New Cities' }.parent
+          end
+
+          def city_names(node)
+            node.css('li').map { |item| item.text.strip }
+          end
+
+          it 'lists every new city, with those past the tenth behind an expander' do
+            long_name = "Testville#{'x' * 80}"
+            cities = (1..299).map { |number| format('Testville %03d', number) } << long_name
+            digest.update!(first_time_visits: { 'countries' => [], 'cities' => cities })
+
+            get users_digest_url(year: 2024)
+
+            expect(new_cities_section.text).to include(*cities)
+            expect(city_names(new_cities_section)).to eq(cities)
+            expander = new_cities_section.at('details')
+            expect(city_names(expander)).to eq(cities.drop(10))
+            expect(expander.at('summary').text.squish).to eq('+290 more')
+            expect(expander['open']).to be_nil
+          end
+
+          it 'shows no expander when every new city already fits' do
+            cities = (1..10).map { |number| format('Testville %03d', number) }
+            digest.update!(first_time_visits: { 'countries' => [], 'cities' => cities })
+
+            get users_digest_url(year: 2024)
+
+            expect(city_names(new_cities_section)).to eq(cities)
+            expect(new_cities_section.at('details')).to be_nil
+          end
+        end
+
         it 'uses German month abbreviations in the yearly chart' do
           get users_digest_url(year: 2024), params: { locale: 'de' }
 
