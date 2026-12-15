@@ -55,9 +55,9 @@ module Visits
         resumed_ts if GeoDistance.meters(paused_at, resumed_at) <= joinable_distance_m
       end
 
-      # No bridging rule joins fixes further apart.
+      # Fixes further apart than this are never worth reading the day before.
       def joinable_distance_m
-        [GapBridger::RESUME_NEAR_STOP_M, policy.stay_radius_m * 3].max
+        [GapBridger::RESUME_NEAR_STOP_M, policy.stay_radius_m * 4].max
       end
     end
   end

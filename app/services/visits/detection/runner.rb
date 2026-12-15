@@ -37,23 +37,28 @@ module Visits
       attr_reader :user, :start_at, :end_at, :policy
 
       # The limit for a dropped pause counts from the requested window, so
-      # repeated runs never creep further back. A stay cut off at the end of a
-      # user's own visit can't creep, but has no fix at its start: it would lose
-      # that start once the requested window moved on, so there it counts from
-      # the stay.
+      # repeated runs never creep further back.
       def widen_window
         earliest_pause = start_at - policy.dropped_pause_lookback_s
         widen_window_to_machine_visits
         widen_window_back_across_silence
-        earliest_pause = [earliest_pause, start_at - policy.dropped_pause_lookback_s].min if visit_ends_at_start?
+        widen_window_to_fix_before_cut
         pause_start = DroppedPause.new(user, earliest: earliest_pause, start_at: start_at, end_at: end_at,
                                              policy: policy).stay_start
         @start_at = [start_at, pause_start].compact.min
         widen_window_to_machine_visits
       end
 
-      def visit_ends_at_start?
-        user.visits.exists?(ended_at: Time.zone.at(start_at)...Time.zone.at(start_at + 1))
+      # A stay cut off at the end of a user's own visit has no fix at its start.
+      # Without the last fix before the cut it would be detected from its next
+      # fix on and lose that start.
+      def widen_window_to_fix_before_cut
+        return unless user.visits.exists?(ended_at: Time.zone.at(start_at)...Time.zone.at(start_at + 1))
+
+        last_fix = CandidateLoader.eligible_points(user)
+                                  .where(timestamp: (start_at - policy.dropped_pause_lookback_s)..start_at)
+                                  .maximum(:timestamp)
+        @start_at = last_fix if last_fix
       end
 
       # The Persister replaces every machine visit its window overlaps, so the
