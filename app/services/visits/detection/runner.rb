@@ -49,28 +49,27 @@ module Visits
         widen_window_to_machine_visits
       end
 
-      # A stay cut off at the end of a user's own visit has no fix at its start.
-      # It needs the whole run of fixes before the cut, as a wider window sees
-      # it: the last fix alone can be off and then bridges differently.
+      # A stay cut off at the end of a user's own visit has no fix at its start,
+      # so it must be detected again from the fixes before the cut.
       def widen_window_to_stay_before_cut
         return unless user.visits.exists?(ended_at: Time.zone.at(start_at)...Time.zone.at(start_at + 1))
 
-        evidence = CandidateLoader.new(user, start_at: start_at - policy.dropped_pause_lookback_s, end_at: start_at,
-                                             policy: policy).call
-        before_cut = DwellSweep.new(policy).call(evidence[:points]).last
-        @start_at = before_cut[:start_ts] if before_cut
+        stay_start = DroppedPause.new(user, earliest: start_at - policy.dropped_pause_lookback_s,
+                                            start_at: start_at + 1, end_at: end_at, policy: policy).stay_start_after_cut
+        @start_at = [start_at, stay_start].compact.min
       end
 
       # The Persister replaces every machine visit its window overlaps, so the
       # window must be wide enough to regenerate them from their full point
       # range — otherwise a narrow realtime window would truncate a stay that
       # started before it. That range includes fixes a snapped boundary left
-      # outside the visit, and visits that merely touch the widened edge.
+      # outside the visit. A visit that ends where the window starts stays out:
+      # visits in a row would otherwise pull the window back through all of them.
       def widen_window_to_machine_visits
         loop do
           window = [start_at, end_at]
           overlapping = user.visits.machine_detected
-                            .where('started_at <= ? AND ended_at >= ?', Time.zone.at(end_at), Time.zone.at(start_at))
+                            .where('started_at <= ? AND ended_at > ?', Time.zone.at(end_at), Time.zone.at(start_at))
           first_id, first_start = overlapping.order(:started_at).pick(:id, :started_at)
           return unless first_id
 

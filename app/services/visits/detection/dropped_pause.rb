@@ -5,7 +5,8 @@ module Visits
     # A tracking pause can follow so few fixes that no visit came of them, so a
     # later window has no stored visit to reach back to. When the window opens
     # inside such a silence, the pipeline's own rules decide whether the fixes
-    # that ended it continue the stay.
+    # that ended it continue the stay. A stay cut off at the end of a user's own
+    # visit follows the same rules, so both find the same start.
     class DroppedPause
       FIX_COLUMNS = [:timestamp, Arel.sql('ST_Y(lonlat::geometry)'), Arel.sql('ST_X(lonlat::geometry)')].freeze
 
@@ -23,8 +24,20 @@ module Visits
       # would start later than in a wider run.
       def stay_start
         resumed_ts = resumed_after_silence
-        return unless resumed_ts
+        start_of_stay_seen_by(resumed_ts) if resumed_ts
+      end
 
+      # The same without a pause: a stay already known to continue.
+      def stay_start_after_cut
+        resumed_ts = eligible_fixes.where(timestamp: start_at..end_at).minimum(:timestamp)
+        start_of_stay_seen_by(resumed_ts) if resumed_ts
+      end
+
+      private
+
+      attr_reader :user, :earliest, :start_at, :end_at, :policy
+
+      def start_of_stay_seen_by(resumed_ts)
         # The first fix alone can be off; the fixes soon after it place the stay.
         settled_ts = [resumed_ts + policy.sweep_gap_s, end_at].min
         evidence = CandidateLoader.new(user, start_at: earliest, end_at: settled_ts, policy: policy).call
@@ -37,23 +50,21 @@ module Visits
         [stay, snapped].compact.pluck(:start_ts).min
       end
 
-      private
-
-      attr_reader :user, :earliest, :start_at, :end_at, :policy
-
       # Two index probes keep the day before unread on almost every run.
       def resumed_after_silence
         return if start_at <= earliest
 
-        fixes = CandidateLoader.eligible_points(user)
-        paused_ts, *paused_at = fixes.where(timestamp: earliest...start_at).order(timestamp: :desc).pick(*FIX_COLUMNS)
+        paused_ts, *paused_at = eligible_fixes.where(timestamp: earliest...start_at).order(timestamp: :desc)
+                                              .pick(*FIX_COLUMNS)
         return unless paused_ts
 
-        resumed_ts, *resumed_at = fixes.where(timestamp: start_at..end_at).order(:timestamp).pick(*FIX_COLUMNS)
+        resumed_ts, *resumed_at = eligible_fixes.where(timestamp: start_at..end_at).order(:timestamp).pick(*FIX_COLUMNS)
         return unless resumed_ts && resumed_ts - paused_ts > policy.sweep_gap_s
 
         resumed_ts if GeoDistance.meters(paused_at, resumed_at) <= joinable_distance_m
       end
+
+      def eligible_fixes = CandidateLoader.eligible_points(user)
 
       # Fixes further apart than this are never worth reading the day before.
       def joinable_distance_m

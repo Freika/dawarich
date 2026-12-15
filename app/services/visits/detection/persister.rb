@@ -65,8 +65,9 @@ module Visits
         scope.where('started_at <= ? AND ended_at >= ?', Time.zone.at(end_at), Time.zone.at(start_at))
       end
 
+      # A visit that ends where the window starts is not part of this run.
       def machine_scope
-        window_overlap(user.visits.machine_detected)
+        window_overlap(user.visits.machine_detected).where('ended_at > ?', Time.zone.at(start_at))
       end
 
       def anchor_visits

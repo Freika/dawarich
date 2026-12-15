@@ -233,6 +233,21 @@ RSpec.describe 'Overnight visits after a smart tracking pause' do
       expect(rows).to eq(before)
     end
 
+    it 'leaves earlier visits alone when each ends where the next one starts' do
+      neighbour = create(:place, user: user, latitude: -40.0 + (250 / 111_195.0), longitude: -140.0)
+      earlier = [3, 2, 1].map do |days|
+        create(:visit, user: user, place: neighbour, status: :suggested, started_at: arrived_at - days.days,
+                       ended_at: arrived_at - (days - 1).days, duration: 1440)
+      end
+      4.times { |i| fix(arrived_at + (i * 5).minutes) }
+      before = earlier.map { |visit| visit.reload.attributes }
+
+      2.times { detect(arrived_at + 15.minutes, lookback: 15.minutes) }
+
+      expect(rows.first(3)).to eq(before)
+      expect(visits.last).to eq([place.id, arrived_at, arrived_at + 15.minutes])
+    end
+
     it 'joins several pauses at the same place in one run and does not creep back later' do
       fix(arrived_at - 12.hours)
       fix(arrived_at - 12.hours + 5.minutes, anchor: true)
@@ -367,6 +382,20 @@ RSpec.describe 'Overnight visits after a smart tracking pause' do
       evening.each { |point| point.update!(visit: own) }
       12.times { |i| fix(resumed_at + (i * 5).minutes, -40) }
       runs = Array.new(6) do
+        detect(resumed_at + 55.minutes)
+        rows
+      end
+
+      expect(visits.last.drop(1)).to eq([own.ended_at, resumed_at + 55.minutes])
+      expect(runs.uniq.size).to eq(1)
+    end
+
+    it 'keeps its start when the last two evening fixes are off' do
+      evening = [0, 0, 110, 40].each_with_index.map { |meters, i| fix(arrived_at + (i * 5).minutes, meters) }
+      own = overnight_visit(status: :confirmed, ended_at: arrived_at + 30.minutes, duration: 30)
+      evening.each { |point| point.update!(visit: own) }
+      12.times { |i| fix(resumed_at + (i * 5).minutes, -40) }
+      runs = Array.new(4) do
         detect(resumed_at + 55.minutes)
         rows
       end
