@@ -90,16 +90,27 @@
           <% end %>
 
           <% if @digest.first_time_cities.any? %>
+            <% hidden_cities = @digest.first_time_cities.drop(10) %>
             <div>
               <h3 class="font-semibold mb-2"><%= t('.new_cities') %></h3>
-              <div class="flex flex-wrap gap-2 justify-center">
-                <% @digest.first_time_cities.take(10).each do |city| %>
-                  <span class="badge badge-outline"><%= city %></span>
+              <ul class="flex flex-wrap gap-2 justify-center">
+                <% @digest.first_time_cities.first(10).each do |city| %>
+                  <li class="badge badge-outline h-auto max-w-full [overflow-wrap:anywhere]"><%= city %></li>
                 <% end %>
-                <% if @digest.first_time_cities.count > 10 %>
-                  <span class="badge badge-ghost">+<%= @digest.first_time_cities.count - 10 %> <%= t('.more') %></span>
-                <% end %>
-              </div>
+              </ul>
+              <% if hidden_cities.any? %>
+                <details class="group mt-2">
+                  <summary class="btn btn-sm list-none [&::-webkit-details-marker]:hidden">
+                    +<%= hidden_cities.size %> <%= t('.more') %>
+                    <%= icon 'chevron-down', class: 'w-4 h-4 transition-transform duration-200 group-open:rotate-180', 'aria-hidden': true %>
+                  </summary>
+                  <ul class="flex flex-wrap gap-2 justify-center mt-2">
+                    <% hidden_cities.each do |city| %>
+                      <li class="badge badge-outline h-auto max-w-full [overflow-wrap:anywhere]"><%= city %></li>
+                    <% end %>
+                  </ul>
+                </details>
+              <% end %>
             </div>
           <% end %>
         </div>
