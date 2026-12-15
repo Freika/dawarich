@@ -74,11 +74,12 @@ services:
 
   redis:
     image: redis:8-alpine
-    command: redis-server --save 900 1 --save 300 10 --appendonly no --requirepass ${SERVICE_PASSWORD_REDIS}
+    command: redis-server --save 3600 1 --appendonly no --requirepass ${SERVICE_PASSWORD_REDIS}
     volumes:
       - dawarich-redis:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "--pass", "${SERVICE_PASSWORD_REDIS}", "ping"]
+      test: ["CMD", "redis-cli", "-e", "--pass", "${SERVICE_PASSWORD_REDIS}", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 30s

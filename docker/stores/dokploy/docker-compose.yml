@@ -62,14 +62,15 @@ services:
   redis:
     image: redis:8-alpine
     restart: unless-stopped
-    command: ["redis-server", "--save", "900", "1", "--save", "300", "10", "--appendonly", "no"]
+    command: ["redis-server", "--save", "3600", "1", "--appendonly", "no"]
     volumes:
       - dawarich-redis:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "redis-cli", "-e", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 30s
 
 volumes:
   dawarich-storage: {}

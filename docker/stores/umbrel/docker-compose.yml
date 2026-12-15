@@ -84,11 +84,12 @@ services:
     image: redis:8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
     user: "1000:1000"
     restart: on-failure
-    command: ["redis-server", "--save", "900", "1", "--save", "300", "10", "--appendonly", "no"]
+    command: ["redis-server", "--save", "3600", "1", "--appendonly", "no"]
     volumes:
       - ${APP_DATA_DIR}/data/redis:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "redis-cli", "-e", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 30s

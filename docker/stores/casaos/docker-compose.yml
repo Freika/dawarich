@@ -99,16 +99,17 @@ services:
     container_name: dawarich-redis
     hostname: dawarich-redis
     restart: unless-stopped
-    command: ["redis-server", "--save", "900", "1", "--save", "300", "10", "--appendonly", "no"]
+    command: ["redis-server", "--save", "3600", "1", "--appendonly", "no"]
     volumes:
       - type: bind
         source: /DATA/AppData/$AppID/redis
         target: /data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "redis-cli", "-e", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 30s
     networks:
       - dawarich
 
