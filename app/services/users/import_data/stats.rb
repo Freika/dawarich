@@ -11,7 +11,7 @@ class Users::ImportData::Stats
   def call
     return 0 unless stats_data.is_a?(Array)
 
-    Rails.logger.info "Importing #{stats_data.size} stats for user: #{user.email}"
+    Rails.logger.info "Importing #{stats_data.size} stats for user #{user.id}"
 
     valid_stats = filter_and_prepare_stats
 
@@ -150,7 +150,7 @@ class Users::ImportData::Stats
 
     true
   rescue StandardError => e
-    Rails.logger.debug "Stat validation failed: #{e.message} for data: #{stat_data.inspect}"
+    Rails.logger.debug "Stat validation failed: #{e.message}"
     false
   end
 end

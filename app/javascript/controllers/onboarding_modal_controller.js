@@ -80,7 +80,6 @@ export default class extends Controller {
       if (!this.modalTarget.open) return
 
       localStorage.setItem(storageKey, "true")
-      this.trackEvent("onboarding_shown")
 
       this._handleDialogClose = () => this.completeOnboarding()
       this.modalTarget.addEventListener("close", this._handleDialogClose)
@@ -89,12 +88,10 @@ export default class extends Controller {
 
   showImport() {
     this.switchScreen("importScreen")
-    this.trackEvent("onboarding_import_selected")
   }
 
   showTrack() {
     this.switchScreen("trackScreen")
-    this.trackEvent("onboarding_track_selected")
   }
 
   showChoice() {
@@ -160,8 +157,6 @@ export default class extends Controller {
 
   loadDemoData() {
     if (this.hasDemoDataValue) return
-
-    this.trackEvent("onboarding_demo_selected")
     this.showDemoLoading()
 
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
@@ -263,8 +258,6 @@ export default class extends Controller {
   }
 
   completeOnboarding() {
-    this.trackEvent("onboarding_completed")
-
     if (this.onboardingUrlValue) {
       fetch(this.onboardingUrlValue, {
         method: "PATCH",
@@ -276,12 +269,6 @@ export default class extends Controller {
       }).catch((error) => {
         console.warn("[Onboarding] Failed to persist completion:", error)
       })
-    }
-  }
-
-  trackEvent(eventName) {
-    if (typeof window.sa_event === "function") {
-      window.sa_event(eventName)
     }
   }
 }

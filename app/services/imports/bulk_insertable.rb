@@ -9,7 +9,9 @@ module Imports
     def bulk_insert_points(batch)
       return 0 if batch.empty?
 
-      compacted = batch.compact
+      compacted = reject_blank_lonlat(batch.compact)
+      return 0 if compacted.empty?
+
       unique_batch = compacted
                      .reject { |record| Points::NullIsland.lonlat?(record[:lonlat]) }
                      .uniq { |record| [record[:lonlat], record[:timestamp], record[:user_id]] }
@@ -55,6 +57,17 @@ module Imports
     # (a swallowed error would leave the connection aborted for the notification write).
     def atomic_bulk_insert?
       false
+    end
+
+    # upsert_all casts lonlat itself and turns a string it can't parse, such as
+    # "POINT( )" built from missing coordinates, into NULL, so cast the same way here.
+    def reject_blank_lonlat(records)
+      lonlat_type = Point.type_for_attribute(:lonlat)
+      valid, invalid = records.partition { |record| lonlat_type.cast(record[:lonlat]) }
+
+      Rails.logger.warn("[#{importer_name}] skipped #{invalid.size} point(s) without coordinates") if invalid.any?
+
+      valid
     end
 
     def record_batch_counters(attempted, skipped)

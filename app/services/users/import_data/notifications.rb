@@ -14,7 +14,7 @@ class Users::ImportData::Notifications
   def call
     return 0 unless notifications_data.is_a?(Array)
 
-    Rails.logger.info "Importing #{notifications_data.size} notifications for user: #{user.email}"
+    Rails.logger.info "Importing #{notifications_data.size} notifications for user #{user.id}"
 
     valid_notifications = filter_and_prepare_notifications
 
@@ -74,7 +74,6 @@ class Users::ImportData::Notifications
     attributes.symbolize_keys
   rescue StandardError => e
     Rails.logger.error "Failed to prepare notification attributes: #{e.message}"
-    Rails.logger.error "Notification data: #{notification_data.inspect}"
     nil
   end
 
@@ -164,7 +163,7 @@ class Users::ImportData::Notifications
 
     true
   rescue StandardError => e
-    Rails.logger.debug "Notification validation failed: #{e.message} for data: #{notification_data.inspect}"
+    Rails.logger.debug "Notification validation failed: #{e.message}"
     false
   end
 end

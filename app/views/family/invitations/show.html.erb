@@ -153,7 +153,7 @@
               <%= t('.already_have_an_account') %>
             </p>
             <%= link_to new_user_session_path(invitation_token: @invitation.token),
-                  class: "link link-info font-medium" do %>
+                  class: "link link-info font-medium", data: { turbo: false } do %>
               <%= t('.sign_in_to_accept_invitation') %>
             <% end %>
           </div>

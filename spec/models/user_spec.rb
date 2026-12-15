@@ -219,6 +219,39 @@ RSpec.describe User, type: :model do
     end
   end
 
+  describe 'product analytics consent' do
+    before { allow(DawarichSettings).to receive(:self_hosted?).and_return(false) }
+
+    it 'tracks nobody who has not chosen yet, and asks them' do
+      user = build(:user)
+
+      expect(user.analytics_tracked?).to be(false)
+      expect(user.analytics_choice_pending?).to be(true)
+    end
+
+    it 'tracks a user who allowed it and asks no more' do
+      user = build(:user, :analytics_consented)
+
+      expect(user.analytics_tracked?).to be(true)
+      expect(user.analytics_choice_pending?).to be(false)
+    end
+
+    it 'tracks nobody who declined' do
+      user = build(:user, product_analytics_consent: false)
+
+      expect(user.analytics_tracked?).to be(false)
+      expect(user.analytics_choice_pending?).to be(false)
+    end
+
+    it 'neither tracks nor asks on a self-hosted instance' do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+      user = build(:user, :analytics_consented)
+
+      expect(user.analytics_tracked?).to be(false)
+      expect(build(:user).analytics_choice_pending?).to be(false)
+    end
+  end
+
   describe 'changelog consent' do
     it 'defaults to nil (not yet prompted) and reports prompt pending' do
       user = create(:user)

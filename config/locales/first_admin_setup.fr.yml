@@ -1,0 +1,10 @@
+fr:
+  first_admin_setups:
+    new:
+      title: Configurez votre Dawarich
+      intro: Créez le compte administrateur de cette instance. Il gère les utilisateurs et les réglages de l'instance, et c'est avec lui que vous vous connectez.
+      email: E-mail
+      password: Mot de passe
+      password_confirmation: Confirmez le mot de passe
+      password_hint: Au moins %{count} caractères
+      submit: Créer l'administrateur

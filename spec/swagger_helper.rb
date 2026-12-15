@@ -24,16 +24,8 @@ RSpec.configure do |config|
                      'Provides endpoints for managing location data, tracks, visits, statistics, and more.'
       },
       paths: {},
-      servers: [
-        {
-          url: 'http://{defaultHost}',
-          variables: {
-            defaultHost: {
-              default: 'localhost:3000'
-            }
-          }
-        }
-      ],
+      # Relative, so "Try it out" calls the instance that serves the docs.
+      servers: [{ url: '/' }],
       components: {
         schemas: YAML.load_file(Rails.root.join('spec/support/achievement_api_schemas.yml')),
         securitySchemes: {

@@ -401,7 +401,7 @@ RSpec.describe 'Imports', type: :request do
             post imports_path, params: { import: { source: 'owntracks', files: [signed_id1, signed_id2] } }
           end.not_to change(Import, :count)
 
-          expect(response).to have_http_status(422)
+          expect(response).to have_http_status(:see_other)
           expect(flash[:alert]).not_to be_nil
         end
       end

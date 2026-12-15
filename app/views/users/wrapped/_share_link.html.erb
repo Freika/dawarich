@@ -1,0 +1,26 @@
+<div id="wrapped-share-link">
+  <% url = wrapped_sticker_url(digest) %>
+  <% if url %>
+    <label class="label" for="wrapped_link">
+      <span class="label-text font-medium"><%= t('wrapped.panel.link_label') %></span>
+    </label>
+    <div class="join w-full">
+      <input id="wrapped_link" type="text" readonly value="<%= url %>"
+             class="input input-bordered join-item flex-1 min-w-0" data-wrapped-target="link">
+      <button type="button" class="btn btn-outline join-item" data-action="wrapped#copyLink">
+        <%= icon 'copy' %> <%= t('wrapped.panel.copy_link') %>
+      </button>
+    </div>
+    <p class="text-sm text-base-content/70 mt-2 [overflow-wrap:anywhere]"><%= t('wrapped.panel.sticker_hint') %></p>
+    <% if digest.public_accessible? && !DawarichSettings.self_hosted? %>
+      <%= button_to sharing_users_digest_path(year: digest.year), method: :patch,
+                    params: { source: 'wrapped', enabled: '1', regenerate: '1' },
+                    class: 'btn btn-ghost btn-sm mt-2', data: { testid: 'wrapped-new-link' },
+                    form: { data: { turbo_confirm: t('wrapped.panel.new_link_confirm') } } do %>
+        <%= icon 'refresh-ccw' %> <%= t('wrapped.panel.new_link') %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <p class="text-sm text-base-content/70 [overflow-wrap:anywhere]"><%= t('wrapped.panel.link_disabled') %></p>
+  <% end %>
+</div>
