@@ -15,11 +15,12 @@ module EnhancedImport
         renamed = nil
         existing = find_by_external_id(extracted)
         existing ||= (renamed = find_renamed_waypoint(extracted))
-        existing ||= find_nearby(extracted)
+        existing ||= find_own_place(extracted) || find_nearby(extracted)
 
         if existing
           claim(existing)
           renamed ? adopt_rename(existing, extracted) : adopt_identity(existing, extracted)
+          adopt_name(existing, extracted)
           attach_tag(existing, extracted)
           return [existing, false]
         end
@@ -44,6 +45,11 @@ module EnhancedImport
           attach_tag(existing, extracted)
         end
         [existing, false]
+      end
+
+      # Places of this run that still wait for a name.
+      def unnamed_place_ids
+        @user.places.where(id: claimed_ids.to_a, name: Place::DEFAULT_NAME).ids
       end
 
       private
@@ -107,6 +113,18 @@ module EnhancedImport
         nil
       end
 
+      # The same stop can come without a name first and with one later on.
+      def adopt_name(place, extracted)
+        return if unnamed?(extracted) || place.name != Place::DEFAULT_NAME
+
+        place.machine_named = true
+        place.update!(name: place_name(extracted))
+      end
+
+      def unnamed?(extracted)
+        extracted.name == Place::DEFAULT_NAME
+      end
+
       def attach_tag(place, extracted)
         return if extracted.tag_name.blank?
 
@@ -142,28 +160,54 @@ module EnhancedImport
              .first
       end
 
+      # A Home or Work stop belongs to the Place the user already has for it,
+      # whatever that Place is called.
+      def find_own_place(extracted)
+        own_places = case extracted.own_place
+                     when :home then @user.places.with_home
+                     when :work then Tag.work_tag(@user)&.places
+                     end
+        return if own_places.nil?
+
+        nearest(own_places.not_archived, extracted, radius: 'GREATEST(places.visit_radius, :nearby)')
+      end
+
       # Without this, a Google "Home" lands on the map beside the place Dawarich
       # already geocoded at the same spot. Names must agree before reusing a row,
       # or two genuinely different places within 75 m would collapse into one.
       def find_nearby(extracted)
-        name = extracted.name.to_s.strip
-        return nil if name.empty?
+        return find_around_unnamed(extracted) if unnamed?(extracted)
 
-        lon = extracted.longitude.to_f
-        lat = extracted.latitude.to_f
+        names = [extracted.name.to_s.strip.downcase]
+        names |= OwnPlace.names_in_any_locale(extracted.own_place) if extracted.own_place
+        names.compact_blank!
+        return nil if names.empty?
 
-        Place.where(user_id: @user.id)
-             .where('LOWER(places.name) = ?', name.downcase)
-             .where(
-               'ST_DWithin(places.lonlat::geography, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, ?)',
-               lon, lat, NEARBY_METERS
-             )
-             .order(Arel.sql(
-                      ActiveRecord::Base.sanitize_sql_array(
-                        ['places.lonlat::geography <-> ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography', lon, lat]
-                      )
-                    ))
-             .first
+        nearest(Place.where(user_id: @user.id).where('LOWER(places.name) IN (?)', names), extracted)
+      end
+
+      # An unnamed stop has no name to agree on, so it goes to the Place whose
+      # radius it is in, as a recorded visit would. Not to one this provider
+      # already knows as another place: those two stay apart.
+      def find_around_unnamed(extracted)
+        candidates = @user.places.not_archived.containing(extracted.latitude.to_f, extracted.longitude.to_f)
+        provider = extracted.external_place_id.to_s[/\A[^:]+:/]
+        if provider
+          candidates = candidates.where(
+            "COALESCE(places.geodata ->> 'external_place_id', '') NOT LIKE ?", "#{provider}%"
+          )
+        end
+
+        nearest(candidates, extracted)
+      end
+
+      def nearest(places, extracted, radius: ':nearby')
+        position = { lon: extracted.longitude.to_f, lat: extracted.latitude.to_f }
+        point = 'ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography'
+
+        places.where("ST_DWithin(places.lonlat::geography, #{point}, #{radius})", nearby: NEARBY_METERS, **position)
+              .order(Arel.sql(Place.sanitize_sql_array(["places.lonlat::geography <-> #{point}", position])))
+              .first
       end
 
       def build_geodata(extracted)
