@@ -50,7 +50,7 @@ services:
 
     $$cap_appname-redis:
         image: redis:$$cap_redis_version
-        command: redis-server --save 900 1 --save 300 10 --appendonly no
+        command: redis-server --save 3600 1 --appendonly no
         volumes:
             - $$cap_appname-redis-data:/data
         caproverExtra:
