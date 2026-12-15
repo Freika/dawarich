@@ -1517,6 +1517,10 @@ es:
     cancel_edit: "Cancelar"
     place_details: "Detalles del lugar"
     close_panel: "Cerrar detalles del lugar"
+    visit_conflicts:
+      intro: "Estos lugares no se pueden unir porque hay visitas a ambos que empiezan a la misma hora. Abre cada par, une las dos visitas o elimina una y vuelve a unir los lugares."
+      visit: "Visita #%{id}"
+      unlisted: "Otros pares que no se muestran aquí: %{number}"
     drawer:
       delete_consequences: "¿Eliminar este lugar?\nVisitas activas: %{visits}. Conservan su etiqueta de ubicación.\nEtiquetas de zonas de privacidad: %{privacy_tags}.\nWebhooks que perderán este lugar: %{webhooks}.\nLos eventos de geocerca se conservan con el nombre del lugar. Esta acción no se puede deshacer."
       source: 'Fuente:'
@@ -3452,7 +3456,6 @@ es:
       created: Se creó el lugar con éxito!
       updated: Se actualizó el lugar con éxito!
       merged: 'Se unió "%{duplicate}" con "%{survivor}".'
-      merge_visit_conflict: "Estos lugares no se pueden unir porque la visita #%{first_id} y la visita #%{second_id} empiezan a las %{started_at}. Elimina primero una de ellas."
     points:
       no_points_selected: No se seleccionaron puntos.
       points_were_successfully_destroyed: Se destruyeron los puntos con éxito.

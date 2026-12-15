@@ -1482,6 +1482,10 @@ zh:
     cancel_edit: "取消"
     place_details: "地点详情"
     close_panel: "关闭地点详情"
+    visit_conflicts:
+      intro: "这些地点无法合并，因为两个地点的到访记录开始于同一时间。请打开每一对记录，将两个到访合并或删除其中一个，然后重新合并地点。"
+      visit: "到访 #%{id}"
+      unlisted: "此处未显示的其他记录对：%{number}"
     drawer:
       delete_consequences: "删除此地点？\n活跃访问：%{visits}。它们将保留位置标签。\n隐私区域标签：%{privacy_tags}。\n将移除此地点的 webhook：%{webhooks}。\n地理围栏事件将保留，并附有地点名称。此操作无法撤销。"
       source: 来源：
@@ -3492,7 +3496,6 @@ zh:
       created: 地点创建成功！
       updated: 地点更新成功！
       merged: '已将“%{duplicate}”合并到“%{survivor}”。'
-      merge_visit_conflict: "这些地点无法合并，因为到访 #%{first_id} 和到访 #%{second_id} 都开始于 %{started_at}。请先删除其中一个到访记录。"
     points:
       no_points_selected: 未选择轨迹点。
       points_were_successfully_destroyed: 轨迹点已成功删除。

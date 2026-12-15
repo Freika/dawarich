@@ -12,7 +12,7 @@ module PlaceBulkActions
   rescue Places::BulkAction::InvalidSelection
     redirect_to places_url(place_list_params), alert: I18n.t('places.management.invalid_selection'), status: :see_other
   rescue Places::Merge::VisitConflict => e
-    redirect_to places_url(place_list_params), alert: e.user_message, status: :see_other
+    redirect_to places_url(place_list_params), alert: e.flash_message, status: :see_other
   end
 
   def place_list_params

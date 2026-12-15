@@ -2202,6 +2202,10 @@ fr:
     cancel_edit: "Annuler"
     place_details: "Détails du lieu"
     close_panel: "Fermer les détails du lieu"
+    visit_conflicts:
+      intro: "Ces lieux ne peuvent pas être fusionnés, car des visites des deux lieux commencent à la même heure. Ouvrez chaque paire, fusionnez les deux visites ou supprimez-en une, puis fusionnez à nouveau les lieux."
+      visit: "Visite #%{id}"
+      unlisted: "Autres paires non affichées ici : %{number}"
     drawer:
       delete_consequences: "Supprimer ce lieu ?\nVisites actives : %{visits}. Elles conservent leur libellé de localisation.\nÉtiquettes de zones de confidentialité : %{privacy_tags}.\nWebhooks dont ce lieu sera retiré : %{webhooks}.\nLes événements de géorepérage sont conservés avec le nom du lieu. Cette action est irréversible."
       source: 'Source :'
@@ -4366,7 +4370,6 @@ fr:
       created: Lieu créé avec succès !
       updated: Lieu mis à jour avec succès
       merged: '« %{duplicate} » a été fusionné avec « %{survivor} ».'
-      merge_visit_conflict: "Ces lieux ne peuvent pas être fusionnés car la visite #%{first_id} et la visite #%{second_id} commencent toutes deux à %{started_at}. Supprimez d'abord l'une d'elles."
     points:
       no_points_selected: Aucun point sélectionné.
       points_were_successfully_destroyed: Les points ont été supprimés avec succès.
