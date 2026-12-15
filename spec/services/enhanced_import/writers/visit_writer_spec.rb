@@ -35,19 +35,27 @@ RSpec.describe EnhancedImport::Writers::VisitWriter do
                      started_at:, ended_at: started_at + 1.hour)
     end
 
-    it 'is the same visit when it came from the same source' do
-      visit = imported_from(:polarsteps)
+    def created_by(source)
+      described_class.new(user, create(:import, user:, source:)).upsert(extracted('Cafe'), place).last
+    end
 
-      expect(described_class.new(user, import).upsert(extracted('Cafe'), place)).to eq([visit, false])
+    it 'is the same visit when both came from the same kind of Google file' do
+      imported_from(:google_phone_takeout)
+
+      expect(created_by(:google_phone_takeout)).to be(false)
     end
 
     it 'is another visit when it came from another source or was not imported' do
       imported_from(:swarm)
       create(:visit, user:, place: create(:place, user:), started_at:, ended_at: started_at + 1.hour)
 
-      _, created = described_class.new(user, import).upsert(extracted('Cafe'), place)
+      expect(created_by(:google_phone_takeout)).to be(true)
+    end
 
-      expect(created).to be(true)
+    it 'is another visit for Polarsteps, where the Place alone decides' do
+      imported_from(:polarsteps)
+
+      expect(created_by(:polarsteps)).to be(true)
     end
   end
 end
