@@ -39,7 +39,6 @@ module ApplicationHosts
   def self.parse(value)
     value.to_s.split(',').map(&:strip).map { |entry| entry.include?('/') ? parse_subnet(entry) : entry }
   end
-  private_class_method :parse
 
   # A malformed subnet stays in the list as text, which matches no host.
   # Dropping it could leave the list empty, and Rails then allows every host.
