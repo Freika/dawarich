@@ -51,13 +51,14 @@ module Trips
 
       # A trip's bounds reach the points at home, and the way out leads through the home town,
       # so the whole town is left out, not only the points at home. On a short trip the towns
-      # passed on the way out and back have as many days as the destination; it has more points.
+      # passed on the way out and back have as many days as the destination; it has more hours.
       def top_city
         day = "(to_timestamp(points.timestamp) AT TIME ZONE #{Point.connection.quote(@zone)})::date"
         located = @trip.points.not_flyover.where.not(city: [nil, '']).reorder(nil)
 
         located.where.not(city: home_towns(day)).group(:city)
-               .order(Arel.sql("COUNT(DISTINCT #{day}) DESC, COUNT(*) DESC, MIN(points.timestamp), points.city"))
+               .order(Arel.sql("COUNT(DISTINCT #{day}) DESC, COUNT(DISTINCT points.timestamp / 3600) DESC, " \
+                               'COUNT(*) DESC, MIN(points.timestamp), points.city'))
                .pick(:city)
       end
 
@@ -65,12 +66,14 @@ module Trips
       # as AwayPeriods reads it, and of that Home's place.
       # ponytail: an open start counts from the beginning of time, where AwayPeriods starts it at the
       # first point seen at the Home; the two differ only for points the user never recorded there.
+      # ST_Distance, not ST_DWithin: as in AwayPeriods, the spatial index would read every point
+      # ever recorded at the Home for each trip.
       def home_towns(day)
         @trip.points.not_flyover.reorder(nil)
              .joins('JOIN homes ON homes.user_id = points.user_id JOIN places ON places.id = homes.place_id')
              .where("homes.started_on IS NULL OR homes.started_on <= #{day}")
              .where("homes.ended_on IS NULL OR homes.ended_on >= #{day}")
-             .where('ST_DWithin(points.lonlat, places.lonlat::geography, GREATEST(places.visit_radius, ?))',
+             .where('ST_Distance(points.lonlat, places.lonlat::geography) <= GREATEST(places.visit_radius, ?)',
                     Policy::HOME_RADIUS_FLOOR_M)
              .distinct.pluck('points.city', 'places.city').flatten.compact_blank.uniq
       end
