@@ -157,7 +157,7 @@ module Timeline
 
     def build_day(date, data)
       entries = interleave(date, data, data[:track_shares])
-      summary = build_summary(data[:visits], data[:tracks], data[:track_shares], data[:visit_shares])
+      summary = build_summary(date, data[:visits], data[:tracks], data[:track_shares])
       {
         date: date.to_s,
         summary: summary.merge(facts: facts_line(data[:visits], summary[:total_distance])),
@@ -222,15 +222,14 @@ module Timeline
       (moving.to_f * day_share).round
     end
 
-    def build_summary(visits, tracks, track_shares, visit_shares)
+    def build_summary(date, visits, tracks, track_shares)
       # Asymmetry with fetch_tracks is intentional: stationary tracks with >=100m
       # still surface in the timeline as "🛑 stayed" rows, but their distance and
       # duration must not count towards the day's movement — "stayed" is not "moving".
       moving_tracks = tracks.reject { |t| t.dominant_mode == 'stationary' }
       total_distance_m = moving_tracks.sum { |t| t.distance.to_f * track_shares.fetch(t.id, 1.0) }
       moving_seconds = moving_tracks.sum { |t| t.duration.to_f * track_shares.fetch(t.id, 1.0) }
-      # NOTE: visit.duration is stored in MINUTES (see Visits::Creator / Visits::Create).
-      stationary_minutes = visits.sum { |v| (v.duration * visit_shares.fetch(v.id, 1.0)).round }
+      stationary_minutes = VisitCoverage.minutes_by_day(visits, timezone)[date.to_date].round
       status_counts = visits.group_by(&:status).transform_values(&:size)
 
       {

@@ -169,18 +169,18 @@ module Timeline
     end
 
     # A visit that runs past midnight counts on every day it covers, with
-    # that day's share of its minutes, as in the day view.
+    # that day's share of its minutes, as in the day view. Overlapping visits
+    # share their minutes instead of adding them up.
     def visit_day_attributions
       @visit_day_attributions ||= begin
         rows = Hash.new(0)
-        minutes = Hash.new(0.0)
-        overlapping_visits.select(:id, :started_at, :ended_at, :duration, :status).find_each do |visit|
-          TrackDayShares.shares_between(visit.started_at, visit.ended_at, tz).each do |day, fraction|
+        visits = overlapping_visits.select(:id, :started_at, :ended_at, :status).to_a
+        visits.each do |visit|
+          TrackDayShares.shares_between(visit.started_at, visit.ended_at, tz).each_key do |day|
             rows[[day.to_s, visit.status]] += 1
-            minutes[day.to_s] += visit.duration * fraction
           end
         end
-        { rows: rows, minutes: minutes }
+        { rows: rows, minutes: VisitCoverage.minutes_by_day(visits, tz).transform_keys(&:to_s) }
       end
     end
 
