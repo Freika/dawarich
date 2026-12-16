@@ -199,9 +199,8 @@
                 <%= t('.scan_this_qr_code_with_the_dawarich_app_to_automatically') %>
               </p>
               <div class="flex justify-center">
-                <div class="bg-white p-3 rounded-lg shadow-inner">
-                  <%= turbo_frame_tag 'onboarding-api-key-qr', src: api_key_qr_settings_onboarding_path, loading: :lazy %>
-                </div>
+                <%= link_to t('devise.registrations.api_key.reveal'), settings_api_key_path, target: '_blank', rel: 'noopener',
+                            class: 'btn btn-primary', data: { turbo: false } %>
               </div>
             </div>
 
@@ -209,7 +208,7 @@
             <div class="divider text-xs"><%= t('.or') %></div>
             <p class="text-sm text-base-content/70">
               <%= t('.grab_your_api_key_from') %>
-              <%= link_to t('.settings'), settings_general_index_path, class: 'link link-primary font-medium' %>
+              <%= link_to t('.settings'), edit_user_registration_path, class: 'link link-primary font-medium' %>
               <%= t('.and_follow_the') %>
               <%= link_to t('.setup_guide'), 'https://dawarich.app/docs/tutorials/track-your-location?utm_source=app&utm_medium=referral&utm_campaign=onboarding',
                   class: 'link link-primary font-medium', target: '_blank', rel: 'noopener' %>.

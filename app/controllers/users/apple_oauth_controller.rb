@@ -29,6 +29,12 @@ class Users::AppleOauthController < ApplicationController
         COOKIE_OPTS.merge(value: session[:invitation_token], expires: COOKIE_TTL.from_now)
     end
 
+    # Bind this return to the same Apple request. Only the confirmation page
+    # can be restored, never a caller-provided redirect or a revealed key.
+    if session[:user_return_to] == settings_api_key_path
+      cookies.encrypted[:apple_api_key_return] = COOKIE_OPTS.merge(value: state, expires: COOKIE_TTL.from_now)
+    end
+
     redirect_to authorize_url(nonce: nonce, state: state), allow_other_host: true
   end
 
@@ -58,6 +64,9 @@ class Users::AppleOauthController < ApplicationController
       email_verified: [true, 'true'].include?(claims[:email_verified]),
       name_attrs: extract_name_from_params
     ).call
+
+    store_location_for(:user, settings_api_key_path) if cookies.encrypted[:apple_api_key_return] == expected_state
+    cookies.delete(:apple_api_key_return)
 
     return stage_otp_challenge(user) if otp_challenge_required?(user)
 
@@ -92,6 +101,7 @@ class Users::AppleOauthController < ApplicationController
   protected
 
   def after_sign_in_path_for(resource)
+    user_session['api_key_login_at'] = Time.current.to_i if resource.oauth_user?
     claim_pending_import_for(resource)
     super
   end

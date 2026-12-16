@@ -1,0 +1,16 @@
+<% if flash[:alert] %>
+  <p role="alert" class="text-error"><%= flash[:alert] %></p>
+<% end %>
+<% if current_user.oauth_user? && !recent_provider_login? %>
+  <%= button_to t('devise.registrations.api_key.sign_in_again'),
+                reauthenticate_settings_api_key_path(user_id: params[:user_id]), class: 'btn btn-primary' %>
+<% else %>
+  <%= form_with url: settings_api_key_path(user_id: params[:user_id]), local: true, class: 'space-y-4' do |form| %>
+    <% unless current_user.oauth_user? %>
+      <%= form.label :current_password, t('devise.registrations.edit.current_password'), class: 'block' %>
+      <%= form.password_field :current_password, required: true, autocomplete: 'current-password',
+                              class: 'input input-bordered w-full' %>
+    <% end %>
+    <%= form.submit t('devise.registrations.api_key.reveal'), class: 'btn btn-primary' %>
+  <% end %>
+<% end %>
