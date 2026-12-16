@@ -145,16 +145,16 @@ describe 'Settings API', type: :request do
           }
         }
       }
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       response '200', 'settings updated' do
         let(:settings) { { settings: { route_opacity: 60 } } }
-        let(:api_key)  { create(:user).api_key }
+        let(:Authorization) { "Bearer #{create(:user).api_key}" }
 
         run_test!
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:settings) { { settings: { route_opacity: 60 } } }
 
         run_test!
@@ -164,7 +164,7 @@ describe 'Settings API', type: :request do
     get 'Retrieves user settings' do
       tags 'Settings'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       response '200', 'settings found' do
         schema type: :object,
                properties: {
@@ -282,13 +282,13 @@ describe 'Settings API', type: :request do
 
         let(:user)     { create(:user) }
         let(:settings) { { settings: user.settings } }
-        let(:api_key)  { user.api_key }
+        let(:Authorization) { "Bearer #{user.api_key}" }
 
         run_test!
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end
@@ -300,7 +300,7 @@ describe 'Settings API', type: :request do
       tags 'Settings'
       description 'Returns the current status of transportation mode recalculation for all tracks'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'status found' do
         schema type: :object,
@@ -314,13 +314,13 @@ describe 'Settings API', type: :request do
                }
 
         let(:user) { create(:user) }
-        let(:api_key) { user.api_key }
+        let(:Authorization) { "Bearer #{user.api_key}" }
 
         run_test!
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end
@@ -334,7 +334,7 @@ describe 'Settings API', type: :request do
                   'POI filters) so they fall back to the defaults of a fresh account. Pass keys[] to reset ' \
                   'only some of them. Data rules such as transportation modes are not touched.'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: 'keys[]', in: :query, type: :array, items: { type: :string }, required: false,
                 description: 'Appearance settings to reset; defaults to all of them'
 
@@ -346,21 +346,21 @@ describe 'Settings API', type: :request do
                }
 
         let(:user) { create(:user) }
-        let(:api_key) { user.api_key }
+        let(:Authorization) { "Bearer #{user.api_key}" }
 
         run_test!
       end
 
       response '422', 'unknown appearance setting' do
         let(:user) { create(:user) }
-        let(:api_key) { user.api_key }
+        let(:Authorization) { "Bearer #{user.api_key}" }
         let(:'keys[]') { ['meters_between_routes'] }
 
         run_test!
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end

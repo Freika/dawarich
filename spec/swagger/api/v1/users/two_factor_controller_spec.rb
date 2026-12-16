@@ -18,8 +18,6 @@ describe 'Users Two-Factor API', type: :request do
       consumes 'application/json'
       produces 'application/json'
       security [{ bearer_auth: [] }]
-      parameter name: 'Authorization', in: :header, type: :string, required: true,
-                description: 'Bearer token in the format: Bearer {api_key}'
       parameter name: :payload, in: :body, schema: {
         type: :object,
         properties: { password: { type: :string, format: :password } },
@@ -67,8 +65,6 @@ describe 'Users Two-Factor API', type: :request do
       consumes 'application/json'
       produces 'application/json'
       security [{ bearer_auth: [] }]
-      parameter name: 'Authorization', in: :header, type: :string, required: true,
-                description: 'Bearer token in the format: Bearer {api_key}'
       parameter name: :payload, in: :body, schema: {
         type: :object,
         properties: {
@@ -114,8 +110,6 @@ describe 'Users Two-Factor API', type: :request do
       consumes 'application/json'
       produces 'application/json'
       security [{ bearer_auth: [] }]
-      parameter name: 'Authorization', in: :header, type: :string, required: true,
-                description: 'Bearer token in the format: Bearer {api_key}'
       parameter name: :payload, in: :body, schema: {
         type: :object,
         properties: { password: { type: :string, format: :password } },
@@ -149,8 +143,6 @@ describe 'Users Two-Factor API', type: :request do
       consumes 'application/json'
       produces 'application/json'
       security [{ bearer_auth: [] }]
-      parameter name: 'Authorization', in: :header, type: :string, required: true,
-                description: 'Bearer token in the format: Bearer {api_key}'
       parameter name: :payload, in: :body, schema: {
         type: :object,
         properties: {

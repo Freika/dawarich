@@ -4,7 +4,7 @@ require 'swagger_helper'
 
 RSpec.describe 'Api::V1::PhotosController', type: :request do
   let(:user) { create(:user, :with_immich_integration) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
   let(:start_date) { '2024-01-01' }
   let(:end_date) { '2024-01-02' }
   let!(:immich_image) do
@@ -99,7 +99,7 @@ RSpec.describe 'Api::V1::PhotosController', type: :request do
       tags 'Photos'
       description 'Returns photos from connected photo services (Immich, PhotoPrism) within a date range'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :start_date, in: :query, type: :string, required: true,
                 description: 'Start date in ISO8601 format, e.g. 2024-01-01'
       parameter name: :end_date, in: :query, type: :string, required: true,
@@ -141,7 +141,7 @@ description: 'Local date and time the photo was taken' },
                   'On success returns binary image/jpeg data. On error returns JSON with error details.'
       produces 'image/jpeg', 'application/json'
       parameter name: :id, in: :path, type: :string, required: true, description: 'Photo ID from the source service'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :source, in: :query, type: :string, required: true,
                 description: 'Photo source (immich or photoprism)'
 
@@ -159,7 +159,7 @@ description: 'Local date and time the photo was taken' },
                }
 
         let(:id) { 'nonexistent' }
-        let(:api_key) { user.api_key }
+        let(:Authorization) { "Bearer #{user.api_key}" }
         let(:source) { 'immich' }
 
         run_test! do |response|
