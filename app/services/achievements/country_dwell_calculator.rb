@@ -49,7 +49,8 @@ module Achievements
       edge_codes AS MATERIALIZED (#{GridDwellCalculator.edge_codes_sql("#{SCOPE_SQL.squish} AND p.country_id IS NULL")}),
       located AS MATERIALIZED (
         SELECT p."timestamp" AS ts, p.id, p.country_id,
-               CASE WHEN cc.gx IS NOT NULL AND #{DisputedArea.covering_sql('p.lonlat::geometry')}
+               CASE WHEN NOT (#{CountriesAndCities.not_flyover_sql('p.velocity')})
+                         OR cc.gx IS NOT NULL AND #{DisputedArea.covering_sql('p.lonlat::geometry')}
                     THEN NULL ELSE COALESCE(c.iso_a2, uc.code, ec.code) END AS code
         FROM points p
         LEFT JOIN countries c ON c.id = p.country_id
