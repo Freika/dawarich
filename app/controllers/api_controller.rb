@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class ApiController < ApplicationController
+  content_security_policy false
+
   include DefaultDateTimePreferences
 
   skip_before_action :verify_authenticity_token
