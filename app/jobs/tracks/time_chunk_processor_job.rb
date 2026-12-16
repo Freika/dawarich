@@ -68,7 +68,7 @@ class Tracks::TimeChunkProcessorJob < ApplicationJob
     # per-chunk grouping at one dimension query instead of one per point.
     user.points
         .not_anomaly
-        .select(:id, :timestamp, :lonlat, :source_id, :tracker_id, :track_id)
+        .select(:id, :timestamp, :lonlat, :source_id, :tracker_id, :track_id, :motion_data)
         .where(timestamp: chunk_data[:buffer_start_timestamp]..chunk_data[:buffer_end_timestamp])
         .order(:timestamp)
         .preload(:source)
@@ -87,6 +87,8 @@ class Tracks::TimeChunkProcessorJob < ApplicationJob
           .group_by { |p| p.tracker_id.to_s }
           .values
           .flat_map { |bucket| split_points_into_segments_geocoder(bucket) }
+          .map { |segment| segment.reject(&:stationary_presence?) }
+          .select { |segment| segment.size >= 2 }
   end
 
   def untracked_runs(segment)

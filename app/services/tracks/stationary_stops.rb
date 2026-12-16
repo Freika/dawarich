@@ -5,9 +5,10 @@
 # A sample is settled when it, every sample in the preceding threshold window and the
 # last sample before that window all lie within the radius of it. That last sample
 # must be at most one more threshold older, so a recording gap never counts as a stop.
-# Settled samples and every sample within the threshold before one are track breaks:
-# the arrival closes a journey, the last settled sample opens the next one, and the
-# dwell in between belongs to no track.
+# Settled samples and every sample within the threshold before one belong to the stop.
+# Tracks::StopEdges then gives slow movement and the way to and from the centre of a stay
+# back to the journeys; what is left are the track breaks: the dwell belongs to no track,
+# and its last sample opens the next journey.
 #
 # Distances use a bounding box of the window in equirectangular meters, which keeps the
 # check linear in the number of samples however densely a device reports.
@@ -39,7 +40,21 @@ class Tracks::StationaryStops
 
   # samples: [[timestamp, lon, lat], ...] ordered by timestamp; lon and lat may be nil.
   def self.break_indexes(samples, threshold_seconds, radius_meters = DEFAULT_RADIUS_METERS)
-    Array(threshold_seconds).map { |threshold| new(samples, threshold, radius_meters).break_indexes }.reduce(:|)
+    thresholds = Array(threshold_seconds)
+    stops = thresholds.map { |threshold| new(samples, threshold, radius_meters).break_indexes }.reduce(:|)
+
+    Tracks::StopEdges.new(samples, stops, radius_meters:, approach_seconds: thresholds.min,
+                                          route_gap_seconds: thresholds.max).call
+  end
+
+  # Positions are [lon, lat].
+  def self.meters_between(center, position)
+    center_lon, center_lat = center
+    lon, lat = position
+    return if lon.nil? || lat.nil?
+
+    Math.hypot((lon - center_lon) * METERS_PER_DEGREE * Math.cos(center_lat * Math::PI / 180),
+               (lat - center_lat) * METERS_PER_DEGREE)
   end
 
   # Context a caller must load before the first sample it segments.
@@ -52,9 +67,20 @@ class Tracks::StationaryStops
     first_point = track.points.order(:timestamp).first
     return false unless first_point
 
-    Track.stationary_break_point_ids(track.user_id, first_point.timestamp, first_point.timestamp, threshold_seconds,
+    window_end = first_point.timestamp + history_seconds(threshold_seconds)
+    Track.stationary_break_point_ids(track.user_id, first_point.timestamp, window_end, threshold_seconds,
                                      radius_meters)
          .include?(first_point.id)
+  end
+
+  # A track can start after the departure of a stop, so any break after the earlier track
+  # and up to the start of the later one keeps the two apart.
+  def self.between?(earlier, later, threshold_seconds, radius_meters = nil)
+    window_end = later.start_at.to_i + history_seconds(threshold_seconds)
+    gap = (earlier.end_at.to_i + 1)..later.start_at.to_i
+
+    Track.stationary_breaks(later.user_id, earlier.end_at.to_i, window_end, threshold_seconds, radius_meters)
+         .any? { |tracker_id, timestamp, _| tracker_id == later.tracker_id && gap.cover?(timestamp) }
   end
 
   # Realtime adds a stop's first threshold of dwell to the arrival track before the stop
@@ -130,14 +156,8 @@ class Tracks::StationaryStops
   end
 
   def near?(center, index)
-    return false unless located?(index)
-
-    center_lon, center_lat = center
-    _, lon, lat = samples[index]
-    east_meters = (lon - center_lon) * METERS_PER_DEGREE * Math.cos(center_lat * Math::PI / 180)
-    north_meters = (lat - center_lat) * METERS_PER_DEGREE
-
-    east_meters**2 + north_meters**2 <= radius_meters**2
+    distance = self.class.meters_between(center, samples[index][1..])
+    distance.present? && distance <= radius_meters
   end
 
   def settled_flags

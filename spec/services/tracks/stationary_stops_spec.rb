@@ -59,6 +59,40 @@ RSpec.describe Tracks::StationaryStops do
       expect(breaks).not_to include(31, 32, 33)
     end
 
+    context 'with a slow walk next to a rest reported every five minutes' do
+      # 25 minutes at 17 m a minute, reported every 30 seconds, then eight hours in one place.
+      let(:walk) { (0..50).map { |step| sample(step / 2.0, step * 8.5) } }
+      let(:rest) { (1..96).map { |step| sample(25 + step * 5, 425) } }
+
+      def rest_outside_tracks(samples, rest_indexes)
+        (described_class.break_indexes(samples, [1800, 300]) & rest_indexes.to_set).size
+      end
+
+      it 'keeps the rest after the walk out of the track' do
+        expect(rest_outside_tracks(walk + rest, 51..146)).to be >= 90
+      end
+
+      it 'keeps the rest before the walk out of the track' do
+        backwards = (walk + rest).reverse.map { |timestamp, lon, lat| [505 * 60 - timestamp, lon, lat] }
+
+        expect(rest_outside_tracks(backwards, 0..95)).to be >= 90
+      end
+    end
+
+    it 'takes a normal walk for movement when the stop radius is large' do
+      samples = (0..90).map { |step| sample(step / 2.0, step * 40) }
+
+      expect(described_class.break_indexes(samples, [1800, 300], 500)).to be_empty
+    end
+
+    it 'leaves a stay untouched where no journey leads to it or away from it' do
+      stay = (0..40).map { |minute| sample(minute, minute.even? ? 12 : -12) }
+
+      breaks = described_class.break_indexes(stay, threshold_seconds)
+
+      expect(breaks).to eq((breaks.min..40).to_set)
+    end
+
     it 'joins the parts of a stay whose readings scatter within the radius' do
       pattern = [0, 1, -1, 0.5, -0.5, 1, -1]
       samples = (0..40).map { |index| sample(index * 5, pattern[index % pattern.size] * 80) }
