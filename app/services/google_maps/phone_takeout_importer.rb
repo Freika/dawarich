@@ -205,16 +205,7 @@ class GoogleMaps::PhoneTakeoutImporter
     end_coords = parse_coordinates(data_point.dig('activity', 'end'))
     return if start_coords.nil? || end_coords.nil?
 
-    start_lat, start_lon, start_alt = start_coords
-    start_timestamp = DateTime.parse(data_point['startTime']).utc.to_i
-
-    end_lat, end_lon, end_alt = end_coords
-    end_timestamp = DateTime.parse(data_point['endTime']).utc.to_i
-
-    [
-      point_hash(start_lat, start_lon, start_timestamp, data_point, altitude: start_alt),
-      point_hash(end_lat, end_lon, end_timestamp, data_point, altitude: end_alt)
-    ]
+    activity_points(data_point, start_coords, end_coords)
   end
 
   def parse_timeline_path(data_point)
@@ -251,12 +242,16 @@ class GoogleMaps::PhoneTakeoutImporter
     end_coords = parse_coordinates(segment.dig('activity', 'end', 'latLng'))
     return if start_coords.nil? || end_coords.nil?
 
+    activity_points(segment, start_coords, end_coords)
+  end
+
+  def activity_points(segment, start_coords, end_coords)
     start_lat, start_lon, start_alt = start_coords
     start_timestamp = DateTime.parse(segment['startTime']).utc.to_i
     end_lat, end_lon, end_alt = end_coords
     end_timestamp = DateTime.parse(segment['endTime']).utc.to_i
 
-    activity_type = map_activity_type(segment.dig('activity', 'topCandidate', 'type'))
+    activity_type = google_phone_mode(segment.dig('activity', 'topCandidate'))
 
     [
       point_hash(start_lat, start_lon, start_timestamp, segment, altitude: start_alt, activity_type: activity_type),
