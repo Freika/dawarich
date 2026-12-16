@@ -20,7 +20,7 @@ RSpec.describe 'Selected tracks cross the antimeridian by the short path', type:
         addSource(id, config) {
           sources.set(id, { ...config, setData(data) { this.data = data; } });
         },
-        getLayer() {}, addLayer() {}, setLayoutProperty() {},
+        getLayer() {}, addLayer() {}, setLayoutProperty() {}, setPaintProperty() {},
         getStyle: () => ({ layers: [] }),
       };
       const feature = JSON.parse(readFileSync(0, 'utf8')).features[0];

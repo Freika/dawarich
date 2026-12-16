@@ -47,7 +47,8 @@ fr:
           original_label: "Tracé original"
           matched_label: "Tracé recalé"
           example_caption: "L'original conserve la forme enregistrée. Le tracé recalé suit le réseau praticable proche et peut toujours revenir à l'original."
-          privacy: "Dawarich envoie les coordonnées, horodatages et précisions GPS au service Atlas configuré. Gardez ce service dans un réseau de confiance."
+          provider_privacy: "Le service choisi reçoit les coordonnées GPS, les horodatages et la précision."
+          test_hint: "Un test réussi sur ChibiGeo consomme une requête."
           test: "Tester la connexion"
           testing: "Test en cours…"
         imports:
@@ -64,6 +65,8 @@ fr:
           locationiq_api_key: "Clé d'API"
           reverse_geocoding_rps: "Requêtes par seconde"
           store_geodata: "Géocoder immédiatement les nouveaux points"
+          map_matching_provider: "Service de recalage"
+          map_matching_api_key: "Clé API ChibiGeo"
           atlas_url: "URL d'Atlas"
           map_matching_enabled: "Activer le recalage sur le réseau"
           host_hint: "Nom d'hôte avec port facultatif, par ex. photon.example.com:2322"
@@ -71,6 +74,8 @@ fr:
           photon_api_language_hint: "Code de langue à deux lettres pour les noms de lieux, ou default pour les noms dans la langue locale. Votre index Photon doit inclure cette langue. Un changement ne s'applique qu'aux nouvelles recherches, et une même ville peut alors apparaître deux fois dans les statistiques."
           api_key_keep_hint: "Laissez vide pour conserver la clé enregistrée."
           store_geodata_hint: "Recherche la ville et le pays à l’ajout de nouveaux points. Les recherches nocturnes continuent si un fournisseur est configuré, même lorsque cette option est désactivée."
+          map_matching_provider_hint: "Utilisez ChibiGeo ou votre propre serveur Atlas."
+          map_matching_api_key_hint: "Laissez vide pour conserver la clé enregistrée."
           atlas_url_hint: "URL de base HTTP ou HTTPS complète de votre service privé Dawarich Atlas."
           map_matching_enabled_hint: "S'applique à toute l'instance. Les trajets existants ne sont pas traités automatiquement."
           import_max_file_size_mb: "Plus grand fichier lu d’un seul bloc (Mo)"
@@ -84,6 +89,8 @@ fr:
         language_invalid: "La langue doit être un code à deux lettres, comme en ou nl, ou default."
         chibigeo_key_required: "ChibiGeo nécessite une clé d'API. Le forfait gratuit Hobby inclut 2 500 requêtes par jour : obtenez votre clé sur chibigeo.com."
         atlas_url_invalid: "L'URL d'Atlas doit être une URL HTTP ou HTTPS complète, sans identifiants, requête ni fragment."
+        map_matching_provider_invalid: "Choisissez Atlas ou ChibiGeo."
+        map_matching_api_key_required: "Configurez d’abord une clé API ChibiGeo."
         atlas_url_required: "Définissez une URL d'Atlas avant d'activer le recalage sur le réseau."
       test_geocoding:
         not_configured: "Aucun fournisseur de géocodage n'est configuré. Enregistrez d'abord un fournisseur."
@@ -93,7 +100,7 @@ fr:
         rate_limited: "La limite de requêtes du fournisseur est atteinte pour le moment. Réessayez dans un instant."
         paused: "Le fournisseur a refusé les requêtes pour dépassement de sa limite. Elles restent en pause encore %{seconds} s, aucun test n'a donc été envoyé."
       test_map_matching:
-        not_configured: "Enregistrez d'abord une URL d'Atlas."
+        not_configured: "Configurez l’URL d’Atlas ou choisissez ChibiGeo et enregistrez la clé API."
         success: "Atlas %{version} est prêt pour le recalage sur le réseau."
         routing_unavailable: "Atlas %{version} a répondu, mais sa fonction de routage n'est pas encore prête."
         failure: "Échec de la connexion à Atlas (%{error})."
@@ -2150,6 +2157,10 @@ fr:
         geometry_original: Original
         geometry_matched: Recalé
         geometry_compare: Comparer
+        geometry_original_hint: "Votre enregistrement GPS."
+        geometry_matched_hint: "Suit les routes et les chemins."
+        geometry_loading: "Chargement du trajet…"
+        geometry_error: "Impossible d’afficher le trajet. Réessayez."
         show_points: Afficher les points
         replay: Rejouer
         share: Partager

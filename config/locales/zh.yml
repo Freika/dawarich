@@ -48,7 +48,8 @@ zh:
           original_label: "原始路径"
           matched_label: "匹配路径"
           example_caption: "原始路径保留记录形状。匹配路径沿附近的可通行网络绘制，并可随时回退到原始路径。"
-          privacy: "Dawarich 会将坐标、时间戳和 GPS 精度发送到配置的 Atlas 服务。请将该服务置于您信任的网络中。"
+          provider_privacy: "会将 GPS 坐标、时间和精度发送给所选服务。"
+          test_hint: "成功测试 ChibiGeo 会消耗一次请求。"
           test: "测试连接"
           testing: "正在测试…"
         imports:
@@ -65,6 +66,8 @@ zh:
           locationiq_api_key: "API 密钥"
           reverse_geocoding_rps: "每秒请求数"
           store_geodata: "立即对新轨迹点进行地理编码"
+          map_matching_provider: "地图匹配服务商"
+          map_matching_api_key: "ChibiGeo API 密钥"
           atlas_url: "Atlas URL"
           map_matching_enabled: "启用地图匹配"
           host_hint: "仅主机名，可附带端口，例如 photon.example.com:2322"
@@ -72,6 +75,8 @@ zh:
           photon_api_language_hint: "地名使用的两字母语言代码，或填 default 以使用当地语言的名称。您的 Photon 索引必须包含该语言。更改只影响新的查询，之后同一城市可能在统计中出现两次。"
           api_key_keep_hint: "留空则保留已保存的密钥。"
           store_geodata_hint: "添加新轨迹点时查询所在城市和国家。只要配置了地理编码服务，关闭此选项后仍会在夜间进行查询。"
+          map_matching_provider_hint: "使用 ChibiGeo 或自己的 Atlas 服务器。"
+          map_matching_api_key_hint: "留空以保留已保存的密钥。"
           atlas_url_hint: "您的私有 Dawarich Atlas 服务的完整 HTTP 或 HTTPS 基础 URL。"
           map_matching_enabled_hint: "应用于整个实例。现有轨迹不会自动处理。"
           import_max_file_size_mb: "整体读取的最大文件（MB）"
@@ -85,6 +90,8 @@ zh:
         language_invalid: "语言必须是两字母代码（如 en 或 nl）或 default。"
         chibigeo_key_required: "ChibiGeo 需要 API 密钥。免费的 Hobby 套餐每天包含 2,500 次查询——请在 chibigeo.com 获取密钥。"
         atlas_url_invalid: "Atlas URL 必须是完整的 HTTP 或 HTTPS URL，且不能包含凭据、查询参数或片段。"
+        map_matching_provider_invalid: "请选择 Atlas 或 ChibiGeo。"
+        map_matching_api_key_required: "请先设置 ChibiGeo API 密钥。"
         atlas_url_required: "启用地图匹配前请先设置 Atlas URL。"
       test_geocoding:
         not_configured: "尚未配置地理编码提供商。请先保存一个提供商。"
@@ -94,7 +101,7 @@ zh:
         rate_limited: "提供商的速率限制当前繁忙——请稍后再试。"
         paused: "提供商因超出限额拒绝了查询。查询还将暂停 %{seconds} 秒，因此未发送测试。"
       test_map_matching:
-        not_configured: "请先保存 Atlas URL。"
+        not_configured: "请配置 Atlas 网址，或选择 ChibiGeo 并保存 API 密钥。"
         success: "Atlas %{version} 已准备好进行地图匹配。"
         routing_unavailable: "Atlas %{version} 已响应，但其路由功能尚未就绪。"
         failure: "Atlas 连接失败（%{error}）。"
@@ -1432,6 +1439,10 @@ zh:
         geometry_original: 原始
         geometry_matched: 已匹配
         geometry_compare: 对比
+        geometry_original_hint: "原始 GPS 记录。"
+        geometry_matched_hint: "沿道路和小径显示。"
+        geometry_loading: "正在加载路线…"
+        geometry_error: "无法显示此路线。请重试。"
         show_points: 显示轨迹点
         replay: 重播
         share: 共享

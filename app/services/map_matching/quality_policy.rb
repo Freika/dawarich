@@ -53,7 +53,8 @@ module MapMatching
 
     def valid_coordinate?(coordinate)
       coordinate.is_a?(Array) && coordinate.size >= 2 &&
-        coordinate.first(2).all? { |value| value.is_a?(Numeric) && value.finite? }
+        coordinate.first(2).all? { |value| value.is_a?(Numeric) && value.finite? } &&
+        coordinate[0].between?(-180, 180) && coordinate[1].between?(-90, 90)
     end
   end
 end

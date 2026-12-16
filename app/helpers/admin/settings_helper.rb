@@ -4,7 +4,8 @@ module Admin
   module SettingsHelper
     GEOCODING_SECTIONS = %w[photon geoapify nominatim locationiq rate_limit].freeze
     PROVIDER_SECTIONS = %w[photon geoapify nominatim locationiq].freeze
-    SECTION_ICONS = { 'rate_limit' => 'clock', 'points' => 'map-pin', 'map_matching' => 'route', 'imports' => 'file-up' }.freeze
+    SECTION_ICONS = { 'rate_limit' => 'clock', 'points' => 'map-pin', 'map_matching' => 'route',
+'imports' => 'file-up' }.freeze
 
     CHIBIGEO_KEY_URL = 'https://chibigeo.com/docs/guides/dawarich-self-hosted-geocoding?utm_source=dawarich&utm_medium=app&utm_campaign=geocoding_settings'
 

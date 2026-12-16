@@ -94,6 +94,18 @@ RSpec.describe Tracks::MapMatching::Enqueuer do
       )
     end
 
+    it 'invalidates mode edits while disabled without sending the track' do
+      publish_matched(policy_version: MapMatching::QualityPolicy::VERSION)
+      allow(DawarichSettings).to receive(:map_matching_enabled?).and_return(false)
+      described_class.call(track)
+      expect(track.reload).to be_map_matching_status_matched
+
+      track.track_segments.update_all(transportation_mode: TrackSegment.transportation_modes[:cycling])
+      expect { described_class.call(track) }.not_to have_enqueued_job(Tracks::MapMatchJob)
+      expect(track.reload.matched_path).to be_nil
+      expect(track.map_matching_input_digest).to be_nil
+    end
+
     it 'leaves a result from the current policy alone' do
       publish_matched(policy_version: MapMatching::QualityPolicy::VERSION)
 

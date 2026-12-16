@@ -246,6 +246,15 @@ RSpec.describe '/api/v1/tracks', type: :request do
       expect(feature.dig('properties', 'segments')).to eq([])
     end
 
+    it 'does not fall back to the full path if only one linked point is inside the window' do
+      create(:point, user:, track:, timestamp: track.start_at.to_i)
+      create(:point, user:, track:, timestamp: track.end_at.to_i)
+
+      get api_v1_track_url(track), headers:, params: { geometry: 'compare', start_at: '2024-01-01T10:30:00Z',
+                                                      end_at: '2024-01-01T23:59:59Z' }
+      expect(response).to have_http_status(:not_found)
+    end
+
     it 'returns the whole Track when it lies inside the requested range' do
       [0.001, 0.002].each_with_index do |longitude, index|
         create(:point, user:, track:, longitude:, latitude: 0.001, timestamp: track.start_at.to_i + (index * 60))

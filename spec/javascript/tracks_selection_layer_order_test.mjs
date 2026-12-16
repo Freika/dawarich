@@ -293,3 +293,26 @@ test("clearing the selection clears the original underlay", (t) => {
     [],
   )
 })
+
+test("comparison lines use the same antimeridian wrapping as the selected route", (t) => {
+  const { map, tracksLayer } = mountAfterBaseTracks(t)
+  const geometry = {
+    type: "LineString",
+    coordinates: [
+      [179, 50],
+      [179.5, 51],
+      [-179.5, 52],
+      [-179, 53],
+    ],
+  }
+  tracksLayer.setSelectedTrack(
+    { ...track, geometry },
+    { compareGeometry: geometry },
+  )
+  const route = (id) => map.getSource(id).data.features[0].geometry.coordinates
+  assert.deepEqual(
+    route("tracks-compare-original-source"),
+    route("tracks-selection-source"),
+  )
+  assert.equal(route("tracks-compare-original-source").at(-1)[0], 181)
+})

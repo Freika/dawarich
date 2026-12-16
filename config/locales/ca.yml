@@ -46,7 +46,8 @@ ca:
           original_label: "Traçat original"
           matched_label: "Traçat ajustat"
           example_caption: "L'original conserva la forma enregistrada. L'ajustat segueix la xarxa propera i sempre pot tornar a l'original."
-          privacy: "Dawarich envia coordenades, marques de temps i precisió GPS al servei Atlas configurat. Mantén aquest servei dins d'una xarxa de confiança."
+          provider_privacy: "El servei triat rep les coordenades GPS, les marques de temps i la precisió."
+          test_hint: "Una prova correcta a ChibiGeo consumeix una sol·licitud."
           test: "Prova la connexió"
           testing: "S'està provant…"
         imports:
@@ -63,6 +64,8 @@ ca:
           locationiq_api_key: "Clau d'API"
           reverse_geocoding_rps: "Peticions per segon"
           store_geodata: "Geocodifica els punts nous immediatament"
+          map_matching_provider: "Proveïdor d’ajust de rutes"
+          map_matching_api_key: "Clau API de ChibiGeo"
           atlas_url: "URL d'Atlas"
           map_matching_enabled: "Activa l'ajust de rutes"
           host_hint: "Nom d'amfitrió simple amb port opcional, p. ex. photon.example.com:2322"
@@ -70,6 +73,8 @@ ca:
           photon_api_language_hint: "Codi d'idioma de dues lletres per als noms de llocs, o default per als noms en l'idioma local. El teu índex de Photon ha d'incloure aquest idioma. El canvi només afecta les cerques noves, i una mateixa ciutat pot aparèixer dues vegades a les estadístiques."
           api_key_keep_hint: "Deixa-ho en blanc per mantenir la clau desada."
           store_geodata_hint: "Cerca la ciutat i el país quan s’afegeixen punts nous. Les cerques nocturnes continuen si hi ha un proveïdor configurat, encara que aquesta opció estigui desactivada."
+          map_matching_provider_hint: "Utilitza ChibiGeo o el teu servidor Atlas."
+          map_matching_api_key_hint: "Deixa el camp buit per conservar la clau desada."
           atlas_url_hint: "URL base HTTP o HTTPS completa del teu servei privat Dawarich Atlas."
           map_matching_enabled_hint: "S'aplica a tota la instància. Els trajectes existents no es processen automàticament."
           import_max_file_size_mb: "Fitxer més gran que es llegeix sencer (MB)"
@@ -83,6 +88,8 @@ ca:
         language_invalid: "L'idioma ha de ser un codi de dues lletres, com ara en o nl, o bé default."
         chibigeo_key_required: "ChibiGeo necessita una clau d'API. El pla gratuït Hobby inclou 2.500 cerques al dia; obtén la teva clau a chibigeo.com."
         atlas_url_invalid: "La URL d'Atlas ha de ser una URL HTTP o HTTPS completa, sense credencials, consulta ni fragment."
+        map_matching_provider_invalid: "Tria Atlas o ChibiGeo."
+        map_matching_api_key_required: "Configura primer una clau API de ChibiGeo."
         atlas_url_required: "Defineix una URL d'Atlas abans d'activar l'ajust de rutes."
       test_geocoding:
         not_configured: "No hi ha cap proveïdor de geocodificació configurat. Desa primer un proveïdor."
@@ -92,7 +99,7 @@ ca:
         rate_limited: "El límit de peticions del proveïdor està ocupat ara mateix; torna-ho a provar d'aquí a un moment."
         paused: "El proveïdor ha rebutjat les consultes per superar el seu límit. Continuaran aturades %{seconds} s més, així que no s'ha enviat cap prova."
       test_map_matching:
-        not_configured: "Desa primer una URL d'Atlas."
+        not_configured: "Configura l’URL d’Atlas o tria ChibiGeo i desa la clau API."
         success: "Atlas %{version} està preparat per a l'ajust de rutes."
         routing_unavailable: "Atlas %{version} ha respost, però la seva capacitat d'encaminament encara no està preparada."
         failure: "La connexió amb Atlas ha fallat (%{error})."
@@ -1417,6 +1424,10 @@ ca:
         geometry_original: Original
         geometry_matched: Ajustada
         geometry_compare: Compara
+        geometry_original_hint: "El teu enregistrament GPS."
+        geometry_matched_hint: "Segueix carreteres i camins."
+        geometry_loading: "S’està carregant la ruta…"
+        geometry_error: "No s’ha pogut mostrar la ruta. Torna-ho a provar."
         show_points: Mostra els punts
         replay: Reproducció
         share: Comparteix

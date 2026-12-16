@@ -303,6 +303,7 @@
   border-top: 1px solid oklch(var(--bc) / 0.1);
 }
 
+turbo-frame[data-matching-available="false"] .track-path,
 .track-path [hidden] {
   display: none;
 }

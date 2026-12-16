@@ -170,14 +170,26 @@ export class TracksLayer extends BaseLayer {
     this.compareGeometry = geometry
     this.map.getSource(this.compareSourceId)?.setData({
       type: "FeatureCollection",
-      features: geometry ? [{ type: "Feature", geometry, properties: {} }] : [],
+      features: geometry
+        ? [
+            this._withGreatCircles({
+              type: "Feature",
+              geometry,
+              properties: {},
+            }),
+          ]
+        : [],
     })
   }
 
   /** Timeline-fetched GeoJSON is raw; draw its long gaps like the tiles do. */
-  _withGreatCircles(feature, lines) {
+  _withGreatCircles(feature, lines = null) {
     if (!feature.geometry?.type?.endsWith("LineString")) return feature
 
+    lines ??=
+      feature.geometry.type === "MultiLineString"
+        ? feature.geometry.coordinates
+        : [feature.geometry.coordinates]
     const greatCircles = lines.flatMap((line) => greatCircleLines(line))
     return {
       ...feature,

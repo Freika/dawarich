@@ -187,6 +187,16 @@ RSpec.describe Track, type: :model do
     end
   end
 
+  it 'invalidates the entire matching result when the recorded path changes' do
+    track = create(:track, matched_path: 'MULTILINESTRING((1 1, 2 2))', map_matching_status: :matched,
+                           map_matching_input_digest: 'previous', map_matching_data: { policy_version: 1 },
+                           map_matched_at: Time.current)
+    track.update!(original_path: 'LINESTRING(1 1, 3 3)')
+
+    expect(track.reload).to have_attributes(matched_path: nil, map_matching_status: nil,
+                                            map_matching_input_digest: nil, map_matching_data: {}, map_matched_at: nil)
+  end
+
   describe '#map_matching_result?' do
     let(:matched_path) { 'MULTILINESTRING((-74.006 40.7128, -74.007 40.713))' }
 

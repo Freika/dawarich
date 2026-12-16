@@ -25,6 +25,14 @@ RSpec.describe MapMatching::QualityPolicy do
     expect(decision.reasons).to include('no_matched_points')
   end
 
+  it 'rejects coordinates outside WGS84 bounds before composing the result' do
+    [[181, 50], [10, -91]].each do |position|
+      geometry['coordinates'][1] = position
+      decision = described_class.call(geometry:, stats: { 'matched' => 2 }, input_point_count: 2)
+      expect(decision.reasons).to include('invalid_geometry')
+    end
+  end
+
   it 'rejects malformed geometry' do
     decision = described_class.call(
       geometry: { 'type' => 'LineString', 'coordinates' => [[13.4, 52.5]] },

@@ -62,10 +62,11 @@ RSpec.describe Tracks::MapMatchJob do
       .to_return(status: 200, body: { data: { version: '0.6.1' } }.to_json)
     endpoint = 'https://app.chibigeo.com/v1/map-match'
     walking = stub_request(:post, endpoint).with(body: hash_including(mode: 'pedestrian'))
-      .to_return(status: 200, body: match_response([[13.4, 52.5], [13.41, 52.51]]))
+                                           .to_return(status: 200, body: match_response([[13.4, 52.5], [13.41, 52.51]]))
     cycling = stub_request(:post, endpoint).with(body: hash_including(mode: 'bicycle'))
-      .to_return({ status: 503, headers: { 'Retry-After' => '5' } },
-                 { status: 200, body: match_response([[13.41, 52.51], [13.42, 52.52]]) })
+                                           .to_return({ status: 503, headers: { 'Retry-After' => '5' } },
+                                                      { status: 200,
+body: match_response([[13.41, 52.51], [13.42, 52.52]]) })
     digest = MapMatching::Fingerprint.call(MapMatching::Input.new(track.reload))
     track.update!(map_matching_input_digest: digest)
 

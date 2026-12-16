@@ -211,7 +211,7 @@ export class TimelineMapBridge {
    * Zooms to the track and applies the selection highlight.
    */
   async handleEntryClick(event) {
-    const { trackId, startedAt } = event.detail
+    const { trackId, startedAt, frame } = event.detail
     if (!this.map) return
 
     const selectionVersion = this._selectionVersion + 1
@@ -265,12 +265,16 @@ export class TimelineMapBridge {
       tracksLayer.setSelectedTrack(feature, { preserveSegments })
 
       // Reopening an existing card keeps its chosen view as well as its label.
-      const controls = this.controller.element?.querySelector?.(
+      // Turbo and the track API load independently. Scope the state to this
+      // day's frame even when its controls have not arrived yet.
+      const available = feature.properties?.map_matching_available !== false
+      if (frame) frame.dataset.matchingAvailable = String(available)
+      const controls = (frame ?? this.controller.element)?.querySelector?.(
         `#track-path-controls-${trackId}`,
       )
       const previousMode = controls?.dataset.currentMode
       if (controls) {
-        controls.hidden = feature.properties?.map_matching_available === false
+        controls.hidden = !available
         if (controls.hidden) return
         new TrackPathControls(controls).render(
           "matched",

@@ -52,6 +52,7 @@ class Track < ApplicationRecord
   # before_update (not read from saved_changes at commit time) because the
   # recalculate_path_and_distance! callback performs a nested save that
   # overwrites saved_changes before after_commit fires.
+  before_update :clear_obsolete_match, if: :will_save_change_to_original_path?
   before_update :collect_tile_epoch_stamps
   after_commit :bump_tile_epoch, on: %i[create destroy]
   after_commit :flush_tile_epoch_stamps, on: :update
@@ -360,6 +361,14 @@ class Track < ApplicationRecord
   end
 
   private
+
+  def clear_obsolete_match
+    self.matched_path = nil
+    self.map_matching_status = nil
+    self.map_matching_input_digest = nil
+    self.map_matching_data = {}
+    self.map_matched_at = nil
+  end
 
   def bump_tile_epoch
     Tracks::TileEpoch.bump_range(user_id, start_at.to_i, end_at.to_i)

@@ -18,9 +18,9 @@ module Tracks
       end
 
       def call
-        return false unless enabled?
         return false unless track&.persisted?
         return false if track.demo?
+        return invalidate_if_changed unless enabled?
 
         input = ::MapMatching::Input.new(track)
         digest = ::MapMatching::Fingerprint.call(input)
@@ -39,6 +39,21 @@ module Tracks
         DawarichSettings.map_matching_enabled? && ::MapMatching::Provider.configured?
       end
 
+      # Segment edits can happen while matching is disabled. Never redisplay an
+      # obsolete result on re-enable, or discard a still-current one on a toggle.
+      def invalidate_if_changed
+        return false unless track.map_matching_input_digest?
+
+        track.with_lock do
+          digest = ::MapMatching::Fingerprint.call(::MapMatching::Input.new(track))
+          next if track.map_matching_input_digest == digest
+
+          track.write_map_matching!({ matched_path: nil, map_matching_input_digest: nil,
+                                      map_matching_data: {}, map_matching_status: nil, map_matched_at: nil })
+        end
+        false
+      end
+
       def claim(digest)
         claimed = false
         track.with_lock do
@@ -48,6 +63,7 @@ module Tracks
 
           track.write_map_matching!(
             {
+              matched_path: nil,
               map_matching_status: :pending,
               map_matching_input_digest: digest,
               map_matching_data: { claimed_at: Time.current.iso8601 },

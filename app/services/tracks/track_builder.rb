@@ -110,7 +110,6 @@ module Tracks::TrackBuilder
       end
     end
 
-    Tracks::MapMatching::Enqueuer.call(saved_track) if saved_track
     saved_track
   rescue ActiveRecord::RecordNotUnique => e
     reuse_existing_track(track, points, e)
@@ -263,10 +262,11 @@ module Tracks::TrackBuilder
     )
     segment_data = detector.call
 
-    return if segment_data.empty?
-
-    TrackSegments::BulkInserter.call(track, segment_data)
-    update_dominant_mode(track, segment_data)
+    if segment_data.any?
+      TrackSegments::BulkInserter.call(track, segment_data)
+      update_dominant_mode(track, segment_data)
+    end
+    Tracks::MapMatching::Enqueuer.call(track)
   rescue StandardError => e
     Rails.logger.error "Failed to detect transportation modes for track #{track.id}: #{e.message}"
   end

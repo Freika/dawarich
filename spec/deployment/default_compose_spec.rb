@@ -17,6 +17,13 @@ RSpec.describe 'Default Compose deployment' do
       .to eq('${BACKGROUND_PROCESSING_CONCURRENCY:-2}')
   end
 
+  it 'leaves map matching editable unless the operator supplies an explicit value' do
+    expect(app.fetch('environment')).to include(
+      'MAP_MATCHING_ENABLED' => '${MAP_MATCHING_ENABLED:-}',
+      'MAP_MATCHING_PROVIDER' => '${MAP_MATCHING_PROVIDER:-}'
+    )
+  end
+
   it 'allows embedded jobs sixty seconds to drain' do
     expect(app['stop_grace_period']).to eq('60s')
   end

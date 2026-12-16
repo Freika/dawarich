@@ -26,7 +26,7 @@ class Api::V1::TracksController < ApiController
       points_scope: current_api_user.scoped_points.without_raw_data.not_anomaly,
       import_id: params[:import_id].presence, start_at: clip_range&.first, end_at: clip_range&.last
     ).summary_for(track_id: track.id)
-    return head :not_found if summary.nil? && params[:import_id].present?
+    return head :not_found if summary.nil? && (params[:import_id].present? || track.points.exists?)
 
     feature = geojson[:features].first
     feature[:properties][:map_matching_available] = false
