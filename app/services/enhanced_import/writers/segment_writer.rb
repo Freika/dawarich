@@ -14,7 +14,8 @@ module EnhancedImport
           end_index: resolve_end_index(track, extracted),
           transportation_mode: extracted.transportation_mode,
           confidence: confidence_level(extracted.confidence),
-          source: extracted.source_label
+          source: extracted.source_label,
+          **whole_track_attributes(track, extracted)
         )
         [segment, true]
       rescue ActiveRecord::RecordNotUnique
@@ -23,6 +24,13 @@ module EnhancedImport
       end
 
       private
+
+      def whole_track_attributes(track, extracted)
+        return {} unless extracted.source_label == 'google_phone_takeout'
+        return {} unless extracted.start_index.zero? && extracted.end_index.zero?
+
+        track.slice(:start_at, :end_at, :distance, :duration, :avg_speed).merge(path: track.original_path)
+      end
 
       # Google emits one activity per track without point offsets, so a source
       # segment arrives as 0..0 and must be stretched over the track it describes.
