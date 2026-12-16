@@ -30,11 +30,16 @@ class DataMigrations::RenameGoogleCategoryPlacesJob < ApplicationJob
          .where("#{format(CATEGORY_SQL, 'name')} OR name = ?", CATEGORIES, Place::DEFAULT_NAME)
   end
 
-  # A visit shows its own name before the name of its place.
+  # A visit shows its own name before the name of its place. The place shared by all stops
+  # without a Google ID is named after the first of them, so its name is wrong for the others.
   def clear_visit_names
     visits = Visit.where(import_id: Import.where(source: %i[google_phone_takeout google_semantic_history]))
 
-    visits.where(format(CATEGORY_SQL, 'name'), CATEGORIES).in_batches.update_all(name: nil)
+    categorised = visits.where(format(CATEGORY_SQL, 'name'), CATEGORIES)
+    shared = Place.where("geodata ->> 'external_place_id' = ?", EnhancedImport::Writers::PlaceWriter::SHARED_GOOGLE_ID)
+
+    categorised.where(place_id: shared).in_batches.update_all(name: Place::DEFAULT_NAME)
+    categorised.in_batches.update_all(name: nil)
     visits.where(format(CATEGORY_SQL, 'location_label'), CATEGORIES)
           .in_batches.update_all(location_label: Place::DEFAULT_NAME)
   end
