@@ -3,6 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe 'Authentication', type: :request do
+  # With no account at all, sign-in and sign-up redirect to first-admin setup.
+  before { create(:user) }
+
   let(:user) { create(:user, password: 'password123456') }
 
   describe 'Route Protection' do
@@ -254,6 +257,25 @@ RSpec.describe 'Authentication', type: :request do
 
       expect(response).to redirect_to(family_path)
       expect(invitee.reload.family).to eq(family)
+    end
+
+    it 'confirms joining on the family page, without a notification, on the web' do
+      post user_session_path, params: {
+        user: { email: invitee.email, password: 'password123456' },
+        invitation_token: invitation.token
+      }
+
+      expect(flash[:notice]).to include(family.name)
+      expect(invitee.notifications).to be_empty
+    end
+
+    it 'confirms joining with a notification in the mobile app, which never shows the flash' do
+      post user_session_path,
+           params: { user: { email: invitee.email, password: 'password123456' }, invitation_token: invitation.token },
+           headers: { 'X-Dawarich-Client' => 'ios' }
+
+      expect(invitee.reload.family).to eq(family)
+      expect(invitee.notifications.pluck(:title)).to eq(['Welcome to Family!'])
     end
 
     it 'joins the family when signing in with invitation token in session' do

@@ -9,7 +9,7 @@ describe 'Stats API', type: :request do
       description 'Returns aggregated statistics including total distance, points tracked, ' \
                   'countries and cities visited, with yearly breakdowns'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'stats found' do
         schema type: :object,
@@ -74,13 +74,13 @@ describe 'Stats API', type: :request do
                                                              user:)
           end
         end
-        let(:api_key) { user.api_key }
+        let(:Authorization) { "Bearer #{user.api_key}" }
 
         run_test!
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end

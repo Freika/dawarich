@@ -268,6 +268,15 @@ Devise.setup do |config|
   # Add a new OmniAuth provider. Check the wiki for more information on setting
   # up on your models and hooks.
 
+  # OmniAuth builds callback URLs from the request host and warns that it could
+  # be forged. Outside development Rails rejects hosts outside APPLICATION_HOSTS,
+  # so OmniAuth gets the same list. Without the variable it stays unset, and so
+  # does development, which also allows any IP address.
+  unless Rails.env.development?
+    application_hosts = ApplicationHosts.for_omniauth
+    OmniAuth.config.allowed_hosts = application_hosts if application_hosts.any?
+  end
+
   # Cloud version: only GitHub, Google (when env vars present)
   unless SELF_HOSTED
     if ENV['GITHUB_OAUTH_CLIENT_ID'].present? && ENV['GITHUB_OAUTH_CLIENT_SECRET'].present?
@@ -297,7 +306,8 @@ Devise.setup do |config|
     Rails.logger.info "OIDC: PKCE #{oidc_config[:pkce] ? 'enabled' : 'disabled'}"
     Rails.logger.info 'OIDC: Public client (no client secret, PKCE only)' if OidcConfig.public_client?
     Rails.logger.info "OIDC: Client ID: #{oidc_config[:client_options][:identifier]}, " \
-                      "Redirect URI: #{oidc_config[:client_options][:redirect_uri]}"
+                      "Redirect URI: #{oidc_config[:client_options][:redirect_uri]}" \
+                      "#{' (a login on another host in APPLICATION_HOSTS returns to that host)' if oidc_config[:setup]}"
     config.omniauth :openid_connect, oidc_config
   else
     Rails.logger.warn 'OIDC: Not configured (set OIDC_CLIENT_ID plus either OIDC_CLIENT_SECRET or OIDC_PKCE_ENABLED=true)'

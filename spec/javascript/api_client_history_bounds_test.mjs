@@ -1,18 +1,7 @@
 import assert from "node:assert/strict"
-import { readFile } from "node:fs/promises"
 import test from "node:test"
 
-let source = await readFile(
-  new URL(
-    "../../app/javascript/maps_maplibre/services/api_client.js",
-    import.meta.url,
-  ),
-  "utf8",
-)
-source = source.replace(/^import .*\n/gm, "")
-const { ApiClient } = await import(
-  `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
-)
+import { ApiClient } from "maps_maplibre/services/api_client"
 
 test("history bounds request opts into robust bounds without affecting fog", async () => {
   const requests = []
@@ -23,7 +12,7 @@ test("history bounds request opts into robust bounds without affecting fog", asy
   }
 
   try {
-    const client = new ApiClient("test-key", "42")
+    const client = new ApiClient("42")
     await client.fetchHistoryBounds({
       start_at: "2024-06-01",
       end_at: "2024-06-30",
@@ -52,7 +41,7 @@ test("focused Track forwards a requested date range", async () => {
   }
 
   try {
-    const client = new ApiClient("test-key")
+    const client = new ApiClient()
     await client.fetchTrackWithSegments(7, {
       startAt: "2024-06-01T00:00+02:00",
       endAt: "2024-06-01T23:59+02:00",
@@ -89,7 +78,7 @@ test("focused Track and editor Points keep the selected import scope", async () 
   }
 
   try {
-    const client = new ApiClient("test-key", "42")
+    const client = new ApiClient("42")
     await client.fetchTrackWithSegments(7)
     await client.fetchTrackPointsPage(7)
 

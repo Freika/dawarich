@@ -1,4 +1,4 @@
-import consumer from "./consumer"
+import consumer from "channels/consumer"
 
 // Only create subscription if family feature is enabled
 const familyFeaturesElement = document.querySelector(

@@ -21,7 +21,9 @@ RSpec.describe 'Places management', type: :request do
     doc = Nokogiri::HTML(response.body)
     expect(response).to be_successful
     expect(doc.css('[data-testid="place-row"]').size).to eq(20)
-    expect(doc.at_css('a[href="/map/v2?create_place=1"]')).to be_present
+    expect(doc.at_css('a[data-testid="new-place"]')['href']).to eq(
+      new_place_path(q: 'Home', tag_ids: [tag.id], sort: 'visit_count')
+    )
     expect(doc.css('a[href]').any? { |a| a['href'].include?("tag_ids%5B%5D=#{tag.id}") }).to be(true)
     expect(doc.at_css('[role="navigation"] a')['href']).to include('q=Home', 'sort=visit_count',
                                                                    "tag_ids%5B%5D=#{tag.id}")
@@ -85,15 +87,15 @@ RSpec.describe 'Places management', type: :request do
     survivor, first, second = create_list(:place, 3, user:)
     moved = create(:visit, user:, place: first, started_at: 2.days.ago)
     started_at = 1.day.ago.change(usec: 0)
-    create(:visit, user:, place: survivor, started_at:)
-    create(:visit, user:, place: second, started_at:)
+    conflicting = [survivor, second].map { |place| create(:visit, user:, place:, started_at:) }
 
     post bulk_merge_places_url, params: { place_ids: [survivor.id, first.id, second.id], survivor_id: survivor.id }
 
     expect(response).to have_http_status(:see_other)
     expect(user.places).to contain_exactly(survivor, first, second)
     expect(moved.reload.place).to eq(first)
-    expect(flash[:alert]).to include('both start')
+    follow_redirect!
+    expect(response.body).to include(*conflicting.map { |visit| "Visit ##{visit.id}" })
   end
 
   it 'refuses a foreign or unselected survivor and empty selections' do
@@ -118,8 +120,13 @@ RSpec.describe 'Places management', type: :request do
     expect(response.body).to include(mine.name, duplicate.name, 'Possible duplicates')
     expect(response.body).not_to include(foreign.name)
     doc = Nokogiri::HTML(response.body)
-    expect(doc.at_css('select[name="survivor_id"] option[selected]')['value']).to eq(mine.id.to_s)
-    expect(doc.at_css('form')['action']).to be_present
+    cluster = doc.at_css('section[data-testid="duplicate-cluster"]')
+    keep = cluster.at_css('input[type="radio"][name="survivor_id"][checked]')
+    expect(keep['value']).to eq(mine.id.to_s)
+    expect(keep['form']).to eq(cluster.at_css('form')['id'])
+    expect(cluster.at_css('form')['action']).to be_present
+    map = cluster.at_css('[data-controller="place-duplicates-map"]')
+    expect(JSON.parse(map['data-place-duplicates-map-places-value']).size).to eq(2)
   end
 
   it 'lets each place in a duplicate cluster be left out of the merge' do

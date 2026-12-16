@@ -5,9 +5,10 @@
 # A sample is settled when it, every sample in the preceding threshold window and the
 # last sample before that window all lie within the radius of it. That last sample
 # must be at most one more threshold older, so a recording gap never counts as a stop.
-# Settled samples and every sample within the threshold before one are track breaks:
-# the arrival closes a journey, the last settled sample opens the next one, and the
-# dwell in between belongs to no track.
+# Settled samples and every sample within the threshold before one belong to the stop.
+# Tracks::StopEdges then gives slow movement and the way to and from the centre of a stay
+# back to the journeys; what is left are the track breaks: the dwell belongs to no track,
+# and its last sample opens the next journey.
 #
 # Distances use a bounding box of the window in equirectangular meters, which keeps the
 # check linear in the number of samples however densely a device reports.
@@ -22,20 +23,43 @@
 #
 class Tracks::StationaryStops
   DEFAULT_RADIUS_METERS = 100
+  MIN_VISIT_STOP_SECONDS = 5 * 60
   METERS_PER_DEGREE = 111_320
-
-  # samples: [[timestamp, lon, lat], ...] ordered by timestamp; lon and lat may be nil.
-  def self.break_indexes(samples, threshold_seconds, radius_meters = DEFAULT_RADIUS_METERS)
-    new(samples, threshold_seconds, radius_meters).break_indexes
-  end
 
   def self.radius_for(user)
     [user.safe_settings.visit_radius_meters, DEFAULT_RADIUS_METERS].max
   end
 
+  # A stop long enough to be a visit ends a track even when it is shorter than the route gap.
+  # Each threshold finds its own stops, so a short one never loses the stops of a sparse logger.
+  # Below five minutes a slow walk stays within the radius long enough to look like a stop.
+  def self.thresholds_for(user, route_gap_seconds = user.safe_settings.minutes_between_routes * 60)
+    visit_seconds = [user.safe_settings.visit_min_duration_minutes * 60, MIN_VISIT_STOP_SECONDS].max
+    [route_gap_seconds, [route_gap_seconds, visit_seconds].min].uniq
+  end
+
+  # samples: [[timestamp, lon, lat], ...] ordered by timestamp; lon and lat may be nil.
+  def self.break_indexes(samples, threshold_seconds, radius_meters = DEFAULT_RADIUS_METERS)
+    thresholds = Array(threshold_seconds)
+    stops = thresholds.map { |threshold| new(samples, threshold, radius_meters).break_indexes }.reduce(:|)
+
+    Tracks::StopEdges.new(samples, stops, radius_meters:, minimum_seconds: thresholds.min,
+                                          route_gap_seconds: thresholds.max).call
+  end
+
+  # Positions are [lon, lat].
+  def self.meters_between(center, position)
+    center_lon, center_lat = center
+    lon, lat = position
+    return if lon.nil? || lat.nil?
+
+    Math.hypot((lon - center_lon) * METERS_PER_DEGREE * Math.cos(center_lat * Math::PI / 180),
+               (lat - center_lat) * METERS_PER_DEGREE)
+  end
+
   # Context a caller must load before the first sample it segments.
   def self.history_seconds(threshold_seconds)
-    (2 * threshold_seconds) + 1
+    (2 * Array(threshold_seconds).max) + 1
   end
 
   # A track that starts at a departure must never be joined to the track before it.
@@ -43,17 +67,29 @@ class Tracks::StationaryStops
     first_point = track.points.order(:timestamp).first
     return false unless first_point
 
-    Track.stationary_break_point_ids(track.user_id, first_point.timestamp, first_point.timestamp, threshold_seconds,
+    window_end = first_point.timestamp + history_seconds(threshold_seconds)
+    Track.stationary_break_point_ids(track.user_id, first_point.timestamp, window_end, threshold_seconds,
                                      radius_meters)
          .include?(first_point.id)
+  end
+
+  # A track can start after the departure of a stop, so any break after the earlier track
+  # and up to the start of the later one keeps the two apart.
+  def self.between?(earlier, later, threshold_seconds, radius_meters = nil)
+    window_end = later.start_at.to_i + history_seconds(threshold_seconds)
+    gap = (earlier.end_at.to_i + 1)..later.start_at.to_i
+
+    Track.stationary_breaks(later.user_id, earlier.end_at.to_i, window_end, threshold_seconds, radius_meters)
+         .any? { |tracker_id, timestamp, _| tracker_id == later.tracker_id && gap.cover?(timestamp) }
   end
 
   # Realtime adds a stop's first threshold of dwell to the arrival track before the stop
   # can be recognized. Returns those trailing points, keeping the arrival and its journey.
   def self.dwell_tail_point_ids(track, threshold_seconds, radius_meters = nil)
     end_timestamp = track.end_at.to_i
-    window_start = [track.start_at.to_i, end_timestamp - (2 * threshold_seconds)].max
-    breaks = Track.stationary_break_point_ids(track.user_id, window_start, end_timestamp + threshold_seconds,
+    longest = Array(threshold_seconds).max
+    window_start = [track.start_at.to_i, end_timestamp - (2 * longest)].max
+    breaks = Track.stationary_break_point_ids(track.user_id, window_start, end_timestamp + longest,
                                               threshold_seconds, radius_meters).to_set
     ids = track.points.order(timestamp: :desc).pluck(:id)
     tail = ids.take_while { |id| breaks.include?(id) }
@@ -87,39 +123,41 @@ class Tracks::StationaryStops
   attr_reader :samples, :threshold_seconds, :radius_meters
 
   # Noise around a stay leaves only some samples settled, which cut the dwell into
-  # short tracks. The break before such a gap is always a settled sample, so its
-  # threshold window locates the stay. The gap belongs to the stay when every sample
-  # in it, and the break after it, lies within the radius of that window's centre.
-  # A walk that leaves the radius around the stay keeps its track.
+  # short tracks. The breaks before such a gap locate the stay. The gap belongs to the
+  # stay when every sample in it, and the break after it, lies within the radius of the
+  # centre of the stay so far, gap included. A walk that leaves the radius keeps its track.
   def join_stop_fragments(breaks)
-    breaks.sort.each_cons(2) do |first, last|
+    sorted = breaks.sort
+    stay_start = sorted.first
+
+    sorted.each_cons(2) do |first, last|
       next if last - first == 1
 
-      center = stay_center(first)
-      next unless center && (first + 1..last).all? { |index| near?(center, index) }
-
-      breaks.merge(first + 1...last)
+      center = stay_center(stay_start, last)
+      if center && (first + 1..last).all? { |index| near?(center, index) }
+        breaks.merge(first + 1...last)
+      else
+        stay_start = last
+      end
     end
     breaks
   end
 
-  def stay_center(settled_index)
-    from = samples.bsearch_index { |row| row[0] >= timestamp(settled_index) - threshold_seconds }
-    located = (from..settled_index).select { |index| located?(index) }
-    return if located.empty?
+  def stay_center(from, to)
+    count, lon, lat = located_sums[to + 1].zip(located_sums[from]).map { |upto, before| upto - before }
+    [lon / count, lat / count] if count.positive?
+  end
 
-    [located.sum { |index| samples[index][1] } / located.size, located.sum { |index| samples[index][2] } / located.size]
+  def located_sums
+    @located_sums ||= samples.each_index.each_with_object([[0, 0.0, 0.0]]) do |index, sums|
+      count, lon, lat = sums.last
+      sums << (located?(index) ? [count + 1, lon + samples[index][1], lat + samples[index][2]] : [count, lon, lat])
+    end
   end
 
   def near?(center, index)
-    return false unless located?(index)
-
-    center_lon, center_lat = center
-    _, lon, lat = samples[index]
-    east_meters = (lon - center_lon) * METERS_PER_DEGREE * Math.cos(center_lat * Math::PI / 180)
-    north_meters = (lat - center_lat) * METERS_PER_DEGREE
-
-    east_meters**2 + north_meters**2 <= radius_meters**2
+    distance = self.class.meters_between(center, samples[index][1..])
+    distance.present? && distance <= radius_meters
   end
 
   def settled_flags

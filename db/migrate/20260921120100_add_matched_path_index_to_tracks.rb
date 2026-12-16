@@ -10,7 +10,7 @@ class AddMatchedPathIndexToTracks < ActiveRecord::Migration[8.0]
       SELECT NOT i.indisvalid
       FROM pg_class c
       JOIN pg_index i ON i.indexrelid = c.oid
-      WHERE c.relname = 'index_tracks_on_matched_path'
+      WHERE c.relname = 'index_tracks_on_matched_path' AND i.indrelid = 'tracks'::regclass
     SQL
     if invalid
       remove_index :tracks, name: 'index_tracks_on_matched_path',

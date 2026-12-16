@@ -23,6 +23,7 @@ module EnhancedImport
       private
 
       include Imports::ActivityTypeMapping
+      include GooglePlaces
 
       def build_track(activity)
         mode = map_activity_type(activity['activityType'])
@@ -67,19 +68,15 @@ module EnhancedImport
         ended_at   = duration_time(duration, 'end')
         return nil if started_at.nil? || ended_at.nil?
 
-        place = Extracted::Place.new(
-          external_place_id: "google:#{location['placeId']}",
-          name: location['name'].presence || humanize_semantic_type(location['semanticType']) || 'Unknown',
-          latitude: latitude,
-          longitude: longitude,
-          semantic_type: location['semanticType']
+        place = build_google_place(
+          place_id: location['placeId'], coords: [latitude, longitude],
+          name: location['name'], semantic_type: location['semanticType']
         )
 
         Extracted::Visit.new(
           started_at: started_at,
           ended_at: ended_at,
           place: place,
-          name: place.name,
           confidence: place_visit['visitConfidence'],
           source_label: SOURCE_LABEL
         )
@@ -103,12 +100,6 @@ module EnhancedImport
         return nil unless value.to_s.match?(/\A\d+\z/)
 
         Time.zone.at(value.to_i / 1000.0)
-      end
-
-      def humanize_semantic_type(type)
-        return nil if type.blank?
-
-        type.to_s.sub(/^TYPE_/, '').sub(/^INFERRED_/, '').tr('_', ' ').titleize
       end
     end
   end

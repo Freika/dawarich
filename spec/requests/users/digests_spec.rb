@@ -73,6 +73,43 @@ RSpec.describe '/digests', type: :request do
         expect(response.status).to eq(200)
       end
 
+      describe 'share modal expiration' do
+        def selected_expiration
+          Nokogiri::HTML(response.body).at('select[name="expiration"] option[selected]')&.[]('value')
+        end
+
+        it 'preselects never for a never-expiring link so re-saving keeps it' do
+          digest.enable_sharing!(expiration: 'never')
+
+          get users_digest_url(year: 2024)
+
+          expect(selected_expiration).to eq('never')
+        end
+
+        it 'preselects 24 hours when no expiration is stored' do
+          get users_digest_url(year: 2024)
+
+          expect(selected_expiration).to eq('24h')
+        end
+
+        it 'preselects 24 hours again after sharing was turned off' do
+          digest.enable_sharing!(expiration: 'never')
+          digest.disable_sharing!
+
+          get users_digest_url(year: 2024)
+
+          expect(selected_expiration).to eq('24h')
+        end
+
+        it 'keeps a stored time limit selected' do
+          digest.enable_sharing!(expiration: '1w')
+
+          get users_digest_url(year: 2024)
+
+          expect(selected_expiration).to eq('1w')
+        end
+      end
+
       it 'includes digest content' do
         get users_digest_url(year: 2024)
 
@@ -97,6 +134,41 @@ RSpec.describe '/digests', type: :request do
           expect(response.body).to include('First Time Visits')
           expect(response.body).to include('All-Time Stats')
           expect(response.body).to include('Countries & Cities')
+        end
+
+        describe 'new cities' do
+          def new_cities_section
+            Nokogiri::HTML(response.body).css('h3').find { |heading| heading.text == 'New Cities' }.parent
+          end
+
+          def city_names(node)
+            node.css('li').map { |item| item.text.strip }
+          end
+
+          it 'lists every new city, with those past the tenth behind an expander' do
+            long_name = "Testville#{'x' * 80}"
+            cities = (1..299).map { |number| format('Testville %03d', number) } << long_name
+            digest.update!(first_time_visits: { 'countries' => [], 'cities' => cities })
+
+            get users_digest_url(year: 2024)
+
+            expect(new_cities_section.text).to include(*cities)
+            expect(city_names(new_cities_section)).to eq(cities)
+            expander = new_cities_section.at('details')
+            expect(city_names(expander)).to eq(cities.drop(10))
+            expect(expander.at('summary').text.squish).to eq('+290 more')
+            expect(expander['open']).to be_nil
+          end
+
+          it 'shows no expander when every new city already fits' do
+            cities = (1..10).map { |number| format('Testville %03d', number) }
+            digest.update!(first_time_visits: { 'countries' => [], 'cities' => cities })
+
+            get users_digest_url(year: 2024)
+
+            expect(city_names(new_cities_section)).to eq(cities)
+            expect(new_cities_section.at('details')).to be_nil
+          end
         end
 
         it 'uses German month abbreviations in the yearly chart' do
@@ -216,6 +288,60 @@ RSpec.describe '/digests', type: :request do
 
           expect(response).to redirect_to(root_path)
           expect(flash[:notice]).to eq('Your account is not active.')
+        end
+      end
+    end
+
+    describe 'Wrapped entry points' do
+      include ActiveSupport::Testing::TimeHelpers
+
+      it 'links every digest on the index to its Wrapped' do
+        create(:users_digest, user:, year: 2024)
+
+        get users_digests_url
+
+        expect(response.body).to include(users_digest_wrapped_path(2024))
+      end
+
+      it 'links the digest page to its Wrapped' do
+        create(:users_digest, user:, year: 2024)
+
+        get users_digest_url(year: 2024)
+
+        expect(response.body).to include(users_digest_wrapped_path(2024))
+      end
+
+      context 'with a digest for the current year' do
+        before do
+          create(:users_digest, user:, year: 2026)
+          create(:stat, user:, year: 2026, month: 11)
+        end
+
+        it 'offers a refresh in December' do
+          travel_to(Time.zone.local(2026, 12, 10, 12)) do
+            get users_digest_url(year: 2026)
+            expect(response.body).to include(I18n.t('wrapped.digests.refresh'))
+
+            get users_digests_url
+            expect(response.body).to include(I18n.t('wrapped.digests.refresh'))
+          end
+        end
+
+        it 'offers no refresh before December' do
+          travel_to(Time.zone.local(2026, 11, 20, 12)) do
+            get users_digest_url(year: 2026)
+            expect(response.body).not_to include(I18n.t('wrapped.digests.refresh'))
+          end
+        end
+      end
+
+      it 'offers no refresh for a finished year' do
+        create(:users_digest, user:, year: 2025)
+        create(:stat, user:, year: 2025, month: 11)
+
+        travel_to(Time.zone.local(2026, 12, 10, 12)) do
+          get users_digest_url(year: 2025)
+          expect(response.body).not_to include(I18n.t('wrapped.digests.refresh'))
         end
       end
     end

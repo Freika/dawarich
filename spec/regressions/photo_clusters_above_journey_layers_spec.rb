@@ -16,6 +16,8 @@ RSpec.describe 'Photo clusters above journey layers' do
       import vm from 'node:vm';
       const root = path.resolve('app/javascript');
       const actual = new Set([
+        'controllers/maps/maplibre/layer_events',
+        'maps_maplibre/layers/photos/spider',
         'controllers/maps/maplibre/layer_manager',
         ...['base_layer', 'photos_layer', 'points_mvt_layer', 'tracks_mvt_layer', 'heatmap_layer',
           'recent_point_layer', 'replay_marker_layer'].map(n => `maps_maplibre/layers/${n}`),
@@ -24,7 +26,7 @@ RSpec.describe 'Photo clusters above journey layers' do
       const stubs = {
         translate: key => key,
         shouldShowPointPopup: () => false,
-        Toast: {}, lazyLoader: {},
+        Toast: {}, lazyLoader: {}, PhotoClusterGallery: class {},
         performanceMonitor: {mark() {}, measure() {}},
         SettingsManager: {getSetting: () => '#6366F1'},
         bumpTileVersion() {}, getMarkerStrokeColor: () => '#fff',
@@ -71,6 +73,11 @@ RSpec.describe 'Photo clusters above journey layers' do
           this.addLayer(layer, beforeId);
         },
         setLayoutProperty() {}, setPaintProperty() {},
+        getCanvas: () => ({
+          getAttribute() {}, setAttribute() {}, removeAttribute() {},
+          addEventListener() {}, removeEventListener() {},
+        }),
+        getBounds: () => ({contains: () => true}),
         querySourceFeatures: () => [], on() {}, off() {},
       };
       const manager = new entry.namespace.LayerManager(map, {

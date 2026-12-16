@@ -50,6 +50,8 @@ module MapMatching
       {
         points: points.map(&:atlas_shape),
         segments: segment_fingerprint,
+        provider: Provider.name,
+        policy_version: QualityPolicy::VERSION,
         request: REQUEST_PROFILE
       }
     end
@@ -62,7 +64,7 @@ module MapMatching
                ST_X(lonlat::geometry) AS longitude,
                ST_Y(lonlat::geometry) AS latitude
         FROM points
-        WHERE track_id = ? AND anomaly IS NOT TRUE
+        WHERE track_id = ? AND anomaly IS NOT TRUE AND #{::Point::ROUTE_OBSERVATION_SQL}
         ORDER BY timestamp ASC, id ASC
       SQL
 

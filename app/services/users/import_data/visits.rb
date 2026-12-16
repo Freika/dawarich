@@ -11,7 +11,7 @@ class Users::ImportData::Visits
   def call
     return 0 unless visits_data.is_a?(Array)
 
-    Rails.logger.info "Importing #{visits_data.size} visits for user: #{user.email}"
+    Rails.logger.info "Importing #{visits_data.size} visits for user #{user.id}"
 
     visits_created = 0
 
@@ -31,11 +31,11 @@ class Users::ImportData::Visits
         visits_created += 1
         Rails.logger.debug "Created visit: #{visit_record.name}"
       rescue ActiveRecord::RecordInvalid => e
-        Rails.logger.error "Failed to create visit: #{visit_data.inspect}, error: #{e.message}"
+        Rails.logger.error "Failed to create visit: #{e.message}"
         ExceptionReporter.call(e, 'Failed to create visit during import')
         next
       rescue StandardError => e
-        Rails.logger.error "Unexpected error creating visit: #{visit_data.inspect}, error: #{e.message}"
+        Rails.logger.error "Unexpected error creating visit: #{e.message}"
         ExceptionReporter.call(e, 'Unexpected error during visit import')
         next
       end
@@ -49,7 +49,13 @@ class Users::ImportData::Visits
 
   attr_reader :user, :visits_data, :legacy_area_place_references, :legacy_area_places_by_name
 
+  # A visit at a Place is unique per start (idx_visits_user_started_at_place_unique),
+  # so a second archive row with the same start and Place is a duplicate even
+  # when its end or name differ.
   def find_existing_visit(attributes)
+    place = attributes[:place]
+    return user.visits.find_by(started_at: attributes['started_at'], place_id: place.id) if place
+
     user.visits
         .where(
           started_at: attributes['started_at'],
@@ -100,8 +106,6 @@ class Users::ImportData::Visits
 
     return nil unless name.present? && latitude.present? && longitude.present?
 
-    Rails.logger.debug "Looking for place reference: #{name} at (#{latitude}, #{longitude})"
-
     place = user.places.find_by(
       name: name,
       latitude: latitude,
@@ -124,7 +128,7 @@ class Users::ImportData::Visits
       return place
     end
 
-    Rails.logger.info "Creating missing place during visit import: #{name} at (#{latitude}, #{longitude})"
+    Rails.logger.info "Creating missing place during visit import for user #{user.id}"
 
     begin
       place = user.places.create!(
@@ -139,7 +143,7 @@ class Users::ImportData::Visits
       Rails.logger.debug "Created missing place for visit: #{place.name} (ID: #{place.id})"
       place
     rescue ActiveRecord::RecordInvalid => e
-      Rails.logger.error "Failed to create missing place: #{place_reference.inspect}, error: #{e.message}"
+      Rails.logger.error "Failed to create missing place: #{e.message}"
       ExceptionReporter.call(e, 'Failed to create missing place during visit import')
       nil
     end

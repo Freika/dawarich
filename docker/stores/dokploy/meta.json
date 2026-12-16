@@ -1,0 +1,13 @@
+{
+  "id": "dawarich",
+  "name": "Dawarich",
+  "version": "1.26.0",
+  "description": "Dawarich is a self-hosted alternative to Google Timeline. Track your location with OwnTracks, Overland or the mobile apps, import Google Takeout and GPX, and explore your history on a map.",
+  "logo": "dawarich.svg",
+  "links": {
+    "github": "https://github.com/Freika/dawarich",
+    "website": "https://dawarich.app/",
+    "docs": "https://dawarich.app/docs/intro"
+  },
+  "tags": ["location", "maps", "tracking", "self-hosted"]
+}

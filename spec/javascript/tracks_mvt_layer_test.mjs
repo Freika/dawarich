@@ -1,33 +1,8 @@
 import assert from "node:assert/strict"
-import { readFile } from "node:fs/promises"
 import test from "node:test"
 import { expression } from "@maplibre/maplibre-gl-style-spec"
-
-const base = await readFile(
-  new URL(
-    "../../app/javascript/maps_maplibre/layers/base_layer.js",
-    import.meta.url,
-  ),
-  "utf8",
-)
-const tracks = await readFile(
-  new URL(
-    "../../app/javascript/maps_maplibre/layers/tracks_mvt_layer.js",
-    import.meta.url,
-  ),
-  "utf8",
-)
-const freshness = await readFile(
-  new URL(
-    "../../app/javascript/maps_maplibre/utils/tile_freshness.js",
-    import.meta.url,
-  ),
-  "utf8",
-)
-const stripImports = (value) =>
-  value.replace(/^import[\s\S]*?from "[^"]+"\n/gm, "")
-const url = `data:text/javascript;base64,${Buffer.from([base, freshness, tracks].map(stripImports).join("\n")).toString("base64")}`
-const { TracksMvtLayer, withTileVersion } = await import(url)
+import { TracksMvtLayer } from "maps_maplibre/layers/tracks_mvt_layer"
+import { withTileVersion } from "maps_maplibre/utils/tile_freshness"
 
 function fakeMap() {
   const layers = []
@@ -92,7 +67,7 @@ function fakeMap() {
 function build(options = {}) {
   const map = fakeMap()
   const layer = new TracksMvtLayer(map, {
-    apiKey: "secret-key-123",
+    cacheScope: "scope-1",
     startAt: "2024-01-01T00:00",
     endAt: "2024-12-31T23:59",
     tracksEnabled: true,
@@ -160,12 +135,11 @@ test("speed mode changes preserve visibility, order, scope and flight filters", 
   assert.equal(layer._lineColor(), "#6366F1")
 })
 
-test("track tiles are authenticated without putting the raw key in their URL", () => {
+test("track tile URLs carry the per-user cache scope", () => {
   const { layer } = build()
   const tileUrl = layer._buildTileUrl()
   assert.match(tileUrl, /^\/api\/v1\/tiles\/tracks\/\{z\}\/\{x\}\/\{y\}\.mvt\?/)
-  assert.ok(tileUrl.includes("u="))
-  assert.ok(!tileUrl.includes("secret-key-123"))
+  assert.equal(new URLSearchParams(tileUrl.split("?")[1]).get("u"), "scope-1")
 })
 
 test("track tile URLs preserve the selected import scope", () => {

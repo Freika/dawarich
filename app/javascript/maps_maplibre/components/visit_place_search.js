@@ -6,20 +6,16 @@ const MOVE_THRESHOLD_M = 100
 const THROTTLED_RETRY_MS = 1200
 
 export class VisitPlaceSearch {
-  constructor(visitId, lat, lon, mountEl, apiKey = null) {
+  constructor(visitId, lat, lon, mountEl, options = {}) {
+    this.onSelect = options.onSelect
     this.visitId = visitId
     this.lat = parseFloat(lat)
     this.lon = parseFloat(lon)
     this.mount = mountEl
-    this.apiKey = apiKey
     this.debounceTimer = null
     this.retryTimer = null
     this.abortController = null
     this.open = false
-  }
-
-  authHeaders() {
-    return this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}
   }
 
   toggle() {
@@ -32,6 +28,9 @@ export class VisitPlaceSearch {
     this.input = this.mount.querySelector("[data-search-input]")
     this.list = this.mount.querySelector("[data-search-results]")
     this.input.addEventListener("input", () => this.onInput())
+    this.input.addEventListener("keydown", (event) => {
+      if (this.onSelect && event.key === "Enter") event.preventDefault()
+    })
     this.input.focus()
     this.fetchResults("")
   }
@@ -68,7 +67,7 @@ export class VisitPlaceSearch {
 
     try {
       const res = await fetch(`/api/v1/places/search?${params}`, {
-        headers: { Accept: "application/json", ...this.authHeaders() },
+        headers: { Accept: "application/json" },
         signal: this.abortController.signal,
       })
       const data = await res.json()
@@ -80,14 +79,15 @@ export class VisitPlaceSearch {
         )
         return
       }
-      this.render(data.places || [], query)
+      this.render(data.places || [], query, data.forward_search_unavailable)
     } catch (err) {
       if (err.name === "AbortError") return
       this.renderError()
     }
   }
 
-  render(places, query) {
+  render(places, query, forwardSearchUnavailable = false) {
+    if (this.onSelect) places = places.filter((place) => place.id)
     const hasExact = places.some(
       (p) => (p.name || "").toLowerCase() === query.toLowerCase(),
     )
@@ -96,7 +96,13 @@ export class VisitPlaceSearch {
     places.forEach((p, i) => {
       rows.push(this.placeRow(p, i))
     })
-    if (query.length >= 2 && !hasExact) rows.push(this.createRow(query))
+    if (!this.onSelect && query.length >= 2 && !hasExact)
+      rows.push(this.createRow(query))
+
+    if (forwardSearchUnavailable)
+      rows.unshift(
+        `<li class="px-3 py-2 text-xs text-warning">${translate("places.forward_search_unavailable")}</li>`,
+      )
 
     this.list.innerHTML = rows.length
       ? rows.join("")
@@ -116,6 +122,11 @@ export class VisitPlaceSearch {
   }
 
   async selectPlace(place) {
+    if (this.onSelect) {
+      this.onSelect(place)
+      this.close()
+      return
+    }
     const distance = this.distanceMeters(place.latitude, place.longitude)
     try {
       if (distance > MOVE_THRESHOLD_M) {
@@ -172,7 +183,6 @@ export class VisitPlaceSearch {
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
-        ...this.authHeaders(),
         ...(token ? { "X-CSRF-Token": token } : {}),
       },
       body: JSON.stringify(body),

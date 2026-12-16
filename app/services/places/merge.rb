@@ -3,11 +3,23 @@
 module Places
   class Merge
     class VisitConflict < StandardError
+      LISTED_CONFLICTS = 5
+
       attr_reader :conflicts
 
       def initialize(conflicts)
         @conflicts = conflicts
         super('Visits with the same start time prevent this Place merge')
+      end
+
+      # Rendered by places/_visit_conflicts. Plain JSON data, and a bounded list:
+      # on a redirect the flash travels in the 4 KB session cookie.
+      def flash_message
+        listed = conflicts.first(LISTED_CONFLICTS).map do |conflict|
+          { 'started_at' => conflict[:started_at].iso8601,
+            'visit_ids' => [conflict[:survivor_id], conflict[:duplicate_id]] }
+        end
+        { 'visit_conflicts' => listed, 'unlisted' => conflicts.size - listed.size }
       end
     end
 
@@ -20,6 +32,7 @@ module Places
     def call
       validate!
 
+      homes_moved = 0
       Place.transaction do
         lock_places!
         merge_visits
@@ -27,6 +40,8 @@ module Places
         merge_tags
         merge_timeline_notes
         merge_legacy_mappings
+        homes_moved = merge_homes
+        Achievements::MergeSelections.call(survivor, duplicate)
         geofence = merge_geofence
 
         merged_attributes = {
@@ -41,6 +56,7 @@ module Places
         duplicate.destroy!
         survivor.update!(merged_attributes)
       end
+      Trips::DetectJob.schedule(user.id) if homes_moved.positive?
 
       survivor.reload
     end
@@ -61,22 +77,32 @@ module Places
     end
 
     def merge_visits
-      conflicting = duplicate.visits.where(<<~SQL.squish, survivor.id)
-        EXISTS (
-          SELECT 1
-          FROM visits survivor_visits
-          WHERE survivor_visits.user_id = visits.user_id
-            AND survivor_visits.started_at = visits.started_at
-            AND survivor_visits.place_id = ?
-        )
-      SQL
-      conflict_details = conflicting.order(:started_at).map do |visit|
-        other = survivor.visits.find_by(user_id: visit.user_id, started_at: visit.started_at)
+      collisions = visit_collisions
+      active = collisions.reject { |pair| pair.any?(&:tombstone?) }
+      conflict_details = active.map do |visit, other|
         { duplicate_id: visit.id, survivor_id: other.id, started_at: visit.started_at }
       end
       raise VisitConflict, conflict_details if conflict_details.any?
 
+      collisions.each do |visit, other|
+        detach_tombstone(visit.tombstone? ? visit : other)
+      end
       duplicate.visits.update_all(place_id: survivor.id)
+    end
+
+    # [duplicate visit, survivor visit] pairs that the unique
+    # (user_id, started_at, place_id) index would not allow on one place.
+    def visit_collisions
+      survivor_visits = survivor.visits.where(started_at: duplicate.visits.select(:started_at)).index_by(&:started_at)
+      duplicate.visits.where(started_at: survivor_visits.keys).order(:started_at).map do |visit|
+        [visit, survivor_visits[visit.started_at]]
+      end
+    end
+
+    # A deleted or declined visit stays as it is, with its points and notes, so
+    # visit detection keeps skipping its time; it only leaves the place.
+    def detach_tombstone(tombstone)
+      tombstone.update_columns(place_id: nil)
     end
 
     def merge_suggestions
@@ -106,6 +132,10 @@ module Places
 
     def merge_legacy_mappings
       LegacyAreaPlaceMapping.where(place_id: duplicate.id).update_all(place_id: survivor.id)
+    end
+
+    def merge_homes
+      Home.where(place_id: duplicate.id).update_all(place_id: survivor.id, updated_at: Time.current)
     end
 
     def merge_geofence

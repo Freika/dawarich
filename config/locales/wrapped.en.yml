@@ -1,0 +1,151 @@
+en:
+  wrapped:
+    scenes:
+      distance:
+        title: "Distance traveled"
+      countries:
+        title: "Countries"
+        new:
+          one: "1 new this year"
+          other: "%{count} new this year"
+        all_time:
+          one: "1 in total"
+          other: "%{count} in total"
+      cities:
+        title: "Cities"
+        new:
+          one: "1 new this year"
+          other: "%{count} new this year"
+        all_time:
+          one: "1 in total"
+          other: "%{count} in total"
+      busiest_month:
+        title: "Busiest month"
+      transport:
+        title: "How you got around"
+        mode: "%{mode} %{percentage}%"
+      year_over_year:
+        title: "Compared with %{year}"
+        detail: "Countries %{countries} · Cities %{cities}"
+      summary:
+        title: "Your year in short"
+        countries:
+          one: "1 country"
+          other: "%{count} countries"
+        cities:
+          one: "1 city"
+          other: "%{count} cities"
+    card:
+      eyebrow: "My %{year} in travel"
+    show:
+      title: "Your %{year} Wrapped"
+      back: "Back to digest"
+      previous: "Previous"
+      next: "Next"
+      share: "Share"
+      download: "Download"
+      share_failed: "The image could not be prepared. Please try again."
+      link_copied: "Link copied"
+      hidden_from_public: "Hidden from your public card. Turn it on below to share it."
+      not_enough_data: "There is not enough data for a Wrapped yet. Once your points have countries resolved, your year will show up here."
+    panel:
+      title: "Share your Wrapped"
+      enabled: "Public link"
+      enabled_hint: "Anyone with the link can see the public version of your year."
+      visibility_heading: "Show on the public card and page"
+      visibility:
+        map: "Map of visited countries"
+        distance: "Distance"
+        counts: "Number of countries and cities"
+        transport: "How you got around"
+        year_over_year: "Comparison with the previous year"
+        city_names: "City names"
+        time_by_country: "Time spent per country"
+        monthly: "Monthly chart"
+      never_shared: "Points and tracks are never shared."
+      link_label: "Link"
+      copy_link: "Copy link"
+      sticker_hint: "Add it as a link sticker"
+      link_disabled: "Turn on the public link to get a URL you can share."
+      new_link: "New link"
+      new_link_confirm: "Create a new link? The current link and any stickers using it will stop working."
+    digests:
+      open_wrapped: "Your Wrapped"
+      refresh: "Refresh"
+      never_expires: "Never"
+    public:
+      description: "A year of travel at a glance, made with Dawarich."
+      cities_heading: "Cities visited"
+      time_by_country_heading: "Time spent per country"
+      monthly_heading: "Distance by month"
+      month: "Month"
+      distance: "Distance"
+      cta_heading: "Make your own Wrapped"
+      cta_body: "Dawarich turns your location history into a year you can look back on and share."
+      cta_button: "Start at dawarich.app"
+    nudge:
+      subject: "Your %{year} Wrapped is ready"
+      title: "Your %{year} Wrapped is ready"
+      content: "Take a look at your year in travel."
+      body: "Your %{year} in travel is ready. Here is your year at a glance."
+      cta: "Open my Wrapped"
+      alt: "Your %{year} Wrapped summary card"
+      footer: "You are receiving this because yearly digest emails are on."
+      manage: "Manage email preferences"
+    email:
+      title: "Your %{year} Wrapped, in detail"
+      intro: "Your year in travel, with all the details. This email is private to you, so it also shows city names and the time you spent in each place."
+      numbers:
+        heading: "%{year} in numbers"
+        distance: "Distance"
+        countries: "Countries"
+        cities: "Cities"
+      first_time:
+        heading: "First visits"
+        countries: "New countries"
+        cities: "New cities"
+        more: "+%{count} more"
+      time:
+        countries: "Most time, by country"
+        cities: "Most time, by city"
+      monthly:
+        heading: "Distance by month"
+      transport:
+        heading: "How you got around"
+      year_over_year:
+        heading: "Compared with %{year}"
+      all_time:
+        heading: "All-time totals"
+        note: "Across all the years you have tracked, not only this one."
+      share:
+        body: "Want to share your year? Open your Wrapped and choose what goes public."
+        cta: "Share my Wrapped"
+      upsell:
+        title: "See your full history beyond 12 months"
+        body: "Your plan covers the last 12 months of your history. With full history you can look back on every year you have tracked."
+        cta: "See plans"
+    passport:
+      cover_title: "Travel passport"
+      open: "Open passport"
+      mrz_name: "Traveller"
+      map_spread: "The world in %{year}"
+      fields:
+        year: "Year"
+        distance: "Distance"
+        countries: "Countries"
+        cities: "Cities"
+        new_countries: "First entries"
+        busiest_month: "Busiest month"
+      visas: "Entries"
+      first_entry: "First entry"
+      days:
+        one: "%{count} day"
+        other: "%{count} days"
+      places_hidden: "The places on this passport are private."
+      log: "Travel log"
+      by_month: "By month"
+      peak: "Peak"
+      transport: "Means of travel"
+      issued: "Issued by Dawarich from a location history its owner keeps."
+      share_page: "Share a page"
+      page: "Page %{number}"

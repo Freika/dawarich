@@ -4,9 +4,22 @@ class Users::Digest < ApplicationRecord
   self.table_name = 'digests'
 
   include DistanceConvertible
+  include PubliclyShareable
+
+  DEFAULT_SHARING_EXPIRATION = '24h'
 
   EARTH_CIRCUMFERENCE_KM = 40_075
   MOON_DISTANCE_KM = 384_400
+  WRAPPED_VISIBILITY_DEFAULTS = {
+    'map' => true,
+    'distance' => true,
+    'counts' => true,
+    'transport' => true,
+    'year_over_year' => true,
+    'city_names' => false,
+    'time_by_country' => false,
+    'monthly' => false
+  }.freeze
 
   belongs_to :user
 
@@ -17,65 +30,91 @@ class Users::Digest < ApplicationRecord
 
   before_create :generate_sharing_uuid
 
+  enum :generation_status, { ready: 0, queued: 1, calculating: 2, failed: 3 }, prefix: :generation
+
+  def self.for_year_generation(user, year)
+    user.with_lock do
+      digest = user.digests.yearly.find_or_initialize_by(year: year)
+      digest.update!(generation_status: :calculating)
+      digest
+    end
+  end
+
+  # Sidekiq loses in-flight jobs on SIGKILL, so a generation that never
+  # reported back stops blocking a new request after this window.
+  GENERATION_STALE_AFTER = 6.hours
+
+  def generation_pending?
+    (generation_queued? || generation_calculating?) && updated_at > GENERATION_STALE_AFTER.ago
+  end
+
   enum :period_type, { monthly: 0, yearly: 1 }
 
-  def sharing_enabled?
-    sharing_settings.try(:[], 'enabled') == true
+  # Versioned by updated_at, so a recalculated digest never reads a stale entry.
+  def insights_cache_key
+    "insights/yearly_digest/#{user_id}/#{year}/#{updated_at.to_i}"
   end
 
+  # A digest stored before the names were unified can hold one country twice.
+  def toponyms
+    Countries::NameAliases.merge_toponyms(super)
+  end
+
+  def first_time_visits
+    merge_stored_countries(super) { |names| names.map { |name| Countries::NameAliases.canonical(name) }.uniq }
+  end
+
+  def time_spent_by_location
+    merge_stored_countries(super) { |rows| Countries::NameAliases.merge_minutes(rows) }
+  end
+
+  # Wrapped links may never expire; PubliclyShareable only knows timed links.
   def sharing_expired?
-    expiration = sharing_settings.try(:[], 'expiration')
-    return false if expiration.blank?
+    return false if sharing_settings.try(:[], 'expiration') == 'never'
 
-    expires_at_value = sharing_settings.try(:[], 'expires_at')
-    return true if expires_at_value.blank?
-
-    expires_at = begin
-      Time.zone.parse(expires_at_value)
-    rescue StandardError
-      nil
-    end
-
-    expires_at.present? ? Time.current > expires_at : true
-  end
-
-  def public_accessible?
-    sharing_enabled? && !sharing_expired?
+    super
   end
 
   def generate_new_sharing_uuid!
     update!(sharing_uuid: SecureRandom.uuid)
   end
 
-  def enable_sharing!(expiration: '24h')
-    expiration = '24h' unless %w[1h 12h 24h 1w 1m].include?(expiration)
+  def enable_sharing!(expiration: DEFAULT_SHARING_EXPIRATION)
+    expiration = DEFAULT_SHARING_EXPIRATION unless expiration == 'never' || SHARING_DURATIONS.key?(expiration)
 
-    expires_at = case expiration
-                 when '1h' then 1.hour.from_now
-                 when '12h' then 12.hours.from_now
-                 when '24h' then 24.hours.from_now
-                 when '1w' then 1.week.from_now
-                 when '1m' then 1.month.from_now
-                 end
-
-    update!(
-      sharing_settings: {
-        'enabled' => true,
-        'expiration' => expiration,
-        'expires_at' => expires_at.iso8601
-      },
+    merge_sharing_settings!(
+      { 'enabled' => true, 'expiration' => expiration,
+        'expires_at' => SHARING_DURATIONS[expiration]&.from_now&.iso8601 },
       sharing_uuid: sharing_uuid || SecureRandom.uuid
     )
   end
 
   def disable_sharing!
-    update!(
-      sharing_settings: {
-        'enabled' => false,
-        'expiration' => nil,
-        'expires_at' => nil
-      }
-    )
+    merge_sharing_settings!({ 'enabled' => false, 'expiration' => nil, 'expires_at' => nil })
+  end
+
+  def wrapped_visibility
+    stored = stored_wrapped_visibility.slice(*WRAPPED_VISIBILITY_DEFAULTS.keys)
+    WRAPPED_VISIBILITY_DEFAULTS.merge(stored.transform_values { |value| ActiveModel::Type::Boolean.new.cast(value) })
+  end
+
+  def wrapped_visible?(key)
+    wrapped_visibility.fetch(key.to_s, false)
+  end
+
+  def update_wrapped_visibility!(params)
+    coerced = params.to_h.stringify_keys.slice(*WRAPPED_VISIBILITY_DEFAULTS.keys)
+                    .transform_values { |value| ActiveModel::Type::Boolean.new.cast(value) }
+
+    merge_sharing_settings!({ 'wrapped' => stored_wrapped_visibility.merge(coerced) })
+  end
+
+  def wrapped_nudged?
+    sharing_settings.try(:[], 'wrapped_nudge_sent_at').present?
+  end
+
+  def mark_wrapped_nudged!
+    merge_sharing_settings!({ 'wrapped_nudge_sent_at' => Time.current.iso8601 })
   end
 
   def countries_count
@@ -176,10 +215,6 @@ class Users::Digest < ApplicationRecord
     year_over_year['countries_change'] if monthly?
   end
 
-  def mom_cities_change
-    year_over_year['cities_change'] if monthly?
-  end
-
   # Travel patterns accessors
   def time_of_day_distribution
     travel_patterns['time_of_day'] || {}
@@ -189,20 +224,25 @@ class Users::Digest < ApplicationRecord
     travel_patterns['seasonality'] || {}
   end
 
-  def day_of_week_distances
-    weekly_pattern
-  end
-
   def activity_breakdown
     travel_patterns['activity_breakdown'] || {}
   end
 
-  def previous_month_value
-    year_over_year['previous_month'] if monthly?
+  def transport_shares(limit: nil)
+    ranked = activity_breakdown.except('stationary', 'unknown')
+                               .filter_map { |mode, stats| [mode, stats['percentage'].to_i] if stats.is_a?(Hash) }
+                               .select { |_mode, percentage| percentage.positive? }
+                               .sort_by { |mode, percentage| [-percentage, mode] }
+    limit ? ranked.first(limit) : ranked
   end
 
-  def previous_month_year
-    year_over_year['previous_year'] if monthly?
+  def self.transport_mode_name(mode)
+    I18n.t("transportation_modes.#{mode}", default: mode.humanize)
+  end
+
+  # Digests built before Wrapped have no stored codes; their canonical country names match the countries table.
+  def visited_country_codes
+    travel_patterns.to_h['visited_country_codes'] || legacy_country_codes
   end
 
   def month_name
@@ -231,6 +271,29 @@ class Users::Digest < ApplicationRecord
   end
 
   private
+
+  def merge_stored_countries(summary)
+    return summary unless summary.is_a?(Hash) && summary['countries'].is_a?(Array)
+
+    summary.merge('countries' => yield(summary['countries']))
+  end
+
+  def stored_wrapped_visibility
+    wrapped = sharing_settings.try(:[], 'wrapped')
+    wrapped.is_a?(Hash) ? wrapped : {}
+  end
+
+  def legacy_country_codes
+    return [] unless toponyms.is_a?(Array)
+
+    @legacy_country_codes ||= Country.where(name: toponyms.grep(Hash).filter_map { |entry| entry['country'].presence })
+                                     .where.not(iso_a2: Users::Digests::Wrapped::WorldMap::UNKNOWN_ISO_A2)
+                                     .distinct.pluck(:iso_a2)
+  end
+
+  def merge_sharing_settings!(attributes, **extra)
+    update!(sharing_settings: (sharing_settings || {}).merge(attributes), **extra)
+  end
 
   def generate_sharing_uuid
     self.sharing_uuid ||= SecureRandom.uuid

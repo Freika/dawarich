@@ -31,7 +31,8 @@ export class TrackGeometryMode {
       return
 
     const matched = feature.properties?.matched_geometry
-    if (mode === "compare" && matched) {
+    if (mode === "compare" && !matched) return
+    if (mode === "compare") {
       layer.setSelectedTrack(
         { ...feature, geometry: matched },
         { preserveSegments: true, compareGeometry: feature.geometry },

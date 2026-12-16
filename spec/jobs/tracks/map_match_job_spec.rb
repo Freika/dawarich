@@ -51,6 +51,40 @@ RSpec.describe Tracks::MapMatchJob do
     expect(request).to have_been_requested.once
   end
 
+  it 'resumes at the failed ChibiGeo portion and discards the checkpoint on success' do
+    allow(DawarichSettings).to receive_messages(map_matching_provider: 'chibigeo',
+                                                map_matching_api_key: 'job-matching-key', atlas_url: nil)
+    create(:point, user:, track:, timestamp: 120, longitude: 13.42, latitude: 52.52)
+    create(:track_segment, :anchored, track:, transportation_mode: :cycling,
+                                      start_at: Time.zone.at(110), end_at: Time.zone.at(120))
+    stub_host_addresses('app.chibigeo.com', '93.184.216.34')
+    stub_request(:get, 'https://app.chibigeo.com/v1/version')
+      .to_return(status: 200, body: { data: { version: '0.6.1' } }.to_json)
+    endpoint = 'https://app.chibigeo.com/v1/map-match'
+    walking = stub_request(:post, endpoint).with(body: hash_including(mode: 'pedestrian'))
+      .to_return(status: 200, body: match_response([[13.4, 52.5], [13.41, 52.51]]))
+    cycling = stub_request(:post, endpoint).with(body: hash_including(mode: 'bicycle'))
+      .to_return({ status: 503, headers: { 'Retry-After' => '5' } },
+                 { status: 200, body: match_response([[13.41, 52.51], [13.42, 52.52]]) })
+    digest = MapMatching::Fingerprint.call(MapMatching::Input.new(track.reload))
+    track.update!(map_matching_input_digest: digest)
+
+    described_class.perform_now(track.id, digest)
+    expect(track.reload.map_matching_data.fetch('completed_portions').size).to eq(1)
+    expect(track.matched_path).to be_nil
+    perform_enqueued_jobs(only: described_class)
+
+    expect(track.reload).to be_map_matching_status_matched
+    expect(track.matched_path.num_geometries).to eq(2)
+    expect(track.map_matching_data).not_to have_key('completed_portions')
+    expect(walking).to have_been_requested.once
+    expect(cycling).to have_been_requested.twice
+  end
+
+  def match_response(coordinates)
+    { data: { geometry: { type: 'LineString', coordinates: }, stats: { matched: 2 } }, meta: {} }.to_json
+  end
+
   it 'honors a gateway Retry-After and stops after five failed executions' do
     allow(DawarichSettings).to receive_messages(map_matching_provider: 'chibigeo',
                                                 map_matching_api_key: 'job-matching-key', atlas_url: nil)

@@ -1,5 +1,5 @@
 import { formatTime, translate } from "i18n"
-import { formatDistance } from "../utils/format_helpers"
+import { formatDistance } from "maps_maplibre/utils/format_helpers"
 
 const EARTH_RADIUS_KM = 6371
 

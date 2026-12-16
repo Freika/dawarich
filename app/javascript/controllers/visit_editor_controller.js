@@ -1,4 +1,4 @@
-import BaseController from "./base_controller"
+import BaseController from "controllers/base_controller"
 
 // Toggles a visit row's inline editor (rename / re-attach place / delete).
 // The place search opens together with the panel so nearby candidates are

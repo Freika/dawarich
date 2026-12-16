@@ -208,8 +208,7 @@ class Tracks::GeojsonSerializer
   end
 
   def geometry_for(track)
-    geometry = RGeo::GeoJSON.encode(Tracks::DisplayPath.for(track, variant: geometry_variant))
-    geometry.respond_to?(:as_json) ? geometry.as_json.deep_symbolize_keys : geometry
+    encoded_geometry(Tracks::DisplayPath.for(track, variant: geometry_variant))
   end
 
   def map_matching_properties(track)
@@ -226,6 +225,8 @@ class Tracks::GeojsonSerializer
   end
 
   def encoded_geometry(geometry)
+    return unless geometry
+
     encoded = RGeo::GeoJSON.encode(geometry)
     encoded.respond_to?(:as_json) ? encoded.as_json.deep_symbolize_keys : encoded
   end

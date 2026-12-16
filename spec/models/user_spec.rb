@@ -3,6 +3,18 @@
 require 'rails_helper'
 
 RSpec.describe User, type: :model do
+  describe '#admin?' do
+    it 'holds no admin rights while disabled and gets them back when re-enabled' do
+      admin = create(:user, :admin)
+
+      admin.update!(status: :inactive)
+      expect(admin.reload.admin?).to be(false)
+
+      admin.update!(status: :active)
+      expect(admin.reload.admin?).to be(true)
+    end
+  end
+
   describe '#preferred_locale' do
     it 'normalizes a supported string locale' do
       user = build(:user, settings: { 'locale' => ' FR ' })
@@ -216,6 +228,39 @@ RSpec.describe User, type: :model do
 
       expect { user.update!(email: 'new-address@example.com') }
         .not_to(change { user.reload.settings['archival_warnings'] })
+    end
+  end
+
+  describe 'product analytics consent' do
+    before { allow(DawarichSettings).to receive(:self_hosted?).and_return(false) }
+
+    it 'tracks nobody who has not chosen yet, and asks them' do
+      user = build(:user)
+
+      expect(user.analytics_tracked?).to be(false)
+      expect(user.analytics_choice_pending?).to be(true)
+    end
+
+    it 'tracks a user who allowed it and asks no more' do
+      user = build(:user, :analytics_consented)
+
+      expect(user.analytics_tracked?).to be(true)
+      expect(user.analytics_choice_pending?).to be(false)
+    end
+
+    it 'tracks nobody who declined' do
+      user = build(:user, product_analytics_consent: false)
+
+      expect(user.analytics_tracked?).to be(false)
+      expect(user.analytics_choice_pending?).to be(false)
+    end
+
+    it 'neither tracks nor asks on a self-hosted instance' do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+      user = build(:user, :analytics_consented)
+
+      expect(user.analytics_tracked?).to be(false)
+      expect(build(:user).analytics_choice_pending?).to be(false)
     end
   end
 
@@ -577,11 +622,35 @@ RSpec.describe User, type: :model do
 
         expect(Rails.cache.read(cache_key)).to be_nil
       end
+
+      it 'evicts the plan cached for the web session as well' do
+        session_cache_key = "rack_attack/session_plan/#{user.id}"
+        Rails.cache.write(session_cache_key, 'lite', expires_in: 2.minutes)
+
+        user.update!(plan: :pro)
+
+        expect(Rails.cache.read(session_cache_key)).to be_nil
+      end
     end
   end
 
   describe 'methods' do
     let(:user) { create(:user) }
+
+    describe '#client_cache_scope' do
+      it 'is stable for a user and differs between users' do
+        expect(user.client_cache_scope).to eq(user.reload.client_cache_scope)
+        expect(user.client_cache_scope).not_to eq(create(:user).client_cache_scope)
+      end
+
+      it 'does not reveal the API key' do
+        expect(user.client_cache_scope).not_to include(user.api_key.first(8))
+      end
+
+      it 'changes when the API key is rotated' do
+        expect { user.update!(api_key: SecureRandom.hex(32)) }.to(change { user.client_cache_scope })
+      end
+    end
 
     describe '#supporter_info with the app_store_supporter flag' do
       context 'when self-hosted' do

@@ -232,6 +232,20 @@ RSpec.describe 'Api::V1::Points', type: :request do
   end
 
   describe 'POST /create' do
+    it 'saves only valid locations in a mixed batch' do
+      locations = [[15, 91], [13, 52], [-181, 30]].map do |pair|
+        { geometry: { type: 'Point', coordinates: pair }, properties: { timestamp: '2025-01-17T21:03:01Z' } }
+      end
+
+      expect do
+        post api_v1_points_path, params: { locations: locations }, as: :json,
+                                 headers: { 'Authorization' => "Bearer #{user.api_key}" }
+      end.to change { user.points.count }.by(1)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('data').sole).to include('longitude' => 13, 'latitude' => 52)
+    end
+
     it 'returns a successful response' do
       post "/api/v1/points?api_key=#{user.api_key}", params: point_params
 
@@ -303,6 +317,16 @@ RSpec.describe 'Api::V1::Points', type: :request do
   end
 
   describe 'PUT /update' do
+    it 'rejects an out-of-range move without changing the saved location' do
+      point = points.first
+      original = point.lonlat
+      put "/api/v1/points/#{point.id}", headers: { 'Authorization' => "Bearer #{user.api_key}" },
+                                        params: { point: { latitude: 91, longitude: 10 } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(point.reload.lonlat).to eq(original)
+    end
+
     it 'returns a successful response' do
       put "/api/v1/points/#{points.first.id}?api_key=#{user.api_key}",
           params: { point: { latitude: 1.0, longitude: 1.1 } }
@@ -859,6 +883,48 @@ RSpec.describe 'Api::V1::Points', type: :request do
       post '/api/v1/points/reapply_anomaly_filter'
 
       expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  describe 'PATCH /mark_valid' do
+    let(:flagged) { create(:point, user:, anomaly: true) }
+
+    it 'clears the anomaly flag and keeps the filter from setting it again' do
+      patch "/api/v1/points/#{flagged.id}/mark_valid?api_key=#{user.api_key}"
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)['id']).to eq(flagged.id)
+      expect(flagged.reload).to have_attributes(anomaly: false, anomaly_override: true)
+    end
+
+    it "returns 404 for another user's point" do
+      other = create(:point, anomaly: true)
+
+      patch "/api/v1/points/#{other.id}/mark_valid?api_key=#{user.api_key}"
+
+      expect(response).to have_http_status(:not_found)
+      expect(other.reload.anomaly).to be true
+    end
+
+    it 'requires authentication' do
+      patch "/api/v1/points/#{flagged.id}/mark_valid"
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    context 'when user is on lite plan' do
+      before do
+        allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+        user.update_column(:plan, User.plans[:lite])
+      end
+
+      it 'returns 403 and keeps the point flagged' do
+        patch "/api/v1/points/#{flagged.id}/mark_valid?api_key=#{user.api_key}"
+
+        expect(response).to have_http_status(:forbidden)
+        expect(JSON.parse(response.body)['error']).to eq('write_api_restricted')
+        expect(flagged.reload).to have_attributes(anomaly: true, anomaly_override: false)
+      end
     end
   end
 

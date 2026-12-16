@@ -11,6 +11,7 @@ const stripImports = (source) =>
 
 const stubs = `
   class Controller {}
+class ReplayHost extends Controller {}
   const translate = (key) => key
   const maplibregl = {}
   const env = globalThis.__tripEnv
@@ -165,7 +166,6 @@ function setup(t) {
     hasReplayToggleBtnTarget: true,
     replayToggleBtnTarget: button(),
     flightsToggleBtnTarget: { classList: { add() {}, remove() {} } },
-    apiKeyValue: "secret-key",
     timezoneValue: "UTC",
     startedAtValue: "2026-01-01T00:00:00Z",
     endedAtValue: "2026-01-02T00:00:00Z",
@@ -193,7 +193,7 @@ test("draws the trip from tiles on load without downloading points", async (t) =
   const { env } = await connected(t)
 
   assert.equal(env.fetches.length, 0)
-  assert.equal(env.initializeCalls[0][2], "secret-key")
+  assert.equal(env.initializeCalls[0].length, 2)
   assert.equal(env.tileLayers.length, 1)
   assert.equal(
     env.tileLayers[0].options.tilesUrl,

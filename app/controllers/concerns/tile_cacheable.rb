@@ -16,7 +16,9 @@ module TileCacheable
 
   def show
     started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    # Auth is header-only, so URL-keyed caches need Vary to keep users' tiles apart.
+    # Key clients authenticate by header, so URL-keyed caches need Vary to keep
+    # their tiles apart. The web app rides on its session cookie instead; its tile
+    # URLs carry the user's cache scope (`u`) for the same reason.
     response.headers['Vary'] = [response.headers['Vary'], 'Authorization'].compact.join(', ')
 
     # A partial or unparsable range used to fall back to "now"/whole-account in
@@ -29,17 +31,18 @@ module TileCacheable
                     status: :bad_request
     end
 
-    if cacheable_range?
+    if cacheable_range? && own_cache_scope?
       # Must precede fresh_when, or a 304 goes out without Cache-Control.
       expires_in 5.minutes, public: false
       fresh_when(etag: tile_etag, public: false)
       return if performed?
     else
       # No range means an unbounded scan whose content moves as rows arrive.
+      # A foreign cache scope is never cached either (see own_cache_scope?).
       force_uncacheable_response
     end
 
-    return head :no_content if tile_privacy_masker&.covers_tile?(params[:z], params[:x], params[:y])
+    return head :no_content if tile_privacy_masker.covers_tile?(params[:z], params[:x], params[:y])
 
     result = tile_query.call
 
@@ -58,9 +61,7 @@ module TileCacheable
     return head :no_content if tile.blank?
 
     send_data tile, type: 'application/vnd.mapbox-vector-tile', disposition: 'inline'
-  rescue Points::VectorTileQuery::InvalidTileCoordinatesError,
-         Tracks::VectorTileQuery::InvalidTileCoordinatesError,
-         Trips::RoutesTileQuery::InvalidTileCoordinatesError
+  rescue TileCoordinates::InvalidTileCoordinatesError
     force_uncacheable_response
     render json: { error: 'Invalid tile coordinates' }, status: :bad_request
   rescue ActiveRecord::QueryCanceled
@@ -76,8 +77,25 @@ module TileCacheable
 
   private
 
+  # Web tile URLs carry the signed-in user's cache scope (`u`), because the
+  # session cookie doesn't key the browser cache. A URL without it, or built for
+  # another scope (a tab left open across a sign-in switch or a key rotation, a
+  # page loaded before an update), is served, but caching it would let the
+  # browser hand one account's tiles to another. Key clients are kept apart by
+  # Vary: Authorization and need no scope.
+  def own_cache_scope?
+    return true if params[:u] == current_api_user.client_cache_scope
+
+    api_key.present? && params[:u].blank?
+  end
+
+  # Tiles always mask Privacy Zones.
+  def map_read_masked?
+    true
+  end
+
   def tile_privacy_masker
-    nil
+    @tile_privacy_masker ||= map_read_masker.near_tile(params[:z], params[:x], params[:y])
   end
 
   def tile_etag
@@ -87,7 +105,7 @@ module TileCacheable
       tile_epoch_component,
       # Date-truncated: the raw LITE_DATA_WINDOW.ago moves per request and
       # would make every Lite ETag unique.
-      (current_api_user.data_window_start.to_date if current_api_user.plan_restricted?),
+      current_api_user.data_window_start&.to_date,
       params[:z], params[:x], params[:y],
       cacheable_start_at, cacheable_end_at, params[:import_id].presence
     ]
@@ -105,32 +123,10 @@ module TileCacheable
   end
 
   def cacheable_start_at
-    @cacheable_start_at ||= parse_cacheable_timestamp(params[:start_at])
+    @cacheable_start_at ||= strict_timestamp(params[:start_at])
   end
 
   def cacheable_end_at
-    @cacheable_end_at ||= parse_cacheable_timestamp(params[:end_at])
-  end
-
-  # Stricter than safe_timestamp, which substitutes "now" for garbage — fine
-  # for querying, poison for an ETag (content would drift under a constant key).
-  def parse_cacheable_timestamp(value)
-    return nil if value.blank?
-    return clamp_timestamp(value.to_i) if value.match?(/\A\d+\z/)
-
-    parsed = Time.zone.parse(value)
-    return nil if parsed.nil?
-    # Time.zone.parse yields year-2000 epoch for unparseable strings
-    return nil if parsed.year == 2000 && !value.include?('2000')
-
-    clamp_timestamp(parsed.to_i)
-  rescue ArgumentError, TypeError
-    nil
-  end
-
-  # Same bounds and zone semantics as SafeTimestampParser — keeps the ETag
-  # window identical to the query window and caps TileEpoch's year-key fan-out.
-  def clamp_timestamp(value)
-    value.clamp(Time.zone.parse('1970-01-01').to_i, Time.zone.parse('2100-01-01').to_i)
+    @cacheable_end_at ||= strict_timestamp(params[:end_at])
   end
 end

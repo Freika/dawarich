@@ -4,7 +4,7 @@ module Admin
   module SettingsHelper
     GEOCODING_SECTIONS = %w[photon geoapify nominatim locationiq rate_limit].freeze
     PROVIDER_SECTIONS = %w[photon geoapify nominatim locationiq].freeze
-    SECTION_ICONS = { 'rate_limit' => 'clock', 'points' => 'map-pin', 'map_matching' => 'route' }.freeze
+    SECTION_ICONS = { 'rate_limit' => 'clock', 'points' => 'map-pin', 'map_matching' => 'route', 'imports' => 'file-up' }.freeze
 
     CHIBIGEO_KEY_URL = 'https://chibigeo.com/docs/guides/dawarich-self-hosted-geocoding?utm_source=dawarich&utm_medium=app&utm_campaign=geocoding_settings'
 
@@ -19,10 +19,12 @@ module Admin
     def instance_section_title(section)
       return geocoding_provider_name(section) if PROVIDER_SECTIONS.include?(section)
 
-      return t('admin.settings.show.geocoding.rate_limit') if section == 'rate_limit'
-      return t('admin.settings.show.map_matching.title') if section == 'map_matching'
-
-      t('admin.settings.show.points.title')
+      case section
+      when 'rate_limit' then t('admin.settings.show.geocoding.rate_limit')
+      when 'map_matching' then t('admin.settings.show.map_matching.title')
+      when 'imports' then t('admin.settings.show.imports.title')
+      else t('admin.settings.show.points.title')
+      end
     end
 
     def instance_section_icon(section)
@@ -70,6 +72,8 @@ module Admin
       when :map_matching_api_key then t('admin.settings.show.fields.map_matching_api_key_hint')
       when :atlas_url then t('admin.settings.show.fields.atlas_url_hint')
       when :map_matching_enabled then t('admin.settings.show.fields.map_matching_enabled_hint')
+      when :import_max_file_size_mb then t('admin.settings.show.fields.import_max_file_size_mb_hint')
+      when :kml_max_file_size_mb then t('admin.settings.show.fields.kml_max_file_size_mb_hint')
       else
         t('admin.settings.show.fields.api_key_keep_hint') if secret_kept?(setting)
       end

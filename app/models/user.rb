@@ -4,6 +4,8 @@ class User < ApplicationRecord
   include UserFamily
   include Omniauthable
   include PlanScopable
+  include VisitedPlaces
+  include ConsentChoices
   include SoftDeletable # introduces default_scope and soft-delete methods
 
   # Per-record opt-out for the auto-trial / auto-activate after_commit hooks.
@@ -38,10 +40,12 @@ class User < ApplicationRecord
   has_many :visits,         dependent: :destroy
   has_many :visited_places, through: :visits, source: :place
   has_many :places,         dependent: :destroy
+  has_many :homes,          dependent: :destroy
   has_many :tags,           dependent: :destroy
   has_many :service_settings, dependent: :destroy
   has_many :trips, dependent: :destroy
   has_many :trip_sources, dependent: :destroy
+  has_many :trip_detection_dismissals, dependent: :delete_all
   has_many :tracks, dependent: :destroy
   has_many :flights, dependent: :destroy
   has_many :raw_data_archives, class_name: 'Points::RawDataArchive', dependent: :destroy
@@ -51,6 +55,9 @@ class User < ApplicationRecord
   has_many :achievement_progresses, class_name: 'Achievements::Progress', dependent: :destroy
   has_many :achievement_unlock_events, class_name: 'Achievements::UnlockEvent', dependent: :delete_all
   has_many :user_achievements, dependent: :destroy
+  has_many :achievement_selections, class_name: 'Achievements::Selection', dependent: :destroy
+  has_many :achievement_collectibles, class_name: 'Achievements::Collectible', dependent: :destroy
+  has_many :achievement_city_selections, class_name: 'Achievements::CitySelection', dependent: :destroy
 
   after_create :create_api_key
   after_initialize :normalize_nil_settings
@@ -66,6 +73,7 @@ class User < ApplicationRecord
   after_update :mark_stats_for_rebucketing, if: :saved_change_to_timezone_setting?
   after_update_commit :enqueue_stats_rebuild, if: :saved_change_to_timezone_setting?
   after_update_commit :enqueue_achievements_recheck, if: :achievements_reenabled?
+  after_update_commit :enqueue_trip_detection, if: :trip_detection_reenabled?
 
   before_save :sanitize_input
   before_save :pause_family_location_sharing, if: :family_reenabled?
@@ -84,14 +92,17 @@ class User < ApplicationRecord
   # conditional chains. Callers use `user.sub_source_none?` etc.
   enum :subscription_source, { none: 0, paddle: 1, apple_iap: 2, google_play: 3 }, default: :none, prefix: :sub_source
   enum :plan, { lite: 0, pro: 1, family: 2 }, default: :pro
-  # No default: nil means the user has not yet been prompted about the
-  # changelog widget. prefix avoids `granted?`/`declined?` collisions.
-  attribute :changelog_consent, :integer
-  enum :changelog_consent, { declined: 0, granted: 1 }, prefix: :changelog_consent
 
   MAX_FAILED_OTP_ATTEMPTS = 10
   OTP_LOCK_DURATION = 30.minutes
   OTP_LOCK_EMAIL_THROTTLE = 1.hour
+
+  # A disabled account keeps its admin flag, so re-enabling it restores the
+  # role, but it holds no admin rights while disabled. Every admin check
+  # (controllers, routes, views) goes through this predicate.
+  def admin?
+    super && !inactive?
+  end
 
   def display_name
     [first_name, last_name].filter_map { |part| part.to_s.strip.presence }.join(' ').presence || email
@@ -147,6 +158,14 @@ class User < ApplicationRecord
 
   def safe_settings
     Users::SafeSettings.new(settings, plan: entitlements.full_access? ? :pro : :lite)
+  end
+
+  # A non-secret per-user value the web app keys browser caches with (tile
+  # URLs, the map's last view), so one account's cached data never serves
+  # another on a shared browser. Derived from the API key, so it can't be
+  # guessed from a user id and it changes when the key is rotated.
+  def client_cache_scope
+    Digest::SHA256.hexdigest("client-cache-scope:#{api_key}").first(16)
   end
 
   # Reads the raw hash: the family gate runs on every ingested point, and
@@ -209,31 +228,6 @@ class User < ApplicationRecord
     settings_hash[job::QUEUED_SETTINGS_KEY].present? && settings_hash[job::RECALCULATED_SETTINGS_KEY].blank?
   end
 
-  # nil changelog_consent => user has not been shown the opt-in prompt yet.
-  def changelog_prompt_pending?
-    changelog_consent.nil?
-  end
-
-  def countries_visited
-    Rails.cache.fetch("dawarich/user_#{id}_countries_visited", expires_in: 1.day) do
-      countries_visited_uncached
-    end
-  end
-
-  def cities_visited
-    Rails.cache.fetch("dawarich/user_#{id}_cities_visited", expires_in: 1.day) do
-      cities_visited_uncached
-    end
-  end
-
-  def total_countries
-    countries_visited.size
-  end
-
-  def total_cities
-    cities_visited.size
-  end
-
   def total_reverse_geocoded_points
     StatsQuery.new(self).points_stats[:geocoded]
   end
@@ -247,7 +241,7 @@ class User < ApplicationRecord
   end
 
   def years_tracked
-    Rails.cache.fetch("dawarich/user_#{id}_years_tracked", expires_in: 1.day) do
+    Rails.cache.fetch(Cache::UserKeys.years_tracked(id), expires_in: 1.day) do
       sql = <<~SQL
         WITH RECURSIVE tracked_months AS (
           SELECT MAX(timestamp) AS timestamp
@@ -334,65 +328,14 @@ class User < ApplicationRecord
 
   delegate :timezone, to: :safe_settings
 
+  def timezone_or_utc
+    timezone.presence || 'UTC'
+  end
+
   def timezone_iana
     raw = timezone.presence || Time.zone.name
     tz = ActiveSupport::TimeZone[raw] if raw
     tz ? tz.tzinfo.name : 'Etc/UTC'
-  end
-
-  # Aggregate countries from all stats' toponyms
-  # Includes countries even when no city meets the minimum stay threshold
-  def countries_visited_uncached
-    countries = Set.new
-
-    stats.select(:id, :toponyms).find_each do |stat|
-      toponyms = stat.toponyms
-      next unless toponyms.is_a?(Array)
-
-      toponyms.each do |toponym|
-        next unless toponym.is_a?(Hash)
-        next if toponym['country'].blank?
-
-        countries.add(toponym['country'])
-      end
-    end
-
-    countries.to_a.sort
-  end
-
-  # Aggregate cities from all stats' toponyms
-  # This respects min_minutes_spent_in_city since toponyms are already filtered
-  def cities_visited_uncached
-    cities = Set.new
-
-    stats.select(:id, :toponyms).find_each do |stat|
-      toponyms = stat.toponyms
-      next unless toponyms.is_a?(Array)
-
-      toponyms.each do |toponym|
-        next unless toponym.is_a?(Hash)
-        next unless toponym['cities'].is_a?(Array)
-
-        toponym['cities'].each do |city|
-          next unless city.is_a?(Hash)
-
-          cities.add(city['city']) if city['city'].present?
-        end
-      end
-    end
-
-    cities.to_a.sort
-  end
-
-  def home_place_coordinates
-    home_tag = tags.find_by('LOWER(name) = ?', 'home')
-    return nil unless home_tag
-    return nil if home_tag.privacy_zone?
-
-    home_place = home_tag.places.first
-    return nil unless home_place
-
-    [home_place.latitude, home_place.longitude]
   end
 
   def supporter?
@@ -431,6 +374,14 @@ class User < ApplicationRecord
 
   def achievements_reenabled?
     saved_change_to_settings? && feature_switched_on?(saved_change_to_settings, 'achievements')
+  end
+
+  def trip_detection_reenabled?
+    saved_change_to_settings? && feature_switched_on?(saved_change_to_settings, 'trip_detection')
+  end
+
+  def enqueue_trip_detection
+    Trips::DetectJob.schedule(id)
   end
 
   def family_reenabled?
@@ -543,6 +494,7 @@ class User < ApplicationRecord
   def invalidate_plan_rate_limit_cache
     key = api_key_previously_was || api_key_was || api_key
     Rails.cache.delete("rack_attack/plan/#{key}") if key.present?
+    Rails.cache.delete("rack_attack/session_plan/#{id}")
   end
 
   def reset_archival_warnings

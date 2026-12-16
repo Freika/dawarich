@@ -1,4 +1,4 @@
-import { CleanupHelper } from "../utils/cleanup_helper"
+import { CleanupHelper } from "maps_maplibre/utils/cleanup_helper"
 
 // Temporary use of the existing track shimmer. A newer selection always wins;
 // hover must never restore an old track over a click or a date change.
@@ -73,6 +73,7 @@ export class TimelineSegmentHover {
         layer,
         source,
         feature: layer.selectedFeature,
+        compareGeometry: layer.compareGeometry,
         opacity: this.controller.map.getLayer(layer.id)
           ? this.controller.map.getPaintProperty(layer.id, "line-opacity")
           : null,
@@ -126,7 +127,10 @@ export class TimelineSegmentHover {
         this.previous.source &&
       layer.selectionRevision === this.ownedRevision
     ) {
-      layer.setSelectedTrack(this.previous.feature, { preserveSegments: true })
+      layer.setSelectedTrack(this.previous.feature, {
+        preserveSegments: true,
+        compareGeometry: this.previous.compareGeometry,
+      })
       if (
         this.previous.opacity != null &&
         this.controller.map.getLayer(layer.id)

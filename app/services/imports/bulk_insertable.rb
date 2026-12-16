@@ -9,12 +9,8 @@ module Imports
     def bulk_insert_points(batch)
       return 0 if batch.empty?
 
-      compacted = batch.compact
-      unique_batch = compacted
-                     .reject { |record| Points::NullIsland.lonlat?(record[:lonlat]) }
-                     .uniq { |record| [record[:lonlat], record[:timestamp], record[:user_id]] }
-      zero_skipped = compacted.size - compacted.count { |r| !Points::NullIsland.lonlat?(r[:lonlat]) }
-      Rails.logger.info("[#{importer_name}] skipped #{zero_skipped} Null Island (0,0) points") if zero_skipped.positive?
+      valid = reject_invalid_coordinates(batch.compact)
+      unique_batch = valid.uniq { |record| [record[:lonlat], record[:timestamp], record[:user_id]] }
       return 0 if unique_batch.empty?
 
       dimension_resolver.stamp(unique_batch)
@@ -57,6 +53,18 @@ module Imports
       false
     end
 
+    def reject_invalid_coordinates(records)
+      lonlat_type = Point.type_for_attribute(:lonlat)
+      valid = records.select do |record|
+        value = record[:lonlat]
+        Points::Coordinates.valid_lonlat?(value, exclude_null_island: true) && lonlat_type.cast(value)
+      end
+
+      skipped = records.size - valid.size
+      Rails.logger.warn("[#{importer_name}] skipped #{skipped} invalid or Null Island points") if skipped.positive?
+      valid
+    end
+
     def record_batch_counters(attempted, skipped)
       counters = { raw_points: attempted }
       counters[:doubles] = skipped if skipped.positive?
@@ -65,12 +73,13 @@ module Imports
 
     def create_import_error_notification(message)
       I18n.with_locale(import.user.locale) do
-        Notification.create!(
-          user_id: import.user_id,
+        Notifications::Create.new(
+          user: import.user,
+          kind: :error,
           title: I18n.t('services.imports.bulk_insertable.importer_name_import_error', importer_name: importer_name),
           content: message,
-          kind: :error
-        )
+          action_path: Notifications.paths.imports_path
+        ).call
       end
     end
 

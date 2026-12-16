@@ -9,7 +9,6 @@ pin 'application', preload: true
 pin 'i18n', preload: true
 pin '@rails/actioncable', to: 'actioncable.esm.js'
 pin '@rails/activestorage', to: 'activestorage.esm.js'
-pin '@rails/ujs', to: 'rails-ujs.js'
 pin '@hotwired/turbo-rails', to: 'turbo.min.js', preload: true
 pin '@hotwired/stimulus', to: 'stimulus.min.js', preload: true
 pin '@hotwired/stimulus-loading', to: 'stimulus-loading.js', preload: true
@@ -28,7 +27,8 @@ pin 'trix'
 pin '@rails/actiontext', to: 'actiontext.esm.js'
 pin 'emoji-mart' # @5.6.0
 pin 'maplibre-gl', to: '/maplibre/6.16.0/maplibre-gl.mjs' # ESM module and worker are served together
-pin 'fflate' # @0.8.2
+pin 'fflate' # @0.8.4
 pin 'pmtiles', to: 'pmtiles.js' # @4.5.0, vendored for offline maps
-pin 'h3-js' # @4.4.0
+pin 'h3-js' # @4.5.0
 pin 'mp4-muxer' # @5.2.2
+pin 'air-datepicker' # @3.6.0

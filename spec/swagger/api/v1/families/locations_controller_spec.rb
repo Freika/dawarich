@@ -4,7 +4,7 @@ require 'swagger_helper'
 
 RSpec.describe 'Families Locations API', type: :request do
   let(:user) { create(:user) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
 
   path '/api/v1/families/locations' do
     get 'Retrieves family members\' locations' do
@@ -12,7 +12,7 @@ RSpec.describe 'Families Locations API', type: :request do
       description 'Returns the last known locations of all family members who have enabled location sharing. ' \
                   'Requires the Family plan (any plan on self-hosted instances) and the user to be part of a family.'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'family locations found' do
         schema type: :object,
@@ -52,7 +52,7 @@ RSpec.describe 'Families Locations API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end
@@ -65,7 +65,7 @@ RSpec.describe 'Families Locations API', type: :request do
       description 'Returns historical points for each family member with sharing enabled, between ' \
                   '`start_at` and `end_at`. Both timestamps are required and must be parseable ISO 8601.'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :start_at, in: :query, type: :string, required: true,
                 description: 'Start of the time range (ISO 8601)'
       parameter name: :end_at, in: :query, type: :string, required: true,
@@ -132,7 +132,7 @@ RSpec.describe 'Families Locations API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:start_at) { 1.day.ago.iso8601 }
         let(:end_at) { Time.current.iso8601 }
 

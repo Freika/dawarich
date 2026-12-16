@@ -1,0 +1,17 @@
+[variables]
+main_domain = "${domain}"
+postgres_password = "${password:32}"
+secret_key_base = "${password:128}"
+archive_encryption_key = "${password:64}"
+
+[[config.domains]]
+serviceName = "dawarich"
+port = 3_000
+host = "${main_domain}"
+
+[config.env]
+DAWARICH_HOST = "${main_domain}"
+POSTGRES_PASSWORD = "${postgres_password}"
+SECRET_KEY_BASE = "${secret_key_base}"
+ARCHIVE_ENCRYPTION_KEY = "${archive_encryption_key}"
+TIME_ZONE = "Etc/UTC"

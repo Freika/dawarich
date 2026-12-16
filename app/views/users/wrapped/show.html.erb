@@ -1,0 +1,51 @@
+<% content_for :title, t('wrapped.show.title', year: @digest.year) %>
+<% content_for :head do %>
+  <%= stylesheet_link_tag 'wrapped_passport', 'wrapped_passport_pages', 'wrapped_passport_owner', 'data-turbo-track': 'reload' %>
+<% end %>
+
+<div class="pp-desk">
+  <div class="pp-owner">
+    <div class="pp-owner__head">
+      <h1 class="pp-owner__title"><%= t('wrapped.show.title', year: @digest.year) %></h1>
+      <%= link_to users_digest_path(year: @digest.year), class: 'pp-owner__back' do %>
+        <%= icon 'arrow-left' %> <%= t('wrapped.show.back') %>
+      <% end %>
+    </div>
+
+    <% if @scenes.eligible? %>
+      <% passport = Users::Digests::Wrapped::Passport.new(@digest, distance_unit: @distance_unit) %>
+      <%= render 'users/wrapped/passport', passport: passport, cta: false %>
+
+      <% shareable = wrapped_shareable_scene_keys(@digest, @distance_unit) %>
+      <div class="pp-share-desk" data-controller="wrapped"
+           data-wrapped-year-value="<%= @digest.year %>"
+           data-wrapped-error-value="<%= t('wrapped.show.share_failed') %>"
+           data-wrapped-copied-value="<%= t('wrapped.show.link_copied') %>">
+        <section class="pp-share-pages" aria-labelledby="pp-share-pages-title">
+          <h2 id="pp-share-pages-title" class="pp-share-pages__title"><%= t('wrapped.passport.share_page') %></h2>
+          <% @scenes.all.each do |scene| %>
+            <div class="pp-share-row" data-testid="wrapped-scene-row-<%= scene[:key] %>">
+              <div class="min-w-0">
+                <p class="pp-share-row__title"><%= scene[:title] %></p>
+                <p class="pp-share-row__value"><%= scene[:value] %></p>
+              </div>
+              <%= render 'users/wrapped/scene_actions', digest: @digest, scene: scene,
+                                                        shareable: shareable.include?(scene[:key]) %>
+            </div>
+          <% end %>
+        </section>
+
+        <%= render 'users/wrapped/share_panel', digest: @digest %>
+      </div>
+    <% else %>
+      <div class="pp">
+        <section class="pp-closed pp-closed--back">
+          <div class="pp-cover pp-cover--back">
+            <%= icon 'passport-emblem', library: 'wrapped', class: 'pp-cover__emblem pp-cover__emblem--small' %>
+            <p class="pp-cover__cta-body"><%= t('wrapped.show.not_enough_data') %></p>
+          </div>
+        </section>
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,10 @@
+en:
+  first_admin_setups:
+    new:
+      title: Set up your Dawarich
+      intro: Create the administrator account for this instance. It can manage users and instance settings, and it's the account you sign in with.
+      email: Email
+      password: Password
+      password_confirmation: Confirm password
+      password_hint: At least %{count} characters
+      submit: Create administrator

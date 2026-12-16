@@ -3,12 +3,12 @@
 <div class="w-full min-w-0 my-5">
   <div class="mx-auto w-full max-w-7xl space-y-6">
     <div>
-      <h1 class="text-3xl font-bold sm:text-4xl"><%= t('.account_settings') %></h1>
+      <h1 class="text-3xl font-medium sm:text-4xl tracking-tight"><%= t('.account_settings') %></h1>
     </div>
 
     <div class="grid gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start">
       <div class="order-1 space-y-6 lg:sticky lg:top-6">
-        <div class="card bg-base-100 shadow-xl">
+        <div class="card bg-base-100">
           <div class="card-body gap-5 p-5 sm:p-6">
             <div>
               <h2 class="card-title text-2xl"><%= t('.profile') %></h2>
@@ -66,15 +66,15 @@
                 <%= f.password_field :password_confirmation, autocomplete: "new-password", class: 'input input-bordered w-full' %>
               </div>
 
-              <% unless current_user.oauth_user? %>
-                <div class="form-control mt-5">
-                  <%= f.label :current_password, class: 'label' do %>
-                    <span class="label-text"><%= t('.current_password') %></span>
-                  <% end %>
-                  <i class='text-xs text-base-content/60'><%= t('.required_to_confirm_your_changes') %></i>
-                  <%= f.password_field :current_password, autocomplete: "current-password", class: 'input input-bordered mt-2 w-full' %>
-                </div>
-              <% end %>
+              <div class="form-control mt-5">
+                <%= f.label :current_password, class: 'label' do %>
+                  <span class="label-text"><%= t('.current_password') %></span>
+                <% end %>
+                <i class='text-xs text-base-content/60'><%= if !current_user.oauth_user? then t('.required_to_confirm_your_changes')
+                     elsif DawarichSettings.email_configured? then t('.oauth_current_password_hint')
+                     else t('.oauth_current_password_hint_ask_administrator') end %></i>
+                <%= f.password_field :current_password, autocomplete: "current-password", class: 'input input-bordered mt-2 w-full' %>
+              </div>
 
               <div class="form-control mt-6">
                 <%= f.submit t('.save_changes'), class: 'btn btn-primary w-full sm:w-auto' %>
@@ -87,7 +87,7 @@
 
         <dialog id="import_modal" class="modal">
           <div class="modal-box">
-            <h3 class="mb-4 text-lg font-bold"><%= t('.import_your_data') %></h3>
+            <h3 class="mb-4 text-lg font-medium"><%= t('.import_your_data') %></h3>
             <p class="mb-4 text-sm text-base-content/70"><%= t('.upload_a_zip_file_containing_your_exported_dawarich_data_to') %></p>
 
             <%= form_with url: import_settings_users_path, method: :post, multipart: true, class: 'space-y-4', data: {
@@ -136,15 +136,15 @@
         <% if current_user.trial? || !DawarichSettings.self_hosted? %>
           <div class="grid gap-4 lg:grid-cols-2">
             <% if current_user.trial? %>
-              <div class="card bg-base-100 shadow-xl">
+              <div class="card bg-base-100">
                 <div class="card-body p-5 sm:p-6">
                   <h2 class="card-title text-xl"><%= t('.trial_status') %></h2>
                   <p class="text-sm text-base-content/70"><%= t('.your_trial_period_ends_at') %> <span class="font-medium text-base-content"><%= human_datetime current_user.active_until, current_user.safe_settings.timezone %></span>.</p>
                   <div class="mt-2">
                     <% if current_user.auto_converting_trial? %>
-                      <%= link_to t('.manage_subscription'), "#{MANAGER_URL}/auth/dawarich?token=#{current_user.generate_subscription_token}", class: 'btn btn-primary btn-sm glass' %>
+                      <%= link_to t('.manage_subscription'), trial_upgrade_path, data: { turbo: false }, class: 'btn btn-primary btn-sm glass' %>
                     <% else %>
-                      <%= link_to t('.subscribe'), "#{MANAGER_URL}/auth/dawarich?token=#{current_user.generate_subscription_token}", class: 'btn btn-success btn-sm glass' %>
+                      <%= link_to t('.subscribe'), trial_upgrade_path, data: { turbo: false }, class: 'btn btn-primary btn-sm' %>
                     <% end %>
                   </div>
                 </div>
@@ -152,7 +152,7 @@
             <% end %>
 
             <% if !DawarichSettings.self_hosted? %>
-              <div class="card bg-base-100 shadow-xl">
+              <div class="card bg-base-100">
                 <div class="card-body p-5 sm:p-6">
                   <h2 class="card-title text-xl"><%= t('.plan_usage') %></h2>
                   <%= render 'devise/registrations/points_usage' %>
@@ -162,7 +162,7 @@
           </div>
 
           <% if !DawarichSettings.self_hosted? && !current_user.trial? %>
-            <div class="card bg-base-100 shadow-xl">
+            <div class="card bg-base-100">
               <div class="card-body p-5 sm:p-6">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div>
@@ -179,7 +179,7 @@
                     </p>
                   </div>
                   <%= link_to t('.manage_subscription'),
-                              "#{MANAGER_URL}/auth/dawarich?token=#{current_user.generate_subscription_token}",
+                              trial_upgrade_path, data: { turbo: false },
                               class: 'btn btn-primary btn-sm whitespace-nowrap' %>
                 </div>
               </div>
@@ -187,17 +187,23 @@
           <% end %>
         <% end %>
 
-        <div class="card bg-base-100 shadow-xl">
+        <div class="card bg-base-100">
           <div class="card-body p-5 sm:p-6">
             <div class="max-w-3xl">
               <h2 class="card-title text-2xl"><%= t('.api_access') %></h2>
               <p class="mt-1 text-sm text-base-content/70"><%= t('.use_your_api_key_for_clients_imports_and_external_integrations') %></p>
             </div>
-            <%= render 'devise/registrations/api_key' %>
+            <div class="flex flex-wrap gap-3">
+              <%= link_to t('devise.registrations.api_key.reveal'), settings_api_key_path,
+                          class: 'btn btn-primary', data: { turbo: false } %>
+              <%= link_to t('devise.registrations.api_key.generate_new_api_key'), generate_api_key_path,
+                          data: { turbo_confirm: t('devise.registrations.api_key.are_you_sure_this_will_invalidate_the_current_api_key'),
+                                  turbo_method: :post }, class: 'btn btn-outline' %>
+            </div>
           </div>
         </div>
 
-        <div class="card bg-base-100 shadow-xl">
+        <div class="card bg-base-100">
           <div class="card-body gap-5 p-5 sm:p-6">
             <div>
               <h2 class="card-title text-2xl"><%= t('.data_tools') %></h2>
@@ -222,7 +228,7 @@
 
             <dialog id="delete_account_modal" class="modal" onclose="this.querySelector('.modal-box form')?.reset()">
               <div class="modal-box">
-                <h3 class="mb-4 text-lg font-bold"><%= t('.delete_your_account') %></h3>
+                <h3 class="mb-4 text-lg font-medium"><%= t('.delete_your_account') %></h3>
                 <% if DawarichSettings.self_hosted? %>
                   <p class="mb-4 text-sm text-base-content/70"><%= t('.this_is_permanent_and_removes_all_your_data_this_cannot') %></p>
                 <% else %>

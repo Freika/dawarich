@@ -1,5 +1,5 @@
 import * as maplibregl from "maplibre-gl"
-import { BaseLayer } from "./base_layer"
+import { BaseLayer } from "maps_maplibre/layers/base_layer"
 
 /**
  * Replay marker layer for displaying a pulsing marker at replay position
@@ -117,17 +117,6 @@ export class ReplayMarkerLayer extends BaseLayer {
     }
   }
 
-  /**
-   * Get current emoji being displayed
-   * @returns {string|null}
-   */
-  getCurrentEmoji() {
-    return this._currentEmoji
-  }
-
-  /**
-   * Hide the marker
-   */
   hideMarker() {
     this._removeEmojiMarker()
     this.hide()

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Tracks::VectorTileQuery
-  class InvalidTileCoordinatesError < StandardError; end
+  include TileCoordinates
 
   Result = Struct.new(:tile, :feature_count, :limit, keyword_init: true) do
     def truncated?
@@ -33,8 +33,8 @@ class Tracks::VectorTileQuery
   SIMPLIFY_SKIP_ZOOM = 14
 
   # rubocop:disable Naming/MethodParameterName
-  def initialize(scope:, z:, x:, y:, clip_points_scope: nil, clip_import_id: nil,
-                 clip_start_at: nil, clip_end_at: nil, use_matched_path: false, privacy_zone_masker: nil)
+  def initialize(scope:, z:, x:, y:, privacy_zone_masker:, clip_points_scope: nil, clip_import_id: nil,
+                 clip_start_at: nil, clip_end_at: nil, use_matched_path: false)
     @scope = scope
     @privacy_zone_masker = privacy_zone_masker
     @clip_points_scope = clip_points_scope
@@ -150,9 +150,10 @@ class Tracks::VectorTileQuery
   end
 
   def clipped_with_clauses
+    path = match_whole_tracks? ? 'tracks.display_path' : 'tracks.original_path'
     <<~SQL
       WITH #{candidates_cte}, features AS (
-        SELECT #{property_columns}, #{mvt_geom_expression} AS geom
+        SELECT #{property_columns}, #{mvt_geom_expression(path)} AS geom
         FROM candidates AS tracks
         WHERE NOT tracks.clipped
         UNION ALL
@@ -168,7 +169,31 @@ class Tracks::VectorTileQuery
     SQL
   end
 
+  def match_whole_tracks?
+    @use_matched_path && !@clip_import_id && @clip_start_at && @clip_end_at
+  end
+
+  # Keep both spatial indexes usable. A matched path can cross a different tile
+  # from its source, but only recorded points can represent a clipped range.
+  def display_candidates_cte
+    <<~SQL
+      candidates AS MATERIALIZED (
+        SELECT tracks.*, false AS clipped, tracks.matched_path AS display_path
+        FROM (#{tile_scope.to_sql}) AS tracks
+        WHERE #{matched_path_predicate} AND NOT (#{clipped_track_predicate})
+          AND #{tile_intersects('tracks.matched_path')}
+        UNION ALL
+        SELECT tracks.*, #{clipped_track_predicate} AS clipped, tracks.original_path AS display_path
+        FROM (#{tile_scope.to_sql}) AS tracks
+        WHERE (#{original_path_predicate} OR (#{clipped_track_predicate}))
+          AND #{tile_intersects('tracks.original_path')}
+      )
+    SQL
+  end
+
   def candidates_cte
+    return display_candidates_cte if match_whole_tracks?
+
     <<~SQL
       candidates AS MATERIALIZED (
         SELECT tracks.*, #{clipped_track_predicate} AS clipped
@@ -258,7 +283,7 @@ class Tracks::VectorTileQuery
   end
 
   def privacy_clip(geometry)
-    return geometry unless @privacy_zone_masker&.any?
+    return geometry unless @privacy_zone_masker.any?
 
     "(CASE WHEN #{@privacy_zone_masker.touches_sql(geometry)} " \
       "THEN #{@privacy_zone_masker.clip_sql(geometry)} ELSE #{geometry} END)"
@@ -292,29 +317,7 @@ class Tracks::VectorTileQuery
                  :map_matching_input_digest, :lock_version)
   end
 
-  def with_statement_timeout
-    conn = Track.connection
-    conn.transaction do
-      conn.exec_query('SET LOCAL jit = off', 'TracksVectorTileQuery JIT')
-      conn.exec_query("SET LOCAL statement_timeout = #{VectorTileTimeout.query_timeout_ms}",
-                      'TracksVectorTileQuery Timeout')
-      yield conn
-    end
-  end
-
-  def parse_integer(value)
-    return value if value.is_a?(Integer)
-
-    Integer(value, 10)
-  rescue ArgumentError, TypeError
-    raise InvalidTileCoordinatesError
-  end
-
-  def validate_tile_coordinates!
-    raise InvalidTileCoordinatesError if z.negative? || z > 22
-
-    max_index = (1 << z) - 1
-    raise InvalidTileCoordinatesError if x.negative? || y.negative?
-    raise InvalidTileCoordinatesError if x > max_index || y > max_index
+  def with_statement_timeout(&)
+    VectorTileTimeout.within(Track.connection, 'TracksVectorTileQuery', &)
   end
 end

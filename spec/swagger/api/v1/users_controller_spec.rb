@@ -12,8 +12,6 @@ describe 'Users API', type: :request do
       consumes 'application/json'
       produces 'application/json'
       security [{ bearer_auth: [] }]
-      parameter name: 'Authorization', in: :header, type: :string, required: true,
-                description: 'Bearer token in the format: Bearer {api_key}'
 
       response '200', 'user found' do
         schema type: :object,
@@ -55,7 +53,19 @@ describe 'Users API', type: :request do
                    type: :object,
                    properties: {
                      family: { type: :boolean },
-                     reverse_geocoding: { type: :boolean }
+                     family_management: {
+                       type: :boolean,
+                       description: 'The server offers the family management endpoints'
+                     },
+                     reverse_geocoding: { type: :boolean },
+                     achievements: {
+                       type: :boolean,
+                       description: 'Achievements are turned on for this user'
+                     },
+                     achievements_api: {
+                       type: :boolean,
+                       description: 'The server offers the mobile achievements endpoints'
+                     }
                    }
                  }
                }
@@ -78,8 +88,6 @@ describe 'Users API', type: :request do
       consumes 'application/json'
       produces 'application/json'
       security [{ bearer_auth: [] }]
-      parameter name: 'Authorization', in: :header, type: :string, required: true,
-                description: 'Bearer token in the format: Bearer {api_key}'
       parameter name: :payload, in: :body, required: false, schema: {
         type: :object,
         properties: {

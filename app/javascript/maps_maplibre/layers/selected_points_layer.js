@@ -1,4 +1,4 @@
-import { BaseLayer } from "./base_layer"
+import { BaseLayer } from "maps_maplibre/layers/base_layer"
 
 /**
  * Layer for displaying selected points with distinct styling
@@ -47,9 +47,6 @@ export class SelectedPointsLayer extends BaseLayer {
     ]
   }
 
-  /**
-   * Get layer IDs for this layer
-   */
   getLayerIds() {
     return [`${this.id}-highlight`, this.id]
   }
@@ -73,9 +70,6 @@ export class SelectedPointsLayer extends BaseLayer {
     )
   }
 
-  /**
-   * Get IDs of selected points
-   */
   getSelectedPointIds() {
     return this.pointIds
   }

@@ -4,14 +4,14 @@ require 'swagger_helper'
 
 RSpec.describe 'Tags API', type: :request do
   let(:user) { create(:user) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
 
   path '/api/v1/tags/privacy_zones' do
     get 'Retrieves privacy zone tags' do
       tags 'Tags'
       description 'Returns all tags configured as privacy zones, including their associated places'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'privacy zones found' do
         before do
@@ -62,7 +62,7 @@ RSpec.describe 'Tags API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end

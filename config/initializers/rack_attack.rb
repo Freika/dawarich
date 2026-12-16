@@ -142,7 +142,59 @@ def throttle_path(request)
 end
 
 def request_api_key(request)
-  safe_params(request)['api_key'] || bearer_token(request.get_header('HTTP_AUTHORIZATION'))
+  # safe_body_params parses+rewinds a JSON body, so an api_key sent there is
+  # throttled like one in the query string or Authorization header (the controller
+  # authenticates from the JSON body, so the throttle must see it too).
+  safe_params(request)['api_key'] ||
+    bearer_token(request.get_header('HTTP_AUTHORIZATION')) ||
+    safe_body_params(request)['api_key']
+end
+
+# Who a per-user throttle counts against: the API key a client sends or, for
+# the web app (which sends no key), the user its sign-in session names. The
+# prefixes keep the two apart, so an api_key spelled like a session identity
+# cannot drain that user's budget.
+def request_api_identity(request)
+  api_key = request_api_key(request)
+  return "key:#{api_key}" if api_key.present?
+
+  user_id = session_user_id(request)
+  "user:#{user_id}" if user_id
+end
+
+# Devise keeps the signed-in user in the session as [[id], salt]. The cookie
+# session and Warden run ahead of Rack::Attack, so this costs no query.
+def session_user_id(request)
+  key = request.env['rack.session']&.[]('warden.user.user.key')
+  return key.dig(0, 0) if key.is_a?(Array) && key.first.is_a?(Array)
+
+  remembered_user_id(request)
+end
+
+# Devise's remember-me cookie signs in a browser whose session holds no user
+# yet, so it counts as that user too. The cookie is signed and stores
+# [[id], token, generated_at].
+def remembered_user_id(request)
+  return unless request.cookies.key?('remember_user_token')
+  # Signed cookies need the app's key generator, which Rails puts in env; a
+  # bare Rack env (no app config) has none, and a throttle must not raise.
+  return unless request.env['action_dispatch.key_generator']
+
+  value = ActionDispatch::Request.new(request.env).cookie_jar.signed['remember_user_token']
+  value.dig(0, 0) if value.is_a?(Array) && value.first.is_a?(Array)
+end
+
+# The plan behind an identity, cached briefly. Key and session plans live in
+# separate cache namespaces (User#invalidate_plan_rate_limit_cache evicts both).
+def request_api_plan(identity)
+  kind, value = identity.split(':', 2)
+  session = kind == 'user'
+  cache_key = session ? "rack_attack/session_plan/#{value}" : "rack_attack/plan/#{value}"
+
+  Rails.cache.fetch(cache_key, expires_in: 2.minutes) do
+    user = session ? User.find_by(id: value) : User.find_by(api_key: value)
+    user&.effective_plan&.to_s
+  end
 end
 
 # Disabled in the test environment so request specs aren't throttled by
@@ -168,7 +220,7 @@ class Rack::Attack
   self.tiles_burst_limit = 600
 end
 
-# Dynamic per-user rate limiting keyed by API token.
+# Dynamic per-user rate limiting keyed by API key or web session.
 # Execution order: rack-attack evaluates the discriminator block first (which sets
 # the per-user limit in req.env), then evaluates the limit proc (which reads it).
 Rack::Attack.throttle('api/token',
@@ -178,21 +230,22 @@ Rack::Attack.throttle('api/token',
   # Tiles burst 10–30 requests per map pan and would burn this quota in
   # minutes; they run on their own api/tiles throttle below.
   next if req.path.start_with?('/api/v1/tiles/')
+  # Shared-link reads belong to the link, not to whoever is signed in; they
+  # run on the per-IP shared_links/viewer throttle.
+  next if req.path.start_with?('/api/v1/shared/')
   next if DawarichSettings.self_hosted?
 
-  api_key = request_api_key(req)
-  next if api_key.blank?
+  identity = request_api_identity(req)
+  next if identity.blank?
 
-  user_plan = Rails.cache.fetch("rack_attack/plan/#{api_key}", expires_in: 2.minutes) do
-    User.find_by(api_key: api_key)&.effective_plan&.to_s
-  end
+  user_plan = request_api_plan(identity)
   next if user_plan.nil?
 
   req.env['rack.attack.api_rate_limit'] = Rack::Attack.api_rate_limits[user_plan] || 1_000
-  api_key
+  identity
 end
 
-# Vector tile requests, exempted from api/token above. Keyed by raw token —
+# Vector tile requests, exempted from api/token above. Keyed by caller —
 # no plan lookup, no DB query; browser caching absorbs most repeats anyway.
 Rack::Attack.throttle('api/tiles',
                       limit: proc { Rack::Attack.tiles_limit },
@@ -200,10 +253,10 @@ Rack::Attack.throttle('api/tiles',
   next unless req.path.start_with?('/api/v1/tiles/')
   next if DawarichSettings.self_hosted?
 
-  api_key = request_api_key(req)
-  next if api_key.blank?
+  identity = request_api_identity(req)
+  next if identity.blank?
 
-  "tiles:#{api_key}"
+  "tiles:#{identity}"
 end
 
 Rack::Attack.throttle('api/tiles_burst',
@@ -212,13 +265,13 @@ Rack::Attack.throttle('api/tiles_burst',
   next unless req.path.start_with?('/api/v1/tiles/')
   next if DawarichSettings.self_hosted?
 
-  api_key = request_api_key(req)
-  next if api_key.blank?
+  identity = request_api_identity(req)
+  next if identity.blank?
 
-  "tiles_burst:#{api_key}"
+  "tiles_burst:#{identity}"
 end
 
-# Points creation rate limit: 10,000 req/hr per API key.
+# Points creation rate limit: 10,000 req/hr per API key or web session.
 # Only applies to cloud instances.
 POINTS_CREATION_PATHS = %w[
   /api/v1/points
@@ -230,15 +283,15 @@ Rack::Attack.throttle('api/points_creation', limit: 10_000, period: 1.hour) do |
   next unless req.post? && POINTS_CREATION_PATHS.include?(throttle_path(req))
   next if DawarichSettings.self_hosted?
 
-  api_key = request_api_key(req)
-  next if api_key.blank?
+  identity = request_api_identity(req)
+  next if identity.blank?
 
-  "points_creation:#{api_key}"
+  "points_creation:#{identity}"
 end
 
 # Heavy-recompute endpoints that fan out into multi-hour Sidekiq work
 # (track regeneration, monthly stats, yearly digests, anomaly re-evaluation).
-# 5/hr per API key on top of the base api/token throttle, since one
+# 5/hr per caller on top of the base api/token throttle, since one
 # request can saturate the :default queue for hours.
 HEAVY_RECOMPUTE_PATHS = %w[
   /api/v1/recalculations
@@ -249,10 +302,10 @@ Rack::Attack.throttle('api/heavy_recompute', limit: 5, period: 1.hour) do |req|
   next unless req.post? && HEAVY_RECOMPUTE_PATHS.include?(throttle_path(req))
   next if DawarichSettings.self_hosted?
 
-  api_key = request_api_key(req)
-  next if api_key.blank?
+  identity = request_api_identity(req)
+  next if identity.blank?
 
-  "heavy_recompute:#{api_key}"
+  "heavy_recompute:#{identity}"
 end
 
 # Bodies on the sign-in and OTP endpoints are a few hundred bytes; anything
@@ -377,8 +430,8 @@ Rack::Attack.throttle('auth/account_link_challenge_ip', limit: 20, period: 15.mi
 end
 
 # 2FA management (disable / confirm / backup_codes) brute-force protection.
-# Keyed on the Authorization header so an attacker with a valid API key can't
-# grind on TOTP codes to disable 2FA on a stolen session.
+# Keyed on the caller (API key or web session) so an attacker holding either
+# can't grind on TOTP codes to disable 2FA.
 SENSITIVE_2FA_PATHS = %w[
   /api/v1/users/me/two_factor
   /api/v1/users/me/two_factor/setup
@@ -391,10 +444,16 @@ Rack::Attack.throttle('api/users/two_factor_sensitive', limit: 5, period: 15.min
   next unless req.post? || req.delete?
   next unless SENSITIVE_2FA_PATHS.include?(throttle_path(req))
 
-  api_key = request_api_key(req)
-  next if api_key.blank?
+  identity = request_api_identity(req)
+  next if identity.blank?
 
-  "two_factor_sensitive:#{api_key}"
+  "two_factor_sensitive:#{identity}"
+end
+
+Rack::Attack.throttle('csp-reports/ip', limit: 120, period: 1.minute) do |req|
+  next if DawarichSettings.self_hosted?
+
+  req.ip if req.post? && req.path_info.delete_suffix('/') == '/csp-reports'
 end
 
 Rack::Attack.throttle('trial/welcome', limit: 30, period: 1.minute) do |req|

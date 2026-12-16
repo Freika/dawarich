@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class ApiController < ApplicationController
+  content_security_policy false
+
   include DefaultDateTimePreferences
 
   skip_before_action :verify_authenticity_token
@@ -20,15 +22,8 @@ class ApiController < ApplicationController
     I18n.with_locale(I18n.default_locale, &block)
   end
 
-  def set_user_time_zone(&block)
-    if current_api_user
-      timezone = current_api_user.timezone
-      Time.use_zone(timezone, &block)
-    else
-      yield
-    end
-  rescue ArgumentError
-    yield
+  def time_zone_owner
+    current_api_user
   end
 
   def record_not_found
@@ -36,7 +31,7 @@ class ApiController < ApplicationController
   end
 
   def set_version_header
-    authenticated = api_key.present? && current_api_user.present?
+    authenticated = current_api_user.present?
     message = "Hey, I'm alive#{authenticated ? ' and authenticated' : ''}!"
 
     response.set_header('X-Dawarich-Response', message)
@@ -65,7 +60,7 @@ class ApiController < ApplicationController
 
   def require_pro_api!
     return unless current_api_user # auth already handled by authenticate_api_key
-    return if current_api_user.entitlements.pro_api?
+    return if current_api_user.full_access?
 
     render json: {
       error: 'pro_plan_required',
@@ -76,7 +71,7 @@ class ApiController < ApplicationController
 
   def require_write_api!
     return unless current_api_user # auth already handled by authenticate_api_key
-    return if current_api_user.entitlements.write_api?
+    return if current_api_user.full_access?
 
     render json: {
       error: 'write_api_restricted',
@@ -105,27 +100,34 @@ class ApiController < ApplicationController
     }, status: :forbidden
   end
 
-  # Returns points scoped to the user's plan data window.
-  # Delegates to PlanScopable concern on User model.
-  def scoped_points(user = current_api_user)
-    user.scoped_points
+  def distance_unit
+    params[:distance_unit].presence || current_api_user.safe_settings.distance_unit || 'km'
+  end
+
+  def set_pagination_headers(collection, with_total: false)
+    response.set_header('X-Current-Page', collection.current_page.to_s)
+    response.set_header('X-Total-Pages', collection.total_pages.to_s)
+    response.set_header('X-Total-Count', collection.total_count.to_s) if with_total
   end
 
   # Applies the 12-month plan window to any point relation.
   # Use this when scoping points that don't start from user.points (e.g. track.points).
   def apply_plan_scope(relation, user = current_api_user)
-    window_start = user&.entitlements&.data_window_start
+    window_start = user&.data_window_start
     return relation unless window_start
 
     relation.where('timestamp >= ?', window_start.to_i)
   end
 
-  def mask_privacy_zones?
+  # Map reads mask Privacy Zones when the client asks; endpoints that always
+  # mask override this.
+  def map_read_masked?
     ActiveModel::Type::Boolean.new.cast(params[:mask_privacy_zones]) == true
   end
 
-  def privacy_zone_masker
-    @privacy_zone_masker ||= Maps::PrivacyZoneMasker.new(current_api_user)
+  def map_read_masker
+    @map_read_masker ||=
+      map_read_masked? ? Maps::PrivacyZoneMasker.new(current_api_user) : Maps::PrivacyZoneMasker.none
   end
 
   def upgrade_url_for(user)
@@ -142,23 +144,39 @@ class ApiController < ApplicationController
       return false
     end
 
-    if current_api_user.inactive?
-      render json: { error: I18n.t('controllers.api.user_account_is_not_active') }, status: :unauthorized
+    return true if current_api_user.in_good_standing?
 
-      return false
-    end
+    error = if current_api_user.inactive?
+              I18n.t('controllers.api.user_account_is_not_active')
+            else
+              I18n.t('controllers.api.user_subscription_is_not_active')
+            end
+    render json: { error: error }, status: :unauthorized
 
-    if current_api_user.active_until&.past?
-      render json: { error: I18n.t('controllers.api.user_subscription_is_not_active') }, status: :unauthorized
-
-      return false
-    end
-
-    true
+    false
   end
 
+  # External clients authenticate with their API key. The web app sends no key
+  # and rides on the browser's sign-in session instead, so the key is never
+  # rendered into a page. A request that carries a key is judged by the key
+  # alone: a wrong key is a 401, never a fall-through to the session.
   def current_api_user
-    @current_api_user ||= User.find_by(api_key:)
+    return @current_api_user if defined?(@current_api_user)
+
+    @current_api_user = api_key.present? ? User.find_by(api_key:) : session_api_user
+  end
+
+  # A cookie travels with any request the browser makes, so a session counts
+  # only for reads or for writes that prove they came from our own pages
+  # (the X-CSRF-Token header). A forged write is treated as unauthenticated.
+  # A refused write from a signed-in browser is logged with Rails' reason, as
+  # an Origin mismatch behind a misconfigured proxy otherwise looks like a
+  # lost session.
+  def session_api_user
+    return current_user if verified_request?
+
+    Rails.logger.warn("API session write refused: #{unverified_request_warning_message}") if current_user
+    nil
   end
 
   def api_key

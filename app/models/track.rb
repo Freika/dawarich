@@ -156,8 +156,11 @@ class Track < ApplicationRecord
   def self.segment_points_in_sql(user_id, start_timestamp, end_timestamp, time_threshold_minutes,
                                  untracked_only: false, stop_radius_meters: nil)
     time_threshold_seconds = time_threshold_minutes * 60
+    user = User.find(user_id)
+    stop_thresholds = Tracks::StationaryStops.thresholds_for(user, time_threshold_seconds)
+    day_boundary_timezone = Tracks::DayBoundary.new(user).timezone
 
-    stop_break_ids = stationary_break_point_ids(user_id, start_timestamp, end_timestamp, time_threshold_seconds,
+    stop_break_ids = stationary_break_point_ids(user_id, start_timestamp, end_timestamp, stop_thresholds,
                                                 stop_radius_meters)
 
     # Tracked points keep realtime boundaries in place: without them, untracked points
@@ -182,6 +185,7 @@ class Track < ApplicationRecord
           (timestamp - LAG(timestamp) OVER (PARTITION BY tracker_id ORDER BY timestamp)) as time_diff_seconds
         FROM points
         WHERE user_id = $1 AND timestamp BETWEEN $2 AND $3 AND (anomaly IS NOT TRUE)
+          AND #{Point::ROUTE_OBSERVATION_SQL}
       ),
       segment_breaks AS (
         SELECT points_with_gaps.*,
@@ -189,6 +193,8 @@ class Track < ApplicationRecord
             WHEN prev_lonlat IS NULL THEN 1
             WHEN time_diff_seconds > $4 THEN 1
             WHEN stop_breaks.id IS NOT NULL THEN 1
+            WHEN (to_timestamp(timestamp) AT TIME ZONE $6::text)::date
+              <> (to_timestamp(prev_timestamp) AT TIME ZONE $6::text)::date THEN 1
             #{'WHEN track_id IS DISTINCT FROM prev_track_id THEN 1' if untracked_only}
             ELSE 0
           END as is_break
@@ -218,7 +224,8 @@ class Track < ApplicationRecord
     results = Point.connection.exec_query(
       sql,
       'segment_points_in_sql',
-      [user_id, start_timestamp, end_timestamp, time_threshold_seconds, "{#{stop_break_ids.join(',')}}"]
+      [user_id, start_timestamp, end_timestamp, time_threshold_seconds, "{#{stop_break_ids.join(',')}}",
+       day_boundary_timezone]
     )
 
     # Convert results to segment data
@@ -238,21 +245,30 @@ class Track < ApplicationRecord
     segments_data
   end
 
+  # Segments leave stationary presence out, so a break on such a point moves to the next
+  # route point.
+  def self.stationary_break_point_ids(...)
+    stationary_breaks(...).filter_map(&:last).uniq
+  end
+
+  # [tracker_id, timestamp, id of the first route point from the break on] of every break.
   # Stop detection reads tracked points and the history before the window too, so a
   # stop is recognized however the realtime lookback window cuts it.
-  def self.stationary_break_point_ids(user_id, start_timestamp, end_timestamp, threshold_seconds,
-                                      radius_meters = nil)
+  def self.stationary_breaks(user_id, start_timestamp, end_timestamp, threshold_seconds, radius_meters = nil)
     history_start = start_timestamp - Tracks::StationaryStops.history_seconds(threshold_seconds)
     radius_meters ||= Tracks::StationaryStops.radius_for(User.find(user_id))
 
     Point.not_anomaly
          .where(user_id: user_id, timestamp: history_start..end_timestamp)
          .order(:tracker_id, :timestamp)
-         .pluck(:tracker_id, :id, :timestamp, Arel.sql('ST_X(lonlat::geometry)'), Arel.sql('ST_Y(lonlat::geometry)'))
+         .pluck(:tracker_id, :id, :timestamp, Arel.sql('ST_X(lonlat::geometry)'), Arel.sql('ST_Y(lonlat::geometry)'),
+                Arel.sql("(#{Point::ROUTE_OBSERVATION_SQL})"))
          .chunk_while { |previous, row| previous[0] == row[0] }
          .flat_map do |rows|
-           Tracks::StationaryStops.break_indexes(rows.map { |row| row[2..] }, threshold_seconds, radius_meters)
-                                  .map { |index| rows[index][1] }
+           route_ids = rows.reverse.each_with_object([]) { |row, ids| ids << (row.last ? row[1] : ids.last) }.reverse
+
+           Tracks::StationaryStops.break_indexes(rows.map { |row| row[2..4] }, threshold_seconds, radius_meters)
+                                  .map { |index| [rows[index][0], rows[index][2], route_ids[index]] }
          end
   end
 

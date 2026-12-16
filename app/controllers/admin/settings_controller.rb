@@ -14,7 +14,8 @@ module Admin
       'locationiq' => %i[locationiq_api_key],
       'rate_limit' => %i[reverse_geocoding_rps],
       'points' => %i[store_geodata],
-      'map_matching' => %i[map_matching_provider map_matching_api_key atlas_url map_matching_enabled]
+      'map_matching' => %i[map_matching_provider map_matching_api_key atlas_url map_matching_enabled],
+      'imports' => %i[import_max_file_size_mb kml_max_file_size_mb]
     }.freeze
 
     before_action :authenticate_user!
@@ -44,7 +45,7 @@ module Admin
     end
 
     def test_geocoding
-      type, message = Geocoding::ProviderTest.call
+      type, message = Geocoding::ProviderTest.call(latitude: params[:latitude], longitude: params[:longitude])
 
       respond_to do |format|
         format.turbo_stream { render turbo_stream: stream_flash(type == :notice ? :notice : :error, message) }

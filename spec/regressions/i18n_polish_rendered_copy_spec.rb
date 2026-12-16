@@ -37,6 +37,6 @@ RSpec.describe 'Rendered Polish copy' do
     mail = DeviseMailer.reset_password_instructions(user, 'reset-token')
 
     expect(mail.subject).to eq('Instrukcja resetowania hasła')
-    expect(Nokogiri::HTML(mail.body.encoded).text.squish).to include('Zmień moje hasło')
+    expect(Nokogiri::HTML(mail.html_part.decoded).text.squish).to include('Zmień moje hasło')
   end
 end

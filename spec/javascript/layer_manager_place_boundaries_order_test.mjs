@@ -1,15 +1,10 @@
 import assert from "node:assert/strict"
-import { readFile } from "node:fs/promises"
 import test from "node:test"
+import { strippedSource } from "./support/stripped_source.mjs"
 
-const source = await readFile(
-  new URL(
-    "../../app/javascript/controllers/maps/maplibre/layer_manager.js",
-    import.meta.url,
-  ),
-  "utf8",
+const withoutImports = await strippedSource(
+  "controllers/maps/maplibre/layer_manager.js",
 )
-const withoutImports = source.replace(/^import[\s\S]*?from "[^"]+";?\n/gm, "")
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(withoutImports).toString("base64")}`
 const { LayerManager } = await import(moduleUrl)
 
@@ -75,4 +70,21 @@ test("does not open a Place from clicks inside its boundary fill", () => {
     ),
   )
   assert.ok(!subscriptions.some(([, layer]) => layer === "places-radius-fill"))
+})
+
+test("a map load switches the Places layer off again after a new place had shown it", () => {
+  const calls = []
+  const placesLayer = {
+    update: () => calls.push("update"),
+    hide: () => calls.push("hide"),
+  }
+  const load = (placesEnabled) => {
+    calls.length = 0
+    globalThis.SettingsManager = { getSetting: () => placesEnabled }
+    LayerManager.prototype._addPlacesLayer.call({ layers: { placesLayer } }, {})
+    return [...calls]
+  }
+
+  assert.deepEqual(load(false), ["update", "hide"])
+  assert.deepEqual(load(true), ["update"])
 })

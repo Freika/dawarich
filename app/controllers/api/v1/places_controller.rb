@@ -45,7 +45,7 @@ module Api
           else @places.map_visible(current_api_user)
           end
 
-        @places = privacy_zone_masker.mask_places(@places) if mask_privacy_zones?
+        @places = map_read_masker.mask_places(@places)
 
         # Support pagination (defaults to page 1 with all results if no page param)
         page = params[:page].presence || 1
@@ -57,9 +57,7 @@ module Api
         # Always set pagination headers for consistency
         if @places.respond_to?(:current_page)
           # Paginated collection
-          response.set_header('X-Current-Page', @places.current_page.to_s)
-          response.set_header('X-Total-Pages', @places.total_pages.to_s)
-          response.set_header('X-Total-Count', @places.total_count.to_s)
+          set_pagination_headers(@places, with_total: true)
         else
           # Non-paginated collection - treat as single page with all results
           total = @places.count
@@ -165,7 +163,11 @@ module Api
           user: current_api_user, latitude: lat, longitude: lon, radius: radius, query: query
         ).call
 
-        render json: { places: places, areas: areas, throttled: external_search.throttled? }
+        forward_search_unavailable = external_search.is_a?(Places::Search) &&
+                                     external_search.forward_search_unavailable?
+
+        render json: { places: places, areas: areas, throttled: external_search.throttled?,
+                       forward_search_unavailable: forward_search_unavailable }
       end
 
       private
@@ -215,15 +217,12 @@ module Api
       end
 
       def add_tags
-        return if tag_ids.empty?
-
         tags = current_api_user.tags.where(id: tag_ids)
         @place.tags << tags
       end
 
       def set_tags
-        tag_ids_param = Array(params.dig(:place, :tag_ids)).compact
-        tags = current_api_user.tags.where(id: tag_ids_param)
+        tags = current_api_user.tags.where(id: tag_ids)
         @place.tags = tags
       end
 

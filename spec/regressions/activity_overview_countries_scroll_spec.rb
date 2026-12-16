@@ -42,6 +42,11 @@ RSpec.describe 'Activity Overview countries scrolling', type: :request do
           expect(countries['class'].split).to include(a_string_matching(/\Amax-h-(?!none\z)\S+\z/))
         end
 
+        # A single shrinkable column keeps a long name from widening the rows past the list.
+        aggregate_failures 'no sideways scrolling and a thin scrollbar' do
+          expect(countries['class'].split).to include('grid-cols-1', 'overflow-x-hidden', '[scrollbar-width:thin]')
+        end
+
         # On wide screens the list fills its column out of flow, so the calendar alone sets the height.
         aggregate_failures 'country list bounded by the calendar on wide screens' do
           expect(countries['class'].split).to include('lg:absolute', 'lg:inset-0')

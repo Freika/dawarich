@@ -208,7 +208,7 @@ RSpec.describe '/api/v1/tracks', type: :request do
                        timestamp: track.start_at.to_i + (index * 10))
       end
 
-      get api_v1_track_url(track), headers:, params: { import_id: selected_import.id }
+      get api_v1_track_url(track), headers:, params: { import_id: selected_import.id, geometry: 'compare' }
 
       expect(response).to have_http_status(:ok)
       feature = JSON.parse(response.body).fetch('features').first
@@ -219,6 +219,8 @@ RSpec.describe '/api/v1/tracks', type: :request do
       expect(feature.dig('properties', 'segments')).to eq([])
       expect(feature.dig('properties', 'distance')).to be < 5000
       expect(feature.dig('properties', 'duration')).to eq(40)
+      expect(feature['properties']).to include('map_matching_available' => false)
+      expect(feature['properties'].keys).not_to include('original_geometry', 'matched_geometry')
     end
 
     it 'clips a Track crossing the requested range to its Points inside that range' do
@@ -231,13 +233,16 @@ RSpec.describe '/api/v1/tracks', type: :request do
       end
 
       get api_v1_track_url(crossing), headers:,
-                                      params: { start_at: '2024-01-02T00:00:00Z', end_at: '2024-01-02T23:59:59Z' }
+                                      params: { geometry: 'compare', start_at: '2024-01-02T00:00:00Z',
+                                                end_at: '2024-01-02T23:59:59Z' }
 
       expect(response).to have_http_status(:ok)
       feature = JSON.parse(response.body).fetch('features').first
       expect(feature.dig('geometry', 'coordinates')).to eq([[0.002, 0.001], [0.003, 0.001]])
       expect(feature.dig('properties', 'start_at')).to eq('2024-01-02T00:05:00Z')
       expect(feature.dig('properties', 'duration')).to eq(900)
+      expect(feature['properties']).to include('map_matching_available' => false)
+      expect(feature['properties'].keys).not_to include('original_geometry', 'matched_geometry')
       expect(feature.dig('properties', 'segments')).to eq([])
     end
 

@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 Yabeda.configure do
+  group :dawarich_csp do
+    counter :violations_total, comment: 'Browser CSP violation reports by directive', tags: %i[directive]
+  end
+
   group :dawarich_archive do
     counter :operations_total,
             comment: 'Archive operations by type and outcome',

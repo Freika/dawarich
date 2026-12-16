@@ -23,9 +23,11 @@ class Tracks::MapMatchJob < ApplicationJob
     input = ::MapMatching::Input.new(track)
     return unless ::MapMatching::Fingerprint.call(input) == digest
 
-    result = ::MapMatching::Processor.new(input).call
+    processor = ::MapMatching::Processor.new(input, completed: completed_portions(track))
+    result = processor.call
     publish(track, digest, result)
   rescue ::MapMatching::Atlas::Client::RetryableError => e
+    checkpoint(track, digest, processor) if executions < MAX_ATTEMPTS
     raise unless e.is_a?(::MapMatching::Atlas::Client::RateLimited) || e.retry_after.present?
 
     if executions < MAX_ATTEMPTS
@@ -81,6 +83,26 @@ class Tracks::MapMatchJob < ApplicationJob
 
   def current?(track, digest)
     track&.map_matching_status_pending? && track.map_matching_input_digest == digest
+  end
+
+  # A gateway retry must not resubmit successful, billable ChibiGeo requests.
+  # The pending claim binds these results to the input, provider and policy.
+  # Publishing a result or replacing the claim discards the temporary geometry.
+  def completed_portions(track)
+    return [] unless ::MapMatching::Provider.name == 'chibigeo'
+
+    Array(track.map_matching_data['completed_portions']).map(&:deep_symbolize_keys)
+  end
+
+  def checkpoint(track, digest, processor)
+    return unless ::MapMatching::Provider.name == 'chibigeo' && processor&.outcomes.present?
+
+    track.with_lock do
+      next unless current?(track, digest)
+      next if completed_portions(track).size >= processor.outcomes.size
+
+      track.update_columns(map_matching_data: track.map_matching_data.merge('completed_portions' => processor.outcomes))
+    end
   end
 
   def polynomial_wait

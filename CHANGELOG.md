@@ -4,6 +4,349 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.26.0] - Unreleased
+
+### ⚠️ Upgrade notes
+
+- New self-hosted installs no longer start with the `demo@dawarich.app` / `safepassword` account. Existing instances keep their users. If you still sign in as `demo@dawarich.app`, change that account's email and password in Settings, or create your own administrator and delete the demo account, because its password is public.
+- The city and national park catalog now includes Bulgaria, so after the upgrade the next achievements refresh installs the new boundary data in the background and then recalculates every user's exploration progress once from their full history; on instances with long histories this keeps the achievements and low-priority Sidekiq queues busy for a while. Public achievement pages pause until it finishes. Cards already earned stay and are not announced again. The previous boundary data stays in the database.
+- Redis rewrites its snapshot less often in the new `docker-compose.yml`, but your own compose file is not updated for you. In the Redis `command`, replace `--save 900 1` and `--save 300 10` with `--save 3600 1`; if it has no `--save` options, add `--save 3600 1` to it. Set the Redis healthcheck to `[ "CMD", "redis-cli", "-e", "ping" ]` and recreate the Redis container. If your Redis needs a password, also set `REDISCLI_AUTH` to it in the Redis service's environment: the new healthcheck fails without it, and Dawarich then doesn't start. (#4038)
+- After the upgrade, background jobs add missing points back to the tracks of the last 12 months and rename places that earlier Google Timeline imports called "Unknown". On instances with long histories this keeps the places and low-priority Sidekiq queues busy for a while, and each renamed place takes one lookup at your geocoder. The tracks keep their share links and the transportation modes you corrected. Older tracks are fixed only when you rebuild them in Settings, Data processing ("Tracks only", per year); a rebuild replaces that year's tracks, so their share links and your corrections are lost. (#4037, #4046)
+
+### Added
+
+- A fresh self-hosted instance asks you to create the administrator account the first time you open it, instead of signing in with the default demo account. The setup page closes as soon as the first account exists.
+- Dawarich Wrapped: your year in review as a passport. Open it from the year-end digest page: the cover opens onto a map of the countries you visited, every country gets a stamp, and a travel log shows your busiest month, how you travelled and how the year compares with the last one. Download each page as a story image for Instagram or share it from your phone. On Dawarich Cloud you can also share a link that shows a wide preview card and stays open until you turn it off or make a new one; self-hosted instances share the images and a link to dawarich.app/wrapped. From December 1 you can create and refresh the Wrapped for the current year.
+- Choose what your Wrapped shows before you share it. By default the map, the distance, the number of countries and cities, how you travelled and the comparison with last year are shown; city names, time spent per country and the monthly chart stay private until you turn them on. Points, tracks and places are never included.
+- On December 24 you get a reminder that your Wrapped is ready, in the app, and by email when the instance can send mail. Turn it off with the yearly digest email setting.
+- Explore 15 Bulgarian cities with city cards, from Sofia, Plovdiv and Varna to Veliko Tarnovo and Vidin, and collect Rila, Pirin and Central Balkan, Bulgaria's three national parks. Boundaries come from OpenStreetMap, like the German pilot catalog. Cities that OpenStreetMap maps only together with the villages of their municipality are left out for now. Thanks @todorivanov! (#3955)
+- Collect the Balkans achievement set by visiting Albania, Bosnia and Herzegovina, Bulgaria, Croatia, Greece, Montenegro, North Macedonia and Serbia. It works like the Benelux, Baltics and Scandinavia sets, and existing location history counts automatically. Thanks @todorivanov! (#3956)
+- Two read-only MCP tools answer questions about longer stretches of history. `get_travel_stats` returns distance, flight distance and the countries visited, per year or per month of one year. `get_places_visited` lists the countries and cities of a year or month with the time spent in each. Both read the monthly stats Dawarich already calculates. Thanks @todorivanov! (#3957)
+- API clients can read a track's transportation-mode segments with `GET /api/v1/tracks/:track_id/segments` and correct a segment's mode, or reset it to automatic detection, with `PATCH /api/v1/tracks/:track_id/segments/:id`, the same corrections the track page offers. Thanks @hrueger! (#3768)
+- API clients can list, read, create, update and delete trips at `/api/v1/trips`. The list can be filtered by date and paginated. A trip's route is drawn from the existing trip vector tiles, so it honours Privacy Zones. Thanks @davidsteg! (#3775)
+- `APPLICATION_HOSTS` accepts subnets such as `192.168.1.0/24` or `fd00::/8` next to host names, so you can open Dawarich at any IP address in that subnet without listing each one. A malformed subnet is named in the log and allows nothing. Thanks @iLuckyW! (#4050)
+- OIDC sign-in works on several addresses, for example a public domain and one in your local network: a login returns to the address it started on. Remove `OIDC_REDIRECT_URI`, set `APPLICATION_URL`, list every address in `APPLICATION_HOSTS` and register each callback URL at your provider. With `OIDC_REDIRECT_URI` set, nothing changes. Thanks @tobiasschuerg! (#4105)
+
+### Changed
+
+- Pages in the web app no longer contain your API key. The map, trips, stats and photo thumbnails now reach the API with your sign-in session, so the key isn't visible in the page source, in photo links or to browser extensions. OwnTracks, Overland, the mobile app, MCP clients and your own scripts keep using the API key as before; a request that sends a key is judged by the key alone. A browser session can read through the API, but writes are accepted only from Dawarich's own pages. Your key is still under Account settings. The map opens once without your last saved position after the update. If you sign out while the map is open in another tab, the map offers to reload the page. When a reverse proxy doesn't pass the original host and scheme, the server log now says why it refused a change from the map.
+- The year-end digest email on January 2 is redesigned: your Wrapped card on top, then the year in detail, with first-time places, where you spent the most time, monthly distance, how you travelled and the comparison with last year.
+- The year-end digest page now lets you open the full list of new cities. It used to show only the first 10 and a "+N more" badge that could not be opened. (#4048)
+- Redis in the default `docker-compose.yml` now saves its snapshot once an hour. Before, an idle instance rewrote it every 5 minutes, which wears out SD cards. The Redis healthcheck no longer writes to Redis, and it now fails when Redis answers with an error. See the upgrade notes to get this on an existing install. A clean stop still saves everything, but a crash or power loss can now lose up to an hour of queued background jobs. (#4038)
+
+### Fixed
+
+- Google Timeline phone imports keep Google's transport modes in both export formats. For older imports with the original file available, open **Additional data → Re-extract** and leave **Trust the source app's classification** checked. (#4136)
+- Accounts linked to Google, Apple, GitHub or OIDC must enter their current password to change their email address or password in the account settings, like every other account. Profile changes such as the name still need no password. An account that never set a password gets one through "Forgot your password?" first. Thanks @pSub! (#4059)
+- A separate Sidekiq container no longer starts while database migrations are still pending; it exits with a hint and starts once the app container has migrated. Thanks @mvanhorn! (#3903)
+- The timezone list in Settings, General now includes every IANA zone in use by a country, such as America/Vancouver and America/Edmonton, not only the zones Rails names. A saved timezone missing from the list no longer shows as the first option and gets replaced by it when the page is saved. Thanks @TommyDoesEverything! (#4089)
+- Visit detection no longer cuts more than 15 minutes off the start or end of a stay when a movement segment overlaps it. A longer overlap, such as a slow "walking" segment running into a stationary stop, leaves the stay's boundary where its own location fixes put it, instead of shortening the stay by that whole overlap. Thanks @Houtek! (#3753)
+- Instances without SMTP no longer offer to send an email that can't arrive. The sign-in page hides "Forgot your password?" and the unlock link, the account-link screen hides the confirmation-email option, and the administrator's "Send password reset email" button is hidden. Opening the password reset or unlock page directly returns to sign-in with a note that email isn't set up. Instead, the sign-in page tells a user who forgot the password or got locked out to ask the administrator, who can set a new password in Settings, Users. This also covers an account linked to Google, Apple, GitHub or OIDC that never set a password.
+- Cancelling the confirmation for "Delete Family", "Leave Family" or "Remove" on a family member now leaves the family as it was. Before, the action went ahead anyway, and confirming sent the request twice. "Cancel" on the family invitations page now asks for confirmation first.
+- Trip path, distance and country calculations queued before an account was deleted are now skipped instead of failing and retrying in Sidekiq.
+- When the database restarts or its connection drops while visits are being suggested, the run is retried three times over about two minutes instead of failing straight away with an "Error suggesting visits" notification. If the database is still unavailable after that, the run is skipped without a notification.
+- From upgrades that start on 1.26.0 or later, a migration that adds a database column no longer makes most requests or background jobs that are still running on the previous version fail with a "cached plan must not change result type" error. This affects setups that keep the old app or a separate Sidekiq container running while migrations apply.
+- Looking up the address of a place no longer saves up to 9 nearby features, such as neighbouring houses, the street and the postcode, as extra Places with no visits. They no longer come back after you merge or delete them. Places already created this way stay until you delete them. Visit place suggestions are unaffected, because they are looked up live. Thanks @wmorland! (#4000)
+- Editing a visit's start or end time now updates its duration too, so Timeline shows the right minutes. The upgrade repairs visits whose duration was left behind by earlier edits. (#4116)
+- GPX, KML, CSV, TCX and OwnTracks imports now show a rising point count while they run instead of stopping at 1,000. CSV imports also report their last batch. (#4086)
+- The current page in a list with several pages now stands out in the dark theme, and screen readers announce it as the current page. (#4085)
+- The transportation mode dropdowns on the track timeline no longer show light text on a white list in the dark theme. (#4082)
+- Signing in with OIDC no longer logs a warning about an untrusted request host on every login: Dawarich now passes the hosts from `APPLICATION_HOSTS` to OmniAuth. Development setups are unchanged. (#4073)
+- The map loads its JavaScript modules by their fingerprinted names, so browsers cache them and a web application firewall such as CrowdSec no longer flags the requests. (#4118)
+- The country list in Insights no longer pushes the page sideways when a country has a long name. Long names end in an ellipsis and show in full on hover. (#4068)
+- The replay speed slider now changes how fast the marker moves. 1x plays one recorded minute per second, and a pause longer than 5 minutes plays as 5 minutes. On recordings with a point every few seconds, the default 2x now plays faster than before. (#4064)
+- Updating fog of war and visited countries after an import no longer keeps PostgreSQL busy for minutes on large histories, and a new full rebuild starts at least an hour after the previous one, or longer if that one took longer. Fog of war and city cards can therefore take up to an hour to show new imports. (#4075, #3986)
+- Overnight visits are now created when smart tracking pauses after only a few points in the evening and resumes at the same place. To find them for past nights, use "Re-run detection on full history" in Settings, Data processing; it replaces suggested visits and keeps confirmed ones. (#3989)
+- Trip detection no longer loses the trips your phone recorded when a photo import, or another source with few points, covers the same months. Missing trips appear after the next detection run. (#4066)
+- When two places can't be merged because visits to both start at the same time, the error now links the conflicting visits (up to five pairs, then a count of the rest), so you can open them in the Timeline and merge or delete one. (#4072)
+- Google Timeline imports (the phone's Timeline.json and Semantic Location History) no longer name places after Google's category, such as "Unknown", "Searched Address" or "Frequent place". A stop without a name shows as "Suggested place" until your geocoder names it, and its visits follow. Home and Work stops go to your own Home and Work places when they are nearby. Importing the same file again no longer adds a visit twice after you moved it to another place. (#4046)
+- A name you give a place while its address is being looked up is no longer overwritten, and a place the geocoder finds neither a name nor an address for stays "Suggested place" instead of "Suggested place (House)". (#4046)
+- Tracks no longer leave a gap of 100 m or more before and after a stop, and slow walks no longer lose their track. Since 1.22.0 everything within your visit radius of a stop counted as the stop. Tracks now run to the middle of a stop, and a walk that leaves the radius stays in its track unless it is extremely slow. Points from strolling around inside one place, such as a playground, still belong to the visit only. (#4037, #4034, #4003)
+- Trips detected automatically are named after where you went instead of your home town, which used to name many trips of one or two nights. The next daily detection run renames existing trips, except those you renamed, edited, annotated or shared. (#4083)
+- Places from earlier Google Timeline imports named "Unknown", "Searched Address" or "Frequent place" are looked up after the upgrade, and their visits follow. Without a geocoder they are called "Suggested place", and so are the stops Google exported without an ID, because earlier versions filed all of them under one place. Places named "Home" or "Work" stay as they are. (#4046)
+- Overlapping visits and tracks now count once in Timeline day totals, calendar shading, Insights, the API and MCP. Time shared by a visit and a track counts toward the visit, even when the track spans a whole working day. (#4135)
+- Flying over a country or region no longer unlocks it in Achievements. Points faster than 500 km/h don't count as time there, as in trips and digests. What you already unlocked stays. (#2711)
+- Creating a place no longer switches the Places layer on for good. With the layer off, only the new place shows until the map loads again. If the layer was switched on this way before, switch it off once and it stays off. (#4103)
+
+## [1.25.0] - 2026-12-10, Berlin
+
+### ⚠️ Upgrade notes
+
+- Self-hosted: a background job rebuilds achievements for the new France regions; until it runs, French regions you already visited stay uncredited. If the upgrade log shows "job=BulkCheckJob enqueued=false", start it with `Achievements::BulkCheckJob.perform_later(notify: false, rebuild: true, revoke: ['country_fr'])`.
+- A low-priority background job permanently deletes points saved without a location; they have no coordinates to restore. If the upgrade log says it could not be enqueued, start it with `DataMigrations::DeletePointsWithoutCoordinatesJob.perform_later`.
+
+### Added
+
+- Insights: a "Regular routes" card for the selected year shows the trips you make again and again between two places, five times or more, each on a small map in your track color with the usual way and the detours. Trips are built from detected visits and respect privacy zones.
+- Achievements: France is a grid of its 17 regions, overseas regions included, instead of a single country card. Mayotte is left out because its border is disputed. After the upgrade a background job credits the regions you have already visited, and France counts as completed only once you have visited all of them. Thanks @benoitjpnet! (#4053)
+- Russian interface language. Thanks @AlexGrossName! (#4018)
+
+### Changed
+
+- rack-protection is updated to 4.2.2, which fixes three security advisories.
+- oauth2 is updated to 2.1.0 and websocket-driver to 0.9.2, which fix two security advisories: OAuth credentials could leak across cross-origin redirects, and a closed WebSocket could exhaust memory.
+- Ruby is updated to 4.0.10, which fixes a heap overflow in Ruby 4.0.0 to 4.0.9. Thanks @soffits! (#4055)
+- addressable is updated to 2.10.0, which fixes several advisories about slow or misread URI templates.
+- Password reset and other account emails use the mail layout and carry a plain-text part, and the reset email says when its link expires.
+
+### Fixed
+
+- Until you have recorded or imported points, the map opens on the home you set during onboarding, with a marker, instead of the zoomed-out globe. The home picker no longer starts with a pin in the ocean off West Africa.
+- GPX imports skip track points with an unreadable time instead of failing the whole import.
+- Real-time track generation retries up to three times after a database timeout or deadlock, instead of leaving recent points without a track until the next upload.
+- A malformed JSON import file now fails visit and place extraction with a "not valid JSON" message, and the file's contents are no longer stored in the error.
+- Raw data archiving no longer stops for good at a point dated 1970 or earlier, such as one with a zero timestamp; that month is archived and the rest of the history follows.
+- Creating or changing a Place no longer fails when moving a suggested visit there would duplicate another visit at that Place with the same start time; that one visit stays where it was and the others still move.
+- The Immich connection test no longer fails when today's first photo is a hidden asset, such as the video part of a Live Photo. Thanks @alexander-akhmetov! (#4045)
+- TCX imports keep the device named in the file (for example a Polar or Garmin watch) as the points' tracker, and a file without one gets a tracker of its own, so they are no longer merged into one track with phone tracking from the same time. Thanks @qosch! (#3780)
+- Password managers such as 1Password recognise the login form when you open it from a link in the app. Thanks @michidk! (#3705)
+- Trip Detection no longer fails every night when a point at home and a point far away share a timestamp, for example after overlapping imports.
+- A deleted or declined visit no longer blocks merging two places; when two active visits collide, the message asks to delete one of them.
+- "Try it out" in the API docs sends requests to the instance that serves the docs instead of localhost.
+- Demo data statistics fall on the same days as the demo points, so removing demo data on the first of a month no longer leaves a statistic behind.
+- Imports skip points whose coordinates can't be read instead of saving them without a location, which made the points API fail. A background job deletes the points already saved without a location after the upgrade.
+- Background job arguments are no longer written to the log, so photo coordinates from Immich enrichment and the email address of a deleted account stay out of it. Account deletion and data import log the user's id instead of their email, and importing points, visits and places no longer logs their coordinates.
+- A finished import shows every point it stored. FIT, OwnTracks, GPX and other imports larger than one batch could show only one batch's points. Thanks @Golden007-prog! (#4094)
+- The imports page says why it rejected an upload, for example one without files, instead of showing nothing.
+- A ZIP upload without any supported file fails with "No supported files in archive" instead of disappearing from the imports list.
+
+## [1.24.0] - 2026-11-28, Berlin
+
+### ⚠️ Upgrade notes
+
+- Self-hosted: a background job re-checks imports without speed data, so countries you only flew over drop out of stats, trips and digests. It doesn't start with `SKIP_POINT_DIMENSION_BACKFILL=1` or if the upgrade log shows "Could not enqueue BackfillMissingVelocitiesJob"; start it later with `DataMigrations::BackfillMissingVelocitiesJob.perform_later`.
+- Self-hosted: a second job links points stored under a country name in another language, such as "Deutschland", to their country. It reads the points table twice, so it is slow on a large history. `SKIP_POINT_DIMENSION_BACKFILL=1` skips it; start it later with `DataMigrations::LinkCountryNamesJob.perform_later`. Stats catch up over a few days; digests already built stay as they are.
+
+### Added
+
+- Achievements in the mobile app: collections with search and filters, unlock celebrations, and public links that are off until you turn one on. `GET /api/v1/users/me` advertises them as `features.achievements_api`; they answer 404 when achievements are off. Thanks @kpriemchenko! (#3796)
+- Places: "Add home" and "Add work" buttons, an "I live here" button while you have no Home, and optional "From" and "Until" dates. A Place whose period has ended is dimmed; a new Home's dates become the time you lived there.
+
+### Fixed
+
+- A GPS noise re-check rebuilds tracks, stats and digests only for the years that changed, and says so when nothing did.
+- Trip routes are drawn like map tracks: no break at midnight or at a pause on a single-device trip, and a preview whose only segment crosses midnight is no longer empty. Thanks @binnichtaktiv! (#4026, #4027)
+- The nightly stats cache no longer scans every point of a user to count geocoded points. Thanks @sylvainmetayer! (#4028)
+- Small bars stay visible next to large ones in the Daily Activity and year-digest distance charts; a day or month without movement has no bar. Thanks @binnichtaktiv! (#4029)
+- Two short stops next to each other no longer become overlapping visits. Thanks @Mason10198! (#4023)
+- A stop during which Android smart tracking turned GPS off becomes one visit instead of a gap (Android app 2.9.155 or newer). Thanks @Toastie! (#3989)
+- The "link your account" email after an OAuth sign-in starts its one-hour resend limit only once it was actually queued. Thanks @fernandezbaptiste! (#4060)
+- Countries only flown over no longer count as visited for imports without speed data: KML (including Flightradar24), GPX, GeoJSON, CSV, TCX, FIT, Google Takeout, OwnTracks and Polarsteps. Only flight speeds are derived now.
+- Digests leave out points flagged as anomalies, as stats and trips already do.
+- `/metrics` answers with web metrics only when the Sidekiq exporter takes longer than 3 seconds, instead of outlasting Prometheus' scrape timeout.
+- Trips explains that a tag named Home doesn't set your Home and links to the places with that tag.
+- Sidekiq logs at the level `RAILS_LOG_LEVEL` sets. At `warn`, failed jobs appear only under Retries and Dead in the Sidekiq dashboard. Thanks @benc-git! (#4040)
+- Trip route tiles on multi-day trips no longer time out. Thanks @A82FF! (#4024)
+- A selected track that crosses the 180° meridian is drawn the short way. Thanks @peterbess! (#4022)
+- The timeline shows the arrival time on the first day of a visit lasting 23 hours or more, instead of "All day". Thanks @lomky! (#4044)
+- Setting a user's password in Settings → Users unlocks an account locked after failed sign-ins. Thanks @sim642! (#4013)
+- Achievements count countries visited on a small island or near a coast. Thanks @TheRealNox! (#4012)
+- A day's distance and its per-mode chips no longer count "stayed" tracks. Thanks @lomky! (#4057)
+- Points stored under a country name in another language are linked to their country when the points that already have a country agree on it, so they no longer count as a separate country.
+- Printed posters get the 4 mm bleed the print service requires; downloaded PDFs are unchanged.
+- "Back to trips" returns to the trips list page, search, filters and sort order you came from. Thanks @binnichtaktiv! (#4058)
+
+## [1.23.0] - 2026-11-14, Berlin
+
+### ⚠️ Upgrade notes
+
+- Immich, Photoprism, AirTrail, TeslaMate and TREK no longer follow redirects. If an integration URL redirects, for example from `http://` to `https://`, save the final URL in Settings → Integrations. The connection test and a notification from the background import say where the redirect points.
+- The Docker image no longer contains `curl`, `git` or `npm`. A healthcheck or script of your own that calls `curl` inside the container fails after the upgrade: use `wget -qO -`, as the bundled compose files do.
+- `GET /api/v1/settings` no longer returns integration API keys, and restoring an account archive no longer restores integration connections. Details are under Security below. Account archives exported before this version still contain those keys and the TeslaMate password: delete old archives you no longer need, and change the keys if an archive was ever shared.
+- A Place you tagged "home" becomes your Home during the upgrade, so Dawarich starts finding trips around it after the first nightly run and notifies you about them. To keep that from happening, turn off "Find trips automatically" in Settings → General → Features before or right after upgrading.
+
+### Security
+
+Fixes for issues found in a security audit. Operators should upgrade.
+
+- Signing in on the web with Google, GitHub, Apple or OIDC now asks for the 2FA code on accounts that have 2FA turned on, instead of signing straight in. Resetting a password no longer signs these accounts in either: they go back to the sign-in page.
+- `POST /api/v1/auth/google` and `POST /api/v1/auth/apple` can now ask for the 2FA code too: a client that sends `X-Dawarich-Client-Capabilities: otp_challenge` gets the same `202` with a challenge token as `POST /api/v1/auth/login`. Clients that don't send it sign in as before, so current app versions keep working.
+- Replacing a 2FA setup that is already on now requires the current password.
+- Failed logins through the API now count toward account lockout, the same as on the web.
+- Opening a sign-up link with an import ticket while signed in no longer adds that import to your account.
+- Importing an account archive now ignores record IDs inside the archive, so a crafted archive cannot point its points at someone else's imports, visits or tracks. Account exports no longer include details of an import or visit that belongs to another user.
+- Account archives are now parsed as plain JSON, so a crafted line can no longer create Ruby objects during import.
+- Family location sharing now hides points inside each member's Privacy Zones, both for the latest location and for history.
+- Removing a family member, or regenerating a live-share link's phrase, now stops delivering locations to an already-open connection immediately, instead of only blocking new ones.
+- The Immich photo-matching panel now escapes photo filenames, closing a cross-site scripting hole a malicious or compromised Immich server could trigger through a crafted filename.
+- Immich, Photoprism, AirTrail and TeslaMate URLs now go through the same address checks however the settings are saved, and the IPv6 address `::` is now always blocked. Photo thumbnails no longer follow redirects.
+- Requests to Immich, Photoprism, AirTrail, TeslaMate and TREK now check the server address again on every request and connect to the address that was checked (unless a proxy is configured), so a DNS answer cannot change in between. They also no longer follow redirects: if your integration URL redirects (for example from `http://` to `https://`), save the final URL in Settings → Integrations. Photo thumbnails now time out after 10 seconds instead of up to 60.
+- A "skip SSL verification" setting saved by a very old version as text (`0`, `false` or an empty value) no longer turns certificate checks off for Immich and Photoprism. Only a setting that is actually switched on does.
+- TREK requests now use `HTTP_PROXY` and `NO_PROXY` like the other integrations.
+- **Breaking for API clients:** `GET /api/v1/settings` no longer returns `immich_api_key`, `photoprism_api_key` or `airtrail_api_key`, so an API key cannot be used to read third-party credentials back. It returns `immich_configured`, `photoprism_configured` and `airtrail_configured` (true when both the URL and the key are stored) instead, and integration URLs are returned without any `user:password@` part, here and in `GET /api/v1/users/me`. Saving the keys through `PATCH /api/v1/settings` works as before, with one change: a request that changes an integration URL without sending its key forgets the stored key, so a key cannot be redirected to another server.
+- Account archives no longer contain integration credentials (Immich, Photoprism and AirTrail API keys, the TeslaMate password and token, and any `user:password@` part of an integration URL). Restoring an archive no longer changes the account's integration connections at all, so an archive cannot point a stored key at another server. After moving to a new instance, reconnect integrations in Settings → Integrations.
+- Restoring an account archive no longer writes the imported settings to the log.
+- `/metrics` now refuses requests with empty credentials while `METRICS_USERNAME` or `METRICS_PASSWORD` is unset.
+- API rate limits now also count an `api_key` sent in a JSON body.
+- ZIP and KMZ imports now stop as soon as the extracted data passes `ZIP_MAX_EXTRACTED_SIZE`, instead of reading a whole oversized entry first.
+- KML imports are parsed as a stream instead of building a whole-file document, and oversized imports are refused before they are read into memory: KML above 64 MB (also the KML inside a KMZ, measured unpacked) and JSON/TCX above 512 MB by default. An admin can change both limits in Settings → Instance → Imports. A small compressed upload can no longer expand to gigabytes and exhaust the import worker's memory.
+
+### Added
+
+- Dawarich finds your trips on its own once you tell it where you live, in the new "Add your home" step at the end of onboarding or under "I live / lived here" when you edit a Place. Any time away from home that includes a night counts, even a single one. A notification tells you when new trips are found. Once you rename, edit, annotate or share a found trip, Dawarich leaves it alone, and a trip you delete is not found again.
+- Homes have dates, so a move or a second home is handled: the time you lived somewhere else does not become one long trip.
+- The Trips page can show all trips, only the ones created by you, or only the ones found automatically. To stop Dawarich from finding trips, turn off "Find trips automatically" in Settings → General → Features; the trips already found stay. Found trips restored from a Dawarich archive count as yours and are left alone, since the archive does not include Homes.
+- Map notes: choose Add note in the map's Tools and click a spot to write a note about a moment there. Notes show as a map layer, in the Timeline at their time, and under today as "On this day" for the same date in earlier years. A note inside a Privacy Zone keeps its text but not its position.
+- A Timeline period longer than a day reads like a diary: every day (up to the latest 32), newest first, with where the day went and its notes; opening a day selects it on the map and in replay. Press Enter in the Timeline search to look through all your notes. The Diary menu item opens the month of your latest note.
+- Replay covers a period of up to 14 days on one scale, with a tab per day and the time under the pointer; the points and distance summary opens and closes it.
+- The API's `GET /api/v1/notes` takes `start_at`, `end_at`, a bounding box and optional pagination, and `date` on a note without a trip is now your local day. The user data export and import now carry notes.
+- Timeline and track share links can show the text and time of your notes about the shared period, never their position. It is off by default.
+- Insights shows where a year's time went in three rings: the days (at home, out and about, on a trip, untracked), the hours (at home, at other places, moving, no data) and how you moved by transport mode. Days and hours come from your visits, tracks, trips and Homes.
+- Settings → Data processing can rebuild only tracks, or only stats and digests, for one year or all of them, and has a "Find trips in my history" button that runs trip detection now instead of overnight.
+
+### Changed
+
+- A date range with no location data now says so on the map and offers a jump to the day of your latest data. Layer buttons explain what each layer is, with a short preview of it when you hover or focus them.
+- The notification bell shows what happened and when, and a click opens the page the notification is about: exports, imports, trips, the family page or a location request, achievements, statistics, or the integration, geofencing and visit settings. An error opens its own notification first, with the full message, what to do about it and a button to that page. "Mark all as read" in the bell no longer takes you away from the page you are on.
+- Fewer notifications. An identical error or warning is not repeated while the first one is unread. You are no longer notified about a family you just created or left, an invitation you just accepted on the family page or by signing in on the web, or a member you just removed: the page already confirms those.
+- Error notifications no longer include a stack trace. It is written to the application log instead.
+- Read notifications are deleted 30 days after you read them, as the notifications page now says. Unread notifications are kept.
+- The date bar above the map is replaced by a period button on the map: the first click in its calendar sets the start, the second the end, and exact times sit under the calendar. Share moved into the map's button column, and the Timeline panel is narrower.
+- The Notes page is replaced by the Diary in the Timeline, and `/notes` redirects there. Trip day notes are listed only on their trips.
+- Track splitting, GPS noise filtering, city statistics and transportation mode detection moved from the map's settings panel to a new Settings → Data processing page, together with the buttons that rebuild existing data. The map panel keeps only what changes how the map looks, plus a link to the new page. Visit detection settings and the full-history re-detection moved there too, and `/settings/visits` leads to them. The page shows its sections side by side, with one Save button that stays in reach.
+- Press ? on the map for a list of its keyboard shortcuts. The Help menu now links to the documentation and, on the map, opens the same list.
+- A failed import in the imports list explains what went wrong in plain words and links to the import page, instead of showing the raw error in a tooltip. Its action buttons now have names for screen readers.
+- The new import page has a drop zone for files and, beside it, where to get each kind of data with links to the export guides.
+- Place pages, and the forms to add or edit a Place or a trip, show the map on the left and the details on the right, like a trip's page. A Place's spot is picked on the map and shown as coordinates; its tags show their icons. A Place shows its tags, note and collection first; its name, tags and note are edited under "Edit details", on the page and in the map's panel.
+- Possible duplicates shows each group as a card with a small map of the places' visit circles. Pick the place to keep on its card; untick a place to leave it out of the merge.
+- The Timeline keeps the date, the day's visits and where the day went at the top while you scroll, with buttons beside the date to select visits or write a note. Today's "On this day" notes sit in that header, two at a time.
+- The globe view turns on and off without reloading the map. Map attribution starts folded on every map, and the family map now shows it. Maps show a spinner until they have loaded.
+- Map messages appear quietly at the top of the map, under the loading badge, in the colours of your theme; loading family members no longer shows one. The note that a period has no location data sits above the period totals.
+- The Docker image is built in two stages: compilers, `-dev` headers, git, curl and npm stay in the build stage and are not in the image you run. The poster renderer's dependencies were updated to patched releases. Thanks @Holzhaus! (#3993)
+
+### Fixed
+
+- Clicking a track on the map keeps it selected and its Timeline entry open; moving off it also clears the highlighted segment row.
+- Hovering over a notification no longer marks it as read.
+- A failed export is now written to the log with its stack trace and reported; before, the error only reached the notification.
+- Opening a location request that no longer exists takes you to the family page instead of an error page.
+- A notification that arrives while a page is open is shown in your language, not in the language of the person whose action caused it.
+- Importing your account data no longer lets the import file set internal fields of a notification.
+- One country no longer splits across residency, stats, digests and trips, and country names now follow the standard list, for example "United States of America". Thanks @whallil! (#3879)
+- Live share links let you choose how long viewers keep seeing your last known location after your device stops reporting: 15 minutes (the default, and what every existing link keeps), 1 hour, 6 hours or 24 hours. The page says "Last known" instead of "Live" once the location is older than 15 minutes, and Privacy Zones still hide it. Thanks @lracicot! (#3450)
+- When a geocoding provider refuses lookups for being over its limit, Dawarich pauses them, shows the pause on the admin settings page and picks the backlog up afterwards, instead of sending every remaining point into the same refusal. Thanks @Strazdonis! (#4004)
+- Replay playback follows the timezone from Settings instead of the browser's. Thanks @joshuanianji! (#3811)
+- Navbar menus open one at a time and close on an outside click or Escape. Thanks @Strazdonis! (#4005)
+- Replay shows speed in mph when your distance unit is miles, on the map and on trip pages. Thanks @mja00!
+- Reverse geocoding no longer reads full country borders from the database, which cuts its database traffic.
+- Route videos of long, dense tracks no longer show frames of an older route under the moving marker: each frame now waits for the map to finish drawing, so these exports can take longer and need the tab to stay visible. Exports in Firefox no longer lose frames when its encoder reorders them. (#4007)
+- Points of a fast flight that stay on the route are no longer hidden as anomalies when the plane flies faster than 1,000 km/h over the ground, for example with a strong tailwind. Fixes that jump off the route or move faster than 2,500 km/h are still flagged. Points flagged earlier come back after you press Re-evaluate past data in the map settings. (#3988)
+- PostgreSQL no longer logs a duplicate key error on `achievement_collection_states` every five minutes. #4006, #4002
+- Visit detection retries up to three times when it deadlocks with an import running for the same user, so a single deadlock no longer drops a day of visit suggestions or a month of full-history re-detection. #4002
+- Maps on place pages and in the place and note forms no longer ask for a map style that does not exist before falling back to the default one.
+
+## [1.22.0] - 2026-11-07, Berlin
+
+### ⚠️ Upgrade notes
+
+- With `ARCHIVE_RAW_DATA=true`, set `ARCHIVE_ENCRYPTION_KEY` before upgrading: without it, production stops archiving raw data and only logs an error. On an instance that already has archives, use the current `SECRET_KEY_BASE` value; otherwise generate a key with `bin/rails secret`. Keep the key safe, because cleared raw data cannot be recovered without it.
+
+### Added
+
+- Split Tracks at midnight in your timezone with a new option in the map's Track generation settings, so a night at home with your phone still reporting no longer joins several days into one Track. It is off by default; press Recalculate tracks & stats to apply it to existing Tracks. (#3306)
+- The Timeline also shows the local time of a visit, or of a journey's start, when the place is in a different time zone than your account, for example "19:30 local" next to a Kansas visit for an account in Berlin. Days are still split by your account's time zone. The API and the MCP `get_timeline` tool return the place's time zone as `local_timezone`. Time zone boundaries come from timezone-boundary-builder (© OpenStreetMap contributors, ODbL) and load during the database migration; without them, times stay in the account's time zone as before. (#3886)
+
+### Changed
+
+- Bumped Rails to 8.1.4.1 to close the security advisories fixed in that release, including GHSA-f3w6-w445-fwh9 (arbitrary file read and write in Active Storage image analysis). Self-hosters get the fixes by upgrading.
+- A stop long enough to count as a visit (5 minutes by default, never less) now ends a Track, even when it is shorter than the time gap between Tracks. The Timeline shows separate journeys before and after such a visit instead of one journey across it, and position noise during a stay no longer cuts it into short Tracks. Press Recalculate tracks & stats to apply it to existing Tracks. (#3454)
+- The interface is restyled with quieter colours and sentence-case labels across the app.
+
+### Fixed
+
+- Points recorded shortly after a route ended are attached to that route again instead of failing while tracks were generated in parallel. Merging a route that has a shared link or corrected segments no longer fails the same way.
+- GPS filtering now hides a single imprecise network point that jumps to a distant cell tower and back while the phone stays put, such as an Android phone idle at home that reports one fix across a bay. To check your existing history, press "Re-evaluate past data" in the map settings under GPS Noise Filtering. (#3892)
+- Stationary presence reported by the mobile tracker remains available for visits and raw history without adding zigzags or distance to routes, trips, or recalculated statistics.
+- Countries you only flew over no longer count when the flight comes from a GPX or GeoJSON file without speed data either, including files imported earlier: speed is worked out from the time and distance between points. In a GeoJSON file without a speed field, points no longer get a speed of 0. (#3900)
+- Keep public timeline links and filtered exports limited to their selected import, including queued exports and restored backups. Shared links show their source, time range and expiry and let owners edit access settings.
+- Preserve the selected timezone when saving settings and loading Poster Studio dates. Poster controls and downloads now fit narrow screens, and closed map dialogs no longer receive keyboard focus.
+- Show digest generation progress and retries without marking completed reports as failed when email delivery cannot be queued. Make MP4 downloads, integration save/test outcomes and timeline filter counts easier to follow.
+- Improve import recovery, family sharing feedback, first-use guidance, mobile navigation, point lists, Places forms and empty analytics.
+- Raw data archival no longer clears points whose archive file has gone missing, and account exports now include raw data that was already archived and cleared from the database.
+- A failed import shows its error on the import page again on self-hosted instances, and a Year-End Digest whose generation was interrupted can be requested again after six hours.
+
+## [1.21.0] - 2026-11-03, Berlin
+
+### ⚠️ Upgrade notes
+
+- If a long transaction keeps the `points` table locked, the upgrade now stops with an error instead of starting without the `points.source_id` or `points.altitude_decimal` column. Stop Sidekiq or wait for running imports to finish, then restart; the migrations are safe to re-run. The error message also shows the `ALTER TABLE` to run by hand.
+- A stored Fog of War mode is dropped on upgrade, so every account uses the default (hexagons). The mode has not been selectable in the map settings since 1.20.0.
+
+### Added
+
+- AirTrail sync now imports a flight's recorded track, such as one uploaded to AirTrail from a CSV file, and the map draws the real flight path instead of the great-circle arc. A track is downloaded again only when it changes in AirTrail. This needs AirTrail 3.13.0 or later and an API key with the `tracks.read` scope; flights without a track, older AirTrail versions and keys without that access keep the arc. Tracks are cut at your privacy zones on the map like other routes, and flight distances in stats are unchanged. (#3785)
+- Create Visit on the map fills the location and times from selected points or nearby history, using the latest stay when several are found. Create and edit forms now let you choose a Place, with a nearby previously visited Place selected when creating a visit.
+- Mark a point the GPS noise filter hid as correct. Turn on the Anomalies layer, click the orange point and press "Mark as correct". The point returns to the map and your stats, rejoins a nearby track of the same device when there is one, and stays visible when you re-evaluate past data. The API is `PATCH /api/v1/points/:id/mark_valid` (#3722).
+
+### Changed
+
+- Bumped rack (3.2.8), nokogiri (1.19.7), loofah (2.25.3), rails-html-sanitizer (1.7.2) and addressable (2.9.2) to close known advisories. Self-hosters get the fixes by upgrading.
+- On Lite, Pro-only map settings (custom tiles, theme, colours, Hexagons and other gated layers) are kept but not applied until you upgrade.
+- Reset in the map settings now restores only appearance settings, matching a fresh account. The API is `DELETE /api/v1/settings/appearance`; `keys[]` limits it to some settings.
+- Creating or editing a visit, including through `POST` and `PATCH /api/v1/visits`, with the same name as the existing Place it is attached to (or, when changing Place, the previous Place) no longer saves a separate visit name, so the visit shows the Place's current name and follows later renames.
+- The Place search API (`GET /api/v1/places/search`) also returns your Places that have visits but are hidden from the map, and marks each result with `has_visits`; declined and deleted visits are not counted.
+
+### Fixed
+
+- On the globe, photos taken close to the North or South Pole are placed at their real position instead of being pulled down to about 85° latitude. The flat map keeps showing them at its top or bottom edge (#3262).
+- Poster Studio explains that buildings and railways only appear once the map is zoomed in to city level, instead of silently showing nothing for them on wider posters (#3974).
+- Uploading points from the mobile apps or Overland no longer returns HTTP 500 on instances whose `points` table never got the `altitude_decimal` or `source_id` column: the upgrade now adds the missing columns. `altitude_decimal` was missing on instances first set up from the 1.5.0–1.6.x schema, `source_id` on ones that were busy while upgrading past 1.13.1. Where `source_id` is added, self-hosted instances then fill it in a background job (#3969, #3972).
+- Instances missing those columns also built no new tracks since 1.17.0. Once the upgrade adds the columns, track generation catches up right away instead of on the next 12-hour run (#3915).
+- If a long transaction keeps `points` locked, startup now stops with an error and retries on the next start, instead of carrying on without it (#3972).
+- Trip previews, day routes and poster routes that cross the date line draw as one continuous line instead of a seam with a jump near the poles (#3261).
+- Searching for a place in the visit editor against a self-hosted Photon server that only supports reverse geocoding now explains that text search can't find new places there, instead of showing an empty list. Saved places still match by name. `GET /api/v1/places/search` reports this as `forward_search_unavailable: true` (#3590).
+- Achievement checks no longer hang for hours on accounts with stale `points` statistics: each map grid cell's region is looked up once whatever query plan PostgreSQL picks, the query stops after 10 minutes, and a cancelled check is dropped instead of retried, keeping its pending work for the next run (#3933).
+- Containers started with `PUID`/`PGID` no longer log that `/` is not writable on every start: when that user has no home directory, the app and Sidekiq use their `tmp` directory as `HOME` (#3917).
+- The German year-vs-year distance comparison in Insights now reads "2.745 km mehr" and "715 km weniger" instead of "Vorne um" and "Zurück um" (#3978).
+
+## [1.20.1] - 2026-11-01, Berlin
+
+### Fixed
+
+- Anomaly recalculation no longer fails for users who have a point without coordinates (#3936).
+- Transportation-mode detection and track recalculation work on instances without the `altitude_decimal` column (#3951).
+- Numbers in visit, place and family labels on the map render in the text font instead of as emoji (#3946).
+- FIT imports assign each file its own tracker, so points from different FIT files are no longer grouped into one track (#3950).
+- Polarsteps `locations.json` files larger than 8 KB are detected and imported (#3954).
+- Trip pages no longer return an error when the trip notes contain an image with a relative URL (#3939).
+- GeoJSON and GPX exports on the Points page use the dates currently set in the filter, even without pressing Search (#3952).
+- Future AirTrail flights no longer create statistics for months that have not happened yet, and flights are counted in the month of their local departure date (#3935).
+- Poster Studio no longer loads every point of the selected period, and Video Studio draws the route only from the selected time range (#3937, #3948).
+
+## [1.20.0] - 2026-10-30, Berlin
+
+### ⚠️ Upgrade notes
+
+- Migrations that install database triggers on points wait at most 5 seconds for a table lock. If one stops with a lock timeout, stop the workers or wait for running imports to finish, then restart the application; the migrations are safe to re-run.
+- The initial geographic calculation runs in the background and can take longer while local boundary data is installed. The initial city and national-park catalog covers Berlin, Hamburg, Dresden, Harz, Saxon Switzerland and Eifel; it is not a worldwide catalog.
+
+### Added
+
+- Add personal achievement cards for city exploration, returning to places, collecting all seasons, national parks and geographic milestones. Cards include evidence, level history and opt-in public sharing with privacy-aware HTML, embeds and images.
+- Shared achievement cards open on a dark page tinted by the card's rarity. Visitors see what the card is for, the City Explorer level ladder with the next level, a call to try Dawarich, and buttons to copy the link or download the share image. Level steps are announced to screen readers. Embedded badges are unchanged.
+- Share one all-history resolution-9 H3 ledger between city cards and map fog. Date ranges highlight first discoveries; pilot boundaries cover Berlin, Hamburg, Dresden and three German national parks. The first calculation starts when you open the fog or select a city, and future-dated points never open cells or count toward city levels. Cards and fog reflect new or deleted points and edited places or visits within an hour; selection, boundary and privacy-zone changes apply immediately.
+- Collect Benelux, Baltics and Scandinavia achievement sets by visiting their three member countries. Each set shows visited countries, dates and the countries still to explore, with public sharing available when enabled. Existing location history counts automatically.
+- Test a geocoding provider with your own coordinates in Instance settings, including providers with regional coverage. Leave both fields blank to use the existing default coordinates. (#3714)
+- Click a photo cluster on the map to browse its photos without zooming. The gallery shows 24 thumbnails per page, supports phones and keyboard navigation, and keeps photos with identical coordinates accessible at high zoom. (#3652)
+- The map keeps the point count and distance for the selected period visible, including custom times and empty ranges. Distance follows your km/mi setting. (#3257)
+- Dismiss a batch of flash messages with Close all notifications. Compact responsive messages keep individual dismissal, visible errors and keyboard controls. (#3765)
+- Add a trip stats line to posters made from a trip: switch on Trip stats in the poster studio's Text section to show the trip's total distance under the subtitle. It is off by default, follows your km/mi setting, and appears the same in the preview, PNG and PDF downloads, printed orders and posters saved to the gallery. (#3327)
+
+### Changed
+
+- Show geographic milestone cards as globes with continents, graticules and highlighted hemispheres, quarters or polar caps, including public previews.
+- Fog of War now follows the shared exploration cells. The per-point mode and the fog radius and threshold settings were removed.
+
+### Fixed
+
+- Full-history visit redetection now completes when legacy visits contain points without coordinates, preserving confirmed visits that have no usable observations (#3931).
+- Live visit detection keeps an ongoing visit and its points in place as new points arrive, instead of rewriting every point of the visit each time. Suggested visits keep their ID between detection runs. This greatly reduces database writes and index growth on busy instances.
+- Enrich photos places a video where its recording started. Video timestamps mark the end of the recording, so the scan now subtracts the video's duration before looking up your location history. (#3293)
+- Monthly and yearly digest emails no longer enter repeated delivery retries when SMTP is not configured (#3932).
+- Legacy areas with names longer than 255 characters now migrate to places without repeatedly failing, keeping their notes and visits (#3930).
+- Recalculating statistics no longer scans the whole cache to refresh the insights digest, which could exhaust cache connections on busy instances.
+- Tracks left with fewer than two points are now removed reliably when another job updated or deleted them at the same time.
+
 ## [1.19.0] - 2026-10-27, Berlin
 
 ### ⚠️ Upgrade notes
@@ -1610,7 +1953,7 @@ The Timeline Feature in Map V2 is now a feature capable to fully replace Google 
 - Fix reverse geocoding job failing on points with nil timestamp or lonlat.
 - Fix unsupported archive format generating Sentry noise instead of a user-friendly notification.
 - Fix deadlock in reverse geocoding places upsert under concurrent Sidekiq workers.
-- Reduce Redis disk I/O by relaxing RDB snapshot frequency. Previously the default `save 60 10000` rule caused a snapshot every ~60 seconds due to Sidekiq polling, generating tens of terabytes of disk writes over weeks. New defaults: snapshots every 15 minutes (10+ changes) or 5 minutes (100+ changes).
+- Reduce Redis disk I/O by relaxing RDB snapshot frequency. Previously the default `save 60 10000` rule caused a snapshot every ~60 seconds due to Sidekiq polling, generating tens of terabytes of disk writes over weeks. New defaults: a snapshot after 15 minutes (1+ change) or 5 minutes (10+ changes).
 - Reduce default Sidekiq concurrency from 10 to 5 threads. Most self-hosted instances don't need 10 workers and the extra threads increase Redis polling traffic.
 - Migration bug for version skippers. #2362
 

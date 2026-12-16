@@ -27,6 +27,21 @@ RSpec.describe MapMatching::Fingerprint do
     expect(digest).to eq(digest)
   end
 
+  it 'isolates retries by provider and quality policy' do
+    original = digest
+    allow(MapMatching::Provider).to receive(:name).and_return('chibigeo')
+    expect(digest).not_to eq(original)
+    previous = digest
+    stub_const('MapMatching::QualityPolicy::VERSION', 100)
+    expect(digest).not_to eq(previous)
+  end
+
+  it 'ignores stationary presence samples like the recorded path' do
+    original = digest
+    create(:point, user:, track:, timestamp: 105, motion_data: { action: 'stationary_presence' })
+    expect(digest).to eq(original)
+  end
+
   it 'changes with point coordinates, timestamps, accuracy, boundaries, or mode' do
     original = digest
 

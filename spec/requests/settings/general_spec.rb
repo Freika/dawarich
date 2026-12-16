@@ -62,6 +62,33 @@ RSpec.describe 'settings/general', type: :request do
         expect(page.at_css('select[name="first_day_of_week"] option[selected]')['value']).to eq('sunday')
       end
 
+      it 'preserves the effective timezone when a new user submits the rendered form' do
+        effective_timezone = user.timezone_iana
+        get settings_general_index_url
+
+        select = Nokogiri::HTML(response.body).at_css('select[name="timezone"]')
+        selected = select.at_css('option[selected]') || select.at_css('option')
+        expect(selected['value']).to eq(effective_timezone)
+
+        patch settings_general_path, params: { timezone: selected['value'], date_format: 'yyyy-mm-dd' }
+
+        get settings_general_index_url
+        select = Nokogiri::HTML(response.body).at_css('select[name="timezone"] option[selected]')
+        expect(select['value']).to eq(effective_timezone)
+      end
+
+      it 'keeps a saved timezone that Rails does not name selected through a form submit' do
+        user.update!(settings: { 'timezone' => 'America/Vancouver' })
+        get settings_general_index_url
+
+        select = Nokogiri::HTML(response.body).at_css('select[name="timezone"]')
+        expect(select.at_css('option[selected]')['value']).to eq('America/Vancouver')
+
+        patch settings_general_path, params: { timezone: select.at_css('option[selected]')['value'] }
+
+        expect(user.reload.settings['timezone']).to eq('America/Vancouver')
+      end
+
       it 'shows a not-configured notice instead of preferences when SMTP is unset' do
         allow(ENV).to receive(:[]).with('SMTP_SERVER').and_return(nil)
 
@@ -182,6 +209,41 @@ RSpec.describe 'settings/general', type: :request do
         expect(user.reload.settings['date_format']).to eq('yyyy-mm-dd')
         expect(user.settings).not_to have_key('time_format')
         expect(user.settings).not_to have_key('first_day_of_week')
+      end
+    end
+
+    describe 'Find trips automatically' do
+      it 'shows the trip detection toggle, checked by default' do
+        get settings_general_index_url
+
+        toggle = Nokogiri::HTML(response.body).at_css('input[type="checkbox"][name="trip_detection_enabled"]')
+        expect(toggle).to be_present
+        expect(toggle['checked']).to be_present
+      end
+
+      it 'switches trip detection off and removes no Detected Trip' do
+        trip = create(:trip, user:, origin: :detected)
+
+        patch settings_general_path, params: { trip_detection_enabled: '0' }
+
+        expect(user.reload.settings['trip_detection_enabled']).to be(false)
+        expect(user.safe_settings.trip_detection_enabled?).to be(false)
+        expect(Trip.exists?(trip.id)).to be(true)
+      end
+
+      it 'schedules Trip Detection when it is switched back on' do
+        user.update!(settings: user.settings.merge('trip_detection_enabled' => false))
+        clear_trip_detection_schedule(user.id)
+
+        expect { patch settings_general_path, params: { trip_detection_enabled: '1' } }
+          .to have_enqueued_job(Trips::DetectJob).with(user.id).at(a_value > Time.current)
+        expect(user.reload.safe_settings.trip_detection_enabled?).to be(true)
+      end
+
+      it 'does not run Trip Detection when the page is saved while it stays on' do
+        clear_trip_detection_schedule(user.id)
+        expect { patch settings_general_path, params: { trip_detection_enabled: '1' } }
+          .not_to have_enqueued_job(Trips::DetectJob)
       end
     end
 

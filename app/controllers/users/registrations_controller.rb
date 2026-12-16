@@ -4,15 +4,18 @@ class Users::RegistrationsController < Devise::RegistrationsController
   include UtmTrackable
   include PendingImportClaimable
   include AccountDeletionConfirmable
+  include SignupLocalePersistable
 
-  prepend_before_action :handle_logged_in_with_ticket, only: :new
+  before_action :redirect_to_first_admin_setup, only: %i[new]
   before_action :set_invitation, only: %i[new create]
   before_action :check_registration_allowed, only: %i[new create]
   before_action :store_utm_params, only: %i[new], unless: -> { DawarichSettings.self_hosted? }
   before_action :store_gads_linker, only: %i[new], unless: -> { DawarichSettings.self_hosted? }
 
   def new
-    session[:pending_import_ticket] = params[:import_ticket] if params[:import_ticket].present?
+    # Only seed the ticket for an anonymous signup flow. A logged-in user's GET
+    # must never stash (or claim) a ticket — that was the cross-site-GET claim.
+    session[:pending_import_ticket] = params[:import_ticket] if params[:import_ticket].present? && !user_signed_in?
 
     build_resource({})
 
@@ -105,14 +108,18 @@ class Users::RegistrationsController < Devise::RegistrationsController
     resource.skip_auto_trial = true if @signup_variant == 'reverse_trial'
   end
 
+  # An account created through a provider has a random password nobody knows, so
+  # it may edit its profile without one; email and password changes still need it.
   def update_resource(resource, params)
-    return super unless resource.oauth_user?
+    return super if !resource.oauth_user? || credential_change?(resource, params)
 
-    if params[:password].present?
-      resource.update(params.except(:current_password))
-    else
-      resource.update_without_password(params)
-    end
+    resource.update_without_password(params.except(:current_password))
+  end
+
+  def credential_change?(resource, params)
+    params[:password].present? ||
+      # Normalise like Devise (strip + downcase); casecmp? folds "ß" to "ss" and would miss a real change.
+      (params.key?(:email) && params[:email].to_s.strip.downcase != resource.email)
   end
 
   def after_sign_up_path_for(resource)
@@ -129,31 +136,11 @@ class Users::RegistrationsController < Devise::RegistrationsController
 
   private
 
-  def handle_logged_in_with_ticket
-    return unless user_signed_in? && params[:import_ticket].present?
-
-    session[:pending_import_ticket] = params[:import_ticket]
-    claim_pending_import_for(current_user)
-
-    redirect_to imports_path
-  end
-
   def post_signup_setup(resource)
     assign_utm_params(resource)
     attribute_partnero_signup(resource)
     store_signup_intent(resource)
     accept_invitation_for_user(resource) if @invitation
-  end
-
-  # Only a language the reader actually picked is worth pinning to the account.
-  # Recording the default here would answer `suggested_locale`'s "has the reader
-  # chosen?" question for every new account, so someone signing up from a French
-  # browser would never be offered French again.
-  def persist_signup_locale(resource)
-    return if supported_locale(params[:locale]).nil? && session[:locale].blank?
-
-    resource.settings = (resource.settings || {}).merge('locale' => I18n.locale.to_s)
-    resource.save!
   end
 
   def manager_checkout_url(user)
@@ -210,9 +197,12 @@ class Users::RegistrationsController < Devise::RegistrationsController
   def accept_invitation_for_user(user)
     return unless @invitation&.can_be_accepted?
 
+    # The sign-up flash set afterwards replaces the family one below, so the
+    # notification is the confirmation the new member actually sees.
     service = Families::AcceptInvitation.new(
       invitation: @invitation,
-      user: user
+      user: user,
+      welcome_notification: true
     )
 
     if service.call

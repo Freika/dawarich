@@ -23,6 +23,10 @@ class Visit < ApplicationRecord
   after_commit :cleanup_place_if_orphan, on: %i[update destroy], if: :left_active_state?
   after_commit :bust_timeline_month_summary_cache, unless: -> { demo? && previously_new_record? }
 
+  # Editing a visit's times must move its duration with them (#4116). A caller
+  # that sets the duration itself, like detection or merging, keeps its value.
+  before_validation :sync_duration_with_times, if: :times_changed_without_duration?
+
   validates :started_at, :ended_at, :duration, :status, presence: true
 
   validates :ended_at, comparison: { greater_than: :started_at }
@@ -68,6 +72,11 @@ class Visit < ApplicationRecord
     deleted_at.present?
   end
 
+  # The opposite of the active scope.
+  def tombstone?
+    soft_deleted? || declined?
+  end
+
   def confidence_band
     return nil if confidence.nil?
     return :high if confidence >= 70
@@ -103,19 +112,6 @@ class Visit < ApplicationRecord
         #{connection.quote(DEFAULT_NAME)}
       )
     SQL
-  end
-
-  # in meters
-  def default_radius
-    return area&.radius if area.present?
-
-    radius = points.map do |point|
-      Geocoder::Calculations.distance_between(
-        center, [point.lat, point.lon], units: user.safe_settings.distance_unit.to_sym
-      )
-    end.max
-
-    radius && radius >= 15 ? radius : 15
   end
 
   def center
@@ -188,12 +184,20 @@ class Visit < ApplicationRecord
   def bust_timeline_month_summary_cache
     return unless user
 
-    tz = user.safe_settings.timezone.presence || 'UTC'
     spans = [[started_at, ended_at], [started_at_before_last_save, ended_at_before_last_save]]
-
-    spans.select(&:first).flat_map { |from, to| Timeline::MonthSummary.months_spanning(from, to, tz) }
-         .uniq.each { |month_start| Rails.cache.delete(Timeline::MonthSummary.cache_key_for(user, month_start)) }
+    Timeline::MonthSummary.expire(user, spans)
   rescue StandardError => e
     Rails.logger.warn("[Visit##{id}] timeline month cache bust failed: #{e.class}: #{e.message}")
+  end
+
+  def times_changed_without_duration?
+    (will_save_change_to_started_at? || will_save_change_to_ended_at?) && !will_save_change_to_duration?
+  end
+
+  # Whole minutes, as Visits::Create stores them.
+  def sync_duration_with_times
+    return if started_at.blank? || ended_at.blank?
+
+    self.duration = ((ended_at - started_at) / 60).to_i
   end
 end

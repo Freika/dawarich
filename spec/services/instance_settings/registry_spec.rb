@@ -10,7 +10,8 @@ RSpec.describe InstanceSettings::Registry do
         :nominatim_api_host, :nominatim_api_key, :nominatim_api_use_https,
         :geoapify_api_key, :locationiq_api_key,
         :reverse_geocoding_rps, :store_geodata,
-        :atlas_url, :map_matching_provider, :map_matching_api_key, :map_matching_enabled
+        :atlas_url, :map_matching_provider, :map_matching_api_key, :map_matching_enabled,
+        :import_max_file_size_mb, :kml_max_file_size_mb
       )
     end
   end
@@ -26,6 +27,12 @@ RSpec.describe InstanceSettings::Registry do
       expect(described_class.fetch(:reverse_geocoding_rps).env_var).to eq('REVERSE_GEOCODING_RPS')
       expect(described_class.fetch(:atlas_url).env_var).to eq('ATLAS_URL')
       expect(described_class.fetch(:map_matching_enabled).env_var).to eq('MAP_MATCHING_ENABLED')
+    end
+
+    it 'leaves the import limits to the admin page, with no variable to pin them' do
+      expect(described_class.fetch(:import_max_file_size_mb).env_var).to be_nil
+      expect(described_class.fetch(:kml_max_file_size_mb).env_var).to be_nil
+      expect(described_class.env_vars).not_to include(nil)
     end
   end
 

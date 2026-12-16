@@ -4,14 +4,14 @@ require 'swagger_helper'
 
 RSpec.describe 'Digests API', type: :request do
   let(:user) { create(:user) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
 
   path '/api/v1/digests' do
     get 'Lists all yearly digests' do
       tags 'Digests'
       description 'Returns all yearly digests for the authenticated user and available years for generation'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'digests found' do
         schema type: :object,
@@ -41,7 +41,7 @@ RSpec.describe 'Digests API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end
@@ -52,7 +52,7 @@ RSpec.describe 'Digests API', type: :request do
       description 'Queues generation of a yearly digest for the specified year'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :digest_params, in: :body, schema: {
         type: :object,
         properties: {
@@ -80,7 +80,7 @@ RSpec.describe 'Digests API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:digest_params) { { year: 2024 } }
 
         run_test!
@@ -95,7 +95,7 @@ RSpec.describe 'Digests API', type: :request do
       tags 'Digests'
       description 'Returns detailed digest data for a specific year'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :distance_unit, in: :query, type: :string, required: false,
                 description: 'Distance unit: km or mi (defaults to user setting)'
 
@@ -193,7 +193,7 @@ RSpec.describe 'Digests API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:year) { 2024 }
 
         run_test!
@@ -203,7 +203,7 @@ RSpec.describe 'Digests API', type: :request do
     delete 'Deletes a yearly digest' do
       tags 'Digests'
       description 'Deletes the digest for the specified year'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '204', 'digest deleted' do
         let!(:digest) do
@@ -226,7 +226,7 @@ RSpec.describe 'Digests API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:year) { 2024 }
 
         run_test!

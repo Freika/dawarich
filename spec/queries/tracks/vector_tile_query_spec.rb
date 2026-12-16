@@ -36,7 +36,8 @@ RSpec.describe Tracks::VectorTileQuery do
   def feature_rows(z:, x:, y:, scope: user.tracks, clip_points_scope: nil, clip_import_id: nil,
                    clip_start_at: nil, clip_end_at: nil, use_matched_path: false)
     described_class.new(scope:, z:, x:, y:, clip_points_scope:, clip_import_id:,
-                        clip_start_at:, clip_end_at:, use_matched_path:).feature_rows
+                        clip_start_at:, clip_end_at:, use_matched_path:,
+                        privacy_zone_masker: Maps::PrivacyZoneMasker.none).feature_rows
   end
   # rubocop:enable Naming/MethodParameterName
 
@@ -78,6 +79,11 @@ RSpec.describe Tracks::VectorTileQuery do
       rows = feature_rows(z: 10, x: 512, y: 511, use_matched_path: true)
 
       expect(rows.map { |row| row['id'].to_i }).to contain_exactly(matched_inside.id, fallback_inside.id)
+
+      ranged = feature_rows(z: 10, x: 512, y: 511, use_matched_path: true, clip_points_scope: user.points,
+                            clip_start_at: user.tracks.minimum(:start_at) - 1.day,
+                            clip_end_at: user.tracks.maximum(:end_at) + 1.day)
+      expect(ranged.pluck('id')).to contain_exactly(matched_inside.id, fallback_inside.id)
     end
 
     it 'does not let unmatched tracks outside the tile consume the per-tile limit' do
@@ -186,6 +192,8 @@ RSpec.describe Tracks::VectorTileQuery do
       range_end = range_start.end_of_day
       track = create_track_at(
         [[10, 10], [500, 500], [2_000, 2_000], [3_000, 3_000]],
+        matched_path: 'MULTILINESTRING((3 3, 4 4))', map_matching_status: :matched,
+        map_matching_input_digest: 'current',
         start_at: Time.utc(2024, 9, 14), end_at: range_start + 11.hours
       )
       link_points(track, [
@@ -197,7 +205,7 @@ RSpec.describe Tracks::VectorTileQuery do
       scope = user.tracks.where('end_at >= ? AND start_at <= ?', range_start, range_end)
 
       row = feature_rows(z: 10, x: 512, y: 511, scope:, clip_points_scope: user.points,
-                         clip_start_at: range_start, clip_end_at: range_end).sole
+                         clip_start_at: range_start, clip_end_at: range_end, use_matched_path: true).sole
       xmin = ActiveRecord::Base.connection.select_value(
         Track.sanitize_sql_array(['SELECT ST_XMin(?::geometry)', row['geom']])
       ).to_f
@@ -246,11 +254,11 @@ RSpec.describe Tracks::VectorTileQuery do
 
   describe 'coordinate validation and timeout' do
     it 'raises on invalid tile coordinates' do
-      expect { described_class.new(scope: user.tracks, z: -1, x: 0, y: 0).call }
+      expect { described_class.new(scope: user.tracks, z: -1, x: 0, y: 0, privacy_zone_masker: Maps::PrivacyZoneMasker.none).call }
         .to raise_error(Tracks::VectorTileQuery::InvalidTileCoordinatesError)
-      expect { described_class.new(scope: user.tracks, z: 2, x: 4, y: 0).call }
+      expect { described_class.new(scope: user.tracks, z: 2, x: 4, y: 0, privacy_zone_masker: Maps::PrivacyZoneMasker.none).call }
         .to raise_error(Tracks::VectorTileQuery::InvalidTileCoordinatesError)
-      expect { described_class.new(scope: user.tracks, z: 'abc', x: 0, y: 0).call }
+      expect { described_class.new(scope: user.tracks, z: 'abc', x: 0, y: 0, privacy_zone_masker: Maps::PrivacyZoneMasker.none).call }
         .to raise_error(Tracks::VectorTileQuery::InvalidTileCoordinatesError)
     end
 
@@ -261,7 +269,7 @@ RSpec.describe Tracks::VectorTileQuery do
       slow_scope = user.tracks.where('(SELECT pg_sleep(0.3)) IS NOT NULL')
 
       expect do
-        described_class.new(scope: slow_scope, z: 10, x: 512, y: 511).call
+        described_class.new(scope: slow_scope, z: 10, x: 512, y: 511, privacy_zone_masker: Maps::PrivacyZoneMasker.none).call
       end.to raise_error(ActiveRecord::QueryCanceled)
     end
   end
@@ -316,7 +324,7 @@ RSpec.describe Tracks::VectorTileQuery do
     it 'reports feature_count and an unreachable limit' do
       create_track_at([[10, 10], [500, 500]])
 
-      result = described_class.new(scope: user.tracks, z: 10, x: 512, y: 511).call
+      result = described_class.new(scope: user.tracks, z: 10, x: 512, y: 511, privacy_zone_masker: Maps::PrivacyZoneMasker.none).call
 
       expect(result.feature_count).to eq(1)
       expect(result.limit).to eq(Tracks::VectorTileQuery::TRACKS_PER_TILE_LIMIT)

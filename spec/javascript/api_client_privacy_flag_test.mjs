@@ -1,18 +1,7 @@
 import assert from "node:assert/strict"
-import { readFile } from "node:fs/promises"
 import test from "node:test"
 
-let source = await readFile(
-  new URL(
-    "../../app/javascript/maps_maplibre/services/api_client.js",
-    import.meta.url,
-  ),
-  "utf8",
-)
-source = source.replace(/^import .*\n/gm, "")
-const { ApiClient } = await import(
-  `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
-)
+import { ApiClient } from "maps_maplibre/services/api_client"
 
 async function requestedUrls(calls) {
   const requests = []
@@ -27,7 +16,7 @@ async function requestedUrls(calls) {
     }
   }
   try {
-    const client = new ApiClient("test-key")
+    const client = new ApiClient()
     for (const call of calls) {
       try {
         await call(client)
@@ -48,6 +37,7 @@ test("every map read asks the server to mask privacy zones", async () => {
     (c) => c.fetchPoints(range),
     (c) => c.fetchFogHexagons(range),
     (c) => c.fetchHistoryBounds(range),
+    (c) => c.fetchRangeStatistics(range),
     (c) => c.fetchVisitsPage(range),
     (c) => c.fetchPlacesPage(),
     (c) => c.fetchPhotos(range),
@@ -55,9 +45,10 @@ test("every map read asks the server to mask privacy zones", async () => {
     (c) => c.fetchTrackWithSegments(7),
     (c) => c.fetchTrackPointsPage(7),
     (c) => c.fetchTimeline(range),
+    (c) => c.fetchFlights(range),
   ])
 
-  assert.equal(requests.length, 10)
+  assert.equal(requests.length, 12)
   for (const url of requests) {
     assert.equal(
       url.searchParams.get("mask_privacy_zones"),
@@ -132,7 +123,7 @@ test("an area selection over the point cap reports it was truncated", async () =
     max_latitude: 2,
   }
   try {
-    const client = new ApiClient("test-key")
+    const client = new ApiClient()
     globalThis.fetch = respond("3")
     assert.deepEqual(await client.fetchPointsInArea(bbox), {
       points: [{ id: 1 }],
@@ -170,7 +161,7 @@ test("privacy zones come back as the shifted masked areas with the fingerprint h
     ],
   })
   try {
-    const result = await new ApiClient("test-key").fetchPrivacyZones()
+    const result = await new ApiClient().fetchPrivacyZones()
 
     assert.deepEqual(result, {
       zones: [{ lon: 13.502, lat: 52.401, radiusMeters: 430 }],
@@ -187,7 +178,7 @@ test("a failed zone request leaves the map without zones instead of failing", as
     throw new Error("offline")
   }
   try {
-    assert.deepEqual(await new ApiClient("test-key").fetchPrivacyZones(), {
+    assert.deepEqual(await new ApiClient().fetchPrivacyZones(), {
       zones: [],
       fingerprint: null,
       failed: true,

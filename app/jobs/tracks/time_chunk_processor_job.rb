@@ -64,11 +64,20 @@ class Tracks::TimeChunkProcessorJob < ApplicationJob
   end
 
   def load_chunk_points
-    # tracker_id reads through each point's source; preloading keeps the
-    # per-chunk grouping at one dimension query instead of one per point.
+    # A sibling import can enqueue a chunk covering this phone export while
+    # extraction is still claiming its activities. Keep unrelated points eligible.
+    phone_imports = user.imports.google_phone_takeout
+    deferred = phone_imports.where(<<~SQL.squish, Import::EXTRACTION_STALE_AFTER.ago.iso8601)
+      additional_data_extraction ->> 'generate_tracks' = 'true'
+      AND COALESCE((additional_data_extraction ->> 'started_at')::timestamptz, updated_at AT TIME ZONE 'UTC') > ?
+    SQL
+    reserved = phone_imports.processing.or(deferred)
+
+    # Preload sources so grouping by tracker_id takes one dimension query per chunk.
     user.points
         .not_anomaly
-        .select(:id, :timestamp, :lonlat, :source_id, :tracker_id, :track_id)
+        .where('points.import_id IS NULL OR points.import_id NOT IN (?)', reserved.select(:id))
+        .select(:id, :timestamp, :lonlat, :source_id, :tracker_id, :track_id, :motion_data)
         .where(timestamp: chunk_data[:buffer_start_timestamp]..chunk_data[:buffer_end_timestamp])
         .order(:timestamp)
         .preload(:source)
@@ -87,6 +96,8 @@ class Tracks::TimeChunkProcessorJob < ApplicationJob
           .group_by { |p| p.tracker_id.to_s }
           .values
           .flat_map { |bucket| split_points_into_segments_geocoder(bucket) }
+          .map { |segment| segment.reject(&:stationary_presence?) }
+          .select { |segment| segment.size >= 2 }
   end
 
   def untracked_runs(segment)
@@ -155,5 +166,13 @@ class Tracks::TimeChunkProcessorJob < ApplicationJob
 
   def stationary_radius_meters
     @stationary_radius_meters ||= Tracks::StationaryStops.radius_for(user)
+  end
+
+  def stop_thresholds
+    @stop_thresholds ||= Tracks::StationaryStops.thresholds_for(user, time_threshold_minutes * 60)
+  end
+
+  def day_boundary
+    @day_boundary ||= Tracks::DayBoundary.new(user)
   end
 end

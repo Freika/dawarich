@@ -17,9 +17,7 @@ describe 'Users Two-Factor API', type: :request do
                   'call until 2FA is confirmed via `/two_factor/confirm`. Requires the user\'s current password.'
       consumes 'application/json'
       produces 'application/json'
-      security [bearer_auth: []]
-      parameter name: 'Authorization', in: :header, type: :string, required: true,
-                description: 'Bearer token in the format: Bearer {api_key}'
+      security [{ bearer_auth: [] }]
       parameter name: :payload, in: :body, schema: {
         type: :object,
         properties: { password: { type: :string, format: :password } },
@@ -66,9 +64,7 @@ describe 'Users Two-Factor API', type: :request do
                   'On success, enables 2FA and returns single-use backup codes.'
       consumes 'application/json'
       produces 'application/json'
-      security [bearer_auth: []]
-      parameter name: 'Authorization', in: :header, type: :string, required: true,
-                description: 'Bearer token in the format: Bearer {api_key}'
+      security [{ bearer_auth: [] }]
       parameter name: :payload, in: :body, schema: {
         type: :object,
         properties: {
@@ -113,9 +109,7 @@ describe 'Users Two-Factor API', type: :request do
       description 'Replaces all existing backup codes with a fresh set. Requires the user\'s current password.'
       consumes 'application/json'
       produces 'application/json'
-      security [bearer_auth: []]
-      parameter name: 'Authorization', in: :header, type: :string, required: true,
-                description: 'Bearer token in the format: Bearer {api_key}'
+      security [{ bearer_auth: [] }]
       parameter name: :payload, in: :body, schema: {
         type: :object,
         properties: { password: { type: :string, format: :password } },
@@ -148,9 +142,7 @@ describe 'Users Two-Factor API', type: :request do
                   'the current password AND a valid TOTP code (or unused backup code).'
       consumes 'application/json'
       produces 'application/json'
-      security [bearer_auth: []]
-      parameter name: 'Authorization', in: :header, type: :string, required: true,
-                description: 'Bearer token in the format: Bearer {api_key}'
+      security [{ bearer_auth: [] }]
       parameter name: :payload, in: :body, schema: {
         type: :object,
         properties: {

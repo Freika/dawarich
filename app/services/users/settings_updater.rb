@@ -6,7 +6,11 @@ module Users
   # allowlist changes (the former threshold settings are gone — the detection
   # pipeline tunes itself).
   class SettingsUpdater
+    include UrlValidatable
+
     Result = Struct.new(:success?, :error, :recalculation_triggered?, keyword_init: true)
+
+    INTEGRATION_URL_KEYS = %w[immich_url photoprism_url airtrail_url teslamate_url].freeze
 
     MODES_KEY = 'enabled_transportation_modes'
     CITY_THRESHOLD_KEY = 'min_minutes_spent_in_city'
@@ -17,7 +21,8 @@ module Users
 
     def initialize(user, settings_params)
       @user = user
-      @settings_params = settings_params
+      @settings_params =
+        user.plan_restricted? ? PlanSettingsGate.writable(settings_params, user.settings_hash) : settings_params
       @old_enabled_modes = user.settings_hash[MODES_KEY]&.dup
       @old_city_threshold = normalized_city_threshold(user.settings_hash[CITY_THRESHOLD_KEY])
     end
@@ -30,6 +35,10 @@ module Users
       return locked_result if recalculation_in_progress?
       return invalid_allowlist_result if invalid_allowlist?
 
+      blocked = blocked_integration_url_result
+      return blocked if blocked
+
+      @settings_params = IntegrationSettingKeys.guard_url_changes(@settings_params, @user.settings)
       apply_settings
       return failure_result unless @user.save
 
@@ -66,6 +75,26 @@ module Users
       )
     end
 
+    # Apply the same SSRF blocklist the web Settings::Update enforces, so the API
+    # writer cannot store an internal/loopback integration URL.
+    def blocked_integration_url_result
+      INTEGRATION_URL_KEYS.each do |key|
+        raw = @settings_params[key] || @settings_params[key.to_sym]
+        next if raw.blank?
+
+        begin
+          validate_integration_url!(raw)
+        rescue UrlValidatable::BlockedUrlError => e
+          return Result.new(
+            success?: false,
+            error: I18n.t('services.settings.update.not_allowed', setting: key.humanize, message: e.message),
+            recalculation_triggered?: false
+          )
+        end
+      end
+      nil
+    end
+
     def apply_settings
       @settings_params.each do |key, value|
         next if key.to_s == 'timezone' && !ActiveSupport::TimeZone[value]
@@ -80,8 +109,6 @@ module Users
           @user.settings[key] = value
         end
       end
-
-      sanitize_gated_layers if @user.plan_restricted?
     end
 
     # The `maps` hash may still carry legacy Map v1 keys (name, url,
@@ -89,8 +116,6 @@ module Users
     # so an API update from the map panel can't clobber other keys.
     def merge_maps_settings(value)
       incoming = value.to_h
-      incoming = incoming.except('hidden_tile_categories', 'disabled_poi_groups') if @user.plan_restricted?
-
       @user.settings['maps'] = (@user.settings['maps'] || {}).merge(incoming)
     end
 
@@ -110,13 +135,6 @@ module Users
 
       id = raw.strip
       id if id.present? && id.length <= MAX_INSTALL_ID_LENGTH
-    end
-
-    def sanitize_gated_layers
-      if @user.settings.key?('enabled_map_layers')
-        @user.settings['enabled_map_layers'] -= Users::SafeSettings::GATED_MAP_LAYERS
-      end
-      @user.settings['globe_projection'] = false if @settings_params.key?('globe_projection')
     end
 
     def trigger_recalculation_if_needed

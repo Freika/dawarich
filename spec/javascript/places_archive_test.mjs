@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import test from "node:test"
+import { ApiClient } from "maps_maplibre/services/api_client"
 
 const read = (path) =>
   readFile(new URL(`../../app/javascript/${path}`, import.meta.url), "utf8")
@@ -9,9 +10,6 @@ const load = (source) =>
   import(
     `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
   )
-const { ApiClient } = await load(
-  strip(await read("maps_maplibre/services/api_client.js")),
-)
 const { PlacesManager } = await load(`
   const SettingsManager = { updateSetting() {} }
   ${strip(await read("controllers/maps/maplibre/places_tag_filters.js")).replace(/^export /gm, "")}
@@ -106,7 +104,7 @@ test("map refreshes retain the archived toggle and tag selection", async () => {
   settings.showArchivedPlaces = true
   settings.pointsVisible = false
   settings.placesTagFilters = [11, "untagged"]
-  const loader = new DataLoader(api, "test-key", settings)
+  const loader = new DataLoader(api, settings)
   await loader.fetchMapData("2026-10-01", "2026-10-27")
   assert.deepEqual(requests, [
     { tag_ids: [11, "untagged"], includeArchived: true },
@@ -130,7 +128,7 @@ test("places API combines active and paginated archived results with tags and pr
     }
   }
   try {
-    const places = await new ApiClient("test-key").fetchPlaces({
+    const places = await new ApiClient().fetchPlaces({
       tag_ids: [11, "untagged"],
       includeArchived: true,
     })

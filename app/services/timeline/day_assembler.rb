@@ -3,12 +3,15 @@
 module Timeline
   class DayAssembler
     include VisitEntries
+    include NoteEntries
     include DayBounds
 
     # Hard cap on the requested window. The UI consumes day-by-day; ranges
     # this large would otherwise materialize thousands of LINESTRINGs in
     # memory just to compute bounds.
-    MAX_RANGE = 31.days
+    # Calendar days, both ends counted: what "Last month" comes to at its
+    # longest, and the API's 31-day range when it does not start at midnight.
+    MAX_DAYS = 32
 
     PHANTOM_STATIONARY_DISTANCE_M = 100
 
@@ -21,7 +24,7 @@ module Timeline
     # the day chips — a 200 m jog across a parking lot is not a story.
     CHIP_MIN_DISTANCE = 0.5
 
-    def initialize(user, start_at:, end_at:, distance_unit: 'km', privacy_zone_masker: nil)
+    def initialize(user, privacy_zone_masker:, start_at: nil, end_at: nil, distance_unit: 'km')
       @user = user
       @privacy_zone_masker = privacy_zone_masker
       @start_at = start_at.present? ? Time.zone.parse(start_at) : nil
@@ -31,12 +34,14 @@ module Timeline
 
     def call
       return [] if start_at.nil? || end_at.nil?
-      return [] if (end_at - start_at) > MAX_RANGE
+      # Counted in days, not seconds: a month with a clock change is still a month.
+      return [] if (end_at.to_date - start_at.to_date).to_i >= MAX_DAYS
 
       visits = fetch_visits
       tracks = fetch_tracks
+      notes = fetch_notes
 
-      return [] if visits.empty? && tracks.empty?
+      return [] if visits.empty? && tracks.empty? && notes.empty?
 
       @segment_stats = load_segment_stats(tracks)
 
@@ -44,8 +49,9 @@ module Timeline
       @visit_point_centers = Visits::PointCenters.new(user, visit_ids: ids,
                                                           privacy_zone_masker: @privacy_zone_masker).call
       @visit_point_counts = Point.where(visit_id: visits.map(&:id)).group(:visit_id).count
+      @local_timezones = Timezones::Lookup.call(local_zone_coordinates(visits, tracks))
 
-      days = group_by_day(visits, tracks)
+      days = group_by_day(visits, tracks, notes)
       build_days(days)
     end
 
@@ -71,6 +77,20 @@ module Timeline
           .order(start_at: :asc)
     end
 
+    def local_zone_coordinates(visits, tracks)
+      coordinates = visits.to_h { |visit| [[:visit, visit.id], visit_location(visit)] }
+      tracks.each { |track| coordinates[[:track, track.id]] = journey_start(track) }
+      coordinates
+    end
+
+    def journey_start(track)
+      start = track.original_path&.start_point
+      return unless start
+      return if @privacy_zone_masker&.in_zone?(start.x, start.y)
+
+      [start.x, start.y]
+    end
+
     # Two grouped sums over the whole window's segments: per-track moving
     # seconds (any non-stationary movement, however uncertain) and per-track
     # per-mode confident distances for the day chips.
@@ -89,18 +109,17 @@ module Timeline
       }
     end
 
-    def group_by_day(visits, tracks)
+    def group_by_day(visits, tracks, notes)
       Time.use_zone(timezone) do
         grouped = {}
         window = start_at.in_time_zone.to_date..end_at.in_time_zone.to_date
 
         visits.each do |visit|
-          TrackDayShares.shares_between(visit.started_at, visit.ended_at, timezone).each do |day_key, fraction|
+          TrackDayShares.shares_between(visit.started_at, visit.ended_at, timezone).each_key do |day_key|
             next unless window.cover?(day_key)
 
             grouped[day_key] ||= empty_day_bucket
             grouped[day_key][:visits] << visit
-            grouped[day_key][:visit_shares][visit.id] = fraction
           end
         end
 
@@ -116,12 +135,19 @@ module Timeline
           end
         end
 
+        notes.each do |note|
+          day_key = note.noted_at.in_time_zone.to_date
+          next unless window.cover?(day_key)
+
+          (grouped[day_key] ||= empty_day_bucket)[:notes] << note
+        end
+
         grouped.sort_by(&:first)
       end
     end
 
     def empty_day_bucket
-      { visits: [], tracks: [], originating_tracks: [], track_shares: {}, visit_shares: {} }
+      { visits: [], tracks: [], originating_tracks: [], track_shares: {}, notes: [] }
     end
 
     def build_days(days)
@@ -130,11 +156,13 @@ module Timeline
 
     def build_day(date, data)
       entries = interleave(date, data, data[:track_shares])
+      summary = build_summary(date, data[:visits], data[:tracks], data[:track_shares])
       {
         date: date.to_s,
-        summary: build_summary(data[:visits], data[:tracks], data[:track_shares], data[:visit_shares]),
+        summary: summary.merge(facts: facts_line(data[:visits], summary[:total_distance])),
         bounds: build_bounds(data[:visits], data[:originating_tracks]),
-        entries: entries
+        entries: entries,
+        notes: data[:notes].map { |note| build_note_entry(note) }
       }
     end
 
@@ -176,6 +204,7 @@ module Timeline
         speed_unit: speed_unit_label,
         elevation_gain: track.elevation_gain,
         elevation_loss: track.elevation_loss,
+        local_timezone: @local_timezones&.dig([:track, track.id]),
         continuation_of_date: continuation ? start_day.to_s : nil,
         day_distance: continuation ? convert_distance(track.distance.to_f * day_share) : nil,
         day_duration: continuation ? (track.duration.to_f * day_share).round : nil,
@@ -192,15 +221,13 @@ module Timeline
       (moving.to_f * day_share).round
     end
 
-    def build_summary(visits, tracks, track_shares, visit_shares)
-      total_distance_m = tracks.sum { |t| t.distance.to_f * track_shares.fetch(t.id, 1.0) }
+    def build_summary(date, visits, tracks, track_shares)
       # Asymmetry with fetch_tracks is intentional: stationary tracks with >=100m
-      # still surface in the timeline as "🛑 stayed" rows, but their duration must
-      # not contribute to "time_moving_minutes" — "stayed" is not "moving".
+      # still surface in the timeline as "🛑 stayed" rows, but their distance and
+      # duration must not count towards the day's movement — "stayed" is not "moving".
       moving_tracks = tracks.reject { |t| t.dominant_mode == 'stationary' }
-      moving_seconds = moving_tracks.sum { |t| t.duration.to_f * track_shares.fetch(t.id, 1.0) }
-      # NOTE: visit.duration is stored in MINUTES (see Visits::Creator / Visits::Create).
-      stationary_minutes = visits.sum { |v| (v.duration * visit_shares.fetch(v.id, 1.0)).round }
+      total_distance_m = moving_tracks.sum { |t| t.distance.to_f * track_shares.fetch(t.id, 1.0) }
+      moving_seconds, staying_seconds = elapsed_seconds(date, moving_tracks, visits)
       status_counts = visits.group_by(&:status).transform_values(&:size)
 
       {
@@ -208,12 +235,24 @@ module Timeline
         distance_unit: distance_unit,
         places_visited: visits.flat_map(&:place_id).compact.uniq.length,
         time_moving_minutes: (moving_seconds / 60.0).round,
-        time_stationary_minutes: stationary_minutes,
+        time_stationary_minutes: (staying_seconds / 60.0).round,
         suggested_count: status_counts.fetch('suggested', 0),
         confirmed_count: status_counts.fetch('confirmed', 0),
         declined_count: status_counts.fetch('declined', 0),
-        mode_distances: mode_distances_for(tracks, track_shares)
+        mode_distances: mode_distances_for(moving_tracks, track_shares)
       }
+    end
+
+    def elapsed_seconds(date, moving_tracks, visits)
+      tracks = day_spans(date, moving_tracks.map { |track| [track.start_at, track.end_at] })
+      stays = day_spans(date, visits.map { |visit| [visit.started_at, visit.ended_at] })
+      staying = TimeSpans.seconds(stays)
+
+      [TimeSpans.seconds(tracks + stays) - staying, staying]
+    end
+
+    def day_spans(date, spans)
+      TimeSpans.clip(spans, date.in_time_zone(timezone), (date + 1).in_time_zone(timezone))
     end
 
     def mode_distances_for(tracks, track_shares)

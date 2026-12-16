@@ -114,6 +114,42 @@ RSpec.describe 'Users::AppleOauth', type: :request do
       expect(response).to redirect_to(root_path)
     end
 
+    it 'restores key confirmation through OTP when the Apple POST omits the original session' do
+      allow(DawarichSettings).to receive(:two_factor_available?).and_return(true)
+      user = create(:user, provider: 'apple', uid: '000777.web.apple', email: 'web-user@example.com',
+                           otp_secret: User.generate_otp_secret, otp_required_for_login: true)
+      sign_in user
+      post reauthenticate_settings_api_key_path
+      state = perform_request_phase
+      cookies.delete(Rails.application.config.session_options.fetch(:key))
+      post '/users/auth/apple/callback', params: { id_token: 'fake-jwt', state: state }
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.body).not_to include(user.api_key)
+      post user_otp_challenge_path, params: { otp_attempt: user.current_otp }
+      expect(response).to redirect_to(settings_api_key_path)
+      follow_redirect!
+      expect(response.body).not_to include(user.api_key)
+      post settings_api_key_path
+      expect(response.body).to include(user.api_key)
+    end
+
+    it 'asks a 2FA account for its code instead of signing it in' do
+      stub_const('ENV', ENV.to_hash.merge('POSTHOG_ENABLED' => 'true'))
+      allow(DawarichSettings).to receive(:two_factor_available?).and_return(true)
+      create(:user, provider: 'apple', uid: '000777.web.apple', email: 'web-user@example.com',
+                    otp_secret: User.generate_otp_secret, otp_required_for_login: true)
+      state = perform_request_phase
+
+      post '/users/auth/apple/callback', params: { id_token: 'fake-jwt', state: state }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.body).to include('otp_attempt')
+      expect(Nokogiri::HTML(response.body).at_css('meta[name="script-context"]')['content']).to eq('private')
+      expect(response.body).not_to include('posthog-')
+      get root_path
+      expect(response).to redirect_to(new_user_session_path)
+    end
+
     it 'shows deletion guidance when Apple omits email for an identity pending deletion' do
       existing = create(:user, provider: 'apple', uid: '000777.web.apple', email: 'web-user@example.com')
       existing.mark_as_deleted!

@@ -11,16 +11,19 @@ module MapMatching
       new(input).send(:skipped_result)
     end
 
-    def initialize(input, client: Provider.client)
+    attr_reader :outcomes
+
+    def initialize(input, client: Provider.client, completed: [])
       @input = input
       @client = client
+      @outcomes = completed.dup
     end
 
     def call
       return skipped_result unless input.eligible?
 
       provider = client.version
-      outcomes = input.portions.map { |portion| process(portion) }
+      input.portions.drop(outcomes.size).each { |portion| outcomes << process(portion) }
       accepted = outcomes.count { |outcome| outcome[:accepted] }
       status = status_for(outcomes, accepted)
       path = Composer.call(outcomes.flat_map { |outcome| outcome[:lines] }) if accepted.positive?

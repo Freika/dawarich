@@ -1,6 +1,11 @@
 # frozen_string_literal: true
 
 class Visits::Suggest
+  # A dropped query raises ConnectionFailed; while the database stays down,
+  # reconnecting raises ConnectionNotEstablished (as does a connection-pool
+  # checkout timeout, its subclass). Both propagate so the job retries.
+  DATABASE_UNAVAILABLE = [ActiveRecord::ConnectionFailed, ActiveRecord::ConnectionNotEstablished].freeze
+
   attr_reader :user, :start_at, :end_at
 
   def initialize(user, start_at:, end_at:)
@@ -24,6 +29,8 @@ class Visits::Suggest
     end
 
     visits
+  rescue *DATABASE_UNAVAILABLE
+    raise
   rescue StandardError => e
     Rails.logger.error(
       "[Visits::Suggest] user_id=#{user.id} range=#{start_at}..#{end_at} " \
@@ -62,11 +69,14 @@ class Visits::Suggest
     return unless claim_error_window?
 
     I18n.with_locale(user.locale) do
-      user.notifications.create!(
+      # Background work the user did not start and cannot fix: operator only.
+      Notifications::Create.new(
+        user:,
         kind: :error,
         title: I18n.t('services.visits.suggest.error_suggesting_visits'),
-        content: I18n.t('services.visits.suggest.error_suggesting_visits_message', message: error.message)
-      )
+        content: I18n.t('services.visits.suggest.error_suggesting_visits_message', message: error.message),
+        operator_only: true
+      ).call
     end
   end
 
