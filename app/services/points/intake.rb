@@ -42,7 +42,7 @@ module Points
     end
 
     def unusable?(payload)
-      payload[:lonlat].nil? || payload[:timestamp].nil? || Points::NullIsland.lonlat?(payload[:lonlat])
+      payload[:timestamp].nil? || !Points::Coordinates.valid_lonlat?(payload[:lonlat], exclude_null_island: true)
     end
 
     def upsert(batch)

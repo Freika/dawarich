@@ -24,6 +24,7 @@ class Point < ApplicationRecord
   belongs_to :track, optional: true
 
   validates :timestamp, :lonlat, presence: true
+  validate :coordinates_in_bounds, if: :lonlat_came_from_user?
   validates :lonlat, uniqueness: {
     scope: %i[timestamp user_id],
     message: ->(*) { I18n.t('models.point.already_has_a_point_at_this_location_and_time_for') },
@@ -186,6 +187,12 @@ class Point < ApplicationRecord
   end
 
   private
+
+  def coordinates_in_bounds
+    return if lonlat_before_type_cast.blank? || Points::Coordinates.valid_lonlat?(lonlat_before_type_cast)
+
+    errors.add(:lonlat, :invalid)
+  end
 
   # A point inside a Privacy Zone goes to no live channel: not the owner's
   # live map and not the family.
