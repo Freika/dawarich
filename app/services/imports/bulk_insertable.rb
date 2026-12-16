@@ -9,14 +9,8 @@ module Imports
     def bulk_insert_points(batch)
       return 0 if batch.empty?
 
-      compacted = reject_blank_lonlat(batch.compact)
-      return 0 if compacted.empty?
-
-      unique_batch = compacted
-                     .reject { |record| Points::NullIsland.lonlat?(record[:lonlat]) }
-                     .uniq { |record| [record[:lonlat], record[:timestamp], record[:user_id]] }
-      zero_skipped = compacted.size - compacted.count { |r| !Points::NullIsland.lonlat?(r[:lonlat]) }
-      Rails.logger.info("[#{importer_name}] skipped #{zero_skipped} Null Island (0,0) points") if zero_skipped.positive?
+      valid = reject_invalid_coordinates(batch.compact)
+      unique_batch = valid.uniq { |record| [record[:lonlat], record[:timestamp], record[:user_id]] }
       return 0 if unique_batch.empty?
 
       dimension_resolver.stamp(unique_batch)
@@ -59,14 +53,15 @@ module Imports
       false
     end
 
-    # upsert_all casts lonlat itself and turns a string it can't parse, such as
-    # "POINT( )" built from missing coordinates, into NULL, so cast the same way here.
-    def reject_blank_lonlat(records)
+    def reject_invalid_coordinates(records)
       lonlat_type = Point.type_for_attribute(:lonlat)
-      valid, invalid = records.partition { |record| lonlat_type.cast(record[:lonlat]) }
+      valid = records.select do |record|
+        value = record[:lonlat]
+        Points::Coordinates.valid_lonlat?(value, exclude_null_island: true) && lonlat_type.cast(value)
+      end
 
-      Rails.logger.warn("[#{importer_name}] skipped #{invalid.size} point(s) without coordinates") if invalid.any?
-
+      skipped = records.size - valid.size
+      Rails.logger.warn("[#{importer_name}] skipped #{skipped} invalid or Null Island points") if skipped.positive?
       valid
     end
 

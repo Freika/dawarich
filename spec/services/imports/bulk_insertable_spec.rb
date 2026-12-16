@@ -28,6 +28,14 @@ RSpec.describe Imports::BulkInsertable do
   let(:user) { create(:user) }
   let(:import) { create(:import, user: user) }
 
+  it 'discards invalid coordinates before casting and preserves valid EWKT' do
+    good = record(13, 52, 1_700_000_000).merge(lonlat: 'SRID=4326;POINT(13 52)')
+    batch = [good, record(-181, 52, 1_700_000_060), record(13, 91, 1_700_000_120)]
+
+    expect(harness_class.new(import).insert(batch)).to eq(1)
+    expect(user.points.sole.lon).to eq(13)
+  end
+
   def record(lon, lat, timestamp)
     {
       lonlat: "POINT(#{lon} #{lat})",
