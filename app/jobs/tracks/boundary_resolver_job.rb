@@ -55,7 +55,8 @@ class Tracks::BoundaryResolverJob < ApplicationJob
   def resolve_boundary_tracks
     Tracks::PerUserLock.with_user_lock(user.id) do
       Tracks::HandoffSplitter.new(user).call(since: generation_started_at)
-      resolved = Tracks::BoundaryDetector.new(user, orphan_range: untracked_range).resolve_cross_chunk_tracks
+      resolved = Tracks::BoundaryDetector.new(user, orphan_range: untracked_range,
+                                                    created_since: generation_started_at).resolve_cross_chunk_tracks
       result = Tracks::MetadataRefresher.new(user).call
       data = session_manager.get_session_data
       if data
