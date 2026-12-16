@@ -79,6 +79,59 @@ RSpec.describe Tracks::StationaryStops do
       end
     end
 
+    # A track that covers half of a stop costs the stop its visit.
+    it 'leaves a short stop out of the tracks when the phone reports every 15 seconds only on the move' do
+      [[1, 4, 7], [4, 6], [3]].each do |reports|
+        arrival = (1..60).map { |step| sample(step / 4.0, step * 21) }
+        rest = reports.map { |minute| sample(15 + minute, 60 * 21) }
+        departure = (1..60).map { |step| sample(23 + step / 4.0, (60 + step) * 21) }
+        samples = arrival + rest + departure
+
+        breaks = described_class.break_indexes(samples, [1800, 300])
+        edges = (0...samples.size).slice_before { |index| breaks.include?(index) }.reject(&:one?)
+        seconds_in_stop = edges.sum do |track|
+          [[samples[track.last][0], 23 * 60].min - [samples[track.first][0], 15 * 60].max, 0].max
+        end
+
+        expect(seconds_in_stop).to be < 4 * 60, "reports at #{reports}: #{seconds_in_stop} seconds of 480 in tracks"
+      end
+    end
+
+    it 'leaves a short stop with scattered readings the time its visit needs' do
+      # Seven minutes with every reading 35 m to either side of the middle, but one halfway.
+      arrival = (1..20).map { |step| sample(step / 2.0, -1000 + step * 48) }
+      stay = (1..14).map { |step| sample(10 + step / 2.0, step.even? ? 35 : -35) }
+      stay[7] = sample(14, 0)
+      departure = (1..20).map { |step| sample(17 + step / 2.0, step * 50) }
+
+      breaks = described_class.break_indexes(arrival + stay + departure, [1800, 300])
+      untracked = (breaks.min..breaks.max).map { |index| (arrival + stay + departure)[index][0] }
+
+      expect(untracked.last - untracked.first).to be >= 5 * 60
+    end
+
+    it 'reaches at most five minutes into a stop when visits need longer' do
+      arrival = (0..20).map { |step| sample(step / 2.0, -1000 + step * 48) }
+      # Forty meters to either side of the middle, and through the middle after 15 minutes.
+      stay = (1..120).map { |step| sample(10 + step / 2.0, step.even? ? 40 : -40) }
+      stay[29] = sample(25, 0)
+      departure = (1..20).map { |step| sample(70 + step / 2.0, step * 50) }
+
+      breaks = described_class.break_indexes(arrival + stay + departure, [1800])
+
+      expect(breaks.min).to be <= arrival.size + 10
+    end
+
+    it 'does not start or end a track at a single reading thrown out of the radius' do
+      # Two hours with every reading 35 m to either side of the middle, one of them 150 m off.
+      stay = (0..240).map { |step| sample(step / 2.0, 35 * (step.even? ? 1 : -1)) }
+      stay[120] = sample(60, 150)
+
+      breaks = described_class.break_indexes(stay, [1800, 300])
+
+      expect((20..240).to_a - breaks.to_a).to all(be_between(120, 121))
+    end
+
     it 'takes a normal walk for movement when the stop radius is large' do
       samples = (0..90).map { |step| sample(step / 2.0, step * 40) }
 
