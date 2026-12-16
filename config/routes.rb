@@ -4,6 +4,7 @@ require 'sidekiq/web'
 
 Rails.application.routes.draw do
   mount ActionCable.server => '/cable'
+  post '/csp-reports', to: Dawarich::CspReports, format: false
   mount Rswag::Api::Engine => '/api-docs'
   mount Rswag::Ui::Engine => '/api-docs'
 
