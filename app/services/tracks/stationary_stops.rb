@@ -43,7 +43,7 @@ class Tracks::StationaryStops
     thresholds = Array(threshold_seconds)
     stops = thresholds.map { |threshold| new(samples, threshold, radius_meters).break_indexes }.reduce(:|)
 
-    Tracks::StopEdges.new(samples, stops, radius_meters:, approach_seconds: thresholds.min,
+    Tracks::StopEdges.new(samples, stops, radius_meters:, minimum_seconds: thresholds.min,
                                           route_gap_seconds: thresholds.max).call
   end
 

@@ -20,18 +20,18 @@ class Tracks::StopEdges
   MIN_WINDOW_SAMPLES = 3
   TRAVEL_METERS = 50
 
-  def initialize(samples, breaks, radius_meters:, approach_seconds:, route_gap_seconds:)
+  def initialize(samples, breaks, radius_meters:, minimum_seconds:, route_gap_seconds:)
     @samples = samples
     @breaks = breaks
     @radius_meters = radius_meters
-    @approach_seconds = approach_seconds
+    @minimum_seconds = minimum_seconds
     @route_gap_seconds = route_gap_seconds
   end
 
   def call
     runs = breaks.sort.slice_when { |previous, index| index - previous > 1 }.map { |run| [run.first, run.last] }
     stays = runs.flat_map { |first, last| still_parts(first, last) }
-                .map { |first, last| Stay.new(first:, last:, center: mean(first, last)) }
+                .map { |first, last| Stay.new(first:, last:, center: resting_place(first, last)) }
 
     stays.each_with_index.with_object(Set.new) do |(stay, position), kept|
       before = stays[position - 1] if position.positive?
@@ -41,7 +41,7 @@ class Tracks::StopEdges
 
   private
 
-  attr_reader :samples, :breaks, :radius_meters, :approach_seconds, :route_gap_seconds
+  attr_reader :samples, :breaks, :radius_meters, :minimum_seconds, :route_gap_seconds
 
   # The parts of a stop that stay in one place long enough to be one.
   def still_parts(first, last)
@@ -50,7 +50,7 @@ class Tracks::StopEdges
 
     starts = [first, *travelling.map { |_, to| to + 1 }]
     ends = [*travelling.map { |from, _| from - 1 }, last]
-    starts.zip(ends).select { |from, to| from <= to && timestamp(to) - timestamp(from) >= approach_seconds }
+    starts.zip(ends).select { |from, to| from <= to && timestamp(to) - timestamp(from) >= minimum_seconds }
   end
 
   def travel_stretches(first, last)
@@ -104,7 +104,13 @@ class Tracks::StopEdges
     arrival = journey?(stay, before, -1) ? arrival_index(stay) : stay.first - 1
     departure = journey?(stay, after, 1) ? departure_index(stay) : stay.last
 
-    arrival < departure ? (arrival + 1..departure) : (stay.last..stay.last)
+    # On the timeline a minute is either travel or a visit, so a short stay keeps all its time
+    # when the tracks would take half of it or leave less than a visit needs.
+    total = timestamp(stay.last) - timestamp(stay.first)
+    left = timestamp(departure) - timestamp([arrival + 1, departure].min)
+    return (stay.first..stay.last) if left < minimum_seconds || left * 2 <= total
+
+    (arrival + 1..departure)
   end
 
   # Whether the samples between the stay and the next one on that side lead away from it.
@@ -141,14 +147,14 @@ class Tracks::StopEdges
     return stay.first - 1 if at_center?(stay, stay.first - 1)
 
     closest(stay, (stay.first..stay.last).take_while do |index|
-      timestamp(index) - timestamp(stay.first) <= approach_seconds
+      timestamp(index) - timestamp(stay.first) <= WINDOW_SECONDS
     end)
   end
 
   # The first sample of the departure track.
   def departure_index(stay)
     closest(stay, stay.last.downto(stay.first).take_while do |index|
-      timestamp(stay.last) - timestamp(index) <= approach_seconds
+      timestamp(stay.last) - timestamp(index) <= WINDOW_SECONDS
     end)
   end
 
@@ -161,7 +167,31 @@ class Tracks::StopEdges
     meters(stay.center, samples[index][1..])&.<=(CORE_METERS)
   end
 
-  def mean(first, last, minimum = 1)
+  # Where the stay spent its time. A phone can report often on the way and rarely at rest, so
+  # every sample counts for the time around it, not once. The report before the stop can be
+  # the only one made at rest.
+  def resting_place(first, last)
+    first -= 1 if first.positive? && !recording_gap?(first - 1, first) && near?(first - 1, first)
+    total = lon_sum = lat_sum = 0.0
+    (first..last).each do |index|
+      _, lon, lat = samples[index]
+      next if lon.nil? || lat.nil?
+
+      weight = 1 + timestamp([index + 1, last].min) - timestamp([index - 1, first].max)
+      total += weight
+      lon_sum += lon * weight
+      lat_sum += lat * weight
+    end
+
+    [lon_sum / total, lat_sum / total] if total.positive?
+  end
+
+  def near?(index, other)
+    samples[other][1] && samples[other][2] &&
+      meters(samples[other][1..], samples[index][1..]).to_f <= radius_meters
+  end
+
+  def mean(first, last, minimum)
     count, lon, lat = sums[last + 1].zip(sums[first]).map { |upto, before| upto - before }
     [lon / count, lat / count] if count >= minimum
   end
