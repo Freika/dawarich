@@ -32,6 +32,8 @@ module Achievements
         "AND ST_Intersects(ep.geom, p.lonlat::geometry) WHERE #{scope_sql} GROUP BY p.id"
     end
 
+    # Points at flight speed stay in the sequence but belong to nowhere: flying over a place
+    # is no time spent in it, as in trips and digests.
     SCOPE_SQL = <<~SQL.squish
       p.user_id = %<user_id>d
         AND p."timestamp" >= %<since>d
@@ -69,7 +71,8 @@ module Achievements
       edge_codes AS MATERIALIZED (#{edge_codes_sql(SCOPE_SQL)}),
       located AS (
         SELECT p."timestamp" AS ts, p.id, p.country_id,
-               CASE WHEN cc.near_disputed AND #{DisputedArea.covering_sql('p.lonlat::geometry')}
+               CASE WHEN NOT (#{CountriesAndCities.not_flyover_sql('p.velocity')})
+                         OR cc.near_disputed AND #{DisputedArea.covering_sql('p.lonlat::geometry')}
                     THEN NULL ELSE COALESCE(cc.code, ec.code) END AS code
         FROM points p
         LEFT JOIN cell_codes cc
