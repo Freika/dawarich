@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- When PostgreSQL rejects the app password in the default Docker Compose setup, the startup log now explains which settings to check. (#4099)
 - Google Timeline phone imports keep Google's transport modes in both export formats. For older imports with the original file available, open **Additional data → Re-extract** and leave **Trust the source app's classification** checked. (#4136)
 - Accounts linked to Google, Apple, GitHub or OIDC must enter their current password to change their email address or password in the account settings, like every other account. Profile changes such as the name still need no password. An account that never set a password gets one through "Forgot your password?" first. Thanks @pSub! (#4059)
 - A separate Sidekiq container no longer starts while database migrations are still pending; it exits with a hint and starts once the app container has migrated. Thanks @mvanhorn! (#3903)

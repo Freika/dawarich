@@ -89,10 +89,28 @@ create_database() {
 
   # Wait for the database to become available
   echo "⏳ Waiting for database $db_name to be ready..."
-  until PGPASSWORD=$db_password psql -h "$db_host" -p "$db_port" -U "$db_username" -d "$db_name" -c '\q'; do
+  local db_output
+  local password_hint_shown=false
+  until db_output=$(PGPASSWORD="$db_password" psql -h "$db_host" -p "$db_port" -U "$db_username" -d "$db_name" -c '\q' 2>&1); do
+    printf '%s\n' "$db_output" >&2
+    if [ "$db_host" = dawarich_db ] && [ "$password_hint_shown" = false ]; then
+      case "$db_output" in
+        *"password authentication failed"*)
+          cat >&2 <<'EOF'
+Check that DATABASE_PASSWORD matches the current password for DATABASE_USERNAME.
+POSTGRES_PASSWORD sets the initial password when Compose creates the database.
+Changing .env does not reset the password in an existing volume. Keep the volume.
+EOF
+          password_hint_shown=true
+          ;;
+      esac
+    fi
     >&2 echo "Postgres database $db_name is unavailable - retrying..."
     sleep 2
   done
+  if [ -n "$db_output" ]; then
+    printf '%s\n' "$db_output" >&2
+  fi
   echo "✅ PostgreSQL database $db_name is ready!"
 }
 
