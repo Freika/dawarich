@@ -55,6 +55,8 @@ RSpec.describe 'Content Security Policy', type: :request do
   end
 
   describe 'POST /csp-reports' do
+    include ActiveSupport::Testing::TimeHelpers
+
     let(:counter) { Yabeda.dawarich_csp.violations_total }
 
     def submit(body, type = 'application/csp-report')
@@ -80,17 +82,16 @@ RSpec.describe 'Content Security Policy', type: :request do
 
     it 'throttles repeated browser reports on Cloud' do
       allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
-      previous = Rack::Attack.enabled
-      Rack::Attack.enabled = true
-      Rack::Attack.cache.store.clear
+      allow(Rack::Attack).to receive(:enabled).and_return(true)
+      cache = Rack::Attack::Cache.new(store: ActiveSupport::Cache::MemoryStore.new)
+      allow(Rack::Attack).to receive(:cache).and_return(cache)
 
-      120.times { submit('{}') }
-      expect(response).to have_http_status(:no_content)
-      submit('{}')
-      expect(response).to have_http_status(:too_many_requests)
-    ensure
-      Rack::Attack.enabled = previous
-      Rack::Attack.cache.store.clear
+      freeze_time do
+        120.times { submit('{}') }
+        expect(response).to have_http_status(:no_content)
+        submit('{}')
+        expect(response).to have_http_status(:too_many_requests)
+      end
     end
 
     it 'rejects malformed, oversized and unrelated payloads' do
