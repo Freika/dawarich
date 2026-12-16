@@ -230,6 +230,60 @@ RSpec.describe 'Settings::Integrations', type: :request do
 
     before { sign_in user }
 
+    context 'on Cloud' do
+      before { allow(DawarichSettings).to receive(:self_hosted?).and_return(false) }
+
+      context 'while waiting for payment on a Pro plan' do
+        let(:user) { create(:user, :pro_plan, status: :pending_payment, skip_auto_trial: true, active_until: nil) }
+
+        it 'returns to checkout before loading any integration details' do
+          expect(Integrations::Status).not_to receive(:for)
+
+          [nil, 'immich', 'trek'].each do |service|
+            get settings_integrations_path(service: service)
+
+            expect(response).to redirect_to(trial_resume_path)
+            expect(response.body).not_to include('settings[immich_url]')
+          end
+        end
+
+        it 'shows the form after activation without requiring another sign-in' do
+          get settings_integrations_path
+          expect(response).to redirect_to(trial_resume_path)
+
+          user.update!(status: :active, active_until: 1.month.from_now)
+          get settings_integrations_path(service: 'immich')
+          expect(response.body).to include('name="settings[immich_url]"')
+        end
+
+        it 'still blocks changes until payment is complete' do
+          patch settings_integrations_path, params: { settings: { immich_url: 'https://immich.test' } }
+
+          expect(response).to redirect_to(root_path)
+          expect(user.reload.settings['immich_url']).to be_blank
+        end
+      end
+
+      it 'keeps the integration form available during a Pro trial' do
+        user.update!(plan: :pro, status: :trial, active_until: 1.day.from_now)
+        get settings_integrations_path(service: 'immich')
+
+        expect(response.body).to include('name="settings[immich_url]"')
+      end
+
+      it 'keeps inherited family access for an active Lite member' do
+        user.update!(plan: :lite)
+        owner = create(:user, plan: :family, skip_auto_trial: true)
+        family = create(:family, creator: owner)
+        create(:family_membership, :owner, family: family, user: owner)
+        create(:family_membership, family: family, user: user)
+
+        get settings_integrations_path(service: 'immich')
+
+        expect(response.body).to include('name="settings[immich_url]"')
+      end
+    end
+
     def sidebar_link(body, service)
       body[/<a[^>]*data-testid="integration-#{service}"[^>]*>/]
     end
