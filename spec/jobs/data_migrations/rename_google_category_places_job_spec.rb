@@ -86,6 +86,20 @@ RSpec.describe DataMigrations::RenameGoogleCategoryPlacesJob do
     expect(own.reload.name).to eq('Unknown')
   end
 
+  it 'does not turn stops without a Google ID into Home when the place they share has that name' do
+    photon_enabled(true)
+    import = create(:import, user:, source: :google_phone_takeout)
+    shared = create(:place, user:, name: 'Home', geodata: { 'external_place_id' => 'google:' })
+    elsewhere = create(:visit, user:, import_id: import.id, place: shared, name: 'Searched Address')
+    at_home = create(:visit, user:, import_id: import.id, place: shared, name: nil, started_at: 3.days.ago,
+                             ended_at: 3.days.ago + 1.hour)
+
+    described_class.perform_now
+
+    expect(elsewhere.reload.display_name).to eq(Place::DEFAULT_NAME)
+    expect(at_home.reload.display_name).to eq('Home')
+  end
+
   it 'does not look up the one place that holds every stop without a Google ID' do
     photon_enabled(true)
     place = create(:place, user:, name: 'Unknown', geodata: { 'external_place_id' => 'google:' })
