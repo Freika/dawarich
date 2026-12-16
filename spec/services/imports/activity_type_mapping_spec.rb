@@ -15,6 +15,15 @@ RSpec.describe Imports::ActivityTypeMapping do
     it { expect(instance.map_activity_type('FLYING')).to eq('flying') }
     it { expect(instance.map_activity_type('IN_BUS')).to eq('bus') }
     it { expect(instance.map_activity_type('IN_TRAIN')).to eq('train') }
+    it { expect(instance.map_activity_type('IN_SUBWAY')).to eq('train') }
+    it { expect(instance.map_activity_type('IN_TRAM')).to eq('train') }
+    it { expect(instance.map_activity_type('IN_FERRY')).to eq('boat') }
+    it { expect(instance.map_activity_type('IN_TAXI')).to eq('driving') }
+    it { expect(instance.map_activity_type('MOTORCYCLING')).to eq('motorcycle') }
+
+    it 'only maps to modes a track can store' do
+      expect(described_class::MAPPING.values.uniq - Track::TRANSPORTATION_MODES.keys.map(&:to_s)).to be_empty
+    end
 
     # TCX Sport types
     it { expect(instance.map_activity_type('Running')).to eq('running') }

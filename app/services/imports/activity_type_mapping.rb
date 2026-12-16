@@ -11,6 +11,11 @@ module Imports
       'FLYING' => 'flying',
       'IN_BUS' => 'bus',
       'IN_TRAIN' => 'train',
+      'IN_SUBWAY' => 'train',
+      'IN_TRAM' => 'train',
+      'IN_FERRY' => 'boat',
+      'IN_TAXI' => 'driving',
+      'MOTORCYCLING' => 'motorcycle',
       # TCX Sport types
       'Running' => 'running',
       'Biking' => 'cycling',
