@@ -94,6 +94,20 @@ RSpec.describe Trips::Detection::Namer do
       expect(namer.call).to eq('Hamburg, Oct 2026')
     end
 
+    it 'prefers the place stayed at over a city crossed twice with denser points' do
+      create(:home, user:, place: home_place)
+      [Time.utc(2026, 10, 12, 10), Time.utc(2026, 10, 13, 20)].each do |time|
+        10.times do |minute|
+          create(:point, user:, timestamp: (time + minute.minutes).to_i, latitude: 52.9, longitude: 12.8,
+                         city: 'Neuruppin', country: 'Germany')
+        end
+      end
+      [Time.utc(2026, 10, 12, 14), Time.utc(2026, 10, 12, 20), Time.utc(2026, 10, 13, 8), Time.utc(2026, 10, 13, 12)]
+        .each { |time| away_point(time) }
+
+      expect(namer.call).to eq('Hamburg, Oct 2026')
+    end
+
     it "leaves out the city of the Home's place when the points at Home have none" do
       home_place.update!(city: 'Berlin')
       create(:home, user:, place: home_place)
