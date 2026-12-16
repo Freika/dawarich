@@ -22,7 +22,7 @@ describe 'Visits API', type: :request do
                 description: 'Leave out data inside the user\'s privacy zones'
       tags 'Visits'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
       parameter name: :start_at, in: :query, type: :string, required: false,
                 description: 'ISO 8601; pair with end_at; must not be later than end_at; ' \
                              'optional only for complete bounding-box selections'
@@ -106,7 +106,7 @@ describe 'Visits API', type: :request do
       tags 'Visits'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
       parameter name: :visit, in: :body, schema: {
         type: :object,
         properties: {
@@ -215,7 +215,7 @@ describe 'Visits API', type: :request do
       consumes 'application/json'
       produces 'application/json'
       parameter name: :id, in: :path, type: :integer, required: true, description: 'Visit ID'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
       parameter name: :visit, in: :body, schema: {
         type: :object,
         properties: {
@@ -275,7 +275,7 @@ describe 'Visits API', type: :request do
     delete 'Delete visit' do
       tags 'Visits'
       parameter name: :id, in: :path, type: :integer, required: true, description: 'Visit ID'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
 
       response '204', 'visit deleted' do
         let(:id) { test_visit.id }
@@ -303,7 +303,7 @@ describe 'Visits API', type: :request do
       tags 'Visits'
       produces 'application/json'
       parameter name: :id, in: :path, type: :integer, required: true, description: 'Visit ID'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
 
       response '200', 'possible places found' do
         let(:id) { test_visit.id }
@@ -350,7 +350,7 @@ describe 'Visits API', type: :request do
       tags 'Visits'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
       parameter name: :merge_params, in: :body, schema: {
         type: :object,
         properties: {
@@ -405,7 +405,7 @@ describe 'Visits API', type: :request do
       tags 'Visits'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
       parameter name: :bulk_params, in: :body, schema: {
         type: :object,
         properties: {
@@ -456,7 +456,7 @@ describe 'Visits API', type: :request do
       tags 'Visits'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
       parameter name: :batch, in: :body, schema: {
         type: :object,
         properties: {

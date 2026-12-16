@@ -11,7 +11,7 @@ describe 'Recalculations API', type: :request do
                   'A per-user lock prevents concurrent recalculations.'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :year, in: :query, type: :integer, required: false,
                 description: 'Restrict the recalculation to a single year (2000..current_year+1)'
 
@@ -19,7 +19,7 @@ describe 'Recalculations API', type: :request do
         schema type: :object, properties: { message: { type: :string } }
 
         let(:user) { create(:user) }
-        let(:api_key) { user.api_key }
+        let(:Authorization) { "Bearer #{user.api_key}" }
         let(:year) { nil }
 
         before { Rails.cache.delete("recalculation_pending:#{user.id}") }
@@ -31,7 +31,7 @@ describe 'Recalculations API', type: :request do
         schema type: :object, properties: { error: { type: :string } }
 
         let(:user) { create(:user) }
-        let(:api_key) { user.api_key }
+        let(:Authorization) { "Bearer #{user.api_key}" }
         let(:year) { 1500 }
 
         run_test!
@@ -41,7 +41,7 @@ describe 'Recalculations API', type: :request do
         schema type: :object, properties: { error: { type: :string } }
 
         let(:user) { create(:user) }
-        let(:api_key) { user.api_key }
+        let(:Authorization) { "Bearer #{user.api_key}" }
         let(:year) { nil }
 
         before { Rails.cache.write("recalculation_pending:#{user.id}", true, expires_in: 30.minutes) }
@@ -51,7 +51,7 @@ describe 'Recalculations API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:year) { nil }
 
         run_test!

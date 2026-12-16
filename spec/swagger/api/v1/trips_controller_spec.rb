@@ -38,7 +38,7 @@ describe 'Trips API', type: :request do
     get 'List trips' do
       tags 'Trips'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
       parameter name: :start_at, in: :query, type: :string, format: :datetime, required: false,
                 description: 'Only trips ending at or after this time'
       parameter name: :end_at, in: :query, type: :string, format: :datetime, required: false,
@@ -74,7 +74,7 @@ describe 'Trips API', type: :request do
       tags 'Trips'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
       parameter name: :trip, in: :body,
                 schema: trip_input.deep_merge(properties: { trip: { required: %w[name started_at ended_at] } })
 
@@ -112,7 +112,7 @@ describe 'Trips API', type: :request do
                   '/api/v1/tiles/trips/{trip_id}/{z}/{x}/{y}.mvt, which apply Privacy Zones and the plan data window.'
       produces 'application/json'
       parameter name: :id, in: :path, type: :integer, required: true, description: 'Trip ID'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
 
       response '200', 'trip found' do
         let(:Authorization) { "Bearer #{api_key}" }
@@ -143,7 +143,7 @@ describe 'Trips API', type: :request do
       consumes 'application/json'
       produces 'application/json'
       parameter name: :id, in: :path, type: :integer, required: true, description: 'Trip ID'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
       parameter name: :trip, in: :body, schema: trip_input
 
       response '200', 'trip updated' do
@@ -185,7 +185,7 @@ describe 'Trips API', type: :request do
       tags 'Trips'
       produces 'application/json'
       parameter name: :id, in: :path, type: :integer, required: true, description: 'Trip ID'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
 
       response '200', 'trip deleted' do
         let(:Authorization) { "Bearer #{api_key}" }

@@ -4,7 +4,7 @@ require 'swagger_helper'
 
 RSpec.describe 'Locations API', type: :request do
   let(:user) { create(:user) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
 
   path '/api/v1/locations' do
     get 'Searches for location history near coordinates' do
@@ -14,7 +14,7 @@ RSpec.describe 'Locations API', type: :request do
       description 'Searches for tracked location points near the specified coordinates, ' \
                   'optionally filtered by date range'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :lat, in: :query, type: :number, format: :float, required: true,
                 description: 'Latitude coordinate to search near'
       parameter name: :lon, in: :query, type: :number, format: :float, required: true,
@@ -66,7 +66,7 @@ RSpec.describe 'Locations API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:lat) { 52.52 }
         let(:lon) { 13.405 }
 
@@ -80,7 +80,7 @@ RSpec.describe 'Locations API', type: :request do
       tags 'Locations'
       description 'Returns geocoded location suggestions based on a text search query (min 2 characters)'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :q, in: :query, type: :string, required: true,
                 description: 'Search query (minimum 2 characters)'
 
@@ -108,7 +108,7 @@ RSpec.describe 'Locations API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:q) { 'Berlin' }
 
         run_test!
