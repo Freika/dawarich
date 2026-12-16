@@ -80,12 +80,10 @@ module McpTools
                   distance_unit: { type: 'string', enum: %w[km mi] },
                   places_visited: { type: 'integer' },
                   time_moving_minutes: {
-                    type: 'integer', description: 'Each minute counts once: either here or as stationary.'
+                    type: 'integer', description: 'Time in moving tracks outside visits. Overlapping tracks count once.'
                   },
                   time_stationary_minutes: {
-                    type: 'integer',
-                    description: 'Time at places. Overlapping visits count once, and recognised movement ' \
-                                 'counts as moving, so this can be less than the sum of the visits.'
+                    type: 'integer', description: 'Visit time, including overlaps with tracks. Visits count once.'
                   },
                   facts: {
                     type: %w[string null],

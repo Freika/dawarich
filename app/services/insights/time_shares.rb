@@ -10,8 +10,7 @@ module Insights
   # - home: tracked, with visits only at the Home of that date and no movement;
   # - out: tracked otherwise (a visit elsewhere, or any track);
   # - untracked: everything else.
-  # Hours: known movement, visits at home, visits at other places, then the rest of the tracks
-  # as movement too, and no data. An hour counts once, for the first of them that covers it.
+  # Hours: visits at home, visits elsewhere, moving tracks, then untracked time, in that order.
   # A visit or track counts toward the day it starts on.
   class TimeShares
     Result = Struct.new(:days, :hours, keyword_init: true)
@@ -44,7 +43,7 @@ module Insights
         tracked << day
         out << day unless home?(place_id, day)
       end
-      tracks(range).map(&:second).each do |started|
+      tracks(range).map(&:first).each do |started|
         tracked << started.to_date
         out << started.to_date
       end
@@ -57,20 +56,14 @@ module Insights
     def hours(total, range)
       at_home, elsewhere = visits(range).partition { |place_id, started, _ended| home?(place_id, started.to_date) }
                                         .map { |group| group.map { |_place_id, started, ended| [started, ended] } }
-      moving_tracks = tracks(range).reject { |_id, _started, _ended, mode| mode == 'stationary' }
-      travel = Timeline::TimeSpans.travel(moving_tracks.map(&:first)).values.flatten(1)
+      moving_tracks = tracks(range).filter_map { |started, ended, mode| [started, ended] unless mode == 'stationary' }
 
-      home = hours_of(Timeline::TimeSpans.seconds_outside(at_home, travel))
-      places = hours_of(Timeline::TimeSpans.seconds_outside(elsewhere, travel + at_home))
-      covered = hours_of(Timeline::TimeSpans.seconds(
-                           at_home + elsewhere + moving_tracks.map { |_id, started, ended, _mode| [started, ended] }
-                         ))
-      { home: home.round(1), places: places.round(1), moving: (covered - home - places).round(1),
+      home = Timeline::TimeSpans.seconds(at_home) / 3600.0
+      stays = Timeline::TimeSpans.seconds(at_home + elsewhere) / 3600.0
+      covered = Timeline::TimeSpans.seconds(at_home + elsewhere + moving_tracks) / 3600.0
+
+      { home: home.round(1), places: (stays - home).round(1), moving: (covered - stays).round(1),
         no_data: [total - covered, 0].max.round(1) }
-    end
-
-    def hours_of(seconds)
-      seconds / 3600.0
     end
 
     def visits(range)
@@ -79,7 +72,7 @@ module Insights
     end
 
     def tracks(range)
-      @tracks ||= user.scoped_tracks.where(start_at: range).pluck(:id, :start_at, :end_at, :dominant_mode)
+      @tracks ||= user.scoped_tracks.where(start_at: range).pluck(:start_at, :end_at, :dominant_mode)
     end
 
     def trips(range)
