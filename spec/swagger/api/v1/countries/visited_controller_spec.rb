@@ -8,7 +8,7 @@ RSpec.describe 'Visited Countries API', type: :request do
       tags 'Countries'
       description 'Returns unique country metadata only; location points and boundary geometry are not included.'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :start_at, in: :query, required: true,
                 schema: { oneOf: [{ type: :integer }, { type: :string, format: :'date-time' }] }
       parameter name: :end_at, in: :query, required: true,
@@ -34,7 +34,7 @@ RSpec.describe 'Visited Countries API', type: :request do
                }
 
         let(:user) { create(:user) }
-        let(:api_key) { user.api_key }
+        let(:Authorization) { "Bearer #{user.api_key}" }
         let(:start_at) { 900 }
         let(:end_at) { 1_200 }
         let(:import_id) { nil }
@@ -48,7 +48,7 @@ RSpec.describe 'Visited Countries API', type: :request do
       end
 
       response '422', 'invalid history scope' do
-        let(:api_key) { create(:user).api_key }
+        let(:Authorization) { "Bearer #{create(:user).api_key}" }
         let(:start_at) { 'invalid' }
         let(:end_at) { 1_200 }
         let(:import_id) { nil }
@@ -57,7 +57,7 @@ RSpec.describe 'Visited Countries API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:start_at) { 900 }
         let(:end_at) { 1_200 }
         let(:import_id) { nil }

@@ -4,7 +4,7 @@ require 'swagger_helper'
 
 RSpec.describe 'Tracks API', type: :request do
   let(:user) { create(:user) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
 
   path '/api/v1/tracks' do
     get 'Retrieves tracks as GeoJSON' do
@@ -13,7 +13,7 @@ RSpec.describe 'Tracks API', type: :request do
       tags 'Tracks'
       description 'Returns paginated tracks as a GeoJSON FeatureCollection with LineString geometries'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :start_at, in: :query, type: :string, required: false,
                 description: 'Start date filter (ISO 8601 format)'
       parameter name: :end_at, in: :query, type: :string, required: false,
@@ -69,7 +69,7 @@ description: 'Emoji for transportation mode' }
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end
@@ -85,7 +85,7 @@ description: 'Emoji for transportation mode' }
       tags 'Tracks'
       description 'Returns a single track as a GeoJSON FeatureCollection, including track segment details'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'track found' do
         schema type: :object,
@@ -107,7 +107,7 @@ description: 'Emoji for transportation mode' }
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:id) { create(:track).id }
 
         run_test!

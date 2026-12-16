@@ -9,7 +9,7 @@ describe 'Residency API', type: :request do
       description 'Computes per-country day counts and consecutive-day periods for the requested year. ' \
                   'Pro-only on Cloud; available to all self-hosted users.'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :year, in: :query, type: :integer, required: false,
                 description: 'Year to compute residency for. Defaults to the latest year that has data for the user.'
 
@@ -45,7 +45,7 @@ describe 'Residency API', type: :request do
                }
 
         let(:user) { create(:user) }
-        let(:api_key) { user.api_key }
+        let(:Authorization) { "Bearer #{user.api_key}" }
 
         before { allow(DawarichSettings).to receive(:self_hosted?).and_return(true) }
 
@@ -56,7 +56,7 @@ describe 'Residency API', type: :request do
         schema type: :object, properties: { error: { type: :string } }
 
         let(:user) { create(:user) }
-        let(:api_key) { user.api_key }
+        let(:Authorization) { "Bearer #{user.api_key}" }
 
         before do
           allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
@@ -67,7 +67,7 @@ describe 'Residency API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end

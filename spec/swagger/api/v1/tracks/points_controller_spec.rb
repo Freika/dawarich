@@ -4,7 +4,7 @@ require 'swagger_helper'
 
 RSpec.describe 'Track Points API', type: :request do
   let(:user) { create(:user) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
 
   path '/api/v1/tracks/{track_id}/points' do
     parameter name: :track_id, in: :path, type: :integer, required: true, description: 'Track ID'
@@ -15,7 +15,7 @@ RSpec.describe 'Track Points API', type: :request do
       tags 'Tracks'
       description 'Returns location points belonging to a specific track, ordered by timestamp ascending'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :page, in: :query, type: :integer, required: false,
                 description: 'Page number (optional pagination)'
       parameter name: :per_page, in: :query, type: :integer, required: false, description: 'Items per page (max 1000)'
@@ -47,7 +47,7 @@ RSpec.describe 'Track Points API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:track_id) { create(:track).id }
 
         run_test!

@@ -49,7 +49,7 @@ RSpec.describe 'Families Invitations API', type: :request do
                   'family gets `not_in_family` (404).'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer <API Key>'
+      security [{ bearer_auth: [] }]
       parameter name: :body, in: :body, schema: {
         type: :object,
         properties: { email: { type: :string, format: :email } },
@@ -82,7 +82,7 @@ RSpec.describe 'Families Invitations API', type: :request do
       description 'Owner only. Reachable while the family plan has lapsed. Refusals: `owner_required` (403), ' \
                   '`invitation_not_found` (404, also for another family\'s invitation).'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer <API Key>'
+      security [{ bearer_auth: [] }]
       parameter name: :id, in: :path, type: :integer, required: true
 
       response '204', 'invitation revoked' do
@@ -110,7 +110,7 @@ RSpec.describe 'Families Invitations API', type: :request do
                   '(422, expired or no longer pending).'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer <API Key>'
+      security [{ bearer_auth: [] }]
       parameter name: :body, in: :body, schema: token_body
 
       let(:invitee) { create(:user, email: 'invitee@example.com') }
@@ -161,7 +161,7 @@ RSpec.describe 'Families Invitations API', type: :request do
                   '`invitation_invalid`, `already_in_family`, `plan_inactive`, `family_full` (422).'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer <API Key>'
+      security [{ bearer_auth: [] }]
       parameter name: :body, in: :body, schema: token_body
 
       let(:invitee) { create(:user, email: 'invitee@example.com') }

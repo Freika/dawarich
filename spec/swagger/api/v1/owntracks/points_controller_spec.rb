@@ -68,7 +68,7 @@ description: 'Array of region names device is currently in' },
         required: %w[lat lon tst _type]
       }
 
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'Point created' do
         schema type: :array,
@@ -95,13 +95,13 @@ description: 'Array of region names device is currently in' },
         let(:user) { create(:user) }
         let(:family) { create(:family, creator: user) }
         let(:relative) { create(:user) }
-        let(:api_key) do
+        let(:Authorization) do
           create(:family_membership, family: family, user: user, role: :owner)
           create(:family_membership, family: family, user: relative)
           relative.update_family_location_sharing!(true, duration: 'permanent')
           create(:point, user: relative, timestamp: 1.hour.ago.to_i)
 
-          user.api_key
+          "Bearer #{user.api_key}"
         end
 
         run_test! do |response|
@@ -114,7 +114,7 @@ description: 'Array of region names device is currently in' },
         let(:file) { File.read(file_path) }
         let(:json) { OwnTracks::RecParser.new(file).call }
         let(:point) { json.first }
-        let(:api_key) { nil }
+        let(:Authorization) { nil }
 
         run_test!
       end
