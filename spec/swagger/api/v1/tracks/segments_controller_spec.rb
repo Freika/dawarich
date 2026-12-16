@@ -46,7 +46,7 @@ describe 'Track Segments API', type: :request do
     get "Lists a track's transportation-mode segments" do
       tags 'Tracks'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
       parameter name: :track_id, in: :path, type: :integer, required: true, description: 'Track ID'
 
       response '200', 'segments found' do
@@ -81,7 +81,7 @@ describe 'Track Segments API', type: :request do
                   '`segment` is null). Sending both returns 400 `conflicting_parameters`.'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
       parameter name: :track_id, in: :path, type: :integer, required: true, description: 'Track ID'
       parameter name: :id, in: :path, type: :integer, required: true, description: 'Segment ID'
       parameter name: :body, in: :body, schema: {

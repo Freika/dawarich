@@ -4,7 +4,7 @@ require 'swagger_helper'
 
 RSpec.describe 'Webhooks API', type: :request do
   let(:user) { create(:user) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
   webhook_schema = {
     type: :object,
     properties: {
@@ -22,7 +22,7 @@ RSpec.describe 'Webhooks API', type: :request do
       tags 'Geofencing'
       description 'Webhooks receive signed geofence enter/leave events. Pro or Family plan on Dawarich Cloud.'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'webhooks' do
         before { create(:webhook, user:) }
@@ -47,7 +47,7 @@ RSpec.describe 'Webhooks API', type: :request do
       description 'Returns the signing secret once. Requests carry X-Dawarich-Signature: sha256=<HMAC of the body>.'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :webhook, in: :body, schema: {
         type: :object,
         properties: {
@@ -82,7 +82,7 @@ RSpec.describe 'Webhooks API', type: :request do
     get 'Retrieves a geofence webhook' do
       tags 'Geofencing'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'webhook, without its secret' do
         schema webhook_schema
@@ -102,7 +102,7 @@ RSpec.describe 'Webhooks API', type: :request do
       tags 'Geofencing'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :webhook, in: :body, schema: {
         type: :object,
         properties: {
@@ -136,7 +136,7 @@ RSpec.describe 'Webhooks API', type: :request do
     delete 'Deletes a geofence webhook' do
       tags 'Geofencing'
       description 'Also allowed on the Lite plan, so webhooks can be removed after a downgrade.'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '204', 'webhook deleted' do
         let(:id) { create(:webhook, user:).id }
@@ -153,7 +153,7 @@ RSpec.describe 'Webhooks API', type: :request do
       tags 'Geofencing'
       description 'The previous secret stops working immediately.'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'the new secret' do
         schema type: :object, properties: { secret: { type: :string } }, required: %w[secret]
@@ -170,7 +170,7 @@ RSpec.describe 'Webhooks API', type: :request do
     post 'Sends a test event to a webhook' do
       tags 'Geofencing'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '202', 'test delivery queued' do
         let(:id) { create(:webhook, user:).id }

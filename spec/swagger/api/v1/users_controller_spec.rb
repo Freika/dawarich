@@ -12,8 +12,6 @@ describe 'Users API', type: :request do
       consumes 'application/json'
       produces 'application/json'
       security [{ bearer_auth: [] }]
-      parameter name: 'Authorization', in: :header, type: :string, required: true,
-                description: 'Bearer token in the format: Bearer {api_key}'
 
       response '200', 'user found' do
         schema type: :object,
@@ -90,8 +88,6 @@ describe 'Users API', type: :request do
       consumes 'application/json'
       produces 'application/json'
       security [{ bearer_auth: [] }]
-      parameter name: 'Authorization', in: :header, type: :string, required: true,
-                description: 'Bearer token in the format: Bearer {api_key}'
       parameter name: :payload, in: :body, required: false, schema: {
         type: :object,
         properties: {

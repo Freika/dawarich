@@ -25,7 +25,7 @@ RSpec.describe 'Families Mine API', type: :request do
                   '`invitations`, so they can still dissolve the family. `invitations` is sent to the owner ' \
                   'only. A user who is neither entitled nor in a family gets 403.'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer <API Key>'
+      security [{ bearer_auth: [] }]
 
       response '200', 'family overview' do
         schema type: :object,
@@ -162,7 +162,7 @@ RSpec.describe 'Families Mine API', type: :request do
                   '`upgrade_url`), `already_in_family`, `family_already_created`, `invalid_name` (422).'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer <API Key>'
+      security [{ bearer_auth: [] }]
       parameter name: :body, in: :body, schema: {
         type: :object,
         properties: { name: { type: :string, maxLength: 50 } },
@@ -193,7 +193,7 @@ RSpec.describe 'Families Mine API', type: :request do
                   '`owner_required` (403), `invalid_name` (422); a caller in no family gets `not_in_family` (404).'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer <API Key>'
+      security [{ bearer_auth: [] }]
       parameter name: :body, in: :body, schema: {
         type: :object,
         properties: { name: { type: :string, maxLength: 50 } },
@@ -230,7 +230,7 @@ RSpec.describe 'Families Mine API', type: :request do
                   'Reachable while the family plan has lapsed. Refusals: `owner_required` (403), ' \
                   '`family_has_members` (422); a caller in no family gets `not_in_family` (404).'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer <API Key>'
+      security [{ bearer_auth: [] }]
 
       let(:family) { create(:family, creator: user) }
 

@@ -21,7 +21,7 @@ RSpec.describe 'Families Members API', type: :request do
                   '(404, also for a user of another family), `owner_cannot_leave` (422); a caller in no ' \
                   'family gets `not_in_family` (404).'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer <API Key>'
+      security [{ bearer_auth: [] }]
       parameter name: :user_id, in: :path, type: :integer, required: true
 
       response '204', 'member left or was removed' do
