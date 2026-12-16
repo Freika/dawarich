@@ -7,6 +7,26 @@ RSpec.describe Users::ImportData::Points, type: :service do
   let(:service) { described_class.new(user, points_data) }
 
   describe '#call' do
+    it 'restores valid coordinates from a real exported row' do
+      original = create(:point, lonlat: 'POINT(13.45 52.125)')
+      rows = Users::ExportData::Points.new(original.user).call
+
+      expect(described_class.new(user, rows).call).to eq(1)
+      expect(user.points.sole.lonlat).to eq(original.lonlat)
+    end
+
+    it 'checks both geometry strings and coordinate pairs before restoring a batch' do
+      rows = [
+        { 'timestamp' => 1_700_000_000, 'lonlat' => 'POINT(181 52)' },
+        { 'timestamp' => 1_700_000_001, 'longitude' => 13, 'latitude' => -91 },
+        { 'timestamp' => 1_700_000_002, 'longitude' => 'bad', 'latitude' => 52 },
+        { 'timestamp' => 1_700_000_003, 'longitude' => 13, 'latitude' => 52 }
+      ]
+
+      expect(described_class.new(user, rows).call).to eq(1)
+      expect(user.points.sole.lon).to eq(13)
+    end
+
     context 'when importing points with country information' do
       let(:country) { create(:country, name: 'Germany', iso_a2: 'DE', iso_a3: 'DEU') }
       let(:points_data) do

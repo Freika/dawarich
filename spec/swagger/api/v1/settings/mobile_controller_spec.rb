@@ -7,7 +7,7 @@ describe 'Mobile Settings API', type: :request do
     get 'Retrieves mobile app settings' do
       tags 'Settings'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'mobile settings found' do
         schema type: :object,
@@ -42,13 +42,13 @@ describe 'Mobile Settings API', type: :request do
                  status: { type: :string, example: 'success' }
                }
 
-        let(:api_key) { create(:user).api_key }
+        let(:Authorization) { "Bearer #{create(:user).api_key}" }
 
         run_test!
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end
@@ -74,7 +74,7 @@ describe 'Mobile Settings API', type: :request do
       tags 'Settings'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :settings, in: :body, schema: {
         type: :object,
         properties: {
@@ -176,14 +176,14 @@ describe 'Mobile Settings API', type: :request do
                  message: { type: :string, example: 'Settings updated' }
                }
 
-        let(:api_key) { create(:user).api_key }
+        let(:Authorization) { "Bearer #{create(:user).api_key}" }
         let(:settings) { { settings: { tracking_mode: 'significant', batch_size: 50 } } }
 
         run_test!
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:settings) { { settings: { tracking_mode: 'significant' } } }
 
         run_test!

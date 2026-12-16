@@ -26,7 +26,7 @@ class GoogleMaps::SemanticHistoryImporter
 
   def process_batch(batch)
     records = batch.map { |point_data| prepare_point_data(point_data) }
-                   .reject { |record| Points::NullIsland.lonlat?(record[:lonlat]) }
+                   .select { |record| Points::Coordinates.valid_lonlat?(record[:lonlat], exclude_null_island: true) }
     return if records.empty?
 
     # Dual-write the dimension FK: the backfill only sweeps rows that exist

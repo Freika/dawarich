@@ -4,13 +4,13 @@ require 'swagger_helper'
 
 RSpec.describe 'Geofence Events API', type: :request do
   let(:user) { create(:user) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
 
   path '/api/v1/geofence_events' do
     get 'Lists geofence enter/leave events' do
       tags 'Geofencing'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :place_id, in: :query, type: :integer, required: false
       parameter name: :start_at, in: :query, type: :string, format: :date, required: false,
                 description: 'First day, in the user timezone'

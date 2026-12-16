@@ -16,6 +16,11 @@ RSpec.describe Imports::ActivityTypeMapping do
     it { expect(instance.map_activity_type('IN_BUS')).to eq('bus') }
     it { expect(instance.map_activity_type('IN_TRAIN')).to eq('train') }
 
+    it { expect(instance.map_activity_type('DRIVING')).to eq('driving') }
+    it { expect(instance.map_activity_type('IN_SUBWAY')).to eq('train') }
+    it { expect(instance.map_activity_type('SAILING')).to eq('boat') }
+    it { expect(instance.map_activity_type('MOTORCYCLING')).to eq('motorcycle') }
+
     # TCX Sport types
     it { expect(instance.map_activity_type('Running')).to eq('running') }
     it { expect(instance.map_activity_type('Biking')).to eq('cycling') }

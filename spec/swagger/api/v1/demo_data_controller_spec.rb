@@ -4,7 +4,7 @@ require 'swagger_helper'
 
 RSpec.describe 'Demo Data API', type: :request do
   let(:user) { create(:user) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
 
   path '/api/v1/demo_data' do
     get 'Checks whether demo data exists' do
@@ -12,7 +12,7 @@ RSpec.describe 'Demo Data API', type: :request do
       description 'Returns whether the authenticated user has demo data loaded. ' \
                   'Responds 404 on servers without demo-data support, which clients treat as the capability signal.'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'demo data status' do
         schema type: :object,
@@ -25,7 +25,7 @@ RSpec.describe 'Demo Data API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end
@@ -36,7 +36,7 @@ RSpec.describe 'Demo Data API', type: :request do
       description 'Seeds the demo dataset (Berlin + Prague) for the authenticated user. ' \
                   'Returns 200 with status "exists" when demo data is already loaded.'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '201', 'demo data created' do
         schema type: :object,
@@ -49,7 +49,7 @@ RSpec.describe 'Demo Data API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end
@@ -61,7 +61,7 @@ RSpec.describe 'Demo Data API', type: :request do
                   'for the authenticated user. Real user data is not touched. ' \
                   'Returns status "no_demo_data" when there is nothing to remove.'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'demo data removed' do
         schema type: :object,
@@ -78,7 +78,7 @@ RSpec.describe 'Demo Data API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end

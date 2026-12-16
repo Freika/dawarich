@@ -14,7 +14,7 @@ RSpec.describe 'Families Sharing API', type: :request do
                   'self-hosted) and family membership.'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer <API Key>'
+      security [{ bearer_auth: [] }]
       parameter name: :body, in: :body, schema: {
         type: :object,
         properties: {

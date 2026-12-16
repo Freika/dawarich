@@ -60,8 +60,8 @@ class Points::Params
   def params_valid?(point, timestamp)
     coordinates = point.dig(:geometry, :coordinates)
 
-    coordinates.present? &&
-      timestamp.present? &&
+    coordinates.is_a?(Array) && timestamp.present? &&
+      Points::Coordinates.valid?(coordinates[0], coordinates[1]) &&
       !Points::NullIsland.coordinates?(coordinates[0], coordinates[1])
   end
 

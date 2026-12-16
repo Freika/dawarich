@@ -10,7 +10,7 @@ describe 'Notes API', type: :request do
     get 'List notes' do
       tags 'Notes'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
       parameter name: :attachable_type, in: :query, type: :string, required: false,
                 description: 'Filter by attachable type (e.g. Trip)'
       parameter name: :attachable_id, in: :query, type: :integer, required: false,
@@ -69,7 +69,7 @@ describe 'Notes API', type: :request do
       tags 'Notes'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
       parameter name: :note, in: :body, schema: {
         type: :object,
         properties: {
@@ -136,7 +136,7 @@ describe 'Notes API', type: :request do
       tags 'Notes'
       produces 'application/json'
       parameter name: :id, in: :path, type: :integer, required: true, description: 'Note ID'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
 
       response '200', 'note found' do
         let(:Authorization) { "Bearer #{api_key}" }
@@ -182,7 +182,7 @@ describe 'Notes API', type: :request do
       consumes 'application/json'
       produces 'application/json'
       parameter name: :id, in: :path, type: :integer, required: true, description: 'Note ID'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
       parameter name: :note, in: :body, schema: {
         type: :object,
         properties: {
@@ -244,7 +244,7 @@ describe 'Notes API', type: :request do
     delete 'Delete note' do
       tags 'Notes'
       parameter name: :id, in: :path, type: :integer, required: true, description: 'Note ID'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer token'
+      security [{ bearer_auth: [] }]
 
       response '200', 'note deleted' do
         let(:Authorization) { "Bearer #{api_key}" }

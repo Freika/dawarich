@@ -1,6 +1,21 @@
 # frozen_string_literal: true
 
 module AnalyticsHelper
+  # Turbo retains scripts across visits. A tracked meta tag forces a new
+  # document when entering or leaving a page with a different set of scripts.
+  def script_context
+    return :signup if !DawarichSettings.self_hosted? && controller_path == 'users/registrations' &&
+                      action_name == 'new' && !user_signed_in?
+    return :private if private_account_page?
+
+    # Paddle opens a hosted transaction automatically on payment links.
+    transaction = request.query_parameters['_ptxn']
+    return :payment if !DawarichSettings.self_hosted? && transaction.is_a?(String) &&
+                       transaction.match?(/\Atxn_[a-z0-9]{26}\z/i)
+
+    :standard
+  end
+
   # Rybbit sends each page's title. These pages put a trip or place name, or
   # an email address, in it, so the script tracks nothing there.
   RYBBIT_SKIP_PATTERNS = ['/trips/**', '/places/**', '/settings/users/**'].freeze
@@ -45,5 +60,12 @@ module AnalyticsHelper
     return if events.blank?
 
     safe_join(events.map { |event| analytics_event_tag(event['name'], event['props']) })
+  end
+
+  private
+
+  def private_account_page?
+    devise_controller? || controller_path.start_with?('settings/', 'admin/', 'auth/') ||
+      %w[users/apple_oauth users/otp_challenge users/destroy_confirmations first_admin_setups].include?(controller_path)
   end
 end
