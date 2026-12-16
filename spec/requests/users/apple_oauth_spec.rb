@@ -115,6 +115,7 @@ RSpec.describe 'Users::AppleOauth', type: :request do
     end
 
     it 'asks a 2FA account for its code instead of signing it in' do
+      stub_const('ENV', ENV.to_hash.merge('POSTHOG_ENABLED' => 'true'))
       allow(DawarichSettings).to receive(:two_factor_available?).and_return(true)
       create(:user, provider: 'apple', uid: '000777.web.apple', email: 'web-user@example.com',
                     otp_secret: User.generate_otp_secret, otp_required_for_login: true)
@@ -124,6 +125,8 @@ RSpec.describe 'Users::AppleOauth', type: :request do
 
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.body).to include('otp_attempt')
+      expect(Nokogiri::HTML(response.body).at_css('meta[name="script-context"]')['content']).to eq('private')
+      expect(response.body).not_to include('posthog-')
       get root_path
       expect(response).to redirect_to(new_user_session_path)
     end
