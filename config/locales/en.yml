@@ -3,7 +3,7 @@ en:
     settings:
       show:
         title: "Instance settings"
-        intro: "These settings apply to this whole instance. A setting supplied by an environment variable is shown read-only: remove the variable to edit it here."
+        intro: "Settings for all users. Locked fields are set on the server."
         save: "Save settings"
         saving: "Saving…"
         secret_set: "A value is stored"
@@ -16,12 +16,12 @@ en:
         nav_attention: "Needs attention"
         geocoding:
           title: "Geocoding"
-          description: "Geocoding turns coordinates into city and country names on your points and stats, and powers place and location search."
+          description: "Adds place names to your points and lets you search for places."
           in_use: "In use"
           "off": "Off"
-          none: "No provider is configured, so new points are not geocoded. Add a Photon host or a provider API key below."
+          none: "Choose a service below to add place names."
           stored: "Saved on this page"
-          chain_hint: "Dawarich uses the first configured provider, in the order below. A provider set by an environment variable is used before any saved here."
+          chain_hint: "Uses the first configured service. Server settings take priority."
           test: "Test connection"
           testing: "Testing…"
           test_hint: "One lookup with the saved settings"
@@ -40,14 +40,15 @@ en:
           title: "Points"
         map_matching:
           title: "Map matching"
-          description: "Align noisy recorded paths to nearby roads and paths. This changes only how eligible tracks are drawn; recorded points and the original path stay unchanged."
-          example_alt: "A noisy original path beside the same path aligned to streets"
+          description: "Show tracks along roads. Original GPS data stays unchanged."
+          example_alt: "A recorded path and the same path following roads"
           original_label: "Original path"
           matched_label: "Matched path"
-          example_caption: "Original keeps the recorded shape. Matched follows the nearby routable network and can always fall back to Original."
-          provider_privacy: "Dawarich sends coordinates, timestamps, and GPS accuracy to the selected provider. ChibiGeo uses its public HTTPS API; a private Atlas service should stay inside a network you trust."
+          example_caption: "Switch between the recorded path and the path along roads."
+          provider_privacy: "Sends GPS points, times and accuracy to your chosen service."
           test: "Test connection"
           testing: "Testing…"
+          test_hint: "ChibiGeo: a successful test uses one request."
         fields:
           photon_api_host: "Host"
           photon_api_key: "API key"
@@ -69,10 +70,10 @@ en:
           photon_api_language_hint: "Two-letter language code for place names, or default for names in the local language. Your Photon index must include this language. A change applies only to new lookups, and a city may then appear twice in statistics."
           api_key_keep_hint: "Leave blank to keep the saved key."
           store_geodata_hint: "Looks up city and country names when new points are added. Nightly lookups still run when a provider is configured, even with this option off."
-          map_matching_provider_hint: "Choose ChibiGeo for the hosted API or Atlas for your private service."
-          map_matching_api_key_hint: "Used only with ChibiGeo at https://app.chibigeo.com. Leave blank to keep a saved key. A successful connection test uses one matching request."
-          atlas_url_hint: "Full HTTP or HTTPS base URL of your private Dawarich Atlas service. Ignored when ChibiGeo is selected."
-          map_matching_enabled_hint: "Applies to the whole instance. Existing tracks are not processed automatically."
+          map_matching_provider_hint: "Use ChibiGeo or your own Atlas server."
+          map_matching_api_key_hint: "Leave blank to keep the saved key."
+          atlas_url_hint: "Only for Atlas. Include http:// or https://."
+          map_matching_enabled_hint: "For all users. Existing tracks stay unchanged."
       update:
         saved: "Settings saved."
         pinned: "Refused: pinned by %{variables}."
@@ -1331,10 +1332,14 @@ en:
         map_matching_matched: Matched to roads
         map_matching_partial: Partially matched
         map_matching_partial_hint: Some portions use the original recorded route.
-        geometry_mode: Route geometry
-        geometry_original: Original
-        geometry_matched: Matched
+        geometry_mode: Route on map
+        geometry_original: Recorded
+        geometry_matched: Along roads
         geometry_compare: Compare
+        geometry_original_hint: Your GPS recording.
+        geometry_matched_hint: Follows roads and paths.
+        geometry_loading: Loading route…
+        geometry_error: Could not show this route. Try again.
         show_points: Show points
         replay: Replay
         share: Share

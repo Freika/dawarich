@@ -2,7 +2,8 @@
 
 module InstanceSettings
   # Decides what an Instance setting is worth right now, and says who decided:
-  # the environment pins, a stored row fills in, and the registry backstops.
+  # the environment pins, a stored row fills in on self-hosted deployments,
+  # and the registry backstops. Cloud never reads saved settings.
   #
   # Reads must be cheap and must never break boot. `Point` evaluates
   # `store_geodata?` once per created row, and config/initializers resolve while
@@ -43,6 +44,8 @@ module InstanceSettings
         env_raw = ENV.fetch(definition.env_var, nil)
 
         return build(definition, definition.coerce(env_raw), :env) if present?(env_raw)
+
+        return build(definition, definition.default, :default) unless DawarichSettings.self_hosted?
 
         # Read the snapshot once. Calling `stored` twice lets the subscriber
         # thread's reset!, or the TTL, swap it between the check and the fetch,

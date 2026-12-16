@@ -12,25 +12,6 @@
   <div class="track-info-card__id"><%= t('.track') %><%= track.id %></div>
   <% if Tracks::DisplayPath.enabled?(track.user) && track.map_matching_status_pending? %>
     <div class="badge badge-ghost badge-sm mb-2"><%= t('.map_matching_pending') %></div>
-  <% elsif Tracks::DisplayPath.matched?(track) %>
-    <div class="flex flex-wrap items-center gap-2 mb-2">
-      <% if track.map_matching_status_partial? %>
-        <div class="badge badge-warning badge-outline badge-sm min-w-0"
-             title="<%= t('.map_matching_partial_hint') %>"><%= t('.map_matching_partial') %></div>
-      <% else %>
-        <div class="badge badge-success badge-outline badge-sm min-w-0"><%= t('.map_matching_matched') %></div>
-      <% end %>
-      <div class="join" role="group" aria-label="<%= t('.geometry_mode') %>">
-        <% %w[original matched compare].each do |mode| %>
-          <button type="button"
-                  class="btn btn-xs join-item<%= ' btn-active' if mode == 'matched' %>"
-                  aria-pressed="<%= mode == 'matched' %>"
-                  data-track-id="<%= track.id %>"
-                  data-mode="<%= mode %>"
-                  data-action="click->maps--maplibre#setTrackGeometryMode"><%= t(".geometry_#{mode}") %></button>
-        <% end %>
-      </div>
-    </div>
   <% end %>
   <%# Inline stat row — labels live to the left of values to keep height low.
       Elevation entries only render when present so quick walks/cycles stay
@@ -46,6 +27,8 @@
     <% end %>
     <span id="track-info-mode-<%= track.id %>" class="track-info-mode capitalize"><%= mode_label %></span>
   </div>
+
+  <%= render 'map/timeline_feeds/track_path_controls', track: track if Tracks::DisplayPath.matched?(track) %>
 
   <div class="track-info-actions">
     <label class="track-info-toggle">

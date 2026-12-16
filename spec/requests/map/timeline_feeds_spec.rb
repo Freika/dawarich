@@ -244,6 +244,12 @@ RSpec.describe 'Map::TimelineFeeds', type: :request do
           expect(modes.map { |button| button['data-mode'] }).to eq(%w[original matched compare])
           expect(modes.map { |button| button['data-track-id'] }.uniq).to eq([track.id.to_s])
           expect(html.at_css('[data-mode="matched"]')['aria-pressed']).to eq('true')
+          expect(html.at_css("#track-path-controls-#{track.id}")['aria-busy']).to eq('false')
+          expect(html.at_css('.track-path__title').text).to eq('Route on map')
+          expect(html.at_css('[data-route-hint="compare"] .track-path__line--original')).to be_present
+          expect(html.at_css('[data-route-hint="compare"]')['hidden']).not_to be_nil
+          expect(html.at_css('[data-route-error]')['role']).to eq('alert')
+          expect(html.at_css('[data-route-error]')['hidden']).not_to be_nil
         end
 
         it 'hides the geometry switch while the result is still pending' do

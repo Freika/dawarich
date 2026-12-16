@@ -22,7 +22,7 @@ export class TracksLayer extends BaseLayer {
     this.compareSourceId = "tracks-compare-original-source"
     this.compareLayerId = "tracks-compare-original"
 
-    // Selection layer IDs (3-layer stack: main + border + flow gradient)
+    // Focused route: border, route stroke, then the comparison overlay.
     this.selectionBorderLayerId = "tracks-selection-border"
     this.flowLayerId = "tracks-selection-flow"
 
@@ -32,6 +32,7 @@ export class TracksLayer extends BaseLayer {
     this.segmentsActive = false
     this.selectedTrackLength = 0 // meters
     this.selectedFeature = null
+    this.compareGeometry = null
     this.selectionRevision = 0
     this.flowTrackColor = "#ff0000"
 
@@ -41,19 +42,6 @@ export class TracksLayer extends BaseLayer {
 
   getLayerConfigs() {
     return [
-      // Compare mode: the recorded route, drawn under the selected matched route
-      {
-        id: this.compareLayerId,
-        type: "line",
-        source: this.compareSourceId,
-        layout: { "line-join": "round", "line-cap": "round" },
-        paint: {
-          "line-color": "#64748B",
-          "line-width": 3,
-          "line-opacity": 0.8,
-          "line-dasharray": [2, 1.5],
-        },
-      },
       // Selection Layer 1: White border (widest, bottom of selection stack)
       {
         id: this.selectionBorderLayerId,
@@ -81,6 +69,19 @@ export class TracksLayer extends BaseLayer {
         paint: {
           "line-width": 6,
           "line-gradient": this._buildFlowGradient(0),
+        },
+      },
+      // Compare mode: the recorded route, drawn above the thin matched route
+      {
+        id: this.compareLayerId,
+        type: "line",
+        source: this.compareSourceId,
+        layout: { "line-join": "round", "line-cap": "round" },
+        paint: {
+          "line-color": "#64748B",
+          "line-width": 3,
+          "line-opacity": 0.8,
+          "line-dasharray": [2, 1.5],
         },
       },
     ]
@@ -122,7 +123,12 @@ export class TracksLayer extends BaseLayer {
    */
   setSelectedTrack(
     feature,
-    { preserveSegments = false, compareGeometry = null } = {},
+    {
+      preserveSegments = false,
+      compareGeometry = null,
+      animate = feature?.properties?.map_matching_available !== true &&
+        !compareGeometry,
+    } = {},
   ) {
     if (!this.map) return
 
@@ -150,7 +156,7 @@ export class TracksLayer extends BaseLayer {
         features: [this._withGreatCircles(feature, lines)],
       })
       this._raiseSelectionAboveBaseTracks()
-      this._startFlowAnimation()
+      this._setSelectionAppearance(animate)
     } else {
       this._stopFlowAnimation()
       if (!preserveSegments) this.hideSegments()
@@ -160,6 +166,7 @@ export class TracksLayer extends BaseLayer {
   }
 
   _setCompareGeometry(geometry) {
+    this.compareGeometry = geometry
     this.map.getSource(this.compareSourceId)?.setData({
       type: "FeatureCollection",
       features: geometry ? [{ type: "Feature", geometry, properties: {} }] : [],
@@ -194,13 +201,38 @@ export class TracksLayer extends BaseLayer {
 
     const layerAboveBase = ids[baseIndex + 1]
     for (const id of [
-      this.compareLayerId,
       this.selectionBorderLayerId,
       this.flowLayerId,
+      this.compareLayerId,
     ]) {
       const index = ids.indexOf(id)
       if (index !== -1 && index < baseIndex)
         this.map.moveLayer(id, layerAboveBase)
+    }
+  }
+
+  // A moving six-pixel stroke and ten-pixel halo obscure small differences.
+  // Inspect accepted matches as a thin, steady route instead.
+  _setSelectionAppearance(animate) {
+    if (!animate) this._stopFlowAnimation()
+    this.map.setPaintProperty(
+      this.selectionBorderLayerId,
+      "line-width",
+      animate ? 10 : 5,
+    )
+    this.map.setPaintProperty(this.flowLayerId, "line-width", animate ? 6 : 3)
+    if (animate) {
+      this._startFlowAnimation()
+    } else {
+      this.map.setPaintProperty(this.flowLayerId, "line-gradient", [
+        "interpolate",
+        ["linear"],
+        ["line-progress"],
+        0,
+        this.flowTrackColor,
+        1,
+        this.flowTrackColor,
+      ])
     }
   }
 
@@ -504,6 +536,9 @@ export class TracksLayer extends BaseLayer {
     this.segmentsActive = true
     if (this.map.getLayer(this.flowLayerId)) {
       this.map.moveLayer(this.flowLayerId)
+    }
+    if (this.compareGeometry && this.map.getLayer(this.compareLayerId)) {
+      this.map.moveLayer(this.compareLayerId)
     }
   }
 

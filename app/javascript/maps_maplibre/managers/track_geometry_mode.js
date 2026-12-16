@@ -20,6 +20,11 @@ export class TrackGeometryMode {
       geometry: REQUESTED_GEOMETRY[mode] ?? "display",
     })
     if (version !== this.requestVersion || !feature) return
+    if (
+      mode !== "original" &&
+      feature.properties?.map_matching_available === false
+    )
+      return
 
     const layer = this.getTracksLayer()
     if (String(layer?.selectedFeature?.properties?.id) !== String(trackId))
@@ -34,5 +39,6 @@ export class TrackGeometryMode {
     } else {
       layer.setSelectedTrack(feature, { preserveSegments: true })
     }
+    return feature
   }
 }

@@ -6,6 +6,7 @@ import { PlacePanelBridge } from "maps_maplibre/editing/place_panel_bridge"
 import { ReplayPanel } from "maps_maplibre/managers/replay_panel"
 import { TimelineSegmentHover } from "maps_maplibre/managers/timeline_segment_hover"
 import { TrackGeometryMode } from "maps_maplibre/managers/track_geometry_mode"
+import { TrackPathControls } from "maps_maplibre/managers/track_path_controls"
 import { ApiClient } from "maps_maplibre/services/api_client"
 import { CleanupHelper } from "maps_maplibre/utils/cleanup_helper"
 import { featureToPhoto } from "maps_maplibre/utils/feature_to_photo"
@@ -998,6 +999,25 @@ export default class extends Controller {
       tracksLayer.setSelectedTrack(feature, { preserveSegments })
       this._timelineSelectedTrack = true
       this._hoverHighlightedTrack = false
+
+      // Reopening an existing card keeps its chosen view as well as its label.
+      const controls = this.element?.querySelector(
+        `#track-path-controls-${trackId}`,
+      )
+      const previousMode = controls?.dataset.currentMode
+      if (controls) {
+        new TrackPathControls(controls).render(
+          "matched",
+          feature.properties?.color,
+        )
+        if (previousMode && previousMode !== "matched") {
+          await this.setTrackGeometryMode({
+            currentTarget: controls.querySelector(
+              `[data-mode="${previousMode}"]`,
+            ),
+          })
+        }
+      }
     }
   }
 
@@ -1860,20 +1880,17 @@ export default class extends Controller {
   setTrackGeometryMode(event) {
     const button = event?.currentTarget
     const { trackId, mode } = button?.dataset ?? {}
-    if (!trackId || !mode) return
-
-    for (const option of button.parentElement.querySelectorAll("[data-mode]")) {
-      const active = option === button
-      option.classList.toggle("btn-active", active)
-      option.setAttribute("aria-pressed", String(active))
-    }
+    const element = button?.closest("[data-track-path-controls]")
+    if (!trackId || !mode || !element) return
 
     this.trackGeometryMode ??= new TrackGeometryMode({
       api: this.api,
       getTracksLayer: () => this.layerManager?.getLayer("tracks"),
       getRange: () => this.layerManager?.pointTileRange ?? {},
     })
-    return this.trackGeometryMode.apply(trackId, mode)
+    return new TrackPathControls(element).switchTo(mode, () =>
+      this.trackGeometryMode.apply(trackId, mode),
+    )
   }
 
   _getLoadedPoints() {

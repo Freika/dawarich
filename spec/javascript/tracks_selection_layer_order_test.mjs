@@ -50,7 +50,8 @@ function fakeMap(initialLayerIds) {
     order: () => layers.map((layer) => layer.id),
     getStyle: () => ({ layers: layers.map((layer) => ({ id: layer.id })) }),
     getLayer: (id) => layers.find((layer) => layer.id === id),
-    addLayer: (config, beforeId) => insert({ id: config.id }, beforeId),
+    addLayer: (config, beforeId) =>
+      insert({ ...config, paint: { ...config.paint } }, beforeId),
     moveLayer: (id, beforeId) => {
       const [layer] = layers.splice(indexOf(id), 1)
       insert(layer, beforeId)
@@ -66,7 +67,10 @@ function fakeMap(initialLayerIds) {
       }
     },
     removeSource: (id) => delete sources[id],
-    setPaintProperty: () => {},
+    setPaintProperty: (id, property, value) => {
+      const layer = layers.find((candidate) => candidate.id === id)
+      if (layer) layer.paint[property] = value
+    },
     setLayoutProperty: (id, property, value) => {
       const layer = layers.find((candidate) => candidate.id === id)
       if (layer) layer[property] = value
@@ -81,16 +85,18 @@ function fakeMap(initialLayerIds) {
 }
 
 function installAnimationStubs(t) {
+  let requested = 0
   const original = {
     raf: globalThis.requestAnimationFrame,
     caf: globalThis.cancelAnimationFrame,
   }
-  globalThis.requestAnimationFrame = () => 1
+  globalThis.requestAnimationFrame = () => ++requested
   globalThis.cancelAnimationFrame = () => {}
   t.after(() => {
     globalThis.requestAnimationFrame = original.raf
     globalThis.cancelAnimationFrame = original.caf
   })
+  return () => requested
 }
 
 const track = {
@@ -108,13 +114,13 @@ const track = {
 }
 
 function mountAfterBaseTracks(t) {
-  installAnimationStubs(t)
+  const animationRequests = installAnimationStubs(t)
   const map = fakeMap(["basemap"])
   const tracksLayer = new TracksLayer(map)
   tracksLayer.add({ type: "FeatureCollection", features: [] })
   map.addLayer({ id: "tracks-mvt" })
   map.addLayer({ id: "points-mvt" })
-  return { map, tracksLayer }
+  return { map, tracksLayer, animationRequests }
 }
 
 test("the selection border sits above the base tile tracks once a track is selected", (t) => {
@@ -236,21 +242,65 @@ const originalGeometry = {
   ],
 }
 
-test("compare mode draws the original route under the selection and above the base tracks", (t) => {
-  const { map, tracksLayer } = mountAfterBaseTracks(t)
+test("compare mode keeps the recorded dashes above the static matched route", (t) => {
+  const { map, tracksLayer, animationRequests } = mountAfterBaseTracks(t)
 
   tracksLayer.setSelectedTrack(track, { compareGeometry: originalGeometry })
 
   const order = map.order()
-  const underlay = order.indexOf("tracks-compare-original")
-  assert.ok(underlay > order.indexOf("tracks-mvt"), order.join(" < "))
+  const original = order.indexOf("tracks-compare-original")
+  assert.ok(original > order.indexOf("tracks-mvt"), order.join(" < "))
   assert.ok(
-    underlay < order.indexOf("tracks-selection-border"),
+    original > order.indexOf("tracks-selection-flow"),
     order.join(" < "),
   )
+  assert.equal(animationRequests(), 0)
   assert.deepEqual(
     map.getSource("tracks-compare-original-source").data.features[0].geometry,
     originalGeometry,
+  )
+})
+
+test("accepted matches use a thin solid route without requesting animation frames", (t) => {
+  const { map, tracksLayer, animationRequests } = mountAfterBaseTracks(t)
+  tracksLayer.setSelectedTrack({
+    ...track,
+    properties: { ...track.properties, map_matching_available: true },
+  })
+
+  assert.equal(animationRequests(), 0)
+  assert.equal(map.getLayer("tracks-selection-flow").paint["line-width"], 3)
+  const gradient = map.getLayer("tracks-selection-flow").paint["line-gradient"]
+  assert.equal(gradient[4], "#6366F1")
+  assert.equal(gradient[6], "#6366F1")
+  assert.equal(map.getLayer("tracks-selection-border").paint["line-width"], 5)
+})
+
+test("ordinary track selection restores its animation after inspecting a match", (t) => {
+  const { map, tracksLayer, animationRequests } = mountAfterBaseTracks(t)
+  tracksLayer.setSelectedTrack({
+    ...track,
+    properties: { ...track.properties, map_matching_available: true },
+  })
+  tracksLayer.setSelectedTrack(track)
+
+  assert.equal(animationRequests(), 1)
+  assert.equal(map.getLayer("tracks-selection-flow").paint["line-width"], 6)
+  assert.equal(map.getLayer("tracks-selection-border").paint["line-width"], 10)
+})
+
+test("segment highlighting cannot cover the recorded comparison line", (t) => {
+  const { map, tracksLayer } = mountAfterBaseTracks(t)
+  tracksLayer.setSelectedTrack(track, { compareGeometry: originalGeometry })
+  tracksLayer.showSegments(track, walkingSegments)
+
+  const order = map.order()
+  assert.ok(
+    order.indexOf("tracks-compare-original") >
+      order.indexOf("tracks-selection-flow"),
+  )
+  assert.ok(
+    order.indexOf("tracks-compare-original") > order.indexOf("tracks-segments"),
   )
 })
 

@@ -55,7 +55,7 @@ function setup({ selectedId = 7, response } = {}) {
   return { mode, requests, selections }
 }
 
-test("matched mode draws the display geometry without an underlay", async () => {
+test("matched mode draws the display geometry without a comparison overlay", async () => {
   const { mode, requests, selections } = setup()
 
   await mode.apply("7", "matched")
@@ -75,7 +75,7 @@ test("original mode draws the recorded geometry", async () => {
   assert.deepEqual(selections[0].feature.geometry, original)
 })
 
-test("compare mode draws matched geometry over the original underlay", async () => {
+test("compare mode supplies the matched route and recorded comparison geometry", async () => {
   const { mode, requests, selections } = setup()
 
   await mode.apply("7", "compare")
@@ -90,6 +90,19 @@ test("a response for a track that is no longer selected is dropped", async () =>
 
   await mode.apply("7", "compare")
 
+  assert.equal(selections.length, 0)
+})
+
+test("a stale match cannot claim that Compare was displayed", async () => {
+  const { mode, selections } = setup({
+    response: () => ({
+      type: "Feature",
+      geometry: original,
+      properties: { id: 7, map_matching_available: false },
+    }),
+  })
+
+  assert.equal(await mode.apply("7", "compare"), undefined)
   assert.equal(selections.length, 0)
 })
 

@@ -148,6 +148,11 @@ Add a Map matching section to the existing self-hosted admin Instance settings p
   context in the matched state;
 - disclosure that coordinates, timestamps, and accuracy are sent to the configured Atlas service.
 
+Cloud has no geocoding or map matching settings UI, including for administrators.
+Those settings resolve from environment variables and defaults only; stored
+Instance settings and legacy per-user geocoding settings are ignored. The settings
+backfill runs only for self-hosted deployments. Existing saved rows are preserved.
+
 URL requirements:
 
 - HTTP or HTTPS only;

@@ -8,7 +8,7 @@ No deployment or push is implied by local configuration.
 
 ## Configure
 
-In Instance settings → Map matching, choose **ChibiGeo**, save its API key, and
+On self-hosted Dawarich, in Instance settings → Map matching, choose **ChibiGeo**, save its API key, and
 enable matching. An Atlas URL is unnecessary for this provider and is ignored.
 The key field stays empty on subsequent page loads; leave it blank to keep a
 saved key, or use its explicit clear checkbox. Stored keys use InstanceSetting's
@@ -23,6 +23,15 @@ MAP_MATCHING_ENABLED=true
 MAP_MATCHING_CONCURRENCY=2
 ```
 
+**Dawarich Cloud uses environment variables only.** Geocoding and map matching
+settings, links and connection-test actions are unavailable in the UI, including
+for administrators. Direct requests to those admin actions are denied. Saved
+Instance settings and legacy per-user geocoding settings are ignored in Cloud;
+missing or blank variables use the normal defaults. The settings backfill skips
+Cloud and does not copy environment values or old user settings into the database.
+Existing rows are retained, not deleted. The same rule covers geocoding hosts,
+keys, language, HTTPS and request limits, plus `STORE_GEODATA`.
+
 Do not commit an actual key. Environment values pin the corresponding UI
 settings; remove those values to edit settings in the UI. Compose passes the
 provider through as blank by default so the registry's `atlas` default remains
@@ -31,6 +40,26 @@ editable, and a blank key does not override a saved encrypted key.
 To use a private Atlas instead, choose `atlas`, configure `ATLAS_URL`, and leave
 the ChibiGeo key unused. Existing private endpoints, including Docker/LAN URLs,
 continue to work without ChibiGeo authentication.
+
+## Track controls
+
+An accepted Track has a **Route on map** selector in its timeline card:
+**Recorded**, **Along roads**, and **Compare**. Compare shows a dashed gray
+Recorded line and a solid Along roads line in the Track's map color, with a
+visible legend. Accepted matches use a thin static stroke instead of the ordinary
+animated selection. Recorded comparison dashes sit above that stroke and its
+narrow outline, so small differences remain visible. Ordinary unmatched tracks
+keep their selection animation. Partial matches keep a visible note that some sections use GPS.
+Pending matches do not offer these controls yet.
+
+A switch shows loading feedback and selects the new mode only after its geometry
+has been displayed. Failures keep the previous view and offer a retry. Reopening
+a loaded card restores its selected view; reloading the page starts with Along
+roads. Mobile buttons have a minimum 44-pixel height.
+
+These controls display an existing result. They neither change recorded data nor
+start another matching request. Cloud customers can use these display controls;
+provider configuration remains environment-only in Cloud.
 
 ## Test connection
 

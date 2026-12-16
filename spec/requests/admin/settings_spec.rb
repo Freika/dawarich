@@ -53,6 +53,45 @@ RSpec.describe 'Admin::Settings' do
     end
   end
 
+  describe 'Cloud configuration access' do
+    before do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+      sign_in admin
+    end
+
+    %w[photon map_matching].each do |section|
+      it "blocks direct access to the #{section} settings" do
+        get '/admin/settings', params: { section: section }
+
+        expect(response).to have_http_status(:see_other)
+        expect(response.body).not_to include('instance_settings[')
+      end
+    end
+
+    it 'refuses geocoding and matching writes even from a Cloud admin' do
+      InstanceSetting.create!(key: 'photon_api_host', value: 'saved.example.com')
+      InstanceSetting.create!(key: 'map_matching_enabled', value: false)
+
+      patch '/admin/settings', params: {
+        instance_settings: { photon_api_host: 'changed.example.com', map_matching_enabled: 'true',
+                             map_matching_api_key: 'attempted-key' }
+      }
+
+      expect(response).to have_http_status(:see_other)
+      expect(InstanceSetting.find_by!(key: 'photon_api_host').value).to eq('saved.example.com')
+      expect(InstanceSetting.find_by!(key: 'map_matching_enabled').value).to be(false)
+      expect(InstanceSetting.find_by(key: 'map_matching_api_key')).to be_nil
+    end
+
+    %w[test_geocoding test_map_matching].each do |action|
+      it "blocks the #{action} action on Cloud" do
+        post "/admin/settings/#{action}"
+
+        expect(response).to have_http_status(:see_other)
+      end
+    end
+  end
+
   describe 'GET show' do
     before { sign_in admin }
 

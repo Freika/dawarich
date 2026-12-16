@@ -1,0 +1,35 @@
+<% copy = 'map.timeline_feeds.track_info' %>
+<section class="track-path" id="track-path-controls-<%= track.id %>"
+         style="--track-path-color: <%= Tracks::GeojsonSerializer::DEFAULT_COLOR %>"
+         data-track-path-controls data-current-mode="matched" aria-busy="false"
+         aria-labelledby="track-path-label-<%= track.id %>">
+  <div class="track-path__header">
+    <span id="track-path-label-<%= track.id %>" class="track-path__title"><%= t("#{copy}.geometry_mode") %></span>
+    <% if track.map_matching_status_partial? %>
+      <span class="track-path__partial"><%= t("#{copy}.map_matching_partial") %></span>
+    <% end %>
+  </div>
+  <div class="track-path__options" role="group" aria-labelledby="track-path-label-<%= track.id %>">
+    <% %w[original matched compare].each do |mode| %>
+      <button type="button" class="track-path__option"
+              aria-pressed="<%= mode == 'matched' %>"
+              data-track-id="<%= track.id %>" data-mode="<%= mode %>"
+              data-action="click->maps--maplibre#setTrackGeometryMode"><%= t("#{copy}.geometry_#{mode}") %></button>
+    <% end %>
+  </div>
+  <div class="track-path__feedback" aria-live="polite">
+    <span data-route-loading hidden><%= t("#{copy}.geometry_loading") %></span>
+    <div data-route-hints>
+      <span data-route-hint="original" hidden><%= t("#{copy}.geometry_original_hint") %></span>
+      <span data-route-hint="matched"><%= t("#{copy}.geometry_matched_hint") %></span>
+      <div data-route-hint="compare" class="track-path__legend" hidden>
+        <span><i class="track-path__line track-path__line--original" aria-hidden="true"></i><%= t("#{copy}.geometry_original") %></span>
+        <span><i class="track-path__line track-path__line--matched" aria-hidden="true"></i><%= t("#{copy}.geometry_matched") %></span>
+      </div>
+    </div>
+  </div>
+  <% if track.map_matching_status_partial? %>
+    <p class="track-path__feedback"><%= t("#{copy}.map_matching_partial_hint") %></p>
+  <% end %>
+  <p class="track-path__error" data-route-error role="alert" hidden><%= t("#{copy}.geometry_error") %></p>
+</section>
