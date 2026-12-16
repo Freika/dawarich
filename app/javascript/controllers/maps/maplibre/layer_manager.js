@@ -284,6 +284,10 @@ export class LayerManager {
       }
     } else {
       this.layers.placesLayer.update(placesGeoJSON)
+      // A place created while the layer was off had made it visible.
+      if (!SettingsManager.getSetting("placesEnabled")) {
+        this.layers.placesLayer.hide()
+      }
     }
   }
 
