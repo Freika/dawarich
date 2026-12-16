@@ -96,7 +96,7 @@ module Timeline
     # per-mode confident distances for the day chips.
     def load_segment_stats(tracks)
       ids = tracks.map(&:id)
-      return { moving: {}, mode_distances: {}, travel: {} } if ids.empty?
+      return { moving: {}, mode_distances: {} } if ids.empty?
 
       moving_scope = TrackSegment.where(track_id: ids)
                                  .where.not(transportation_mode: NON_MOVING_MODES)
@@ -105,8 +105,7 @@ module Timeline
         mode_distances: moving_scope
                         .where('corrected_at IS NOT NULL OR confidence_score IS NULL OR confidence_score >= ?',
                                CHIP_CONFIDENCE_MIN)
-                        .group(:track_id, :transportation_mode).sum(:distance),
-        travel: TimeSpans.travel(ids)
+                        .group(:track_id, :transportation_mode).sum(:distance)
       }
     end
 
@@ -244,20 +243,16 @@ module Timeline
       }
     end
 
-    # Every minute of the day counts once: travel, then visits, then the rest of the tracks.
     def elapsed_seconds(date, moving_tracks, visits)
       tracks = day_spans(date, moving_tracks.map { |track| [track.start_at, track.end_at] })
       stays = day_spans(date, visits.map { |visit| [visit.started_at, visit.ended_at] })
-      travel = day_spans(date, moving_tracks.flat_map { |track| @segment_stats[:travel].fetch(track.id, []) })
-      staying = TimeSpans.seconds_outside(stays, travel)
+      staying = TimeSpans.seconds(stays)
 
       [TimeSpans.seconds(tracks + stays) - staying, staying]
     end
 
     def day_spans(date, spans)
-      day_start = date.in_time_zone(timezone).beginning_of_day
-
-      TimeSpans.clip(spans, day_start, day_start + 1.day)
+      TimeSpans.clip(spans, date.in_time_zone(timezone), (date + 1).in_time_zone(timezone))
     end
 
     def mode_distances_for(tracks, track_shares)

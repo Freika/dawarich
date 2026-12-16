@@ -44,37 +44,65 @@ RSpec.describe 'Overlapping visits and tracks count each minute once' do
                            start_index: from.to_i % 100_000, end_index: to.to_i % 100_000, **attributes)
   end
 
-  it 'counts the visits inside a recognised walk as movement only' do
-    segment(track(at(15, 8), at(15, 10)), at(15, 8), at(15, 10), :walking)
+  it 'gives visits priority during a recognised walk, including a visit that outlasts it' do
+    segment(track(at(15, 8), at(15, 10)), at(15, 8), at(15, 10), :walking, confidence_score: 0.9)
     visit(at(15, 8, 30), at(15, 9))
-    visit(at(15, 9, 45), at(15, 11))
+    visit(at(15, 9, 30), at(15, 11))
 
     expect(summaries(at(15, 0), at(15, 23))['2024-01-15'])
-      .to include(time_moving_minutes: 120, time_stationary_minutes: 60)
+      .to include(time_moving_minutes: 60, time_stationary_minutes: 120)
     expect(calendar_minutes('2024-01-15')).to eq(180)
-    expect(insights_hours).to include(moving: 2.0, places: 1.0)
+    expect(insights_hours).to include(moving: 1.0, places: 2.0)
   end
 
-  it 'keeps a visit that an older track runs across' do
+  it 'keeps a working day inside a single high-confidence drive' do
     drive = track(at(15, 8), at(15, 18), dominant_mode: :driving)
-    segment(drive, at(15, 8), at(15, 9), :driving)
-    segment(drive, at(15, 9), at(15, 17), :stationary)
-    segment(drive, at(15, 17), at(15, 18), :driving)
-    visit(at(15, 9), at(15, 17))
+    segment(drive, at(15, 8), at(15, 18), :driving, confidence_score: 0.9)
+    visit(at(15, 9), at(15, 17), status: :confirmed)
 
     expect(summaries(at(15, 0), at(15, 23))['2024-01-15'])
       .to include(time_moving_minutes: 120, time_stationary_minutes: 480)
+    expect(calendar_minutes('2024-01-15')).to eq(600)
     expect(insights_hours).to include(moving: 2.0, places: 8.0, no_data: 734.0)
   end
 
-  it 'keeps a visit when the movement over it is a guess' do
-    unsure = track(at(15, 8), at(15, 12), dominant_mode: :unknown)
-    segment(unsure, at(15, 8), at(15, 12), :walking, confidence_score: 0.3)
-    visit(at(15, 9), at(15, 11))
+  it 'keeps visits even when imported or corrected movement overlaps them' do
+    reported = track(at(15, 8), at(15, 9))
+    segment(reported, at(15, 8), at(15, 9), :cycling, source: 'google_phone_takeout')
+    corrected = track(at(15, 10), at(15, 11))
+    segment(corrected, at(15, 10), at(15, 11), :walking, source: 'user', confidence_score: 1.0,
+                                                         corrected_at: Time.current)
+    visit(at(15, 8), at(15, 12))
 
     expect(summaries(at(15, 0), at(15, 23))['2024-01-15'])
-      .to include(time_moving_minutes: 120, time_stationary_minutes: 120)
-    expect(insights_hours).to include(moving: 2.0, places: 2.0)
+      .to include(time_moving_minutes: 0, time_stationary_minutes: 240)
+    expect(insights_hours).to include(moving: 0.0, places: 4.0)
+  end
+
+  it 'counts overlapping recordings once on either side of a visit across midnight' do
+    track(at(15, 22), at(16, 1))
+    track(at(15, 23), at(16, 2))
+    visit(at(15, 23, 30), at(16, 0, 30))
+
+    days = summaries(at(15, 0), at(16, 23))
+    expect(days.keys).to contain_exactly('2024-01-15', '2024-01-16')
+    expect(days.values).to all(include(time_moving_minutes: 90, time_stationary_minutes: 30))
+    expect([calendar_minutes('2024-01-15'), calendar_minutes('2024-01-16')]).to eq([120, 120])
+    expect(insights_hours).to include(moving: 3.0, places: 1.0)
+  end
+
+  it 'ends a day at the next midnight when the clocks change at midnight' do
+    user.update!(settings: user.settings.merge('timezone' => 'America/Santiago'))
+    santiago = ActiveSupport::TimeZone['America/Santiago']
+    # The clocks jump from midnight to 01:00 on 8 September, so that day has 23 hours.
+    visit(santiago.local(2024, 9, 7, 12), santiago.local(2024, 9, 9, 12))
+
+    days = summaries(santiago.local(2024, 9, 7), santiago.local(2024, 9, 9, 23))
+    calendar = Timeline::MonthSummary.new(user:, month: '2024-09').call[:days]
+
+    expect(days.transform_values { |summary| summary[:time_stationary_minutes] })
+      .to eq('2024-09-07' => 720, '2024-09-08' => 1380, '2024-09-09' => 720)
+    expect(days.keys.map { |day| calendar[day][:tracked_seconds] / 60 }).to eq([720, 1380, 720])
   end
 
   it 'keeps each day its own part of visits that overlap past midnight' do
