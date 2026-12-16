@@ -5,6 +5,10 @@ module Imports
     MAPPING = {
       # Google Semantic Segments
       'IN_PASSENGER_VEHICLE' => 'driving',
+      'DRIVING' => 'driving',
+      'IN_SUBWAY' => 'train',
+      'SAILING' => 'boat',
+      'MOTORCYCLING' => 'motorcycle',
       'WALKING' => 'walking',
       'CYCLING' => 'cycling',
       'RUNNING' => 'running',
@@ -24,6 +28,13 @@ module Imports
       'driving' => 'driving',
       'flying' => 'flying'
     }.freeze
+
+    def google_phone_mode(candidate)
+      return unless candidate.is_a?(Hash)
+
+      type = candidate['type'].to_s
+      map_activity_type(type) || map_activity_type(type.upcase.tr(' ', '_'))
+    end
 
     def map_activity_type(source_type)
       return nil if source_type.nil?
