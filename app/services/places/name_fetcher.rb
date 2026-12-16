@@ -23,7 +23,10 @@ module Places
         place.name = name if name.present? && !place.name_locked?
         place.city = properties['city'] if properties['city'].present?
         place.country = properties['country'] if properties['country'].present?
-        place.geodata = result.data if DawarichSettings.store_geodata?
+        if DawarichSettings.store_geodata?
+          identity = (place.geodata || {}).slice(*ReverseGeocoding::Places::FetchData::IDENTITY_KEYS)
+          place.geodata = result.data.merge(identity)
+        end
         place.save!
 
         propagated_name = place.name

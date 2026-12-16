@@ -10,6 +10,9 @@ module EnhancedImport
       end
 
       NEARBY_METERS = 75
+      # Before 1.26.0 every Google stop without an ID went to one place, wherever it was, so that
+      # place is near no stop in particular and one address can't be right for it.
+      SHARED_GOOGLE_ID = 'google:'
 
       def upsert(extracted)
         renamed = nil
@@ -197,6 +200,7 @@ module EnhancedImport
       # this provider as another place: those two stay apart.
       def find_around_unnamed(extracted)
         candidates = @user.places.not_archived.containing(extracted.latitude.to_f, extracted.longitude.to_f)
+                          .where("COALESCE(places.geodata ->> 'external_place_id', '') <> ?", SHARED_GOOGLE_ID)
         provider = extracted.external_place_id.to_s[/\A[^:]+:/]
         if provider
           candidates = candidates.where(
