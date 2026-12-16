@@ -8,6 +8,7 @@ class Settings::IntegrationsController < ApplicationController
   before_action :require_pro!, only: %i[update]
 
   def index
+    return redirect_to trial_resume_path if !DawarichSettings.self_hosted? && current_user.pending_payment?
     return redirect_to admin_settings_path if old_geocoding_link_for_admin?
 
     @pro_required = !current_user.full_access?
