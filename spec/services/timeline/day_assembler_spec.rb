@@ -100,6 +100,14 @@ RSpec.describe Timeline::DayAssembler do
         expect(summary[:time_stationary_minutes]).to eq(total_visit_minutes)
       end
 
+      it 'counts a visit nested inside another one once, and still lists both' do
+        create(:visit, user: user, place: place, name: 'Canteen',
+                       started_at: day + 12.hours, ended_at: day + 13.hours, duration: 60)
+
+        expect(subject.first[:summary][:time_stationary_minutes]).to eq(570)
+        expect(subject.first[:entries].pluck(:name)).to include('Office', 'Canteen')
+      end
+
       it 'provides bounding box' do
         bounds = subject.first[:bounds]
         expect(bounds).to have_key(:sw_lat)
