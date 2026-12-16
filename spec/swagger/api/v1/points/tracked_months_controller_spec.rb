@@ -7,7 +7,7 @@ describe 'Points Tracked Months API', type: :request do
     get 'Returns list of tracked years and months' do
       tags 'Points'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       response '200', 'years and months found' do
         schema type: :array,
                items: {
@@ -26,13 +26,13 @@ describe 'Points Tracked Months API', type: :request do
                  months: %w[Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec]
                }]
 
-        let(:api_key) { create(:user).api_key }
+        let(:Authorization) { "Bearer #{create(:user).api_key}" }
 
         run_test!
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         run_test!
       end
     end

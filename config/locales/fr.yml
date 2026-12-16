@@ -597,6 +597,8 @@ fr:
           mon mot de passe
     registrations:
       api_key:
+        reveal: "Afficher la clé API et le code QR"
+        sign_in_again: "Se déconnecter et se reconnecter pour voir la clé"
         current_api_key: Clé API actuelle
         docs: 'Docs :'
         scan_with_dawarich_app: Scanner avec l'application Dawarich

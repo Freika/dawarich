@@ -4,7 +4,7 @@ require 'swagger_helper'
 
 RSpec.describe 'Insights API', type: :request do
   let(:user) { create(:user) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
 
   before do
     (1..12).each { |month| create(:stat, year: 2024, month: month, user: user) }
@@ -15,7 +15,7 @@ RSpec.describe 'Insights API', type: :request do
       tags 'Insights'
       description 'Returns aggregated insights including totals, activity heatmap, and available years'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :year, in: :query, type: :integer, required: false,
                 description: 'Year to get insights for (defaults to most recent year with data)'
       parameter name: :distance_unit, in: :query, type: :string, required: false,
@@ -64,7 +64,7 @@ RSpec.describe 'Insights API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end
@@ -76,7 +76,7 @@ RSpec.describe 'Insights API', type: :request do
       tags 'Insights'
       description 'Returns year-over-year comparison and travel pattern analysis'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :year, in: :query, type: :integer, required: false, description: 'Year to get details for'
       parameter name: :distance_unit, in: :query, type: :string, required: false,
                 description: 'Distance unit: km or mi (defaults to user setting)'
@@ -126,7 +126,7 @@ description: 'Distance by day of week (Mon-Sun)' },
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end

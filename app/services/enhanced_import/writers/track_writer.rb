@@ -5,6 +5,8 @@ module EnhancedImport
     class TrackWriter
       include Tracks::TrackBuilder
 
+      GENERATED_SOURCES = %w[inferred hints+inferred default].freeze
+
       attr_reader :user
 
       def initialize(user, import)
@@ -15,19 +17,18 @@ module EnhancedImport
       def upsert(extracted, skip_segment_detection: false)
         existing = find_existing(extracted)
 
-        return [rebuild_segments(existing, skip_segment_detection), false] if existing
+        if existing
+          return [nil, false] if existing.track_segments.lock.any?(&:manually_corrected?)
+
+          return [rebuild_segments(existing, skip_segment_detection), false]
+        end
 
         points = matching_points(extracted)
 
         # Backfilling an old import finds every point already owned by a
         # generated track. Stealing them would empty that track, so annotate it
         # with the source's classification instead of building a duplicate.
-        if points.size < 2
-          adopted = adopt_generated_track(extracted)
-          return [adopted, false] if adopted
-
-          return [nil, false]
-        end
+        return [adopt_generated_track(extracted, skip_segment_detection), false] if points.size < 2
 
         track = create_track_from_points(
           points,
@@ -51,7 +52,7 @@ module EnhancedImport
       end
 
       # The track that already owns this import's points for the same window.
-      def adopt_generated_track(extracted)
+      def adopt_generated_track(extracted, skip_segment_detection)
         track_ids = Point.where(
           user_id: user.id,
           import_id: @import.id,
@@ -63,12 +64,31 @@ module EnhancedImport
         track = Track.find_by(id: track_ids.first, user_id: user.id)
         return nil if track.nil?
 
-        # This track belongs to Dawarich's own generation, not to the
-        # extraction, so its segmentation is never overwritten and undo can
-        # never reach it. Only classify it when it carries none of its own.
-        return nil if track.track_segments.exists?
+        segments = track.track_segments.lock.to_a
+        return track if segments.empty? && !@import.google_phone_takeout?
+        return unless @import.google_phone_takeout? && track.import_id.nil?
+        return if segments.any?(&:manually_corrected?)
+        return unless covered_by_activity?(track, extracted)
 
+        # A previous extraction may already have annotated this generated track.
+        if segments.any? && segments.all? { |segment| segment.source == @import.source }
+          return track if skip_segment_detection
+
+          return rebuild_segments(track, false)
+        end
+        return unless skip_segment_detection && segments.all? { |segment| GENERATED_SOURCES.include?(segment.source) }
+
+        track.track_segments.destroy_all if segments.any?
         track
+      end
+
+      # A generated track can span several activities or imports. One Google
+      # label must never replace the classification of a longer journey.
+      def covered_by_activity?(track, extracted)
+        track.points.where(
+          'import_id IS DISTINCT FROM ? OR timestamp NOT BETWEEN ? AND ?',
+          @import.id, extracted.start_at.to_i, extracted.end_at.to_i
+        ).none?
       end
 
       # A re-extraction may flip "trust the source app's classification", so the

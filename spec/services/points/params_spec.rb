@@ -49,6 +49,16 @@ RSpec.describe Points::Params do
 
     subject(:params) { described_class.new(json, user.id).call }
 
+    it 'keeps boundary coordinates and skips invalid pairs before distance calculations' do
+      pairs = [[-180, -90], [180, 90], [181, 30], [-181, 30], [20, 91], [20, -91],
+               [20], ['bad', 20], [Float::NAN, 1], [1, Float::INFINITY], '12']
+      json['locations'] = pairs.map do |coordinates|
+        { geometry: { coordinates: coordinates }, properties: { timestamp: '2025-01-17T21:03:01Z' } }
+      end
+
+      expect(params.pluck(:lonlat)).to eq(['POINT(-180 -90)', 'POINT(180 90)'])
+    end
+
     it 'returns an array of points' do
       expect(params).to be_an(Array)
       expect(params.first).to eq(expected_json)

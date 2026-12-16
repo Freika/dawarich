@@ -450,6 +450,12 @@ Rack::Attack.throttle('api/users/two_factor_sensitive', limit: 5, period: 15.min
   "two_factor_sensitive:#{identity}"
 end
 
+Rack::Attack.throttle('csp-reports/ip', limit: 120, period: 1.minute) do |req|
+  next if DawarichSettings.self_hosted?
+
+  req.ip if req.post? && req.path_info.delete_suffix('/') == '/csp-reports'
+end
+
 Rack::Attack.throttle('trial/welcome', limit: 30, period: 1.minute) do |req|
   next unless throttle_path(req) == '/trial/welcome' && req.get?
 

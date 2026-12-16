@@ -9,7 +9,7 @@ describe 'Immich Enrich API', type: :request do
     u.update_column(:settings, settings)
     u
   end
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
 
   before do
     allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
@@ -22,7 +22,7 @@ describe 'Immich Enrich API', type: :request do
                   'along with candidate points from Dawarich within the configured time tolerance.'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :start_date, in: :query, type: :string, required: false,
                 description: 'Earliest photo capture date (ISO 8601)'
       parameter name: :end_date, in: :query, type: :string, required: false,
@@ -49,7 +49,7 @@ describe 'Immich Enrich API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end
@@ -64,7 +64,7 @@ describe 'Immich Enrich API', type: :request do
                   'background verification reports saved coordinates or actionable warnings through notifications.'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :payload, in: :body, schema: {
         type: :object,
         properties: {
@@ -102,7 +102,7 @@ describe 'Immich Enrich API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:payload) { { assets: [] } }
 
         run_test!

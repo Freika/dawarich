@@ -4,7 +4,7 @@ require 'swagger_helper'
 
 RSpec.describe 'Geofence Transitions API', type: :request do
   let(:user) { create(:user) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
   let(:place) { create(:place, :geofence, user:) }
   let(:transition) do
     { place_id: place.id, event_type: 'enter', occurred_at: 1.minute.ago.iso8601, lonlat: [13.539, 52.437],
@@ -20,7 +20,7 @@ RSpec.describe 'Geofence Transitions API', type: :request do
                   'and delivers it to the user\'s webhooks. ' \
                   'Transitions older than 24 hours or more than 5 minutes in the future are rejected.'
       consumes 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :transition, in: :body, schema: {
         type: :object,
         required: %w[place_id event_type occurred_at lonlat],
@@ -53,7 +53,7 @@ RSpec.describe 'Geofence Transitions API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end

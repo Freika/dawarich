@@ -11,14 +11,14 @@ describe 'Map range statistics API', type: :request do
                   'Inclusive timestamps; offsetless times use the account timezone. ' \
                   'Distance is in meters, split by tracker, recorded track boundaries and the route time threshold. ' \
                   'Family history and manually added flights are excluded.'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :start_at, in: :query, type: :string, required: true,
                 description: 'ISO 8601 time or Unix seconds'
       parameter name: :end_at, in: :query, type: :string, required: true,
                 description: 'ISO 8601 time or Unix seconds'
       parameter name: :import_id, in: :query, type: :integer, required: false
 
-      let(:api_key) { create(:user).api_key }
+      let(:Authorization) { "Bearer #{create(:user).api_key}" }
       let(:start_at) { '2026-07-25T18:15:00Z' }
       let(:end_at) { '2026-07-26T01:00:00Z' }
 
@@ -36,7 +36,7 @@ describe 'Map range statistics API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         run_test!
       end
 

@@ -29,10 +29,11 @@ module EnhancedImport
       private
 
       def emit_segment(section, value)
-        return unless section == :semantic_segment
+        return unless %i[semantic_segment raw_array].include?(section)
         return unless value.is_a?(Hash)
 
-        visit = build_visit(value)
+        # Array visits use a geo: string, unlike semantic visit objects.
+        visit = build_visit(value) if section == :semantic_segment
         yield visit if visit
 
         track = build_track(value)
@@ -44,10 +45,10 @@ module EnhancedImport
 
       def build_track(segment)
         activity = segment['activity']
-        return nil if activity.blank?
+        return nil unless activity.is_a?(Hash)
 
         candidate = activity['topCandidate']
-        mode = candidate ? map_activity_type(candidate['type']) : nil
+        mode = google_phone_mode(candidate)
         return nil if mode.blank?
 
         started_at = parse_time(segment['startTime'])

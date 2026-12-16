@@ -10,12 +10,7 @@ RSpec.describe 'Api::V1::Countries::VisitedCities', type: :request do
                   'within the specified date range'
       produces 'application/json'
 
-      parameter name: :api_key,
-                in: :query,
-                type: :string,
-                required: true,
-                example: 'a1b2c3d4e5f6g7h8i9j0',
-                description: 'Your API authentication key'
+      security [{ bearer_auth: [] }]
       parameter name: :start_at,
                 in: :query,
                 schema: {
@@ -113,13 +108,13 @@ RSpec.describe 'Api::V1::Countries::VisitedCities', type: :request do
 
         let(:start_at) { '2023-01-01' }
         let(:end_at) { '2023-12-31' }
-        let(:api_key) { create(:user).api_key }
+        let(:Authorization) { "Bearer #{create(:user).api_key}" }
 
         run_test!
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:start_at) { '2023-01-01' }
         let(:end_at) { '2023-12-31' }
 
@@ -137,7 +132,7 @@ RSpec.describe 'Api::V1::Countries::VisitedCities', type: :request do
 
         let(:start_at) { nil }
         let(:end_at) { nil }
-        let(:api_key) { create(:user).api_key }
+        let(:Authorization) { "Bearer #{create(:user).api_key}" }
         run_test!
       end
     end

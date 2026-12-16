@@ -13,7 +13,7 @@ RSpec.describe 'Families Location Requests API', type: :request do
                   '(any plan on self-hosted) and family membership.'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer <API Key>'
+      security [{ bearer_auth: [] }]
       parameter name: :body, in: :body, schema: {
         type: :object,
         properties: {
@@ -91,7 +91,7 @@ RSpec.describe 'Families Location Requests API', type: :request do
                   'Family plan (any plan on self-hosted) and family membership.'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer <API Key>'
+      security [{ bearer_auth: [] }]
       parameter name: :body, in: :body, schema: {
         type: :object,
         properties: {
@@ -173,7 +173,7 @@ RSpec.describe 'Families Location Requests API', type: :request do
       description 'Declines a pending location request. Requires the Family plan (any plan on self-hosted) and ' \
                   'family membership.'
       produces 'application/json'
-      parameter name: :Authorization, in: :header, type: :string, required: true, description: 'Bearer <API Key>'
+      security [{ bearer_auth: [] }]
 
       response '200', 'request declined' do
         schema type: :object,

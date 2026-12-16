@@ -4,6 +4,7 @@ require 'sidekiq/web'
 
 Rails.application.routes.draw do
   mount ActionCable.server => '/cable'
+  post '/csp-reports', to: Dawarich::CspReports, format: false
   mount Rswag::Api::Engine => '/api-docs'
   mount Rswag::Ui::Engine => '/api-docs'
 
@@ -95,8 +96,11 @@ Rails.application.routes.draw do
       post :verify, on: :member
     end
 
+    resource :api_key, only: %i[show create] do
+      post :reauthenticate, on: :member
+    end
+
     resource :onboarding, only: [:update] do
-      get :api_key_qr, on: :member
       post :demo_data, on: :member
       delete :demo_data, on: :member, action: :destroy_demo_data
     end

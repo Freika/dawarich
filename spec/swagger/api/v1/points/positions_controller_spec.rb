@@ -4,7 +4,7 @@ require 'swagger_helper'
 
 RSpec.describe 'Point Position API', type: :request do
   let(:user) { create(:user) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
   let(:track) do
     create(:track, user:, start_at: Time.zone.at(1_000), end_at: Time.zone.at(1_120),
                    original_path: 'LINESTRING(0 0, 0.02 0)')
@@ -28,7 +28,7 @@ RSpec.describe 'Point Position API', type: :request do
       description 'Atomically moves one point and returns the canonical point, track, segments, and revisions.'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :payload, in: :body, schema: {
         type: :object,
         required: %w[point history_scope],
@@ -93,7 +93,7 @@ RSpec.describe 'Point Position API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end
