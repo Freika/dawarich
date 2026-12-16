@@ -79,8 +79,14 @@ module McpTools
                   total_distance: { type: 'number' },
                   distance_unit: { type: 'string', enum: %w[km mi] },
                   places_visited: { type: 'integer' },
-                  time_moving_minutes: { type: 'integer' },
-                  time_stationary_minutes: { type: 'integer' },
+                  time_moving_minutes: {
+                    type: 'integer', description: 'Each minute counts once: either here or as stationary.'
+                  },
+                  time_stationary_minutes: {
+                    type: 'integer',
+                    description: 'Time at places. Overlapping visits count once, and recognised movement ' \
+                                 'counts as moving, so this can be less than the sum of the visits.'
+                  },
                   facts: {
                     type: %w[string null],
                     description: 'Generated line naming the places of the day in order, with the distance travelled.'
