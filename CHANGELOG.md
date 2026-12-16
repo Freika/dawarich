@@ -64,6 +64,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Tracks no longer leave a gap of 100 m or more before and after a stop, and slow walks no longer lose their track. Since 1.22.0 everything within your visit radius of a stop counted as the stop. Tracks now run to the middle of a stop, and a walk that leaves the radius stays in its track unless it is extremely slow. Points from strolling around inside one place, such as a playground, still belong to the visit only. (#4037, #4034, #4003)
 - Trips detected automatically are named after where you went instead of your home town, which used to name many trips of one or two nights. The next daily detection run renames existing trips, except those you renamed, edited, annotated or shared. (#4083)
 - Places from earlier Google Timeline imports named "Unknown", "Searched Address" or "Frequent place" are looked up after the upgrade, and their visits follow. Without a geocoder they are called "Suggested place", and so are the stops Google exported without an ID, because earlier versions filed all of them under one place. Places named "Home" or "Work" stay as they are. (#4046)
+- Overlapping time is counted once. A visit inside another one, as Google exports them, or a visit that overlaps a track no longer adds its minutes on top. This corrects the hours in Insights, the shading of the calendar, and the day totals in the API and MCP. (#4135)
+- Flying over a country or region no longer unlocks it in Achievements. Points faster than 500 km/h don't count as time there, as in trips and digests. What you already unlocked stays. (#2711)
+- Creating a place no longer switches the Places layer on for good. With the layer off, only the new place shows until the map loads again. (#4103)
 
 ## [1.25.0] - 2026-12-10, Berlin
 
