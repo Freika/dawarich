@@ -67,7 +67,10 @@ class Tracks::TimeChunkProcessorJob < ApplicationJob
     # A sibling import can enqueue a chunk covering this phone export while
     # extraction is still claiming its activities. Keep unrelated points eligible.
     phone_imports = user.imports.google_phone_takeout
-    deferred = phone_imports.where("additional_data_extraction ->> 'generate_tracks' = 'true'")
+    deferred = phone_imports.where(<<~SQL.squish, Import::EXTRACTION_STALE_AFTER.ago.iso8601)
+      additional_data_extraction ->> 'generate_tracks' = 'true'
+      AND COALESCE((additional_data_extraction ->> 'started_at')::timestamptz, updated_at AT TIME ZONE 'UTC') > ?
+    SQL
     reserved = phone_imports.processing.or(deferred)
 
     # Preload sources so grouping by tracker_id takes one dimension query per chunk.

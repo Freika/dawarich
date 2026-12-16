@@ -61,6 +61,22 @@ RSpec.describe 'Google phone import transportation modes' do
     expect_walking
   end
 
+  it 'lets a full rebuild recover points after automatic extraction stalls' do
+    import_file
+    import.update!(additional_data_extraction_status: :running,
+                   additional_data_extraction: import.additional_data_extraction.merge(
+                     'started_at' => (Import::EXTRACTION_STALE_AFTER.ago - 1.minute).iso8601
+                   ))
+    expect(import).to be_extraction_stalled
+
+    perform_enqueued_jobs(only: Tracks::TimeChunkProcessorJob) do
+      Tracks::ParallelGenerator.new(user, mode: :bulk).call
+    end
+
+    expect(import.points.where(track_id: nil)).not_to exist
+    expect(user.tracks.reload.sole.points.count).to eq(2)
+  end
+
   it 'keeps points available to rebuilds during a manual extraction without a follow-up job' do
     import_file
     import.update!(additional_data_extraction: { 'options' => { 'trust_source' => true } })
@@ -134,13 +150,17 @@ RSpec.describe 'Google phone import transportation modes' do
         user.id, start_at: anything, end_at: anything, mode: :bulk, untracked_only: true
       )
       expect_walking
+      expect(user.tracks.sole.track_segments.sole).to have_attributes(distance: 1000, duration: 180)
       expect(import.points.where(track_id: nil).count).to eq(3)
       expect(user.tracks.sole.points.map { |point| point.motion_data['activity_type'] }).to eq(%w[walking walking])
     end
   end
 
   context 'when generation already claimed the points' do
-    let(:track) { create(:track, user:, start_at: start_time, end_at: end_time, dominant_mode: :driving) }
+    let(:track) do
+      create(:track, user:, start_at: start_time, end_at: end_time, dominant_mode: :driving,
+                     distance: 900, duration: 180)
+    end
     let(:segment) { create(:track_segment, track:, start_index: 0, end_index: 1, transportation_mode: :driving) }
 
     before do
@@ -154,6 +174,19 @@ RSpec.describe 'Google phone import transportation modes' do
       expect_walking
       expect(track.reload.import_id).to be_nil
       expect(track.points.count).to eq(2)
+    end
+
+    it 'keeps the generated distance and duration in the timeline and digest' do
+      extract
+      days = Timeline::DayAssembler.new(user, start_at: start_time, end_at: end_time,
+                                              privacy_zone_masker: Maps::PrivacyZoneMasker.none).call
+      breakdown = Users::Digests::ActivityBreakdownCalculator.new(user, 2024, 1).call
+
+      expect(days.sole.dig(:summary, :mode_distances)).to eq('walking' => 0.9)
+      expect(breakdown.dig('walking', 'duration')).to eq(180)
+      expect(track.track_segments.sole).to have_attributes(
+        start_at: track.start_at, end_at: track.end_at, path: track.original_path
+      )
     end
 
     it 'can re-extract the same annotation or switch back to detection' do
