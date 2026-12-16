@@ -219,6 +219,11 @@ RSpec.describe Imports::Create do
 
         expect(import.reload.status).to eq('completed')
       end
+
+      it 'leaves track generation to the extraction that follows' do
+        expect { service.call }.to have_enqueued_job(EnhancedImport::ExtractJob).with(import.id)
+        expect(Tracks::ParallelGeneratorJob).not_to have_been_enqueued
+      end
     end
 
     context 'when source is owntracks' do

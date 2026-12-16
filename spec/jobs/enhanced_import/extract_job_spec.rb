@@ -8,6 +8,45 @@ RSpec.describe EnhancedImport::ExtractJob do
   let(:user) { create(:user) }
   let(:import) { create(:import, user: user, source: :google_phone_takeout) }
 
+  describe 'track generation after an import' do
+    let(:timeline) do
+      { semanticSegments: [{
+        startTime: '2024-01-15T00:10:00Z', endTime: '2024-01-15T00:13:00Z',
+        activity: {
+          start: { latLng: '20.0°, 20.030°' }, end: { latLng: '20.0°, 20.039°' }, distanceMeters: 1000,
+          topCandidate: { type: 'WALKING', probability: 0.9 }
+        }
+      }] }.to_json
+    end
+    let(:import) { create(:import, user: user, source: :google_phone_takeout) }
+
+    before do
+      import.file.attach(io: StringIO.new(timeline), filename: 'Timeline.json', content_type: 'application/json')
+      Imports::Create.new(user, import).call
+    end
+
+    it 'keeps the source classification and only then generates tracks for leftover points' do
+      expect(Tracks::ParallelGeneratorJob).not_to have_been_enqueued
+
+      described_class.perform_now(import.id)
+
+      track = user.tracks.sole
+      expect(track.import_id).to eq(import.id)
+      expect(track.dominant_mode).to eq('walking')
+      expect(Tracks::ParallelGeneratorJob).to have_been_enqueued
+        .with(user.id, hash_including(mode: :bulk, untracked_only: true)).once
+    end
+
+    it 'still generates tracks when the extraction fails' do
+      allow_any_instance_of(EnhancedImport::Translator).to receive(:translate).and_raise('boom')
+      allow(ExceptionReporter).to receive(:call)
+
+      expect { described_class.new.perform(import.id) }.to raise_error(/boom/)
+
+      expect(Tracks::ParallelGeneratorJob).to have_been_enqueued.once
+    end
+  end
+
   describe 'state transitions' do
     it 'marks the import as completed with zero counts when no items are emitted' do
       allow_any_instance_of(EnhancedImport::Translator).to receive(:translate) { |&_block| }

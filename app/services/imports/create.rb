@@ -70,7 +70,7 @@ class Imports::Create
     run_post_import_step('fill_missing_velocities') { fill_missing_velocities }
     run_post_import_step('schedule_stats') { schedule_stats_creating(user.id) }
     run_post_import_step('schedule_visit_suggesting') { schedule_visit_suggesting(user.id, import) }
-    run_post_import_step('schedule_track_generation') { schedule_track_generation(user.id, import) }
+    run_post_import_step('schedule_track_generation') { schedule_track_generation(import) }
     run_post_import_step('schedule_trip_detection') { Trips::DetectJob.schedule(user.id) }
     run_post_import_step('update_points_count') { update_import_points_count(import) }
     run_post_import_step('notify_if_all_skipped') { notify_if_all_skipped(import) }
@@ -234,17 +234,13 @@ class Imports::Create
     VisitSuggestingJob.perform_later(user_id:, start_at: summary[:start_at], end_at: summary[:end_at])
   end
 
-  def schedule_track_generation(user_id, import)
-    summary = import_points_summary(import)
-    return if summary.nil? || summary[:count] < 2
+  # Extraction claims the points of the trips the source app recorded, and only
+  # takes points no track owns. When it is about to run, it schedules generation
+  # itself once it is done, so generated tracks cannot claim those points first.
+  def schedule_track_generation(import)
+    return if import.extraction_follows_import?
 
-    Tracks::ParallelGeneratorJob.perform_later(
-      user_id,
-      start_at: summary[:start_at],
-      end_at: summary[:end_at],
-      mode: :bulk,
-      untracked_only: true
-    )
+    Imports::TrackGeneration.schedule(import)
   end
 
   def import_points_summary(import)

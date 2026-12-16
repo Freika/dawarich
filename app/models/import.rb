@@ -94,6 +94,11 @@ class Import < ApplicationRecord
     !additional_data_extraction_supported?
   end
 
+  # Whether completing this import queues EnhancedImport::ExtractJob.
+  def extraction_follows_import?
+    additional_data_extraction_supported? && additional_data_extraction_not_attempted? && !gpx_without_waypoints?
+  end
+
   def gpx_without_waypoints?
     return false unless gpx?
 
@@ -219,12 +224,7 @@ class Import < ApplicationRecord
   end
 
   def should_enqueue_additional_data_extraction?
-    return false unless saved_change_to_status? && completed?
-    return false unless additional_data_extraction_supported?
-    return false unless additional_data_extraction_not_attempted?
-    return false if gpx_without_waypoints?
-
-    true
+    saved_change_to_status? && completed? && extraction_follows_import?
   end
 
   def enqueue_additional_data_extraction

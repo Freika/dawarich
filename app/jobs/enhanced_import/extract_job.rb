@@ -164,6 +164,7 @@ module EnhancedImport
         additional_data_extraction: payload
       )
       broadcast_card(import)
+      schedule_track_generation(import)
     end
 
     def mark_failed!(import, error, message: error.message)
@@ -176,6 +177,15 @@ module EnhancedImport
         additional_data_extraction: payload
       )
       broadcast_card(import)
+      schedule_track_generation(import)
+    end
+
+    # Imports::Create leaves generation to this job, so every final outcome has
+    # to queue it: a failed extraction must not leave the import without tracks.
+    def schedule_track_generation(import)
+      Imports::TrackGeneration.schedule(import)
+    rescue StandardError => e
+      ExceptionReporter.call(e, 'Failed to schedule track generation after extraction')
     end
   end
 end
