@@ -12,7 +12,7 @@ class CountriesAndCities
   def self.not_flyover_sql(column = 'velocity')
     <<~SQL.squish
       (CASE
-        WHEN #{column} ~ '^[[:space:]]*[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?[[:space:]]*$'
+        WHEN #{column} ~ '^[[:space:]]*[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]{1,2})?[[:space:]]*$'
           THEN #{column}::double precision
         ELSE 0
       END * #{MS_TO_KMH}) <= #{FLYOVER_VELOCITY_THRESHOLD_KMH}
