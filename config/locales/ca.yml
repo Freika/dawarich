@@ -142,6 +142,8 @@ ca:
         send_me_reset_password_instructions: Envia'm instruccions per restablir la contrasenya
     registrations:
       api_key:
+        reveal: "Mostra la clau API i el codi QR"
+        sign_in_again: "Tanca la sessió i torna a entrar per veure la clau"
         current_api_key: Clau API actual
         docs: 'Docs:'
         scan_with_dawarich_app: Escaneja amb l'app de Dawarich

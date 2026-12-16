@@ -189,6 +189,8 @@ es:
         send_me_reset_password_instructions: Envíame instrucciones para restablecer la contraseña
     registrations:
       api_key:
+        reveal: "Mostrar la clave API y el código QR"
+        sign_in_again: "Cerrar sesión y volver a entrar para ver la clave"
         current_api_key: Clave API actual
         docs: 'Docs:'
         scan_with_dawarich_app: Escanea con la aplicación Dawarich
