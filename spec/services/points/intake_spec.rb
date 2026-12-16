@@ -47,6 +47,15 @@ RSpec.describe Points::Intake do
   end
 
   describe 'rejecting unusable payloads' do
+    it 'only counts valid points in a mixed tracker batch, including scientific notation' do
+      values = ['POINT(-180 -90)', 'POINT(180 90)', 'POINT(1e-6 40)', 'POINT(181 40)', 'POINT(-181 40)',
+                'POINT(10 -91)', 'POINT(10 91)', 'POINT(1e309 40)', 'POINT(NaN 40)', 'POINT( 40)', 'POINT(0 1e-7)']
+      batch = values.each_with_index.map { |value, i| { lonlat: value, timestamp: 1_760_000_000 + i } }
+
+      expect { described_class.call(user_id: user.id, payloads: batch) }.to change { user.reload.points_count }.by(3)
+      expect(user.points.order(:timestamp).pluck(:timestamp)).to eq([1_760_000_000, 1_760_000_001, 1_760_000_002])
+    end
+
     context 'when a payload has no lonlat' do
       let(:payloads) { [{ lonlat: nil, timestamp: 1_760_000_000 }] }
 

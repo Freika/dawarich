@@ -7,7 +7,6 @@ module Points::NullIsland
   # neighbourhood is open ocean roughly 570km off West Africa, so nothing
   # legitimate lands inside it.
   RADIUS_METERS = 5_000
-  LONLAT_REGEX = /\APOINT\s*\(\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*\)\z/i
 
   def self.sql_predicate(column = 'lonlat')
     "ST_DWithin(#{column}::geography, ST_SetSRID(ST_MakePoint(0, 0), 4326)::geography, #{RADIUS_METERS})"
@@ -19,12 +18,5 @@ module Points::NullIsland
     )
 
     kilometers * 1_000 <= RADIUS_METERS
-  end
-
-  def self.lonlat?(value)
-    match = LONLAT_REGEX.match(value.to_s)
-    return false if match.nil?
-
-    coordinates?(match[1], match[2])
   end
 end

@@ -12,6 +12,13 @@ RSpec.describe Point, type: :model do
   end
 
   describe 'validations' do
+    it 'checks raw coordinates before the geography type can normalize them' do
+      point = build(:point, lonlat: 'POINT(181 91)')
+
+      expect(point).not_to be_valid
+      expect(point.errors.of_kind?(:lonlat, :invalid)).to be(true)
+    end
+
     it { is_expected.to validate_presence_of(:timestamp) }
     it { is_expected.to validate_presence_of(:lonlat) }
   end
