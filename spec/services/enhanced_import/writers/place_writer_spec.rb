@@ -34,6 +34,16 @@ RSpec.describe EnhancedImport::Writers::PlaceWriter do
     end
   end
 
+  it 'keeps an unnamed stop apart from the place that holds every stop imported without a Google ID' do
+    shared = create(:place, user: user, name: Place::DEFAULT_NAME, latitude: 51.3402, longitude: 12.3712,
+                            visit_radius: 75, geodata: { 'external_place_id' => 'google:' })
+
+    place, created = writer.upsert(extracted(name: Place::DEFAULT_NAME, identity: nil, tag_name: nil))
+
+    expect(created).to be true
+    expect(place).not_to eq(shared)
+  end
+
   describe 'a place matched by proximity rather than identity' do
     let!(:existing) do
       create(:place, user: user, name: 'Cafe Riquet', latitude: 51.3402, longitude: 12.3712,
