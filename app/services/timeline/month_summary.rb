@@ -6,8 +6,8 @@ module Timeline
   # Produces a 6x7 grid of day cells with tracked activity (visits + tracks) grouped
   # in the user's timezone. Weeks start on the user's first day of week.
   #
-  # Visit duration is stored in MINUTES; track duration is stored in SECONDS.
-  # `tracked_seconds` normalizes both into seconds for intensity bucketing.
+  # `tracked_seconds` is the time covered by visits and tracks together, for intensity
+  # bucketing; a minute both of them cover counts once.
   class MonthSummary
     HEAT_BUCKETS = 5
     CACHE_TTL = 5.minutes
@@ -37,7 +37,7 @@ module Timeline
       d = normalize_month(date)
       tz = user.timezone_or_utc
       plan_segment = user.plan_restricted? ? 'lite' : 'pro'
-      ['timeline_month_summary', user.id, d.strftime('%Y-%m'), tz, plan_segment, 'v4']
+      ['timeline_month_summary', user.id, d.strftime('%Y-%m'), tz, plan_segment, 'v5']
     end
 
     # First days of the months a visit spans in the given timezone; a visit
@@ -120,14 +120,9 @@ module Timeline
           result[date_str]["#{status}_count".to_sym] += count if result[date_str].key?("#{status}_count".to_sym)
         end
 
-        visit_minutes.each do |date_str, minutes|
+        tracked_seconds.each do |date_str, seconds|
           result[date_str] ||= default_day
-          result[date_str][:tracked_seconds] += (minutes * 60).round
-        end
-
-        track_seconds.each do |date_str, seconds|
-          result[date_str] ||= default_day
-          result[date_str][:tracked_seconds] += seconds.to_i
+          result[date_str][:tracked_seconds] = seconds.round
         end
 
         # Track count is independent of duration — a track with NULL duration
@@ -160,55 +155,38 @@ module Timeline
       }
     end
 
+    # A visit that runs past midnight counts on every day it covers, as in the day view.
     def visit_rows
-      visit_day_attributions[:rows]
-    end
-
-    def visit_minutes
-      visit_day_attributions[:minutes]
-    end
-
-    # A visit that runs past midnight counts on every day it covers, with
-    # that day's share of its minutes, as in the day view.
-    def visit_day_attributions
-      @visit_day_attributions ||= begin
-        rows = Hash.new(0)
-        minutes = Hash.new(0.0)
-        overlapping_visits.select(:id, :started_at, :ended_at, :duration, :status).find_each do |visit|
-          TrackDayShares.shares_between(visit.started_at, visit.ended_at, tz).each do |day, fraction|
-            rows[[day.to_s, visit.status]] += 1
-            minutes[day.to_s] += visit.duration * fraction
-          end
+      @visit_rows ||= visits.each_with_object(Hash.new(0)) do |visit, rows|
+        TrackDayShares.shares_between(visit.started_at, visit.ended_at, tz).each_key do |day|
+          rows[[day.to_s, visit.status]] += 1
         end
-        { rows: rows, minutes: minutes }
       end
+    end
+
+    def tracked_seconds
+      spans = visits.map { |visit| [visit.started_at, visit.ended_at] } +
+              tracks.map { |track| [track.start_at, track.end_at] }
+
+      TimeSpans.merge(spans).each_with_object(Hash.new(0.0)) do |(from, to), seconds|
+        TrackDayShares.shares_between(from, to, tz).each { |day, share| seconds[day.to_s] += (to - from) * share }
+      end
+    end
+
+    def visits
+      @visits ||= overlapping_visits.select(:id, :started_at, :ended_at, :status).to_a
     end
 
     def overlapping_visits
       @user.scoped_visits.overlapping(month_range.first, month_range.last)
     end
 
-    def track_seconds
-      @track_seconds ||= track_day_attributions[:seconds]
-    end
-
     def track_count
-      @track_count ||= track_day_attributions[:count]
+      tracks.map { |track| track.start_at.in_time_zone(tz).to_date.to_s }.tally
     end
 
-    def track_day_attributions
-      @track_day_attributions ||= begin
-        seconds = Hash.new(0.0)
-        count = Hash.new(0)
-        overlapping_tracks.find_each do |track|
-          start_day = track.start_at.in_time_zone(tz).to_date.to_s
-          count[start_day] += 1
-          TrackDayShares.shares_for(track, tz).each do |day, fraction|
-            seconds[day.to_s] += track.duration.to_f * fraction
-          end
-        end
-        { seconds: seconds, count: count }
-      end
+    def tracks
+      @tracks ||= overlapping_tracks.select(:id, :start_at, :end_at).to_a
     end
 
     def overlapping_tracks
