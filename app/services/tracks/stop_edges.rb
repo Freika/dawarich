@@ -1,0 +1,183 @@
+# frozen_string_literal: true
+
+# Narrows the track breaks to the part of each stay that belongs to no track.
+#
+# Stop detection marks every sample within the stop radius of its recent past. That takes in
+# the last steps to a place and the first ones away from it, and whole slow walks. Here
+#
+# - a stretch that travels further than the radius is movement, down to about 0.2 m/s, and
+# - the arrival track runs on to the centre of a stay, where the departure track starts.
+#
+# Only a side next to a journey changes. Where the data starts or has a gap, and where a GPS
+# outlier interrupts a stay, the stay is left as it was found and never becomes a track.
+class Tracks::StopEdges
+  Stay = Data.define(:first, :last, :center)
+
+  CORE_METERS = 25
+  # Movement is read from the mean positions of the minutes before and after a sample, so
+  # position noise around one place cancels out.
+  WINDOW_SECONDS = 5 * 60
+  MIN_WINDOW_SAMPLES = 3
+  TRAVEL_METERS = 50
+
+  def initialize(samples, breaks, radius_meters:, approach_seconds:, route_gap_seconds:)
+    @samples = samples
+    @breaks = breaks
+    @radius_meters = radius_meters
+    @approach_seconds = approach_seconds
+    @route_gap_seconds = route_gap_seconds
+  end
+
+  def call
+    runs = breaks.sort.slice_when { |previous, index| index - previous > 1 }.map { |run| [run.first, run.last] }
+    stays = runs.flat_map { |first, last| still_parts(first, last) }
+                .map { |first, last| Stay.new(first:, last:, center: mean(first, last)) }
+
+    stays.each_with_index.with_object(Set.new) do |(stay, position), kept|
+      before = stays[position - 1] if position.positive?
+      kept.merge(untracked(stay, before, stays[position + 1]))
+    end
+  end
+
+  private
+
+  attr_reader :samples, :breaks, :radius_meters, :approach_seconds, :route_gap_seconds
+
+  # The parts of a stop that stay in one place long enough to be one.
+  def still_parts(first, last)
+    travelling = travel_stretches(first, last)
+    return [[first, last]] if travelling.empty?
+
+    starts = [first, *travelling.map { |_, to| to + 1 }]
+    ends = [*travelling.map { |from, _| from - 1 }, last]
+    starts.zip(ends).select { |from, to| from <= to && timestamp(to) - timestamp(from) >= approach_seconds }
+  end
+
+  def travel_stretches(first, last)
+    earlier, later = window_means(first, last)
+    known = earlier.zip(later).map { |from, to| meters(from, to) > TRAVEL_METERS if from && to }
+    moving = known_nearby(known, first)
+    moving.each_index.chunk_while { |offset, following| moving[offset] == moving[following] }
+          .select { |offsets| moving[offsets.first] && travels?(offsets, earlier, later) }
+          .map { |offsets| [first + offsets.first, first + offsets.last] }
+  end
+
+  # At the ends of a walk and between sparse reports a window has too few samples to tell. Only
+  # a neighbour close in time answers for them: a rest with few reports must not become a walk.
+  def known_nearby(known, first)
+    before = carried(known.each_index, known, first)
+    after = carried(known.each_index.reverse_each, known, first)
+
+    known.each_index.map { |offset| [known[offset], before[offset], after[offset]].find { |flag| !flag.nil? } || false }
+  end
+
+  def carried(offsets, known, first)
+    last_known = nil
+    offsets.each_with_object({}) do |offset, flags|
+      last_known = offset unless known[offset].nil?
+      next if last_known.nil?
+
+      seconds = (timestamp(first + offset) - timestamp(first + last_known)).abs
+      flags[offset] = known[last_known] if seconds <= WINDOW_SECONDS
+    end
+  end
+
+  def travels?(offsets, earlier, later)
+    positions = offsets.filter_map { |offset| earlier[offset] || later[offset] }
+
+    positions.any? { |position| meters(positions.first, position) > radius_meters }
+  end
+
+  # For every sample of the stop, the mean position of the window up to it and from it on.
+  def window_means(first, last)
+    from = to = first
+    (first..last).map do |index|
+      from += 1 while timestamp(index) - timestamp(from) > WINDOW_SECONDS
+      to += 1 while to < last && timestamp(to + 1) - timestamp(index) <= WINDOW_SECONDS
+      [mean(from, index, MIN_WINDOW_SAMPLES), mean(index, to, MIN_WINDOW_SAMPLES)]
+    end.transpose
+  end
+
+  def untracked(stay, before, after)
+    return (stay.first..stay.last) unless stay.center
+
+    arrival = journey?(stay, before, -1) ? arrival_index(stay) : stay.first - 1
+    departure = journey?(stay, after, 1) ? departure_index(stay) : stay.last
+
+    arrival < departure ? (arrival + 1..departure) : (stay.last..stay.last)
+  end
+
+  # Whether the samples between the stay and the next one on that side lead away from it.
+  # A moment outside the radius between two parts of the same stay is an outlier.
+  def journey?(stay, neighbor, step)
+    edge, limit = if step.positive?
+                    [stay.last, neighbor&.first || samples.size]
+                  else
+                    [stay.first, neighbor&.last || -1]
+                  end
+    reached = edge
+    away = false
+    until reached + step == limit
+      return away if recording_gap?(reached, reached + step)
+
+      reached += step
+      away ||= meters(stay.center, samples[reached][1..]).to_f > radius_meters
+    end
+    return away if neighbor.nil? || recording_gap?(reached, limit)
+
+    away && !same_place?(stay, neighbor, (timestamp(limit) - timestamp(edge)).abs)
+  end
+
+  def same_place?(stay, neighbor, seconds)
+    neighbor.center && seconds <= WINDOW_SECONDS && meters(stay.center, neighbor.center) <= radius_meters
+  end
+
+  def recording_gap?(index, following)
+    (timestamp(following) - timestamp(index)).abs > route_gap_seconds
+  end
+
+  # The last sample of the arrival track.
+  def arrival_index(stay)
+    return stay.first - 1 if at_center?(stay, stay.first - 1)
+
+    closest(stay, (stay.first..stay.last).take_while do |index|
+      timestamp(index) - timestamp(stay.first) <= approach_seconds
+    end)
+  end
+
+  # The first sample of the departure track.
+  def departure_index(stay)
+    closest(stay, stay.last.downto(stay.first).take_while do |index|
+      timestamp(stay.last) - timestamp(index) <= approach_seconds
+    end)
+  end
+
+  def closest(stay, approach)
+    approach.find { |index| at_center?(stay, index) } ||
+      approach.min_by { |index| meters(stay.center, samples[index][1..]) || Float::INFINITY }
+  end
+
+  def at_center?(stay, index)
+    meters(stay.center, samples[index][1..])&.<=(CORE_METERS)
+  end
+
+  def mean(first, last, minimum = 1)
+    count, lon, lat = sums[last + 1].zip(sums[first]).map { |upto, before| upto - before }
+    [lon / count, lat / count] if count >= minimum
+  end
+
+  def sums
+    @sums ||= samples.each_with_object([[0, 0.0, 0.0]]) do |(_, lon, lat), sums|
+      count, lon_sum, lat_sum = sums.last
+      sums << (lon && lat ? [count + 1, lon_sum + lon, lat_sum + lat] : sums.last)
+    end
+  end
+
+  def meters(center, position)
+    Tracks::StationaryStops.meters_between(center, position)
+  end
+
+  def timestamp(index)
+    samples[index][0]
+  end
+end

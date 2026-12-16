@@ -17,11 +17,13 @@ class Tracks::BoundaryDetector
 
   ADJACENCY_QUERY_BATCH_SIZE = 25
 
-  attr_reader :user, :orphan_range
+  attr_reader :user, :orphan_range, :created_since
 
-  def initialize(user, orphan_range: nil)
+  # created_since: a generation on a busy queue can have built its first tracks hours ago.
+  def initialize(user, orphan_range: nil, created_since: 1.hour.ago)
     @user = user
     @orphan_range = orphan_range
+    @created_since = created_since
   end
 
   def resolve_cross_chunk_tracks
@@ -121,7 +123,7 @@ class Tracks::BoundaryDetector
 
   def find_boundary_track_candidates
     recent_tracks = user.tracks
-                        .where('created_at > ?', 1.hour.ago)
+                        .where('created_at > ?', created_since)
                         .order(:start_at)
                         .to_a
 
@@ -132,9 +134,11 @@ class Tracks::BoundaryDetector
                        .sort_by(&:start_at)
 
     potential_groups = []
+    starts = candidate_tracks.map { |track| track.start_at.to_i }
+    longest = candidate_tracks.map { |track| track.end_at.to_i - track.start_at.to_i }.max
 
     candidate_tracks.each do |track|
-      connected_tracks = find_connected_tracks(track, candidate_tracks)
+      connected_tracks = find_connected_tracks(track, tracks_around(track, candidate_tracks, starts, longest))
 
       next unless connected_tracks.any?
 
@@ -148,6 +152,15 @@ class Tracks::BoundaryDetector
     end
 
     potential_groups.select { |group| valid_boundary_group?(group) }
+  end
+
+  # The tracks near enough in time to connect, so a long generation compares neighbours only.
+  def tracks_around(track, sorted_tracks, starts, longest)
+    window = adjacency_window.to_i
+    from = starts.bsearch_index { |start| start >= track.start_at.to_i - longest - window }
+    to = starts.bsearch_index { |start| start > track.end_at.to_i + window } || starts.size
+
+    sorted_tracks[from...to]
   end
 
   def adjacent_existing_tracks(recent_tracks)
@@ -230,9 +243,12 @@ class Tracks::BoundaryDetector
   end
 
   def separated_by_stationary_stop?(track, candidate)
-    later = candidate.start_at > track.start_at ? candidate : track
+    earlier, later = [track, candidate].sort_by(&:start_at)
 
-    Tracks::StationaryStops.departure?(later, stop_thresholds, stationary_radius_meters)
+    @stops_between ||= {}
+    @stops_between.fetch([earlier, later]) do |pair|
+      @stops_between[pair] = Tracks::StationaryStops.between?(earlier, later, stop_thresholds, stationary_radius_meters)
+    end
   end
 
   def separated_by_handoff?(track, candidate)
