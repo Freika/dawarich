@@ -189,6 +189,8 @@ de:
         send_me_reset_password_instructions: Reset-Anweisungen senden
     registrations:
       api_key:
+        reveal: "API-Schlüssel und QR-Code anzeigen"
+        sign_in_again: "Abmelden und erneut anmelden, um den Schlüssel anzuzeigen"
         current_api_key: Aktueller API-Schlüssel
         docs: 'Dokumentation:'
         scan_with_dawarich_app: Mit Dawarich-App scannen

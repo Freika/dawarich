@@ -248,10 +248,11 @@ RSpec.describe '/settings/users', type: :request do
             expect(badges).to include(I18n.t('settings.users.show.admin'))
           end
 
-          it 'shows the user API key' do
+          it 'links to confirmation instead of embedding the user API key' do
             get settings_user_url(user)
 
-            expect(response.body).to include(user.api_key)
+            expect(response.body).not_to include(user.api_key)
+            expect(response.body).to include(settings_api_key_path(user_id: user.id))
           end
 
           it 'shows sign-in statistics' do

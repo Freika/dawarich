@@ -12,6 +12,12 @@ class Users::SessionsController < Devise::SessionsController
     super
   end
 
+  def create
+    super do |user|
+      user_session['api_key_login_at'] = Time.current.to_i if user.oauth_user?
+    end
+  end
+
   protected
 
   def after_sign_in_path_for(resource)
