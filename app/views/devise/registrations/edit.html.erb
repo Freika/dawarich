@@ -193,7 +193,13 @@
               <h2 class="card-title text-2xl"><%= t('.api_access') %></h2>
               <p class="mt-1 text-sm text-base-content/70"><%= t('.use_your_api_key_for_clients_imports_and_external_integrations') %></p>
             </div>
-            <%= render 'devise/registrations/api_key' %>
+            <div class="flex flex-wrap gap-3">
+              <%= link_to t('devise.registrations.api_key.reveal'), settings_api_key_path,
+                          class: 'btn btn-primary', data: { turbo: false } %>
+              <%= link_to t('devise.registrations.api_key.generate_new_api_key'), generate_api_key_path,
+                          data: { turbo_confirm: t('devise.registrations.api_key.are_you_sure_this_will_invalidate_the_current_api_key'),
+                                  turbo_method: :post }, class: 'btn btn-outline' %>
+            </div>
           </div>
         </div>
 

@@ -12,13 +12,6 @@ module Settings
       head :ok
     end
 
-    # The QR code encodes the API key for the mobile app. The onboarding modal
-    # is on every page, so it loads this lazily, only once the step is shown.
-    def api_key_qr
-      response.headers['Cache-Control'] = 'no-store'
-      render layout: false
-    end
-
     def demo_data
       result = DemoData::Importer.new(current_user).call
 

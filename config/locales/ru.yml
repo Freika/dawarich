@@ -142,6 +142,8 @@ ru:
         send_me_reset_password_instructions: Отправить мне инструкции по сбросу пароля
     registrations:
       api_key:
+        reveal: "Показать API-ключ и QR-код"
+        sign_in_again: "Выйти и войти снова для просмотра ключа"
         current_api_key: Текущий API-ключ
         docs: 'Документация:'
         scan_with_dawarich_app: Отсканируйте в приложении Dawarich

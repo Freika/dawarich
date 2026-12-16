@@ -142,6 +142,8 @@ en:
         send_me_reset_password_instructions: Send me reset password instructions
     registrations:
       api_key:
+        reveal: "Show API key and QR code"
+        sign_in_again: "Sign out and sign in again to view the key"
         current_api_key: Current API key
         docs: 'Docs:'
         scan_with_dawarich_app: Scan with Dawarich app

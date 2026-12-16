@@ -133,6 +133,8 @@ zh:
         send_me_reset_password_instructions: 向我发送重置密码说明
     registrations:
       api_key:
+        reveal: "显示 API 密钥和二维码"
+        sign_in_again: "退出并重新登录以查看密钥"
         current_api_key: 当前 API 密钥
         docs: 文档：
         scan_with_dawarich_app: 使用 Dawarich 应用扫描
