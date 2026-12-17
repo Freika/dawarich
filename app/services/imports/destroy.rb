@@ -16,8 +16,10 @@ class Imports::Destroy
 
     EnhancedImport::Destroy.new(@import).call
 
+    months = deletion_months
     total_deleted = delete_points_in_batches
     User.update_counters(@user.id, points_count: -total_deleted) if total_deleted.positive?
+    months.each { |year, month| Stats::CalculatingJob.perform_later(user.id, year, month) }
     enqueue_achievement_recalculation(oldest_timestamp) if total_deleted.positive?
 
     @import.destroy!
@@ -30,6 +32,20 @@ class Imports::Destroy
   end
 
   private
+
+  # Deletion commits in batches. Remember even the months whose last point
+  # disappeared before a worker restart or a failed enqueue.
+  def deletion_months
+    return [] if import.demo?
+
+    metadata = import.raw_data
+    return import.years_and_months_tracked unless metadata.nil? || metadata.is_a?(Hash)
+
+    metadata ||= {}
+    months = Array(metadata['deleting_months']) | import.years_and_months_tracked
+    import.update_column(:raw_data, metadata.merge('deleting_months' => months))
+    months
+  end
 
   def enqueue_achievement_recalculation(oldest_timestamp)
     Achievements::CheckJob.schedule(@user.id, oldest_timestamp: oldest_timestamp)
