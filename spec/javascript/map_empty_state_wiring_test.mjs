@@ -23,13 +23,19 @@ const consumeCreatePlaceLink = () => {}
 const source = await strippedSource(
   "controllers/maps/maplibre/map_bootstrap.js",
 )
-const { buildMapFeatures } = await import(
+const { buildMapFeatures, listenToDateLinks } = await import(
   `data:text/javascript;base64,${Buffer.from(stubs + source).toString("base64")}`
 )
 
-function mapPage({ href = null, timelineOpen = false } = {}) {
+function mapPage({ href = null, timelineOpen = false, loading = false } = {}) {
   const classes = new Set(["hidden"])
-  const listeners = {}
+  const listeners = new Map()
+  const arrow = {
+    href: "http://localhost/map/v2?start_at=2026-01-03&import_id=3",
+  }
+  const preset = {
+    href: "http://localhost/map/v2?start_at=2026-01-01&panel=timeline",
+  }
   const emptyState = {
     href,
     classList: {
@@ -45,21 +51,38 @@ function mapPage({ href = null, timelineOpen = false } = {}) {
       timelineOpen ? {} : null,
   }
   const controller = {
-    element: { querySelector: (selector) => elements[selector] ?? null },
+    element: {
+      querySelector: (selector) => elements[selector] ?? null,
+      querySelectorAll: (selector) => {
+        assert.equal(
+          selector,
+          '.map-period a[href], a[data-testid="map-empty-state"]',
+        )
+        return href ? [arrow, preset, emptyState] : [arrow, preset]
+      },
+    },
     settings: {},
     timelineBridge: { connect() {} },
     cleanup: {
       addEventListener: (target, name, handler) => {
-        if (target === emptyState) listeners[name] = handler
+        if (!listeners.has(target)) listeners.set(target, {})
+        listeners.get(target)[name] = handler
       },
     },
     hasSearchInputTarget: true,
     hasSearchResultsTarget: true,
   }
-  buildMapFeatures(controller)
-  const onData = controller.rangeStatistics.args[3]
-  const click = (name = "click") => listeners[name]?.()
-  return { onData, emptyState, click }
+  listenToDateLinks(controller)
+  if (!loading) buildMapFeatures(controller)
+  const onData = controller.rangeStatistics?.args[3]
+  const click = (name = "click", link = emptyState) =>
+    listeners.get(link)?.[name]?.({ currentTarget: link })
+  const setTimeline = (open) => {
+    elements[
+      '[data-maps--maplibre-target~="settingsPanel"].open .tab-content.active[data-tab-content="timeline-feed"]'
+    ] = open ? {} : null
+  }
+  return { onData, emptyState, click, arrow, preset, setTimeline }
 }
 
 test("an empty period shows the empty-state pill", () => {
@@ -108,4 +131,20 @@ test("a middle-click opens the jump with the current panel too", () => {
     emptyState.href,
     "http://localhost/map/v2?date=2025-10-16&panel=timeline",
   )
+})
+
+test("map dates use the live Timeline tab even before its first date click", () => {
+  const { click, arrow, preset, setTimeline } = mapPage({ loading: true })
+  setTimeline(true)
+  click("click", arrow)
+  assert.equal(
+    arrow.href,
+    "http://localhost/map/v2?start_at=2026-01-03&import_id=3&panel=timeline",
+  )
+  setTimeline(false)
+  click("click", preset)
+  assert.equal(preset.href, "http://localhost/map/v2?start_at=2026-01-01")
+  setTimeline(true)
+  click("auxclick", preset)
+  assert.equal(new URL(preset.href).searchParams.get("panel"), "timeline")
 })
