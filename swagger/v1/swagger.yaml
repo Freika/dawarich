@@ -2559,6 +2559,9 @@ paths:
                     created_at:
                       type: string
                       format: date-time
+                    partial:
+                      type: boolean
+                      description: CSV batch failure with saved points
                     points_count:
                       type: integer
                       description: Number of points imported
@@ -2610,6 +2613,9 @@ paths:
                   created_at:
                     type: string
                     format: date-time
+                  partial:
+                    type: boolean
+                    description: CSV batch failure with saved points
                   points_count:
                     type: integer
                     description: Number of points imported
@@ -2675,6 +2681,9 @@ paths:
                   created_at:
                     type: string
                     format: date-time
+                  partial:
+                    type: boolean
+                    description: CSV batch failure with saved points
                   points_count:
                     type: integer
                     description: Number of points imported

@@ -80,6 +80,7 @@ class Api::V1::ImportsController < ApiController
       name: import.name,
       source: import.source,
       status: import.status,
+      partial: import.partial_import?,
       created_at: import.created_at,
       points_count: import.points_count,
       processed: import.processed,

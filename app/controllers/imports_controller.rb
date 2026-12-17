@@ -24,6 +24,7 @@ class ImportsController < ApplicationController
             .select(:id, :name, :source, :created_at, :updated_at, :processed, :doubles, :status, :error_message, :demo,
                     :additional_data_extraction_status)
             .with_attached_file
+            .select("imports.raw_data->>'failed_batches' AS failed_batches")
 
     @imports = sorted(scope).page(params[:page])
   end

@@ -5132,6 +5132,7 @@ pl:
         show_description: Opis
         show_photos: Zdjęcia
     import:
+      csv_batch_error: "Nieudane partie: %{batches}. Nie udało się przetworzyć całego pliku CSV. Zapisane punkty: %{saved}. Sprawdź plik i prześlij go ponownie. Istniejące punkty zostaną pominięte."
       failed_reason_in_list: "Importu nie udało się dokończyć. Otwórz go, aby zobaczyć numer referencyjny i dalsze kroki."
       technical_details: Szczegóły techniczne
       failed: Import nie powiódł się

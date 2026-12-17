@@ -4877,6 +4877,7 @@ en:
         show_description: Description
         show_photos: Photos
     import:
+      csv_batch_error: "Failed batches: %{batches}. Some CSV batches could not be processed. Saved points: %{saved}. Check the file and upload it again. Existing points will be skipped."
       failed_reason_in_list: "The import could not finish. Open it to see the reference and what to do next."
       technical_details: Technical details
       failed: Import failed
