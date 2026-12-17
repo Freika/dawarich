@@ -55,6 +55,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - The current page in a list with several pages now stands out in the dark theme, and screen readers announce it as the current page. (#4085)
 - The transportation mode dropdowns on the track timeline no longer show light text on a white list in the dark theme. (#4082)
 - Signing in with OIDC no longer logs a warning about an untrusted request host on every login: Dawarich now passes the hosts from `APPLICATION_HOSTS` to OmniAuth. Development setups are unchanged. (#4073)
+- The open Timeline now follows the map’s day arrows and date presets from the first click after a page load. (#4142)
 - The map loads its JavaScript modules by their fingerprinted names, so browsers cache them and a web application firewall such as CrowdSec no longer flags the requests. (#4118)
 - The country list in Insights no longer pushes the page sideways when a country has a long name. Long names end in an ellipsis and show in full on hover. (#4068)
 - The replay speed slider now changes how fast the marker moves. 1x plays one recorded minute per second, and a pause longer than 5 minutes plays as 5 minutes. On recordings with a point every few seconds, the default 2x now plays faster than before. (#4064)

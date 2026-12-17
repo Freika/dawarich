@@ -16,6 +16,25 @@ import { ApiClient } from "maps_maplibre/services/api_client"
 import { SearchManager } from "maps_maplibre/utils/search_manager"
 import { SettingsManager } from "maps_maplibre/utils/settings_manager"
 
+export function listenToDateLinks(controller) {
+  // The permanent panel can open or close without changing the page URL.
+  const keepPanel = ({ currentTarget: link }) => {
+    const url = new URL(link.href)
+    const timelineOpen = controller.element.querySelector(
+      '[data-maps--maplibre-target~="settingsPanel"].open .tab-content.active[data-tab-content="timeline-feed"]',
+    )
+    if (timelineOpen) url.searchParams.set("panel", "timeline")
+    else url.searchParams.delete("panel")
+    link.href = url.toString()
+  }
+  for (const link of controller.element.querySelectorAll(
+    '.map-period a[href], a[data-testid="map-empty-state"]',
+  )) {
+    controller.cleanup.addEventListener(link, "click", keepPanel)
+    controller.cleanup.addEventListener(link, "auxclick", keepPanel)
+  }
+}
+
 /**
  * Build the map page's managers once the map exists.
  *
@@ -43,23 +62,6 @@ export function buildMapFeatures(controller) {
       (data) =>
         emptyState?.classList.toggle("hidden", !data || data.points > 0),
     )
-    // The Timeline opens and closes without a reload, so the jump link takes
-    // its panel from the page as it is now, not as it was rendered.
-    if (emptyState?.href) {
-      const keepPanel = () => {
-        const url = new URL(emptyState.href)
-        const timelineOpen = controller.element.querySelector(
-          '[data-maps--maplibre-target~="settingsPanel"].open .tab-content.active[data-tab-content="timeline-feed"]',
-        )
-        if (timelineOpen) url.searchParams.set("panel", "timeline")
-        else url.searchParams.delete("panel")
-        emptyState.href = url.toString()
-      }
-      // A middle-click opens the link in a new tab without a click event.
-      for (const name of ["click", "auxclick"]) {
-        controller.cleanup.addEventListener(emptyState, name, keepPanel)
-      }
-    }
   }
 
   controller.layerManager = new LayerManager(
