@@ -2366,6 +2366,7 @@ zh:
       distance_traveled: 行驶距离
       active_days: 活跃天数
       countries_visited: 到访过的国家
+      density_hint: 热度表示记录点的密度。缩小地图时，相邻的标记会合并。
       map_summary: 地图摘要
       heatmap: 热图
       points: 轨迹点

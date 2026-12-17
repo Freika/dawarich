@@ -2342,6 +2342,7 @@ ca:
       distance_traveled: Distància recorreguda
       active_days: Dies actius
       countries_visited: Països visitats
+      density_hint: La calor indica la densitat de registres. En allunyar el mapa, els punts s’agrupen.
       map_summary: Resum del mapa
       heatmap: Mapa de calor
       points: Punts
