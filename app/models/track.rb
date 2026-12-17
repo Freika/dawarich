@@ -31,7 +31,7 @@ class Track < ApplicationRecord
   validates :distance, :avg_speed, :duration, numericality: { greater_than_or_equal_to: 0 }
 
   after_update :recalculate_path_and_distance!, if: lambda {
-    points.exists? && (saved_change_to_start_at? || saved_change_to_end_at?)
+    !@saving_snapshot && (saved_change_to_start_at? || saved_change_to_end_at?) && points.exists?
   }
   after_create_commit :broadcast_track_created
   after_update_commit :broadcast_track_updated
@@ -53,6 +53,14 @@ class Track < ApplicationRecord
     where('NOT (dominant_mode = ? AND distance < ?)',
           dominant_modes[:stationary], distance_threshold_m)
   }
+
+  # The snapshot already contains the new path and metrics for these bounds.
+  def save_recalculated_snapshot!
+    @saving_snapshot = true
+    save!
+  ensure
+    @saving_snapshot = false
+  end
 
   # Convert raw distance + duration into a stored avg_speed (km/h),
   # capped to the column's precision limit.

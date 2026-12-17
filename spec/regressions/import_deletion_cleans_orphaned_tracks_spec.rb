@@ -45,6 +45,46 @@ RSpec.describe 'Import deletion cleans up tracks left without points' do
     expect(shared_track.reload.points.count).to eq(1)
   end
 
+  it 'releases the sole surviving point after the refresh runs' do
+    import = create(:import, user:)
+    track = create(:track, user:)
+    point_on(import:, track:, offset: 0)
+    survivor = point_on(import: nil, track:, offset: 60)
+
+    perform_enqueued_jobs(only: Tracks::RecalculateJob) { Imports::Destroy.new(user, import).call }
+
+    expect(Track.exists?(track.id)).to be(false)
+    expect(survivor.reload.track_id).to be_nil
+  end
+
+  it 'rebuilds the remaining line once, leaving unrelated tracks alone' do
+    import = create(:import, user:)
+    track = create(:track, user:)
+    create(:track, user:)
+    2.times { |i| point_on(import:, track:, offset: i * 60) }
+    3.times { |i| point_on(import: nil, track:, offset: 120 + (i * 60)) }
+
+    expect { Imports::Destroy.new(user, import).call }
+      .to have_enqueued_job(Tracks::RecalculateJob).with(track.id).once
+    perform_enqueued_jobs(only: Tracks::RecalculateJob)
+    expect(track.reload.original_path.num_points).to eq(3)
+    expect([track.start_at.to_i, track.end_at.to_i]).to eq(track.points.order(:timestamp).pluck(:timestamp).minmax)
+  end
+
+  it 'resumes after the queue fails with no import points left' do
+    import = create(:import, user:)
+    track = create(:track, user:)
+    point_on(import:, track:, offset: 0)
+    2.times { |i| point_on(import: nil, track:, offset: (i + 1) * 60) }
+    allow(ActiveJob).to receive(:perform_all_later).and_raise('queue unavailable')
+    expect { Imports::Destroy.new(user, import).call }.to raise_error('queue unavailable')
+    expect(import.points.count).to eq(0)
+    allow(ActiveJob).to receive(:perform_all_later).and_call_original
+
+    perform_enqueued_jobs(only: Tracks::RecalculateJob) { Imports::Destroy.new(user, import.reload).call }
+    expect(track.reload.original_path.num_points).to eq(2)
+  end
+
   it 'broadcasts the destroyed track so live maps drop the stale route' do
     import = create(:import, user: user)
     track = create(:track, user: user)
