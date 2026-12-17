@@ -49,6 +49,28 @@ class Import < ApplicationRecord
   after_commit :enqueue_additional_data_extraction, on: :update,
                if: :should_enqueue_additional_data_extraction?
 
+  # Bulk writes bypass the association counter. Older completed imports
+  # can therefore have zero (or negative) points_count despite stored rows.
+  # Resolve mismatches in one query per page, including after point deletion.
+  def self.load_stored_counts(records)
+    mismatches = records.select { |record| record.completed? && record.points_count != record.processed }
+    return if mismatches.empty?
+
+    counts = Point.where(import_id: mismatches.map(&:id)).group(:import_id).count
+    mismatches.each { |record| record.stored_count = counts.fetch(record.id, 0) }
+  end
+
+  attr_writer :stored_count
+
+  def stored_count
+    @stored_count || processed
+  end
+
+  def refresh_points_count!
+    count = points.count
+    update_columns(processed: count, points_count: count)
+  end
+
   def self.unique_name(original_name)
     return original_name unless exists?(name: original_name)
 

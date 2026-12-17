@@ -1,7 +1,7 @@
 <tr data-import-id="<%= import.id %>"
     data-import-status="<%= import.status %>"
     id="<%= dom_id(import) %>"
-    data-points-total="<%= import.processed %>"
+    data-points-total="<%= import.stored_count %>"
     class="hover:bg-base-200/50 transition-colors">
   <td class="px-4 py-3">
     <div class="flex items-center gap-3">
@@ -21,7 +21,7 @@
   </td>
   <td class="px-4 py-3 text-sm"><%= number_to_human_size(import.file&.byte_size) || t('common.not_available') %></td>
   <td class="px-4 py-3 text-right tabular-nums font-medium" data-points-count>
-    <%= number_with_delimiter import.processed %>
+    <%= number_with_delimiter import.stored_count %>
     <% if import.doubles.to_i.positive? %>
       <div class="text-xs font-normal text-base-content/60 mt-0.5"
            title="<%= t('.points_at_coordinates_and_timestamps_that_already_exist_in_your') %>">
