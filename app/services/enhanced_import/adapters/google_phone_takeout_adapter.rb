@@ -32,8 +32,7 @@ module EnhancedImport
         return unless %i[semantic_segment raw_array].include?(section)
         return unless value.is_a?(Hash)
 
-        # Array visits use a geo: string, unlike semantic visit objects.
-        visit = build_visit(value) if section == :semantic_segment
+        visit = build_visit(value)
         yield visit if visit
 
         track = build_track(value)
@@ -76,18 +75,21 @@ module EnhancedImport
       end
 
       def build_visit(segment)
-        candidate = segment.dig('visit', 'topCandidate')
-        return nil if candidate.blank?
+        visit = segment['visit']
+        return unless visit.is_a?(Hash)
 
-        coords = parse_lat_lng(candidate.dig('placeLocation', 'latLng'))
+        candidate = visit['topCandidate']
+        return unless candidate.is_a?(Hash)
+
+        coords = visit_coordinates(candidate['placeLocation'])
         return nil if coords.nil?
 
         started_at = parse_time(segment['startTime'])
         ended_at   = parse_time(segment['endTime'])
-        return nil if started_at.nil? || ended_at.nil?
+        return unless started_at && ended_at && ended_at > started_at
 
         place = build_google_place(
-          place_id: candidate['placeId'], coords:, semantic_type: candidate['semanticType']
+          place_id: candidate['placeId'] || candidate['placeID'], coords:, semantic_type: candidate['semanticType']
         )
 
         Extracted::Visit.new(
@@ -99,8 +101,16 @@ module EnhancedImport
         )
       end
 
+      def visit_coordinates(location)
+        return parse_lat_lng(location['latLng']) if location.is_a?(Hash)
+        return unless location.is_a?(String) && location.start_with?('geo:')
+
+        lat, lon = location.delete_prefix('geo:').split(',', 3).first(2).map { |part| Float(part, exception: false) }
+        [lat, lon] if lat&.between?(-90, 90) && lon&.between?(-180, 180)
+      end
+
       def parse_time(value)
-        return nil if value.blank?
+        return unless value.is_a?(String) && value.present?
 
         Time.zone.parse(value)
       rescue ArgumentError
