@@ -2354,6 +2354,7 @@ zh:
       only_import: 仅分享所选时间段内来自 %{name} 的点。不包含照片。
       unavailable: 所选导入已不可用。
   stats:
+    logarithmic_scale: 对数刻度
     locked_year_card:
       available_on_pro: 在 Pro 上可用
       upgrade_to_pro: 升级到 Pro

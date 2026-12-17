@@ -2366,6 +2366,7 @@ pl:
       only_import: Udostępnione zostaną tylko punkty z %{name} z wybranego okresu. Zdjęcia nie są udostępniane.
       unavailable: Wybrany import nie jest już dostępny.
   stats:
+    logarithmic_scale: Skala logarytmiczna
     locked_year_card:
       available_on_pro: Dostępne w planie Pro
       upgrade_to_pro: Przejdź na Pro

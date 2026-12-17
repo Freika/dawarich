@@ -2330,6 +2330,7 @@ en:
       only_import: Only points from %{name} in the selected period will be shared. Photos are excluded.
       unavailable: The selected import is no longer available.
   stats:
+    logarithmic_scale: Logarithmic scale
     locked_year_card:
       available_on_pro: Available on Pro
       upgrade_to_pro: Upgrade to Pro
