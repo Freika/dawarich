@@ -53,6 +53,8 @@ export default class extends BaseController {
       this.element.dataset.year || `${new Date().getFullYear()}`,
       10,
     )
+    this.heatmapBtnTarget.setAttribute("aria-pressed", "true")
+    this.pointsBtnTarget.setAttribute("aria-pressed", "false")
     this.month = Number.parseInt(
       this.element.dataset.month || `${new Date().getMonth() + 1}`,
       10,
@@ -213,41 +215,32 @@ export default class extends BaseController {
     this.pointsBtnTarget.classList.remove("btn-active")
   }
 
-  layerVisible(id) {
-    return this.map.getLayoutProperty(id, "visibility") !== "none"
-  }
-
-  setLayerVisible(id, visible) {
-    this.map.setLayoutProperty(id, "visibility", visible ? "visible" : "none")
-  }
-
   toggleHeatmap() {
-    if (!this.map?.getLayer("stat-heatmap")) return
-
-    if (this.layerVisible("stat-heatmap")) {
-      this.setLayerVisible("stat-heatmap", false)
-      this.heatmapBtnTarget.classList.remove("btn-active")
-      this.setLayerVisible("stat-circles", true)
-      this.pointsBtnTarget.classList.add("btn-active")
-    } else {
-      this.setLayerVisible("stat-heatmap", true)
-      this.heatmapBtnTarget.classList.add("btn-active")
-      this.setLayerVisible("stat-circles", false)
-      this.pointsBtnTarget.classList.remove("btn-active")
-    }
+    this.selectMode(true)
   }
 
   togglePoints() {
-    if (!this.map?.getLayer("stat-circles")) return
+    this.selectMode(false)
+  }
 
-    if (this.layerVisible("stat-circles")) {
-      this.setLayerVisible("stat-circles", false)
-      this.pointsBtnTarget.classList.remove("btn-active")
-    } else {
-      this.setLayerVisible("stat-circles", true)
-      this.pointsBtnTarget.classList.add("btn-active")
-      this.setLayerVisible("stat-heatmap", false)
-      this.heatmapBtnTarget.classList.remove("btn-active")
+  selectMode(heatmap) {
+    if (
+      !this.map?.getLayer("stat-heatmap") ||
+      !this.map.getLayer("stat-circles")
+    )
+      return
+
+    for (const [layer, button, active] of [
+      ["stat-heatmap", this.heatmapBtnTarget, heatmap],
+      ["stat-circles", this.pointsBtnTarget, !heatmap],
+    ]) {
+      this.map.setLayoutProperty(
+        layer,
+        "visibility",
+        active ? "visible" : "none",
+      )
+      button.classList.toggle("btn-active", active)
+      button.setAttribute("aria-pressed", String(active))
     }
   }
 
