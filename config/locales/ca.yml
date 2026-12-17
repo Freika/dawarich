@@ -4676,6 +4676,7 @@ ca:
         other: "Ubicacions de la família actualitzades (%{count} membres)"
       refresh_failed: No s'han pogut actualitzar les ubicacions de la família
     hexagons:
+      choose_period: Tria el període
       limit_warning: Es mostren els primers 100.000 punts d'aquest interval — redueix l'interval de dates per obtenir més detall.
       load_failed: 'No s''han pogut carregar els hexàgons: %{error}'
       points: "<strong>%{count}</strong> punts"

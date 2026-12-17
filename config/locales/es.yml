@@ -4672,6 +4672,7 @@ es:
         other: Actualizaciones de ubicaciones de la familia (%{count} miembros)
       refresh_failed: Falló la actualización de las ubicaciones de la familia
     hexagons:
+      choose_period: Elegir fechas
       limit_warning: Mostrando los primeros 100.000 puntos en este rango — estrecha el rango de fechas para detalles más densos.
       load_failed: 'No se pudo cargar hexágonos: %{error}'
       points: "<strong>%{count}</strong> puntos"
