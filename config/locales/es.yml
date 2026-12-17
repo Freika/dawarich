@@ -4181,6 +4181,8 @@ es:
       failed_to_load_areas: No se pudo cargar los ámbitos
       failed_to_load_tracks: No se pudieron cargar los trayectos
       failed_to_load_track_details: No se pudieron cargar los detalles del trayecto
+      failed_to_load_visits: "No se pudieron cargar las visitas"
+      failed_to_load_places: "No se pudieron cargar los lugares"
       failed_to_load_flights: No se pudo cargar los vuelos
       failed_to_load_anomalies: No se pudo cargar las anomalías
       cannot_update_recalculation_is_already_in_progress: 'No se puede actualizar: la recálculo ya está en curso'

@@ -4172,6 +4172,8 @@ en:
       failed_to_load_areas: Failed to load areas
       failed_to_load_tracks: Failed to load tracks
       failed_to_load_track_details: Failed to load track details
+      failed_to_load_visits: "Could not load visits"
+      failed_to_load_places: "Could not load places"
       failed_to_load_flights: Failed to load flights
       failed_to_load_anomalies: Failed to load anomalies
       cannot_update_recalculation_is_already_in_progress: 'Cannot update: recalculation is already in progress'

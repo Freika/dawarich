@@ -4394,6 +4394,8 @@ ru:
       failed_to_load_areas: Не удалось загрузить области
       failed_to_load_tracks: Не удалось загрузить треки
       failed_to_load_track_details: Не удалось загрузить детали трека
+      failed_to_load_visits: "Не удалось загрузить посещения"
+      failed_to_load_places: "Не удалось загрузить места"
       failed_to_load_flights: Не удалось загрузить полёты
       failed_to_load_anomalies: Не удалось загрузить аномалии
       cannot_update_recalculation_is_already_in_progress: 'Нельзя обновить: пересчёт уже выполняется'
