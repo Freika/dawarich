@@ -86,7 +86,8 @@ export class DataLoader {
               counter.complete("visits")
             }
             if (onLayerData) {
-              onLayerData("visits", this.visitsToGeoJSON(result))
+              data.visitsGeoJSON = this.visitsToGeoJSON(result)
+              onLayerData("visits", data.visitsGeoJSON)
             }
             return result
           })
@@ -118,7 +119,8 @@ export class DataLoader {
           counter.complete("places")
         }
         if (onLayerData) {
-          onLayerData("places", this.placesToGeoJSON(result))
+          data.placesGeoJSON = this.placesToGeoJSON(result)
+          onLayerData("places", data.placesGeoJSON)
         }
         return result
       })
@@ -166,9 +168,9 @@ export class DataLoader {
     data.pointsGeoJSON = emptyGeoJSON
     data.totalPointsInRange = 0
     data.visits = visits
-    data.visitsGeoJSON = this.visitsToGeoJSON(data.visits)
+    data.visitsGeoJSON ??= this.visitsToGeoJSON(data.visits)
     data.places = places
-    data.placesGeoJSON = this.placesToGeoJSON(data.places)
+    data.placesGeoJSON ??= this.placesToGeoJSON(data.places)
     data.flightsGeoJSON = flights || {
       type: "FeatureCollection",
       features: [],
