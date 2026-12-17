@@ -11,7 +11,7 @@ class Imports::Destroy
   end
 
   def call
-    track_ids = @import.points.where.not(track_id: nil).distinct.pluck(:track_id)
+    track_ids = affected_track_ids
     oldest_timestamp = @import.points.minimum(:timestamp)
 
     EnhancedImport::Destroy.new(@import).call
@@ -20,9 +20,8 @@ class Imports::Destroy
     User.update_counters(@user.id, points_count: -total_deleted) if total_deleted.positive?
     enqueue_achievement_recalculation(oldest_timestamp) if total_deleted.positive?
 
+    refresh_affected_tracks(track_ids)
     @import.destroy!
-
-    destroy_orphaned_tracks(track_ids)
 
     Rails.logger.info "Import #{@import.id} deleted with #{total_deleted} points"
 
@@ -35,11 +34,28 @@ class Imports::Destroy
     Achievements::CheckJob.schedule(@user.id, oldest_timestamp: oldest_timestamp)
   end
 
-  def destroy_orphaned_tracks(track_ids)
+  # A retry after a failed enqueue cannot recover these IDs from deleted rows.
+  def affected_track_ids
+    ids = import.points.where.not(track_id: nil).distinct.pluck(:track_id)
+    metadata = import.raw_data || {}
+    return ids unless metadata.is_a?(Hash)
+
+    ids |= Array(metadata['deleting_track_ids'])
+    import.update_column(:raw_data, metadata.merge('deleting_track_ids' => ids)) if ids.any?
+    ids
+  end
+
+  def refresh_affected_tracks(track_ids)
     return if track_ids.empty?
 
-    orphaned_ids = Track.where(id: track_ids).where.missing(:points).pluck(:id)
-    Track.delete_orphaned(orphaned_ids)
+    affected = user.tracks.where(id: track_ids)
+    Track.delete_orphaned(affected.where.missing(:points).pluck(:id))
+
+    # Mixed-source tracks can lose a vertex, or be left with only one.
+    # RecalculateJob rechecks under lock before removing a short track.
+    affected.in_batches do |batch|
+      ActiveJob.perform_all_later(batch.pluck(:id).map { |id| Tracks::RecalculateJob.new(id) })
+    end
   end
 
   def delete_points_in_batches
