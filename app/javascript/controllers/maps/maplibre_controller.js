@@ -205,6 +205,7 @@ export default class MapController extends Controller {
 
   disconnect() {
     this._disconnected = true
+    this.mapDataManager?.clearLayerErrors?.()
     this.rangeStatistics?.destroy()
     this.familyManager?.disconnect()
     this.placePanel?.destroy()
