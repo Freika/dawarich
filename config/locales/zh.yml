@@ -4741,7 +4741,6 @@ zh:
         other: 家庭位置已更新（%{count} 名成员）
       refresh_failed: 无法刷新家庭位置
     hexagons:
-      choose_period: 选择日期
       limit_warning: 仅显示此范围内前 100,000 个轨迹点 — 缩小日期范围可查看更多细节。
       load_failed: 无法加载六边形：%{error}
       points: <strong>%{count}</strong> 个轨迹点

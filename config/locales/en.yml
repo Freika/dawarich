@@ -4664,7 +4664,6 @@ en:
         other: Family locations updated (%{count} members)
       refresh_failed: Failed to refresh family locations
     hexagons:
-      choose_period: Choose dates
       limit_warning: Showing the first 100,000 points in this range — narrow the date range for denser detail.
       load_failed: 'Couldn''t load hexagons: %{error}'
       points: "<strong>%{count}</strong> points"
