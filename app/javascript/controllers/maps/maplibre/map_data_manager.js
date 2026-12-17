@@ -134,20 +134,6 @@ export class MapDataManager {
       }
       if (!isCurrent()) return null
 
-      // Reload hexagons if currently visible — they own their own fetch
-      // pipeline (raw points + h3 aggregation), so they need a date-range
-      // reload separate from the main data flow.
-      const hexagonLayer = this.layerManager.getLayer("hexagons")
-      if (hexagonLayer?.visible) {
-        hexagonLayer
-          .reload({ start_at: startDate, end_at: endDate })
-          .catch((error) => {
-            console.error("[MapDataManager] Hexagon reload failed:", error)
-          })
-      }
-
-      // Reload fog hexagons if fog is visible — same reasoning: they own
-      // their own fetch pipeline.
       this.layerManager.getLayer("fog")?.reloadHexagons()
 
       // Dispatched as maps--maplibre:period-loaded; first_map_view listens.

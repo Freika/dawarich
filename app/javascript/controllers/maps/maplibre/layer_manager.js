@@ -104,7 +104,7 @@ export class LayerManager {
   updatePointTileRange(startAt, endAt) {
     this.pointTileRange = { startAt, endAt }
 
-    for (const layerName of ["points-mvt", "tracks-mvt"]) {
+    for (const layerName of ["points-mvt", "tracks-mvt", "hexagons"]) {
       const layer = this.getLayer(layerName)
       if (layer) layer.update(this.pointTileRange)
     }
@@ -230,10 +230,17 @@ export class LayerManager {
     if (this.layers.hexagonsLayer) return this.layers.hexagonsLayer
     this.layers.hexagonsLayer = new HexagonLayer(this.map, {
       visible: this.settings.hexagonsEnabled || false,
-      api: this.api,
-      loadingBadge: this.controller?.loadingBadge,
+      ...this.pointTileRange,
+      cacheScope: this.cacheScope,
+      importId: this.controller?.importIdValue || null,
+      onTileError: () =>
+        Toast.retry(
+          translate("messages.failed_to_load_map_tiles"),
+          translate("messages.retry"),
+          () => this.layers.hexagonsLayer?.retry(),
+        ),
     })
-    this.layers.hexagonsLayer.add({ type: "FeatureCollection", features: [] })
+    this.layers.hexagonsLayer.add(this.pointTileRange)
     return this.layers.hexagonsLayer
   }
 
