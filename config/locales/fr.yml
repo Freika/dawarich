@@ -5358,6 +5358,8 @@ fr:
       failed_to_load_areas: Échec du chargement des zones
       failed_to_load_tracks: Échec du chargement des trajets
       failed_to_load_track_details: Échec du chargement des détails du trajet
+      failed_to_load_visits: "Échec du chargement des visites"
+      failed_to_load_places: "Échec du chargement des lieux"
       failed_to_load_flights: Échec du chargement des vols
       failed_to_load_anomalies: Échec du chargement des anomalies
       cannot_update_recalculation_is_already_in_progress: 'Impossible de mettre à

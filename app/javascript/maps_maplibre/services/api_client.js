@@ -20,7 +20,7 @@ export class ApiClient {
   /**
    * Fetch photos for date range
    */
-  async fetchPhotos({ start_at, end_at }) {
+  async fetchPhotos({ start_at, end_at, notifyOnFailure = true }) {
     // Photos API uses start_date/end_date parameters
     // Pass dates as-is (matching V1 behavior)
     const params = new URLSearchParams({
@@ -36,7 +36,8 @@ export class ApiClient {
     })
 
     if (!response.ok) {
-      Toast.error(translate("messages.failed_to_load_photos"))
+      if (notifyOnFailure)
+        Toast.error(translate("messages.failed_to_load_photos"))
       throw new Error(`Failed to fetch photos: ${response.statusText}`)
     }
 
