@@ -173,6 +173,7 @@ export const editorDrag = {
     if (isCurrentSession) this.applyCanonical(response, { rejectStale: true })
     else this._syncSelectedTrack(response.track)
     this.layerManager.getLayer("points-mvt")?.refresh()
+    this.layerManager.getLayer("hexagons")?.refresh()
     this.layerManager.getLayer("tracks-mvt")?.refresh()
     this.reapplyTileFilters()
     if (isCurrentSession) this.indicator.show(pointId)
