@@ -7,7 +7,7 @@ class Import::UpdatePointsCountJob < ApplicationJob
     import = Import.find(import_id)
     return unless import.user
 
-    import.update(processed: import.points.count)
+    import.refresh_points_count!
   rescue ActiveRecord::RecordNotFound
     nil
   end
