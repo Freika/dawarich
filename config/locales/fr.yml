@@ -3169,6 +3169,7 @@ fr:
       distance_traveled: Distance parcourue
       active_days: Jours actifs
       countries_visited: Pays visités
+      density_hint: La chaleur indique la densité des points enregistrés. Les marqueurs proches se regroupent lors du zoom arrière.
       map_summary: Résumé de la carte
       heatmap: carte de chaleur
       points: Points

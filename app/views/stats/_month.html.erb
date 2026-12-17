@@ -65,6 +65,8 @@
      data-controller="stat-page"
      data-year="<%= year %>"
      data-month="<%= month %>"
+     data-cache-scope="<%= current_user.client_cache_scope %>"
+     data-privacy-fingerprint="<%= privacy_zones_fingerprint %>"
      data-tiles-url="<%= current_user.safe_settings.maps_maplibre_tiles_url %>"
      data-tiles-fallback="<%= current_user.safe_settings.maps_maplibre_tiles_fallback? %>">
   <div class="card-body">
@@ -83,6 +85,7 @@
       </div>
     </div>
 
+    <p class="text-sm text-base-content/80"><%= t('.density_hint') %></p>
     <!-- Map container -->
     <div class="w-full h-96 rounded-lg border border-base-300 relative overflow-hidden">
       <div id="monthly-stats-map" data-stat-page-target="map" class="w-full h-full"></div>
