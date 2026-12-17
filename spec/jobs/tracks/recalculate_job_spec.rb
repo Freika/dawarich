@@ -85,6 +85,27 @@ RSpec.describe Tracks::RecalculateJob, type: :job do
       end
     end
 
+    it 'retries a transient failure and stops after the third attempt' do
+      allow(Tracks::Recalculator).to receive(:call).and_raise(ActiveRecord::Deadlocked)
+
+      perform_enqueued_jobs(only: described_class) { described_class.perform_later(track.id) }
+
+      expect(Tracks::Recalculator).to have_received(:call).exactly(3).times
+      expect(ExceptionReporter).to have_received(:call).once
+    end
+
+    it 'removes a route with only one usable vertex without retrying' do
+      points = track.points.order(:id).to_a
+      points.last.update_column(:anomaly, true)
+      create(:point, user:, track:, motion_data: { 'action' => 'stationary_presence' })
+
+      expect { described_class.perform_now(track.id) }.not_to have_enqueued_job(described_class)
+
+      expect(Track.exists?(track.id)).to be(false)
+      expect(points.first.reload.track_id).to be_nil
+      expect(ExceptionReporter).not_to have_received(:call)
+    end
+
     context 'when recalculation fails' do
       before do
         allow(Tracks::Recalculator).to receive(:call).and_raise(StandardError, 'Database error')
