@@ -19,13 +19,15 @@ class Tracks::Recalculator
     track.instance_variable_set(:@recalculated_point_count, points.size)
 
     track.assign_attributes(
+      start_at: Time.zone.at(points.first.timestamp),
+      end_at: Time.zone.at(points.last.timestamp),
       original_path: build_path(points),
       distance: distance(points),
       duration: points.last.timestamp - points.first.timestamp
     )
     track.avg_speed = Track.avg_speed_kmh(track.distance, track.duration)
     track.suppress_next_update_broadcast! unless broadcast
-    track.save!
+    track.save_recalculated_snapshot!
 
     TrackSegments::GeometryRecalculator.call(track, points)
     track
