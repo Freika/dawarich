@@ -129,6 +129,24 @@ RSpec.describe 'Places management', type: :request do
     expect(JSON.parse(map['data-place-duplicates-map-places-value']).size).to eq(2)
   end
 
+  it 'shows each duplicate’s latest active visit in the account time zone, or a dash' do
+    user.update!(settings: user.settings.merge('timezone' => 'Europe/Berlin'))
+    visited = create(:place, user:)
+    unvisited = create(:place, user:)
+    latest = Time.utc(2025, 1, 15, 23, 30)
+    create(:visit, user:, place: visited, started_at: latest, ended_at: latest + 1.hour)
+    create(:visit, user:, place: visited, started_at: latest - 1.day, ended_at: latest - 23.hours)
+    create(:visit, user:, place: visited, started_at: latest + 1.day, ended_at: latest + 25.hours, status: :declined)
+
+    get places_url(view: 'duplicates')
+
+    doc = Nokogiri::HTML(response.body)
+    expect(doc.at_css(%([data-duplicate-card][data-place-id="#{visited.id}"])).text.squish)
+      .to include('Last visit: 16 Jan 2025, 00:30')
+    expect(doc.at_css(%([data-duplicate-card][data-place-id="#{unvisited.id}"])).text.squish)
+      .to include('Last visit: —')
+  end
+
   it 'lets each place in a duplicate cluster be left out of the merge' do
     first_pair = [create(:place, user:, name: 'Owned survivor'),
                   create(:place, user:, name: 'Owned duplicate', source: :photon)]
