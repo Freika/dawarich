@@ -214,6 +214,7 @@ export class TimelineMapBridge {
     const { trackId, startedAt, frame } = event.detail
     if (!this.map) return
 
+    this._resetOtherTrack(trackId)
     const selectionVersion = this._selectionVersion + 1
     this._selectionVersion = selectionVersion
     let feature = this._findTrackFeature(trackId, startedAt)
@@ -230,31 +231,7 @@ export class TimelineMapBridge {
     if (selectionVersion !== this._selectionVersion) return
     if (!feature) return
 
-    // Zoom to track bounding box
-    const geometry = feature.geometry
-    const coords =
-      geometry?.type === "MultiLineString"
-        ? geometry.coordinates.flat()
-        : geometry?.coordinates
-    if (coords?.length > 0) {
-      let minLng = Infinity
-      let minLat = Infinity
-      let maxLng = -Infinity
-      let maxLat = -Infinity
-      for (const [lng, lat] of coords) {
-        if (lng < minLng) minLng = lng
-        if (lat < minLat) minLat = lat
-        if (lng > maxLng) maxLng = lng
-        if (lat > maxLat) maxLat = lat
-      }
-      this.map.fitBounds(
-        [
-          [minLng, minLat],
-          [maxLng, maxLat],
-        ],
-        { padding: 60, maxZoom: 15, duration: 800 },
-      )
-    }
+    this._fitTrack(feature)
 
     // Apply track selection highlight
     const tracksLayer = this.layerManager.getLayer("tracks")
@@ -280,7 +257,11 @@ export class TimelineMapBridge {
           "matched",
           feature.properties?.color,
         )
-        if (previousMode && previousMode !== "matched") {
+        if (
+          previousMode &&
+          previousMode !== "matched" &&
+          !tracksLayer.speedColoring
+        ) {
           await this.setTrackGeometryMode({
             currentTarget: controls.querySelector(
               `[data-mode="${previousMode}"]`,
@@ -288,6 +269,44 @@ export class TimelineMapBridge {
           })
         }
       }
+    }
+  }
+
+  _resetOtherTrack(trackId) {
+    const selection = this.controller.eventHandlers?.trackSelection
+    if (
+      selection?.feature &&
+      String(selection.feature.properties?.id) !== String(trackId)
+    ) {
+      selection.reset()
+    }
+  }
+
+  _fitTrack(feature) {
+    // Zoom to track bounding box
+    const geometry = feature.geometry
+    const coords =
+      geometry?.type === "MultiLineString"
+        ? geometry.coordinates.flat()
+        : geometry?.coordinates
+    if (coords?.length > 0) {
+      let minLng = Infinity
+      let minLat = Infinity
+      let maxLng = -Infinity
+      let maxLat = -Infinity
+      for (const [lng, lat] of coords) {
+        if (lng < minLng) minLng = lng
+        if (lat < minLat) minLat = lat
+        if (lng > maxLng) maxLng = lng
+        if (lat > maxLat) maxLat = lat
+      }
+      this.map.fitBounds(
+        [
+          [minLng, minLat],
+          [maxLng, maxLat],
+        ],
+        { padding: 60, maxZoom: 15, duration: 800 },
+      )
     }
   }
 
@@ -302,9 +321,20 @@ export class TimelineMapBridge {
       getTracksLayer: () => this.layerManager?.getLayer("tracks"),
       getRange: () => this.layerManager?.pointTileRange ?? {},
     })
-    return new TrackPathControls(element).switchTo(mode, () =>
-      this.trackGeometryMode.apply(trackId, mode),
-    )
+    return new TrackPathControls(element).switchTo(mode, async () => {
+      this._resetOtherTrack(trackId)
+      const selectionVersion = ++this._selectionVersion
+      const selected = this.layerManager?.getLayer("tracks")?.selectedFeature
+      const feature = await this.trackGeometryMode.apply(
+        trackId,
+        mode,
+        () => selectionVersion === this._selectionVersion,
+      )
+      if (feature && String(selected?.properties?.id) !== String(trackId)) {
+        this._fitTrack(feature)
+      }
+      return feature
+    })
   }
 
   /**

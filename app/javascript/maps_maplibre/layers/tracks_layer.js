@@ -17,6 +17,8 @@ const TILE_SIZE_PIXELS = 512
 export class TracksLayer extends BaseLayer {
   constructor(map, options = {}) {
     super(map, { id: "tracks", ...options })
+    this.onRouteSelection = options.onRouteSelection
+    this.controlsRoot = options.controlsRoot
     this.segmentSourceId = "tracks-segments-source"
     this.segmentLayerId = "tracks-segments"
     this.selectionSourceId = "tracks-selection-source"
@@ -31,6 +33,7 @@ export class TracksLayer extends BaseLayer {
     this.animationFrame = null
     this.animationActive = false
     this.segmentsActive = false
+    this.setSpeedColoring(options.speedColoring === true)
     this.selectedTrackLength = 0 // meters
     this.selectedFeature = null
     this.compareGeometry = null
@@ -118,6 +121,19 @@ export class TracksLayer extends BaseLayer {
     this.setVisibility(this.visible)
   }
 
+  setSpeedColoring(enabled) {
+    if (this.speedColoring === enabled) return
+    this.speedColoring = enabled
+    if (this.segmentsActive) this._syncSegmentVisibility()
+    this.controlsRoot?.toggleAttribute?.("data-speed-colored-routes", enabled)
+    if (this.selectedFeature?.properties?.map_matching_available) {
+      this.setSelectedTrack(this.selectedFeature, {
+        preserveSegments: true,
+        compareGeometry: this.compareGeometry,
+      })
+    }
+  }
+
   /**
    * Set selected track for highlighting
    * @param {Object|null} feature - Track feature or null to clear
@@ -137,8 +153,20 @@ export class TracksLayer extends BaseLayer {
     if (!selectionSource) return
 
     this.selectedFeature = feature || null
+    // Speed tiles use recorded segments. Keep the chosen mode for when
+    // speed coloring is switched back off, without painting over those tiles.
+    const useSpeedTiles =
+      this.speedColoring && feature?.properties?.map_matching_available === true
+    if (useSpeedTiles) feature = null
+    // The selection overlay owns the whole route, including Recorded mode.
+    this.onRouteSelection?.(
+      feature?.properties?.map_matching_available === true
+        ? feature.properties.id
+        : null,
+    )
     this.selectionRevision += 1
     this._setCompareGeometry(feature ? compareGeometry : null)
+    if (useSpeedTiles) this.compareGeometry = compareGeometry
 
     if (feature) {
       this.flowTrackColor = feature.properties?.color || "#ff0000"
@@ -445,6 +473,7 @@ export class TracksLayer extends BaseLayer {
    * Override remove to also clean up segment and selection layers
    */
   remove() {
+    this.onRouteSelection?.(null)
     // Stop animation first
     this._stopFlowAnimation()
 

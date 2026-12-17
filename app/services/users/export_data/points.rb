@@ -6,7 +6,8 @@ class Users::ExportData::Points
 
   # @param user [User] the user whose points to export
   # @param output_directory [Pathname] directory where monthly files will be written (e.g., tmp/export/points)
-  def initialize(user, output_directory = nil)
+  def initialize(user, output_directory = nil, track_references: nil)
+    @track_references = track_references
     @user = user
     @output_directory = output_directory
     @monthly_writers = {}
@@ -107,7 +108,7 @@ class Users::ExportData::Points
   def points_query(condition)
     <<-SQL
       SELECT
-        p.id, CASE WHEN p.source_id IS NULL THEN p.battery_status ELSE ps.battery_status END AS battery_status, p.battery, p.timestamp, p.altitude, p.velocity, p.accuracy,
+        p.id, p.track_id, CASE WHEN p.source_id IS NULL THEN p.battery_status ELSE ps.battery_status END AS battery_status, p.battery, p.timestamp, p.altitude, p.velocity, p.accuracy,
         p.ping, CASE WHEN p.source_id IS NULL THEN p.tracker_id ELSE ps.tracker_id END AS tracker_id, CASE WHEN p.source_id IS NULL THEN p.topic ELSE ps.topic END AS topic, CASE WHEN p.source_id IS NULL THEN p.trigger ELSE ps.trigger END AS trigger, CASE WHEN p.source_id IS NULL THEN p.bssid ELSE ps.bssid END AS bssid, CASE WHEN p.source_id IS NULL THEN p.ssid ELSE ps.ssid END AS ssid,
         CASE WHEN p.source_id IS NULL THEN p.connection ELSE ps.connection END AS connection,
         p.vertical_accuracy, p.mode, CASE WHEN p.source_id IS NULL THEN p.inrids ELSE ps.inrids END AS inrids, CASE WHEN p.source_id IS NULL THEN p.in_regions ELSE ps.in_regions END AS in_regions, p.raw_data, p.raw_data_archive_id,
@@ -187,6 +188,8 @@ class Users::ExportData::Points
   end
 
   def add_relationship_references(point_hash, row)
+    point_hash['track_reference'] = @track_references[row['track_id']] if @track_references && row['track_id']
+
     if row['import_name']
       point_hash['import_reference'] = {
         'name' => row['import_name'],

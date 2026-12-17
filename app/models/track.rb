@@ -69,6 +69,11 @@ class Track < ApplicationRecord
     matched_path.present? && (map_matching_status_matched? || map_matching_status_partial?)
   end
 
+  def self.empty_map_matching
+    { matched_path: nil, map_matching_input_digest: nil, map_matching_data: {},
+      map_matching_status: nil, map_matched_at: nil }
+  end
+
   def write_map_matching!(attributes, broadcast: false)
     update_columns(attributes)
     ActiveRecord.after_all_transactions_commit do
@@ -363,11 +368,7 @@ class Track < ApplicationRecord
   private
 
   def clear_obsolete_match
-    self.matched_path = nil
-    self.map_matching_status = nil
-    self.map_matching_input_digest = nil
-    self.map_matching_data = {}
-    self.map_matched_at = nil
+    assign_attributes(Track.empty_map_matching)
   end
 
   def bump_tile_epoch

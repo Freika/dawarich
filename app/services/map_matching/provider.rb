@@ -14,6 +14,14 @@ module MapMatching
       end
     end
 
+    def self.enabled?
+      DawarichSettings.map_matching_enabled? && configured?
+    end
+
+    def self.processing_allowed?(user)
+      user.present? && (!Flipper.enabled?(:map_matching_shadow_mode) || Flipper.enabled?(:map_matching_sample, user))
+    end
+
     def self.client
       case name
       when 'atlas' then Atlas::Client.new

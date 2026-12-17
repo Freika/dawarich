@@ -7,30 +7,20 @@ class Tracks::MapMatchJob < ApplicationJob
   sidekiq_options retry: false
   self.enqueue_after_transaction_commit = true
 
-  retry_on ::MapMatching::Atlas::Client::RetryableError,
-           wait: :polynomially_longer,
-           attempts: MAX_ATTEMPTS do |job, error|
-    track_id, digest = job.arguments
-    Tracks::MapMatchJob.publish_failure(track_id, digest, error, attempt: job.executions)
-  end
-
   def perform(track_id, digest)
-    return unless enabled?
-
     track = Track.find_by(id: track_id)
     return unless current?(track, digest)
+    return release_claim(track, digest) unless processing_allowed?(track)
 
     input = ::MapMatching::Input.new(track)
-    return unless ::MapMatching::Fingerprint.call(input) == digest
+    return release_claim(track, digest) unless ::MapMatching::Fingerprint.call(input) == digest
 
     processor = ::MapMatching::Processor.new(input, completed: completed_portions(track))
     result = processor.call
     publish(track, digest, result)
   rescue ::MapMatching::Atlas::Client::RetryableError => e
-    checkpoint(track, digest, processor) if executions < MAX_ATTEMPTS
-    raise unless e.is_a?(::MapMatching::Atlas::Client::RateLimited) || e.retry_after.present?
-
     if executions < MAX_ATTEMPTS
+      checkpoint(track, digest, processor)
       retry_job(wait: e.retry_after.presence || polynomial_wait)
     else
       self.class.publish_failure(track_id, digest, e, attempt: executions)
@@ -77,8 +67,14 @@ class Tracks::MapMatchJob < ApplicationJob
 
   private
 
-  def enabled?
-    DawarichSettings.map_matching_enabled? && ::MapMatching::Provider.configured?
+  def processing_allowed?(track)
+    ::MapMatching::Provider.enabled? && ::MapMatching::Provider.processing_allowed?(track.user)
+  end
+
+  def release_claim(track, digest)
+    track.with_lock do
+      track.write_map_matching!(Track.empty_map_matching, broadcast: true) if current?(track, digest)
+    end
   end
 
   def current?(track, digest)

@@ -243,4 +243,45 @@ body: match_response([[13.41, 52.51], [13.42, 52.52]]) })
     expect(track.map_matching_data.dig('error', 'code')).to eq('http_error')
     expect(track.map_matching_data.to_json).not_to include('upstream secret')
   end
+
+  context 'with a current pending claim' do
+    let!(:digest) do
+      MapMatching::Fingerprint.call(MapMatching::Input.new(track)).tap do |value|
+        track.update!(map_matching_input_digest: value)
+      end
+    end
+
+    it 'shares a five-attempt limit across rate limiting and provider outages' do
+      stub_host_addresses('atlas', '93.184.216.34')
+      stub_request(:get, 'http://atlas:4567/api/v1/version')
+        .to_return(status: 200, body: { data: { version: '0.6.1' } }.to_json)
+      request = stub_request(:post, 'http://atlas:4567/api/v1/map-match')
+                .to_return({ status: 429 }, { status: 503 }, { status: 429 }, { status: 503 })
+      perform_enqueued_jobs(only: described_class) { described_class.perform_later(track.id, digest) }
+      expect(request).to have_been_requested.times(5)
+      expect(track.reload).to be_map_matching_status_failed
+      expect(track.map_matching_data.dig('error', 'attempt')).to eq(5)
+    end
+
+    it 'does not send traces after account deletion' do
+      user.update_column(:deleted_at, Time.current)
+      expect(MapMatching::Processor).not_to receive(:new)
+      described_class.perform_now(track.id, digest)
+    end
+
+    it 'releases the claim when disabled between scheduling and execution' do
+      allow(DawarichSettings).to receive(:map_matching_enabled?).and_return(false)
+      described_class.perform_now(track.id, digest)
+      expect(track.reload.map_matching_status).to be_nil
+      expect(track.map_matching_input_digest).to be_nil
+    end
+
+    it 'rechecks sample membership at execution time' do
+      Flipper.enable(:map_matching_shadow_mode)
+      Flipper.enable_actor(:map_matching_preview, user)
+      expect(MapMatching::Processor).not_to receive(:new)
+      described_class.perform_now(track.id, digest)
+      expect(track.reload.map_matching_status).to be_nil
+    end
+  end
 end

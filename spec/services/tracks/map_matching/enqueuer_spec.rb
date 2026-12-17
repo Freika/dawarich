@@ -129,4 +129,28 @@ RSpec.describe Tracks::MapMatching::Enqueuer do
     expect { described_class.call(track) }.to have_enqueued_job(Tracks::MapMatchJob).once
     expect(track.reload.map_matching_input_digest).not_to eq(first_digest)
   end
+
+  it 'preserves the new record marker used for boundary merging' do
+    expect(track).to be_previously_new_record
+    described_class.call(track)
+    expect(track).to be_previously_new_record
+  end
+
+  it 'cannot replace a newer claim with stale cached segments' do
+    track.track_segments.load
+    current = Track.find(track.id)
+    current.track_segments.update_all(transportation_mode: TrackSegment.transportation_modes[:cycling])
+    described_class.call(current)
+    digest = current.reload.map_matching_input_digest
+    expect { described_class.call(track) }.not_to have_enqueued_job(Tracks::MapMatchJob)
+    expect(track.reload.map_matching_input_digest).to eq(digest)
+  end
+
+  it 'limits shadow processing to sample members independently of preview access' do
+    Flipper.enable(:map_matching_shadow_mode)
+    Flipper.enable_actor(:map_matching_preview, user)
+    expect { described_class.call(track) }.not_to have_enqueued_job(Tracks::MapMatchJob)
+    Flipper.enable_actor(:map_matching_sample, user)
+    expect { described_class.call(track) }.to have_enqueued_job(Tracks::MapMatchJob)
+  end
 end

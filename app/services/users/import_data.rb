@@ -59,7 +59,6 @@ class Users::ImportData
   end
 
   def import
-    restore_started_at = Time.current
     @import_directory = Rails.root.join('tmp', "import_#{user.id}_#{Time.current.to_i}")
     FileUtils.mkdir_p(@import_directory)
 
@@ -70,7 +69,7 @@ class Users::ImportData
     end
 
     filter_restored_anomalies
-    link_restored_track_points(restore_started_at)
+    enqueue_restored_tracks
 
     @import_stats
   rescue UnsupportedFormatError => e
@@ -154,6 +153,7 @@ class Users::ImportData
 
     handler = create_handler(format_version)
     handler.process
+    @track_points = handler.track_points if handler.respond_to?(:track_points)
 
     expected_counts = handler.expected_counts
     validate_import_completeness(expected_counts) if expected_counts.present?
@@ -184,10 +184,10 @@ class Users::ImportData
     ExceptionReporter.call(e, 'Anomaly filtering failed after data import')
   end
 
-  def link_restored_track_points(since)
-    Users::ImportData::TrackPoints.new(user, since:).call
+  def enqueue_restored_tracks
+    @track_points&.enqueue
   rescue StandardError => e
-    ExceptionReporter.call(e, 'Linking restored points to tracks failed after data import')
+    ExceptionReporter.call(e, 'Enqueueing map matching failed after data import')
   end
 
   def detect_format_version

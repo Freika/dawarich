@@ -19,60 +19,47 @@ module Tracks
 
       def call
         return false unless track&.persisted?
-        return false if track.demo?
-        return invalidate_if_changed unless enabled?
+        return false unless ::MapMatching::Provider.enabled? || track.map_matching_input_digest?
 
-        input = ::MapMatching::Input.new(track)
-        digest = ::MapMatching::Fingerprint.call(input)
-        return publish_skipped(digest, input) unless input.eligible?
-        return false unless claim(digest)
+        # A separate instance preserves previously_new_record? for boundary merges.
+        # Read segments and compute the digest only after acquiring the row lock.
+        digest = Track.transaction do
+          @track = Track.lock.find_by(id: track.id)
+          next if track.nil? || track.demo?
 
-        enqueue(digest)
-        true
+          prepare_claim
+        end
+
+        digest.present? && !!enqueue(digest)
       end
 
       private
 
       attr_reader :track
 
-      def enabled?
-        DawarichSettings.map_matching_enabled? && ::MapMatching::Provider.configured?
-      end
-
-      # Segment edits can happen while matching is disabled. Never redisplay an
-      # obsolete result on re-enable, or discard a still-current one on a toggle.
-      def invalidate_if_changed
-        return false unless track.map_matching_input_digest?
-
-        track.with_lock do
-          digest = ::MapMatching::Fingerprint.call(::MapMatching::Input.new(track))
-          next if track.map_matching_input_digest == digest
-
-          track.write_map_matching!({ matched_path: nil, map_matching_input_digest: nil,
-                                      map_matching_data: {}, map_matching_status: nil, map_matched_at: nil })
+      def prepare_claim
+        input = ::MapMatching::Input.new(track)
+        digest = ::MapMatching::Fingerprint.call(input)
+        unless ::MapMatching::Provider.enabled? && ::MapMatching::Provider.processing_allowed?(track.user)
+          if track.map_matching_input_digest? && track.map_matching_input_digest != digest
+            track.write_map_matching!(Track.empty_map_matching)
+          end
+          return
         end
-        false
-      end
 
-      def claim(digest)
-        claimed = false
-        track.with_lock do
-          track.reload
-          next if current_result?(digest)
-          next if live_claim?(digest)
+        return publish_skipped(digest, input) unless input.eligible?
+        return if current_result?(digest) || live_claim?(digest)
 
-          track.write_map_matching!(
-            {
-              matched_path: nil,
-              map_matching_status: :pending,
-              map_matching_input_digest: digest,
-              map_matching_data: { claimed_at: Time.current.iso8601 },
-              map_matched_at: nil
-            }
-          )
-          claimed = true
-        end
-        claimed
+        track.write_map_matching!(
+          {
+            matched_path: nil,
+            map_matching_status: :pending,
+            map_matching_input_digest: digest,
+            map_matching_data: { claimed_at: Time.current.iso8601 },
+            map_matched_at: nil
+          }
+        )
+        digest
       end
 
       def live_claim?(digest)

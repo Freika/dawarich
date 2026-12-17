@@ -52,7 +52,7 @@ function setup({ selectedId = 7, response } = {}) {
     getTracksLayer: () => layer,
     getRange: () => ({ startAt: "2026-10-01", endAt: "2026-10-02" }),
   })
-  return { mode, requests, selections }
+  return { mode, requests, selections, layer }
 }
 
 test("matched mode draws the display geometry without a comparison overlay", async () => {
@@ -86,11 +86,18 @@ test("compare mode supplies the matched route and recorded comparison geometry",
 })
 
 test("a response for a track that is no longer selected is dropped", async () => {
-  const { mode, selections } = setup({ selectedId: 8 })
-
-  await mode.apply("7", "compare")
-
+  const { mode, selections, layer } = setup()
+  const pending = mode.apply("7", "compare")
+  layer.selectedFeature = { properties: { id: 8 } }
+  await pending
   assert.equal(selections.length, 0)
+})
+
+test("an explicit click in a previously open card reselects its track", async () => {
+  const { mode, selections } = setup({ selectedId: 8 })
+  await mode.apply("7", "compare")
+  assert.equal(selections[0].feature.properties.id, 7)
+  assert.equal(selections[0].options.preserveSegments, false)
 })
 
 test("a stale match cannot claim that Compare was displayed", async () => {

@@ -696,6 +696,19 @@ RSpec.describe 'Users Export-Import Integration', type: :service do
       Users::ImportData.new(restored_user, archive_path).import
     end
 
+    it 'preserves explicit membership across devices, leaving unrelated points alone' do
+      orphan = create(:point, user: restored_user, timestamp: base_time + 25, lonlat: 'POINT(13.405 52.52)')
+      other = create(:track, user: source_user, tracker_id: 'bike', start_at: Time.zone.at(base_time),
+                            end_at: Time.zone.at(base_time + 240), distance: source_user.tracks.sole.distance)
+      create(:point, user: source_user, track: other, tracker_id: 'bike', timestamp: base_time + 40,
+                     lonlat: 'POINT(13.405 52.52)')
+      create(:point, user: source_user, timestamp: base_time + 50, lonlat: 'POINT(13.405 52.52)')
+      restore
+      expect(orphan.reload.track_id).to be_nil
+      expect(restored_user.points.find_by!(timestamp: base_time + 50).track_id).to be_nil
+      expect(restored_user.tracks.find_by!(tracker_id: 'bike').points.pluck(:timestamp)).to eq([base_time + 40])
+    end
+
     it 'links the restored points inside each restored track to that track' do
       restore
 

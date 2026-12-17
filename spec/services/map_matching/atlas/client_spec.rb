@@ -114,4 +114,17 @@ RSpec.describe MapMatching::Atlas::Client do
 
     expect { credentialed.health }.to raise_error(MapMatching::Atlas::Client::Error, /credentials/i)
   end
+
+  it 'retries DNS outages without retrying rejected addresses' do
+    allow(Addrinfo).to receive(:getaddrinfo).and_raise(SocketError)
+    expect { client.health }.to raise_error(described_class::Unavailable)
+  end
+
+  it 'treats malformed counters as a malformed provider response' do
+    data = { geometry: { type: 'LineString', coordinates: [[13.4, 52.5], [13.41, 52.51]] },
+             stats: { matched: false } }
+    stub_request(:post, 'https://atlas.example.test/api/v1/map-match')
+      .to_return(status: 200, body: { data:, meta: {} }.to_json)
+    expect { client.map_match(shape: [], mode: 'auto') }.to raise_error(described_class::MalformedResponse)
+  end
 end

@@ -13,7 +13,13 @@ export class TrackGeometryMode {
     this.requestVersion = 0
   }
 
-  async apply(trackId, mode) {
+  async apply(trackId, mode, isCurrent = () => true) {
+    const layer = this.getTracksLayer()
+    if (!layer || layer.speedColoring) return
+    const selection = layer.selectedFeature
+    const revision = layer.selectionRevision
+    const preserveSegments =
+      String(selection?.properties?.id) === String(trackId)
     const version = ++this.requestVersion
     const feature = await this.api.fetchTrackWithSegments(trackId, {
       ...this.getRange(),
@@ -26,8 +32,16 @@ export class TrackGeometryMode {
     )
       return
 
-    const layer = this.getTracksLayer()
-    if (String(layer?.selectedFeature?.properties?.id) !== String(trackId))
+    // A card can remain open while another track is active. Only discard
+    // the response if the selection changed *after* this click.
+    if (
+      !isCurrent() ||
+      layer !== this.getTracksLayer() ||
+      layer.selectedFeature !== selection ||
+      layer.selectionRevision !== revision ||
+      layer.speedColoring ||
+      String(feature.properties?.id) !== String(trackId)
+    )
       return
 
     const matched = feature.properties?.matched_geometry
@@ -35,10 +49,10 @@ export class TrackGeometryMode {
     if (mode === "compare") {
       layer.setSelectedTrack(
         { ...feature, geometry: matched },
-        { preserveSegments: true, compareGeometry: feature.geometry },
+        { preserveSegments, compareGeometry: feature.geometry },
       )
     } else {
-      layer.setSelectedTrack(feature, { preserveSegments: true })
+      layer.setSelectedTrack(feature, { preserveSegments })
     }
     return feature
   }

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-
+import { TileExclusions } from "maps_maplibre/editing/tile_exclusions"
 import { TracksLayer } from "maps_maplibre/layers/tracks_layer"
+import { TracksMvtLayer } from "maps_maplibre/layers/tracks_mvt_layer"
 
 function fakeMap(initialLayerIds) {
   const layers = initialLayerIds.map((id) => ({ id }))
@@ -315,4 +316,90 @@ test("comparison lines use the same antimeridian wrapping as the selected route"
     route("tracks-selection-source"),
   )
   assert.equal(route("tracks-compare-original-source").at(-1)[0], 181)
+})
+
+test("the selected route replaces only its own tile and preserves flight filters", (t) => {
+  installAnimationStubs(t)
+  const map = fakeMap(["tracks-mvt"])
+  const tiles = new TracksMvtLayer(map)
+  const selection = new TracksLayer(map, {
+    onRouteSelection: (id) => tiles.setSelectedTrackId(id),
+  })
+  selection.add({ type: "FeatureCollection", features: [] })
+  let filter
+  map.setFilter = (id, value) => {
+    if (id === "tracks-mvt") filter = value
+  }
+  tiles.setFlightWindows([[1, 2]])
+  const flights = filter
+  const select = (id) =>
+    selection.setSelectedTrack({
+      ...track,
+      properties: { id, map_matching_available: true },
+    })
+  select(39)
+  assert.deepEqual(filter, [
+    "!",
+    ["any", flights[1][1], ["==", ["get", "id"], 39]],
+  ])
+  select("43")
+  tiles.setFlightWindows([])
+  assert.deepEqual(filter, ["!", ["any", ["==", ["get", "id"], 43]]])
+  selection.setSelectedTrack(null)
+  assert.equal(filter, null)
+  select(43)
+  selection.remove()
+  assert.equal(filter, null)
+})
+
+test("closing the point editor cannot restore an obsolete selection exclusion", () => {
+  const map = fakeMap(["tracks-mvt"])
+  let filter
+  map.getFilter = () => filter
+  map.setFilter = (_, value) => {
+    filter = value
+  }
+  const tiles = new TracksMvtLayer(map)
+  const editor = new TileExclusions(map)
+  tiles.setSelectedTrackId(39)
+  editor.apply({ trackId: 39, pointIds: [] })
+  tiles.setSelectedTrackId(null)
+  editor.restore()
+  assert.equal(filter, null)
+})
+
+test("speed coloring keeps the recorded tiles visible across selection and toggles", (t) => {
+  installAnimationStubs(t)
+  const map = fakeMap(["tracks-mvt"])
+  let excluded
+  const layer = new TracksLayer(map, {
+    onRouteSelection: (id) => {
+      excluded = id
+    },
+  })
+  layer.add({ type: "FeatureCollection", features: [] })
+  const feature = {
+    ...track,
+    properties: { id: 39, map_matching_available: true },
+  }
+  const counts = () =>
+    [layer.selectionSourceId, layer.compareSourceId].map(
+      (id) => map.getSource(id).data.features.length,
+    )
+  layer.setSelectedTrack(feature, { compareGeometry: track.geometry })
+  layer.showSegments(feature, walkingSegments)
+  layer.setSpeedColoring(true)
+  assert.equal(map.getLayer("tracks-segments").visibility, "none")
+  assert.equal(excluded, null)
+  assert.deepEqual(counts(), [0, 0])
+  layer.setSpeedColoring(false)
+  assert.equal(map.getLayer("tracks-segments").visibility, "visible")
+  assert.deepEqual(counts(), [1, 1])
+  assert.equal(excluded, 39)
+  layer.setSpeedColoring(true)
+  layer.setSelectedTrack(feature)
+  layer.showSegments(feature, walkingSegments)
+  assert.equal(map.getLayer("tracks-segments").visibility, "none")
+  assert.deepEqual(counts(), [0, 0])
+  assert.equal(excluded, null)
 })

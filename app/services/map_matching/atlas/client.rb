@@ -75,6 +75,10 @@ module MapMatching
         stats = data['stats']
         malformed! unless valid_geometry?(geometry) && stats.is_a?(Hash) && payload['meta'].is_a?(Hash)
 
+        stats.slice('matched', 'interpolated', 'unmatched').each_value do |count|
+          malformed! unless count.is_a?(Integer) && count >= 0
+        end
+
         Result.new(geometry:, stats:, meta: payload['meta'])
       end
 
@@ -94,6 +98,8 @@ module MapMatching
         response = http.start { |connection| connection.request(request) }
         handle_response(response)
       rescue UrlValidatable::BlockedUrlError => e
+        raise Unavailable.new('Atlas DNS lookup failed', code: 'connection_failed') if e.cause.is_a?(SocketError)
+
         raise Error.new("Atlas URL was rejected: #{e.message}", code: 'invalid_url')
       rescue *Photos::ConnectionErrors::RETRYABLE => e
         raise Unavailable.new("Atlas connection failed: #{e.class}", code: 'connection_failed')

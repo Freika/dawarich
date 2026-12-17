@@ -5,7 +5,8 @@ require 'time'
 class Users::ImportData::Points
   BATCH_SIZE = 5000
 
-  def initialize(user, points_data = nil, batch_size: BATCH_SIZE, logger: Rails.logger)
+  def initialize(user, points_data = nil, batch_size: BATCH_SIZE, logger: Rails.logger, track_points: nil)
+    @track_points = track_points
     @user = user
     @points_data = points_data
     @batch_size = batch_size
@@ -202,6 +203,7 @@ class Users::ImportData::Points
       'visit_id',
       'import_id',
       'track_id',
+      'track_reference',
       'raw_data_archive_id'
     )
 
@@ -215,6 +217,7 @@ class Users::ImportData::Points
     attributes.delete('latitude')
 
     attributes['user_id'] = user.id
+    attributes['track_id'] = @track_points.resolve(point_data) if @track_points
     attributes['created_at'] = Time.current
     attributes['updated_at'] = Time.current
 

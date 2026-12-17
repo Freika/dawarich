@@ -94,14 +94,13 @@ export const trackSegments = {
       this._setupSegmentHoverEvents()
     } else {
       this.map.getSource(this.segmentSourceId).setData(segmentGeoJSON)
-      // Make sure layer is visible
-      this.map.setLayoutProperty(this.segmentLayerId, "visibility", "visible")
     }
 
     // Move the flow layer on top of segments so dashes overlay the
     // transport-mode colors. The animation loop switches to a transparent
     // base when segmentsActive is true, letting segment colors show through.
     this.segmentsActive = true
+    this._syncSegmentVisibility()
     if (this.map.getLayer(this.flowLayerId)) {
       this.map.moveLayer(this.flowLayerId)
     }
@@ -116,10 +115,17 @@ export const trackSegments = {
   hideSegments() {
     this.segmentsActive = false
 
-    // Hide segment layer
-    if (this.map.getLayer(this.segmentLayerId)) {
-      this.map.setLayoutProperty(this.segmentLayerId, "visibility", "none")
-    }
+    this._syncSegmentVisibility()
+  },
+
+  _syncSegmentVisibility() {
+    if (!this.map.getLayer(this.segmentLayerId)) return
+    const visible = this.segmentsActive && !this.speedColoring
+    this.map.setLayoutProperty(
+      this.segmentLayerId,
+      "visibility",
+      visible ? "visible" : "none",
+    )
   },
 
   /**

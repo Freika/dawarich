@@ -54,23 +54,35 @@ export class TrackSelection {
   }
 
   async loadSegments(trackId, clicked, generation = this.generation) {
+    const selection = this.tracksLayer?.selectedFeature
     try {
       const trackFeature = await this.controller.api.fetchTrackWithSegments(
         trackId,
         { ...this.controller.layerManager?.pointTileRange },
       )
       if (generation !== this.generation || this.feature !== clicked) return
+      const current = this.tracksLayer?.selectedFeature
+      const changed = current !== selection
+      if (changed && String(current?.properties?.id) !== String(trackId)) {
+        this.reset()
+        return
+      }
       if (!trackFeature) return
 
-      // The clicked MVT feature is clipped to a tile; segment visualization
-      // must use the canonical linestring returned by the focused fetch.
-      const displayFeature = trackFeature.geometry ? trackFeature : clicked
-      if (displayFeature !== clicked) {
-        this.feature = displayFeature
+      // The timeline can finish loading the same track first. Keep its chosen
+      // geometry and comparison overlay while completing the map click.
+      const fetched = trackFeature.geometry ? trackFeature : clicked
+      const displayFeature = changed ? current : fetched
+      this.feature = displayFeature
+      if (!changed && displayFeature !== clicked) {
         this.tracksLayer?.setSelectedTrack(displayFeature)
       }
 
-      const segments = parseSegments(trackFeature.properties)
+      const segments = parseSegments(
+        changed && current.properties.segments != null
+          ? current.properties
+          : trackFeature.properties,
+      )
       const tracksLayer = this.tracksLayer
       if (tracksLayer) {
         tracksLayer.showSegments(displayFeature, segments)
