@@ -37,6 +37,19 @@ RSpec.describe Imports::Destroy do
         .to have_enqueued_job(Stats::CalculatingJob).with(owner.id, 2024, 11).once
     end
 
+    it 'queues a local month only once when other points in it are also due for a sweep' do
+      owner = create(:user, settings: { 'timezone' => 'Asia/Tokyo' })
+      file = create(:import, user: owner)
+      time = Time.utc(2024, 10, 31, 20).to_i
+      create(:point, user: owner, import: file, timestamp: time)
+      create(:point, user: owner, timestamp: time + 60)
+      create(:point, user: owner, timestamp: Time.utc(2024, 12, 2).to_i)
+
+      expect { described_class.new(owner, file).call }
+        .to have_enqueued_job(Stats::CalculatingJob).with(owner.id, 2024, 11).once
+        .and have_enqueued_job(Stats::CalculatingJob).with(owner.id, 2024, 12).once
+    end
+
     it 'destroys the import' do
       expect { service.call }.to change { Import.count }.by(-1)
     end

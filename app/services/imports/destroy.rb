@@ -28,7 +28,7 @@ class Imports::Destroy
 
     Rails.logger.info "Import #{@import.id} deleted with #{total_deleted} points"
 
-    Stats::BulkCalculator.new(@user.id).call
+    Stats::BulkCalculator.new(@user.id).call(already_scheduled: months)
   end
 
   private
