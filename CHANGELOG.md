@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- Google Timeline phone exports with a list of entries now import visits and places from stops with `geo:` coordinates. For an existing import with the original file available, use **Additional data → Re-extract**. (#4141)
 - When PostgreSQL rejects the app password in the default Docker Compose setup, the startup log now explains which settings to check. (#4099)
 - Google Timeline phone imports keep Google's transport modes in both export formats. For older imports with the original file available, open **Additional data → Re-extract** and leave **Trust the source app's classification** checked. (#4136)
 - Accounts linked to Google, Apple, GitHub or OIDC must enter their current password to change their email address or password in the account settings, like every other account. Profile changes such as the name still need no password. An account that never set a password gets one through "Forgot your password?" first. Thanks @pSub! (#4059)
