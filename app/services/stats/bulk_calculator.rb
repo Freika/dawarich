@@ -10,12 +10,12 @@ module Stats
       @user_id = user_id
     end
 
-    def call
+    def call(already_scheduled: [])
       swept_until = Time.current
       new_months = months_with_new_points(swept_until)
 
-      schedule_calculations(new_months)
-      schedule_repairs(stale_months - new_months)
+      schedule_calculations(new_months - already_scheduled)
+      schedule_repairs(stale_months - new_months - already_scheduled)
 
       user.update_column(:stats_swept_at, swept_until)
     end

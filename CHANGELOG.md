@@ -41,6 +41,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- Deleting an import refreshes the affected months even after their last points disappear, without scheduling duplicate monthly calculations during the same sweep.
+
 - Google Timeline phone exports with a list of entries now import visits and places from stops with `geo:` coordinates. For an existing import with the original file available, use **Additional data → Re-extract**. (#4141)
 - When PostgreSQL rejects the app password in the default Docker Compose setup, the startup log now explains which settings to check. (#4099)
 - Google Timeline phone imports keep Google's transport modes in both export formats. For older imports with the original file available, open **Additional data → Re-extract** and leave **Trust the source app's classification** checked. (#4136)
