@@ -66,6 +66,7 @@ module Places
 
       spatial_params = bounding_box_params(config.provider)
       options[:params] = spatial_params if spatial_params.present?
+      options[:autocomplete] = true if config.provider == :geoapify
 
       results = Geocoding::Search.call(user: @user, query: @query, **options)
       if results.nil?
