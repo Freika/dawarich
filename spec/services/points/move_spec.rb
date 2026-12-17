@@ -32,6 +32,21 @@ RSpec.describe Points::Move do
     expect(TracksChannel).not_to have_received(:broadcast_to)
   end
 
+  it 'clears obsolete geodata and requests fresh attribution without another track rebuild' do
+    point.update_column(:geodata, { 'old' => true })
+    allow(Geocoding::Config).to receive(:for).and_return(double(enabled?: true))
+    clear_enqueued_jobs
+
+    described_class.call(
+      user:, point_id: point.id, latitude: 0.01, longitude: 0.01,
+      point_revision: point.lock_version, track_revision: track.lock_version, history_scope: scope
+    )
+
+    expect(point.reload.geodata).to eq({})
+    expect(ReverseGeocodingJob).to have_been_enqueued.with('Point', point.id, force: true)
+    expect(Tracks::RecalculateJob).not_to have_been_enqueued
+  end
+
   it 'does not scan all visited countries when the country is unchanged' do
     visited_query = instance_double(Countries::VisitedQuery)
     allow(Countries::VisitedQuery).to receive(:new).and_return(visited_query)
