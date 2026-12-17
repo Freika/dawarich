@@ -2378,6 +2378,7 @@ pl:
       distance_traveled: Przebyty dystans
       active_days: Aktywne dni
       countries_visited: Odwiedzone kraje
+      density_hint: Kolor pokazuje gęstość zapisanych punktów. Po oddaleniu mapy pobliskie punkty są grupowane.
       map_summary: Podsumowanie mapy
       heatmap: Heatmapa
       points: Punkty

@@ -2342,6 +2342,7 @@ en:
       distance_traveled: Distance traveled
       active_days: Active days
       countries_visited: Countries visited
+      density_hint: Heat shows the density of recorded points. Zooming out groups nearby markers.
       map_summary: Map Summary
       heatmap: Heatmap
       points: Points
