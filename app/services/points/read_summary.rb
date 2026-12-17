@@ -2,13 +2,18 @@
 
 module Points
   class ReadSummary
-    def initialize(scope, user_id:)
+    def initialize(scope, user_id:, start_at: nil, end_at: nil)
       @scope = scope.except(:select, :order, :includes, :preload, :eager_load)
       @user_id = user_id
+      @start_at = start_at
+      @end_at = end_at
+    end
+
+    def version
+      @version ||= Revision.for_user(@user_id, start_at: @start_at, end_at: @end_at)
     end
 
     def call
-      version = Revision.for_user(@user_id)
       key = ['points/read_summary/v1', @user_id, version, Digest::SHA256.hexdigest(@scope.to_sql)]
       Rails.cache.fetch(key, expires_in: 1.hour) do
         @scope.pick(Arel.sql('COUNT(*)'), Arel.sql('MAX(timestamp)'), Arel.sql('MAX(updated_at)')) || [0, nil, nil]
