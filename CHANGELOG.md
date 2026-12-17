@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Added
 
+- The Daily Activity chart in monthly Insights and shared months now offers a logarithmic scale to compare shorter distances alongside long flights. (#4029)
 - Possible duplicates now shows the last visit to each place in your time zone, so you can compare places before merging them. (#3973)
 - A fresh self-hosted instance asks you to create the administrator account the first time you open it, instead of signing in with the default demo account. The setup page closes as soon as the first account exists.
 - Dawarich Wrapped: your year in review as a passport. Open it from the year-end digest page: the cover opens onto a map of the countries you visited, every country gets a stamp, and a travel log shows your busiest month, how you travelled and how the year compares with the last one. Download each page as a story image for Instagram or share it from your phone. On Dawarich Cloud you can also share a link that shows a wide preview card and stays open until you turn it off or make a new one; self-hosted instances share the images and a link to dawarich.app/wrapped. From December 1 you can create and refresh the Wrapped for the current year.

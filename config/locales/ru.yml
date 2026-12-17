@@ -2383,6 +2383,7 @@ ru:
       only_import: Будут показаны только точки из %{name} за выбранный период. Фотографии не включаются.
       unavailable: Выбранный импорт больше недоступен.
   stats:
+    logarithmic_scale: Логарифмическая шкала
     locked_year_card:
       available_on_pro: Доступно на Pro
       upgrade_to_pro: Перейти на Pro
