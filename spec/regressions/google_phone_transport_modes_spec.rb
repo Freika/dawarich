@@ -126,7 +126,8 @@ RSpec.describe 'Google phone import transportation modes' do
         import_file
         expect { extract }.to have_enqueued_job(Tracks::ParallelGeneratorJob)
         expect(import.points.count).to eq(5)
-        expect(import.extraction_counts).to be_empty
+        expect(import.extraction_counts).to include(visits: 1, places: 1)
+        expect(import.extraction_counts[:tracks].to_i).to eq(0)
         process_chunk
         expect(user.tracks).to exist
       end
