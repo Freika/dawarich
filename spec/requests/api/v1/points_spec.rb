@@ -345,6 +345,19 @@ RSpec.describe 'Api::V1::Points', type: :request do
       expect(Points::TileEpoch.etag_component(user.id, *range)).not_to eq(before_component)
     end
 
+    it 'recalculates the local month and the affected track after a regular API edit' do
+      user.update!(settings: { 'timezone' => 'Asia/Tokyo' })
+      track = create(:track, user:)
+      point = create(:point, user:, track:, timestamp: Time.utc(2024, 10, 31, 20).to_i)
+      clear_enqueued_jobs
+      put "/api/v1/points/#{point.id}?api_key=#{user.api_key}",
+          params: { point: { latitude: 1.5, longitude: 1.5 } }
+
+      expect(response).to have_http_status(:ok)
+      expect(Stats::CalculatingJob).to have_been_enqueued.with(user.id, 2024, 11)
+      expect(Tracks::RecalculateJob).to have_been_enqueued.with(track.id).once
+    end
+
     it 'refreshes country attribution and achievement dwell after a coordinate edit' do
       old_country = create(:country, name: 'Old country', iso_a2: 'OC', iso_a3: 'OLD',
                                      geom: 'MULTIPOLYGON (((10 10, 11 10, 11 11, 10 11, 10 10)))')

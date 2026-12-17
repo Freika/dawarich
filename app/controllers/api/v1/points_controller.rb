@@ -123,17 +123,7 @@ class Api::V1::PointsController < ApiController
     point = current_api_user.points.find(params[:id])
 
     if relocate(point)
-      Points::TileEpoch.bump(point.user_id, timestamps: [point.timestamp])
-      Achievements::CheckJob.schedule(point.user_id, oldest_timestamp: point.timestamp)
-      point.async_reverse_geocode(force: true)
-
-      if point.track_id.present?
-        Rails.logger.info(
-          "[PointsController] Point #{point.id} updated, enqueuing Tracks::RecalculateJob for track #{point.track_id}"
-        )
-        Tracks::RecalculateJob.perform_later(point.track_id)
-      end
-
+      Points::PositionEffects.new(current_api_user, point).call(rebuild_track: true)
       render json: point_serializer.new(point.reload).call
     else
       render json: { error: point.errors.full_messages.join(', ') }, status: :unprocessable_entity
