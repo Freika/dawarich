@@ -2347,6 +2347,7 @@ de:
       distance_traveled: Gefahrene Strecke
       active_days: Aktive Tage
       countries_visited: Besuchte Länder
+      density_hint: Die Farbe zeigt die Dichte der aufgezeichneten Punkte. Beim Herauszoomen werden benachbarte Punkte gruppiert.
       map_summary: Kartenzusammenfassung
       heatmap: Heatmap
       points: Punkte
