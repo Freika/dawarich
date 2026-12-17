@@ -37,6 +37,7 @@ RSpec.describe 'Distance charts keep small bars visible beside an outlier', type
       switch = Nokogiri::HTML(response.body).at_css('input[data-controller="daily-activity-scale"]')
       expect(switch['aria-controls']).to eq(id)
       expect(switch['type']).to eq('checkbox')
+      expect(switch.key?('disabled')).to be(true)
       expect(switch['checked']).to be_nil
     end
 

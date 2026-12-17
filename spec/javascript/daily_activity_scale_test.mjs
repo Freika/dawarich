@@ -34,9 +34,15 @@ test("the scale switch changes only its own axis and preserves distances and gap
   assert.deepEqual(chart.data.datasets[0].data, values)
 })
 
-test("a cached page does not keep a checked switch for a fresh linear chart", () => {
+test("the switch is enabled only once its controller connects, including after a cache restore", () => {
   const control = new DailyActivityScale()
-  control.element = { checked: true }
+  control.element = { checked: false, disabled: true }
+  control.connect()
+  assert.equal(control.element.disabled, false)
+  control.element.checked = true
   control.reset()
   assert.equal(control.element.checked, false)
+  assert.equal(control.element.disabled, true)
+  control.connect()
+  assert.equal(control.element.disabled, false)
 })
