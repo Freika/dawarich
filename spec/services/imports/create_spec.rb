@@ -9,6 +9,46 @@ RSpec.describe Imports::Create do
   let(:service) { described_class.new(user, import) }
 
   describe '#call' do
+    it 'keeps the successful CSV batches but identifies a partial write in the UI and analytics' do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+      user.update!(product_analytics_consent: true)
+      file = create(:import, user:, source: :csv)
+      path = Rails.root.join('spec/fixtures/files/csv/unix_timestamps.csv')
+      file.file.attach(io: File.open(path), filename: 'sample.csv', content_type: 'text/csv')
+      stub_const('Csv::Importer::BATCH_SIZE', 1)
+      writes = 0
+      allow(Point).to receive(:upsert_all).and_wrap_original do |original, *args, **kwargs|
+        writes += 1
+        raise 'simulated failure' if writes == 2
+
+        original.call(*args, **kwargs)
+      end
+
+      described_class.new(user, file).call
+
+      expect(file.reload).to be_partial_import
+      expect(file.processed).to eq(2)
+      expect(file.raw_data).to include('failed_batches' => 1, 'skipped_rows' => 0)
+      expect(file.failure_summary_in_list).to include('Failed batches: 1', 'Saved points: 2')
+      expect(AnalyticsEvent.sole.properties['result']).to eq('partial')
+    end
+
+    it 'marks an entirely failed CSV as failed without partial success' do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+      user.update!(product_analytics_consent: true)
+      file = create(:import, user:, source: :csv)
+      path = Rails.root.join('spec/fixtures/files/csv/unix_timestamps.csv')
+      file.file.attach(io: File.open(path), filename: 'sample.csv', content_type: 'text/csv')
+      allow(Point).to receive(:upsert_all).and_raise('simulated failure')
+
+      described_class.new(user, file).call
+
+      expect(file.reload).to be_failed
+      expect(file).not_to be_partial_import
+      expect(file.failure_summary).to include('Failed batches: 1', 'Saved points: 0')
+      expect(AnalyticsEvent.sole.properties['category']).to eq('processing_error')
+    end
+
     describe 'status transitions' do
       let(:import) { create(:import, source: 'owntracks', status: 'created') }
       let(:file_path) { Rails.root.join('spec/fixtures/files/owntracks/2024-03.rec') }

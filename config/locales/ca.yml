@@ -4917,6 +4917,7 @@ ca:
         show_description: Descripció
         show_photos: Fotos
     import:
+      csv_batch_error: "Lots fallits: %{batches}. No s’ha pogut processar tot el CSV. Punts desats: %{saved}. Revisa el fitxer i torna a pujar-lo. S’ometran els punts existents."
       failed_reason_in_list: "La importació no s'ha pogut completar. Obre-la per veure la referència i què fer a continuació."
       technical_details: Detalls tècnics
       failed: La importació ha fallat

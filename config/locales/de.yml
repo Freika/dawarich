@@ -4951,6 +4951,7 @@ de:
         show_description: Beschreibung
         show_photos: Fotos
     import:
+      csv_batch_error: "Fehlgeschlagene Stapel: %{batches}. Ein Teil der CSV-Datei konnte nicht verarbeitet werden. Gespeicherte Punkte: %{saved}. Prüfe die Datei und lade sie erneut hoch. Vorhandene Punkte werden übersprungen."
       failed_reason_in_list: "Der Import konnte nicht abgeschlossen werden. Öffne ihn, um die Referenz und die nächsten Schritte zu sehen."
       technical_details: Technische Details
       failed: Import fehlgeschlagen

@@ -6070,6 +6070,7 @@ fr:
       pm: PM
   ux_p2:
     import:
+      csv_batch_error: "Lots en échec : %{batches}. Le traitement du CSV est incomplet. Points enregistrés : %{saved}. Vérifiez le fichier et renvoyez-le. Les points existants seront ignorés."
       failed_reason_in_list: "L'import n'a pas pu se terminer. Ouvrez-le pour voir la référence et la marche à suivre."
       format_error: Le format du fichier n’a pas pu être lu. Vérifiez le fichier et les formats acceptés.
       failed_reason: L’importation n’a pas pu aboutir. Vous pouvez envoyer le fichier à nouveau.
