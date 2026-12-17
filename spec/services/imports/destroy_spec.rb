@@ -8,6 +8,48 @@ RSpec.describe Imports::Destroy do
     let!(:import) { create(:import, :with_points, user: user) }
     let(:service) { described_class.new(user, import) }
 
+    it 'refreshes a previously computed month even after deleting its last point' do
+      import = create(:import, user:)
+      3.times do |i|
+        create(:point, user:, import:, timestamp: Time.utc(2021, 5, 15, 12).to_i + (60 * i),
+                                        lonlat: "POINT(10.00#{i} 10)")
+      end
+      Stats::CalculateMonth.new(user.id, 2021, 5).call
+      stat = user.stats.find_by!(year: 2021, month: 5)
+      expect(stat.distance).to be_positive
+      user.update_column(:stats_swept_at, Time.current)
+
+      perform_enqueued_jobs(only: Stats::CalculatingJob) { described_class.new(user, import).call }
+
+      expect(stat.reload.distance).to eq(0)
+    end
+
+    it 'retains local months when a retry sees no surviving points' do
+      owner = create(:user, settings: { 'timezone' => 'Asia/Tokyo' })
+      file = create(:import, user: owner)
+      create(:point, user: owner, import: file, timestamp: Time.utc(2024, 10, 31, 20).to_i)
+      allow(Stats::CalculatingJob).to receive(:perform_later).and_raise('queue unavailable')
+      expect { described_class.new(owner, file).call }.to raise_error('queue unavailable')
+      expect(file.points.count).to eq(0)
+      allow(Stats::CalculatingJob).to receive(:perform_later).and_call_original
+
+      expect { described_class.new(owner, file.reload).call }
+        .to have_enqueued_job(Stats::CalculatingJob).with(owner.id, 2024, 11).once
+    end
+
+    it 'queues a local month only once when other points in it are also due for a sweep' do
+      owner = create(:user, settings: { 'timezone' => 'Asia/Tokyo' })
+      file = create(:import, user: owner)
+      time = Time.utc(2024, 10, 31, 20).to_i
+      create(:point, user: owner, import: file, timestamp: time)
+      create(:point, user: owner, timestamp: time + 60)
+      create(:point, user: owner, timestamp: Time.utc(2024, 12, 2).to_i)
+
+      expect { described_class.new(owner, file).call }
+        .to have_enqueued_job(Stats::CalculatingJob).with(owner.id, 2024, 11).once
+        .and have_enqueued_job(Stats::CalculatingJob).with(owner.id, 2024, 12).once
+    end
+
     it 'destroys the import' do
       expect { service.call }.to change { Import.count }.by(-1)
     end
