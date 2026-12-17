@@ -86,7 +86,7 @@ module EnhancedImport
 
         started_at = parse_time(segment['startTime'])
         ended_at   = parse_time(segment['endTime'])
-        return nil if started_at.nil? || ended_at.nil?
+        return unless started_at && ended_at && ended_at > started_at
 
         place = build_google_place(
           place_id: candidate['placeId'] || candidate['placeID'], coords:, semantic_type: candidate['semanticType']
