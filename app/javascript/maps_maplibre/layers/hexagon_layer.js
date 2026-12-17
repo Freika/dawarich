@@ -25,7 +25,6 @@ export class HexagonLayer extends BaseLayer {
     this.aggregator = new Map()
     this.rawBuffer = []
     this.currentRes = resolutionForZoom(map.getZoom())
-    this.lastFetchedPage = 0
     this.loader = null
     this._loadGeneration = 0
     this.hoveredId = null
@@ -37,7 +36,7 @@ export class HexagonLayer extends BaseLayer {
     this._mousemoveHandler = (e) => this._onMouseMove(e)
     this._mouseleaveHandler = () => this._onMouseLeave()
     this._hoverAttached = false
-    this._quotaWarned = false
+    this.limitMessage = null
     this._zoomDebounceTimer = null
     this._zoomHandler = () => {
       if (this._zoomDebounceTimer) clearTimeout(this._zoomDebounceTimer)
@@ -62,10 +61,10 @@ export class HexagonLayer extends BaseLayer {
     if (newRes === this.currentRes) return
 
     this.currentRes = newRes
-    this.cancel()
+    // Zoom changes the resolution, never the point query. Incoming batches
+    // use currentRes and join the already reaggregated buffer.
     this._reaggregateFromBuffer()
     this._repaint()
-    void this.resumeLoad().catch(() => {})
   }
 
   _attachHoverHandlers() {
@@ -176,50 +175,42 @@ export class HexagonLayer extends BaseLayer {
     ]
   }
 
-  async reload({ start_at, end_at }) {
-    this.cancel()
-    this.aggregator = new Map()
-    this.rawBuffer = []
-    this.lastFetchedPage = 0
-    this._quotaWarned = false
-    this._repaint()
-    await this.load({ start_at, end_at })
+  async reload(range) {
+    await this.load(range)
   }
 
   async load({ start_at, end_at }) {
-    this.startAt = start_at
-    this.endAt = end_at
+    this.cancel()
     this.currentRes = resolutionForZoom(this.map.getZoom())
     this.aggregator = new Map()
     this.rawBuffer = []
-    this.lastFetchedPage = 0
     this._repaint()
 
+    this.isLoading = true
     this.loadingBadge?.show()
 
     const generation = ++this._loadGeneration
-    await loadH3()
-    if (generation !== this._loadGeneration) return
-
-    this.loader = new ProgressiveLoader({
-      onProgress: ({ newData, currentPage, loaded }) => {
-        if (generation !== this._loadGeneration) return
-        if (newData?.length) {
-          this._aggregatePoints(newData)
-          this._repaint()
-        }
-        this.lastFetchedPage = Math.max(this.lastFetchedPage, currentPage)
-        this.loadingBadge?.update({ counts: { hexagons: loaded } })
-      },
-    })
-
     try {
+      await loadH3()
+      if (generation !== this._loadGeneration) return
+
+      this.loader = new ProgressiveLoader({
+        onProgress: ({ newData, loaded }) => {
+          if (generation !== this._loadGeneration) return
+          if (newData?.length) {
+            this._aggregatePoints(newData)
+            this._repaint()
+          }
+          this.loadingBadge?.update({ counts: { hexagons: loaded } })
+        },
+      })
+
       const result = await this.loader.load(
         ({ page, per_page, signal }) =>
           this.api
             .fetchPoints({
-              start_at: this.startAt,
-              end_at: this.endAt,
+              start_at,
+              end_at,
               page,
               per_page,
               signal,
@@ -236,77 +227,50 @@ export class HexagonLayer extends BaseLayer {
       )
 
       if (generation !== this._loadGeneration) return
-      if (result.length >= 100_000 && !this._quotaWarned) {
-        this._quotaWarned = true
-        Toast.warning(translate("hexagons.limit_warning"))
+      if (result.truncated) {
+        this.limitMessage = Toast.show(
+          translate("hexagons.limit_warning"),
+          "warning",
+          0,
+          {
+            label: translate("hexagons.choose_period"),
+            keepOpen: true,
+            // Open after the document's outside-click listener has run.
+            callback: () =>
+              requestAnimationFrame(() => {
+                if (generation !== this._loadGeneration) return
+                const picker = document.querySelector(
+                  '[data-period-picker-target="popover"]',
+                )
+                if (!picker) return
+                picker.open = true
+                picker.querySelector("summary")?.focus()
+              }),
+          },
+        )
       }
-      this.loadingBadge?.finish("hexagons", result.length)
-      this.loadingBadge?.hide()
+      this.loadingBadge?.finish("hexagons", result.loaded)
     } catch (error) {
       if (generation !== this._loadGeneration) return
       console.error("HexagonLayer load failed:", error)
-      this.loadingBadge?.hide()
       if (error.name !== "AbortError" && error.message !== "Load cancelled") {
         Toast.error(translate("hexagons.load_failed", { error: error.message }))
       }
       throw error
+    } finally {
+      if (generation === this._loadGeneration) this.finishLoading()
     }
   }
 
-  async resumeLoad() {
-    if (!this.startAt || !this.endAt) return
-
-    const generation = ++this._loadGeneration
-    await loadH3()
-    if (generation !== this._loadGeneration) return
-
-    this.loader = new ProgressiveLoader({
-      onProgress: ({ newData, currentPage, loaded }) => {
-        if (generation !== this._loadGeneration) return
-        if (newData?.length) {
-          this._aggregatePoints(newData)
-          this._repaint()
-        }
-        this.lastFetchedPage = Math.max(this.lastFetchedPage, currentPage)
-        this.loadingBadge?.update({ counts: { hexagons: loaded } })
-      },
-    })
-
-    try {
-      await this.loader.load(
-        ({ page, per_page, signal }) =>
-          this.api
-            .fetchPoints({
-              start_at: this.startAt,
-              end_at: this.endAt,
-              page,
-              per_page,
-              signal,
-            })
-            .then((r) => ({ data: r.points, totalPages: r.totalPages })),
-        {
-          batchSize: 1000,
-          maxConcurrent: 3,
-          maxPoints: Math.max(0, 100_000 - this.rawBuffer.length),
-          resumeFrom: this.lastFetchedPage + 1,
-        },
-      )
-
-      if (generation !== this._loadGeneration) return
-      this.loadingBadge?.finish("hexagons", this.rawBuffer.length)
-      this.loadingBadge?.hide()
-    } catch (error) {
-      if (generation !== this._loadGeneration) return
-      console.error("HexagonLayer resumeLoad failed:", error)
-      this.loadingBadge?.hide()
-      if (error.name !== "AbortError" && error.message !== "Load cancelled") {
-        Toast.error(translate("hexagons.load_failed", { error: error.message }))
-      }
-      throw error
-    }
+  finishLoading() {
+    if (this.isLoading) this.loadingBadge?.hide()
+    this.isLoading = false
   }
 
   cancel() {
+    this.finishLoading()
+    this.limitMessage?.remove()
+    this.limitMessage = null
     this.loader?.cancel?.()
     this.loader = null
     this._loadGeneration += 1
@@ -319,8 +283,6 @@ export class HexagonLayer extends BaseLayer {
     this.map.getCanvas().style.cursor = ""
     this.aggregator = new Map()
     this.rawBuffer = []
-    this.lastFetchedPage = 0
-    this._quotaWarned = false
     this._repaint()
   }
 
@@ -397,6 +359,7 @@ export class HexagonLayer extends BaseLayer {
   }
 
   remove() {
+    this.cancel()
     if (this._zoomDebounceTimer) {
       clearTimeout(this._zoomDebounceTimer)
       this._zoomDebounceTimer = null

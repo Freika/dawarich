@@ -4728,6 +4728,7 @@ de:
         other: Familienstandorte aktualisiert (%{count} Mitglieder)
       refresh_failed: Aktualisierung der Familienstandorte fehlgeschlagen
     hexagons:
+      choose_period: Zeitraum wählen
       limit_warning: Zeige die ersten 100.000 Punkte in diesem Bereich — schränke den Zeitraum ein, um dichtere Details anzuzeigen.
       load_failed: 'Hexagone konnten nicht geladen werden: %{error}'
       points: "<strong>%{count}</strong> Punkte"

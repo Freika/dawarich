@@ -159,7 +159,7 @@ export class Toast {
       button.type = "button"
       button.textContent = action.label
       button.addEventListener("click", () => {
-        Toast.dismiss(toast)
+        if (!action.keepOpen) Toast.dismiss(toast)
         action.callback()
       })
       toast.appendChild(button)

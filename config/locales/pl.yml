@@ -4889,6 +4889,7 @@ pl:
         other: Lokalizacje rodziny zaktualizowane (%{count} członków)
       refresh_failed: Nie udało się odświeżyć lokalizacji rodziny
     hexagons:
+      choose_period: Wybierz daty
       limit_warning: Pokazywane jest pierwsze 100 000 punktów w tym zakresie - zawęź zakres dat, aby uzyskać większą szczegółowość.
       load_failed: 'Nie udało się załadować heksagonów: %{error}'
       points: "<strong>%{count}</strong> punktów"
