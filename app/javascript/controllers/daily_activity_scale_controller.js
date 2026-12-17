@@ -1,16 +1,21 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
+  connect() {
+    this.element.disabled = false
+  }
+
   // Chartkick recreates the linear chart when Turbo restores a snapshot.
   reset() {
     this.element.checked = false
+    this.element.disabled = true
   }
 
   change() {
     const id = this.element.getAttribute("aria-controls")
     const chart = window.Chartkick?.charts[id]?.getChartObject()
     if (!chart) {
-      this.reset()
+      this.element.checked = false
       return
     }
 

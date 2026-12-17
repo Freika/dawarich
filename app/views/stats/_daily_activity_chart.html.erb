@@ -4,7 +4,7 @@
     <%= icon chart_icon %> <%= title %>
   </h2>
   <label class="flex items-center gap-2 text-sm cursor-pointer">
-    <input type="checkbox" class="toggle toggle-sm" autocomplete="off" aria-controls="<%= chart_id %>"
+    <input type="checkbox" class="toggle toggle-sm" disabled autocomplete="off" aria-controls="<%= chart_id %>"
            data-controller="daily-activity-scale"
            data-action="change->daily-activity-scale#change turbo:before-cache@document->daily-activity-scale#reset">
     <%= t('stats.logarithmic_scale') %>
