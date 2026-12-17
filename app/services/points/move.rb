@@ -37,9 +37,9 @@ class Points::Move
   def call
     started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     result = move_in_transaction
-    publish(result)
-    enqueue_stats_recalculation(result.point)
-    schedule_achievements_check(result.point)
+    Points::PositionEffects.new(user, result.point).call(rebuild_track: false) do
+      MapEdits::Publisher.call(user:, result:)
+    end
     instrument(:success, started_at, result)
     result
   rescue StaleEdit => e
@@ -104,6 +104,7 @@ class Points::Move
       country_id: country&.id,
       country_name: country&.name,
       city: nil,
+      geodata: {},
       reverse_geocoded_at: nil
     )
     point.write_attribute(:country, country&.name)
@@ -122,40 +123,6 @@ class Points::Move
 
   def visited_country_codes
     Countries::VisitedQuery.new(user: user, **history_scope).call.map { |country| country[:iso_a3] }
-  end
-
-  def publish(result)
-    Points::TileEpoch.bump(user.id, timestamps: [result.point.timestamp])
-    MapEdits::Publisher.call(user: user, result: result)
-  rescue StandardError => e
-    Rails.logger.error(
-      "event=point_move.post_commit_failed error_class=#{e.class} " \
-      "point_id=#{result.point.id} track_id=#{result.track&.id}"
-    )
-    ActiveSupport::Notifications.instrument('point_move.post_commit_failure', operation: 'publish')
-    record_post_commit_failure('publish')
-    report_post_commit_failure(e)
-  end
-
-  def enqueue_stats_recalculation(point)
-    local_time = Time.zone.at(point.timestamp).in_time_zone(user.timezone_iana)
-    Stats::CalculatingJob.perform_later(user.id, local_time.year, local_time.month)
-  rescue StandardError => e
-    Rails.logger.error(
-      "event=point_move.post_commit_failed operation=stats error_class=#{e.class} point_id=#{point.id}"
-    )
-    record_post_commit_failure('stats')
-    report_post_commit_failure(e, 'Failed to enqueue stats recalculation for committed map edit')
-  end
-
-  def schedule_achievements_check(point)
-    Achievements::CheckJob.schedule(user.id, oldest_timestamp: point.timestamp)
-  rescue StandardError => e
-    Rails.logger.error(
-      "event=point_move.post_commit_failed operation=achievements error_class=#{e.class} point_id=#{point.id}"
-    )
-    record_post_commit_failure('achievements')
-    report_post_commit_failure(e, 'Failed to schedule achievements check for committed map edit')
   end
 
   def instrument(outcome, started_at, result = nil)
@@ -183,18 +150,6 @@ class Points::Move
     Yabeda.dawarich_map.point_move_track_segments.measure({}, payload.fetch(:segment_count))
   rescue StandardError => e
     Rails.logger.warn("event=point_move.metrics_failed error_class=#{e.class}")
-  end
-
-  def record_post_commit_failure(operation)
-    Yabeda.dawarich_map.post_commit_failures_total.increment({ operation: operation })
-  rescue StandardError => e
-    Rails.logger.warn("event=point_move.metrics_failed error_class=#{e.class}")
-  end
-
-  def report_post_commit_failure(error, message = 'Failed to invalidate or publish committed map edit')
-    ExceptionReporter.call(error, message)
-  rescue StandardError
-    nil
   end
 
   def finite_coordinate(value, min, max)
