@@ -20,8 +20,12 @@ function fakeElement(top = 0) {
     top,
     style: { setProperty() {} },
     classList: {
-      add: (...names) => names.forEach((name) => classes.add(name)),
-      remove: (...names) => names.forEach((name) => classes.delete(name)),
+      add(...names) {
+        for (const name of names) classes.add(name)
+      },
+      remove(...names) {
+        for (const name of names) classes.delete(name)
+      },
       contains: (name) => classes.has(name),
     },
     getBoundingClientRect() {

@@ -19,8 +19,9 @@ export default class extends Controller {
     }
 
     this.element.classList.add("is-animated")
-    this.stampAll = () =>
-      this.stampTargets.forEach((stamp) => this.stamp(stamp))
+    this.stampAll = () => {
+      for (const stamp of this.stampTargets) this.stamp(stamp)
+    }
     window.addEventListener("beforeprint", this.stampAll)
     this.observer = new IntersectionObserver(
       (entries) => this.reveal(entries),
