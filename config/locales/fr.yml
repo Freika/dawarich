@@ -3157,6 +3157,7 @@ fr:
       only_import: Seuls les points de %{name} sur la période sélectionnée seront partagés. Les photos sont exclues.
       unavailable: L’importation sélectionnée n’est plus disponible.
   stats:
+    logarithmic_scale: Échelle logarithmique
     locked_year_card:
       available_on_pro: Disponible sur Pro
       upgrade_to_pro: Passez à Pro

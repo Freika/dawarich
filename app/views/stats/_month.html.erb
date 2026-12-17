@@ -100,43 +100,9 @@
 <!-- Daily Activity Chart -->
 <div class="card bg-base-100 mb-8">
   <div class="card-body">
-    <h2 class="card-title">
-      <%= icon 'activity' %> <%= t('.daily_activity') %>
-    </h2>
-    <div class="w-full h-48 bg-base-200 rounded-lg p-4 relative">
-      <%= column_chart(
-          stat.daily_distance.map { |day, distance_meters|
-            [day, Stat.convert_distance(distance_meters, current_user.safe_settings.distance_unit).round.nonzero?]
-          },
-          id: "chart-month-daily-#{stat.year}-#{stat.month}",
-          height: '200px',
-          suffix: " #{current_user.safe_settings.distance_unit}",
-          xtitle: t('.day'),
-          ytitle: t('.distance'),
-          colors: [
-            '#570df8', '#f000b8', '#ffea00',
-            '#00d084', '#3abff8', '#ff5724',
-            '#8e24aa', '#3949ab', '#00897b',
-            '#d81b60', '#5e35b1', '#039be5',
-            '#43a047', '#f4511e', '#6d4c41',
-            '#757575', '#546e7a', '#d32f2f'
-          ],
-          library: {
-            datasets: { bar: { minBarLength: 5 } },
-            plugins: {
-              legend: { display: false }
-            },
-            scales: {
-              x: {
-                grid: { color: 'rgba(0,0,0,0.1)' }
-              },
-              y: {
-                grid: { color: 'rgba(0,0,0,0.1)' }
-              }
-            }
-          }
-        ) %>
-    </div>
+    <%= render 'stats/daily_activity_chart', stat: stat, unit: current_user.safe_settings.distance_unit,
+               suffix: " #{current_user.safe_settings.distance_unit}", chart_icon: 'activity',
+               title: t('.daily_activity'), day_label: t('.day'), distance_label: t('.distance') %>
     <div class="text-sm opacity-70 text-center mt-2">
       <%= t('.peak_day') %> <%= peak_day(stat) %> <%= t('.quietest_week') %> <%= quietest_week(stat) %>
     </div>
