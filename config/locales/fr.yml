@@ -5899,7 +5899,6 @@ fr:
         other: Mises à jour de la localisation familiale (%{count} membres)
       refresh_failed: Échec de la mise à jour des localisations familiales
     hexagons:
-      choose_period: Choisir les dates
       limit_warning: Affichage des 100 000 premiers points dans cette plage — rétrécissez
         l'intervalle de dates pour plus de détails.
       load_failed: 'Impossible de charger les hexagones : %{error}'

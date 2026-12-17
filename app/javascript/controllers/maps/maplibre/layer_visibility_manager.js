@@ -95,18 +95,10 @@ export class LayerVisibilityManager {
     let hexagonLayer = this.layerManager.getLayer("hexagons")
     if (!hexagonLayer) hexagonLayer = this.layerManager._addHexagonLayer()
     hexagonLayer.show()
-    await hexagonLayer.load({
-      start_at: this.controller.startDateValue,
-      end_at: this.controller.endDateValue,
-    })
   }
 
   _hideHexagons() {
-    const hexagonLayer = this.layerManager.getLayer("hexagons")
-    if (hexagonLayer) {
-      hexagonLayer.dispose()
-      hexagonLayer.hide()
-    }
+    this.layerManager.getLayer("hexagons")?.hide()
   }
 
   /**
