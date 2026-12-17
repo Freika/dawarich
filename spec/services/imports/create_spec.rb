@@ -510,7 +510,7 @@ RSpec.describe Imports::Create do
         end
 
         expect { service.call }.to change { import.points.count }.from(0).to(3)
-        expect(import.reload).to have_attributes(status: 'completed', processed: 3)
+        expect(import.reload).to have_attributes(status: 'completed', processed: 3, points_count: 3)
       end
     end
 

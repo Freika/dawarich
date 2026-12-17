@@ -13,7 +13,7 @@
           <%= link_to import.name, import, class: 'underline hover:no-underline' %> (<%= import.source %>)
         </td>
         <td>
-          <%= "#{number_with_delimiter import.points.size}" %>
+          <%= number_with_delimiter import.stored_count %>
         </td>
         <td><%= human_datetime(import.created_at, current_user.safe_settings.timezone) %></td>
       </tr>
