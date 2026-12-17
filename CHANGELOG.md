@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changed
 
+- The map now loads H3 density as vector tiles. Hover a cell to see the full point count for the selected period, including histories beyond 100,000 points.
+
 - Place search with Geoapify now suggests nearby places as you type, even before you finish the name. (#4025)
 - Pages in the web app no longer contain your API key. The map, trips, stats and photo thumbnails now reach the API with your sign-in session, so the key isn't visible in the page source, in photo links or to browser extensions. OwnTracks, Overland, the mobile app, MCP clients and your own scripts keep using the API key as before; a request that sends a key is judged by the key alone. A browser session can read through the API, but writes are accepted only from Dawarich's own pages. Your key is still under Account settings. The map opens once without your last saved position after the update. If you sign out while the map is open in another tab, the map offers to reload the page. When a reverse proxy doesn't pass the original host and scheme, the server log now says why it refused a change from the map.
 - The year-end digest email on January 2 is redesigned: your Wrapped card on top, then the year in detail, with first-time places, where you spent the most time, monthly distance, how you travelled and the comparison with last year.

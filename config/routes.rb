@@ -482,6 +482,7 @@ Rails.application.routes.draw do
       end
 
       namespace :tiles do
+        get 'hexagons/:z/:x/:y.mvt', to: 'hexagons#show', defaults: { format: :mvt }
         get 'points/:z/:x/:y.mvt', to: 'points#show', defaults: { format: :mvt }
         get 'tracks/:z/:x/:y.mvt', to: 'tracks#show', defaults: { format: :mvt }
         get 'trips/:trip_id/:z/:x/:y.mvt', to: 'trips#show', defaults: { format: :mvt }
