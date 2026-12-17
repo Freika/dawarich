@@ -150,6 +150,7 @@ export default class extends Controller {
     const editor = mapsController.layerManager?.getLayer("map-editor")
     editor?.applyRealtime(event.data)
     mapsController.layerManager?.getLayer("points-mvt")?.refresh()
+    mapsController.layerManager?.getLayer("hexagons")?.refresh()
     mapsController.layerManager?.getLayer("tracks-mvt")?.refresh()
     editor?.reapplyTileFilters()
     document.dispatchEvent(
@@ -230,6 +231,7 @@ export default class extends Controller {
     if (!mapsController) return
 
     mapsController.layerManager?.getLayer("points-mvt")?.refresh()
+    mapsController.layerManager?.getLayer("hexagons")?.refresh()
     mapsController.layerManager?.getLayer("map-editor")?.reapplyTileFilters()
     mapsController.layerManager?.getLayer("scratch")?.retryMembership()
   }
