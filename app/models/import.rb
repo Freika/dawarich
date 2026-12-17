@@ -118,17 +118,34 @@ class Import < ApplicationRecord
     as_json(only: %w[name source]).merge('created_at' => created_at.iso8601(6))
   end
 
+  CSV_BATCH_ERROR = 'CSV batch processing failed'
+
+  def csv_batch_error?
+    failed? && csv? && error_message == CSV_BATCH_ERROR
+  end
+
+  def partial_import?
+    csv_batch_error? && processed.to_i.positive?
+  end
+
   def failure_key
     error_message.to_s.match?(/detect.*format|unsupported|parse|json/i) ? 'format_error' : 'failed_reason'
   end
 
   def failure_summary
+    if csv_batch_error?
+      batches = has_attribute?(:failed_batches) ? self[:failed_batches] : raw_data&.fetch('failed_batches', nil)
+      return I18n.t('ux_p2.import.csv_batch_error', saved: processed.to_i, batches:)
+    end
+
     I18n.t("ux_p2.import.#{failure_key}")
   end
 
   # The list has no reference beside it, so a generic failure points to the
   # import page instead; a format error reads the same everywhere.
   def failure_summary_in_list
+    return failure_summary if csv_batch_error?
+
     I18n.t("ux_p2.import.#{failure_key == 'failed_reason' ? 'failed_reason_in_list' : failure_key}")
   end
 

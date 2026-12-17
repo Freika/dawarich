@@ -28,6 +28,7 @@ describe 'Imports API', type: :request do
                    status: { type: :string,
                              description: 'Processing status (created, processing, completed, failed)' },
                    created_at: { type: :string, format: 'date-time' },
+                   partial: { type: :boolean, description: 'CSV batch failure with saved points' },
                    points_count: { type: :integer, description: 'Number of points imported' },
                    processed: { type: :integer, description: 'Number of points processed so far' },
                    error_message: { type: :string, nullable: true,
@@ -67,6 +68,7 @@ describe 'Imports API', type: :request do
                  source: { type: :string, nullable: true, description: 'Detected source type' },
                  status: { type: :string, description: 'Processing status' },
                  created_at: { type: :string, format: 'date-time' },
+                 partial: { type: :boolean, description: 'CSV batch failure with saved points' },
                  points_count: { type: :integer, description: 'Number of points imported' },
                  processed: { type: :integer, description: 'Number of points processed so far' },
                  error_message: { type: :string, nullable: true }
@@ -110,6 +112,7 @@ describe 'Imports API', type: :request do
                  source: { type: :string, nullable: true, description: 'Detected source type' },
                  status: { type: :string, description: 'Processing status' },
                  created_at: { type: :string, format: 'date-time' },
+                 partial: { type: :boolean, description: 'CSV batch failure with saved points' },
                  points_count: { type: :integer, description: 'Number of points imported' },
                  processed: { type: :integer, description: 'Number of points processed so far' },
                  error_message: { type: :string, nullable: true }

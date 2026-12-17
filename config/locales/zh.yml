@@ -5010,6 +5010,7 @@ zh:
         show_description: 描述
         show_photos: 照片
     import:
+      csv_batch_error: "失败批次：%{batches}。 部分 CSV 数据处理失败。已保存 %{saved} 个点。请检查文件并重新上传，已有的点将被跳过。"
       failed_reason_in_list: "导入未能完成。打开它查看参考编号和后续操作。"
       technical_details: 技术详情
       failed: 导入失败
