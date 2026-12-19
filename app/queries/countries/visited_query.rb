@@ -31,7 +31,7 @@ class Countries::VisitedQuery
   attr_reader :user, :start_at, :end_at, :import_id
 
   def relation
-    scope = user.scoped_points.without_raw_data.not_anomaly.where(timestamp: start_at..end_at)
+    scope = user.scoped_points.without_raw_data.not_anomaly.not_flyover.where(timestamp: start_at..end_at)
     scope = scope.where(import_id: import_id) if import_id
     scope
   end
