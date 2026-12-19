@@ -15,7 +15,8 @@ module Achievements
       state.reload
     rescue StandardError => e
       CollectionState.where(id: state&.id, requested_at: now).update_all(requested_at: nil, failed_at: Time.current)
-      Rails.logger.error("Achievement collection enqueue failed: #{e.class}")
+      reason = e.message.lines.first.to_s.strip.truncate(200)
+      Rails.logger.error("Achievement collection enqueue failed for user_id=#{user&.id}: #{e.class}: #{reason}")
       state
     end
   end
