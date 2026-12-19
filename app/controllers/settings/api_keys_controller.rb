@@ -20,6 +20,7 @@ class Settings::ApiKeysController < ApplicationController
       return render :show, status: :unprocessable_content
     end
 
+    response.headers['Referrer-Policy'] = 'no-referrer'
     render :reveal
   end
 
@@ -47,7 +48,7 @@ class Settings::ApiKeysController < ApplicationController
 
   def protect_response
     response.headers['Cache-Control'] = 'no-store'
-    response.headers['Referrer-Policy'] = 'no-referrer'
+    response.headers['Referrer-Policy'] = 'same-origin'
     response.headers['Content-Security-Policy'] =
       "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; " \
       "form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
