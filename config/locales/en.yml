@@ -1666,6 +1666,9 @@ en:
         rebuild_year: "Year"
         all_years: "All years"
         find_trips: "Find trips in my history"
+        trip_detection: "Trip detection"
+        trip_detection_max_days: "Maximum trip length (days)"
+        trip_duration_hint: "Dawarich skips longer stays away from home. The default is %{default_days} days. If detection is on, saving a new limit can change or remove unedited automatic trips."
         find_trips_hint: "Looks through your whole history for overnight trips away from home. It also runs every night and after imports."
         find_trips_off: "Turn on “Find trips automatically” in General first."
         these_settings_control_how_the_app_groups_your_gps_points: These settings control how the app groups your GPS points into visits to places.

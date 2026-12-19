@@ -175,9 +175,9 @@ RSpec.describe '/trips', type: :request do
         expect(response.body).to include(long_absence_hint)
       end
 
-      it 'names the longest trip from the detection policy in the long-absence hint' do
-        stub_const('Trips::Detection::Policy::MAX_TRIP_DURATION', 60.days)
-        user.update!(settings: user.settings.merge('trip_detection_long_absence' => true))
+      it 'shows the personal limit in the long-absence hint' do
+        user.update!(settings: user.settings.merge('trip_detection_max_days' => 60,
+                                                   'trip_detection_long_absence' => true))
         get trips_path
         expect(response.body).to include(long_absence_hint(60))
         expect(long_absence_hint(60)).to include('60')

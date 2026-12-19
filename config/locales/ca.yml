@@ -1666,6 +1666,9 @@ ca:
         rebuild_year: "Any"
         all_years: "Tots els anys"
         find_trips: "Cerca viatges al meu historial"
+        trip_detection: "Detecció de viatges"
+        trip_detection_max_days: "Durada màxima del viatge (dies)"
+        trip_duration_hint: "S’ometen les absències més llargues. El límit per defecte és de %{default_days} dies. Si la detecció està activa, canviar el límit pot modificar o eliminar viatges detectats que no hagis editat."
         find_trips_hint: "Cerca a tot el teu historial viatges amb nit fora de casa. També s'executa cada nit i després de cada importació."
         find_trips_off: "Activa primer «Troba viatges automàticament» a General."
         these_settings_control_how_the_app_groups_your_gps_points: Aquesta configuració controla com l'app agrupa els teus punts GPS en visites a llocs.

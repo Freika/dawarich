@@ -12,7 +12,7 @@
                 else [t('trip_detection.hints.no_home'), t('trip_detection.hints.add_home'), places_path] end %>
   <% end %>
   <% if settings.trip_detection_long_absence? %>
-    <% hints << [t('trip_detection.hints.long_absence', days: Trips::Detection::Policy::MAX_TRIP_DURATION.in_days.to_i),
+    <% hints << [t('trip_detection.hints.long_absence', days: settings.trip_detection_max_days),
                  t('trip_detection.hints.add_home'), places_path] %>
   <% end %>
   <% hints.each do |hint, link_text, path| %>
