@@ -1,0 +1,60 @@
+ar:
+  notes:
+    flash:
+      saved: تم حفظ الملاحظة
+      deleted: تم حذف الملاحظة
+      pick_a_point_on_the_map: اختر نقطة على الخريطة لهذه الملاحظة
+    form:
+      note: ملاحظة
+      what_happened_here: ماذا حدث هنا؟
+      when: متى
+      delete: حذف
+      delete_this_note: هل تريد حذف هذه الملاحظة؟
+      cancel: إلغاء
+      save: حفظ
+    index:
+      notes: اليوميات
+      search: بحث
+      search_placeholder: بحث في ملاحظاتك
+      from: من
+      to: إلى
+      clear: مسح
+      nothing_found: لا توجد ملاحظات مطابقة لهذا البحث
+      no_notes_yet: لا توجد ملاحظات بعد
+      no_notes_yet_hint: افتح الخريطة، واختر «إضافة ملاحظة» من الأدوات، ثم انقر على الموضع الذي تريد تذكّره.
+      open_the_map: فتح الخريطة
+    note:
+      trip: 'الرحلة: %{name}'
+      open_this_day_on_the_map: فتح هذا اليوم على الخريطة
+  map:
+    maplibre:
+      note_modal:
+        map_note: ملاحظة الخريطة
+      settings_panel:
+        notes: الملاحظات
+        show_your_map_notes: إظهار الملاحظات التي كتبتها على الخريطة
+        add_note: إضافة ملاحظة
+    timeline_feeds:
+      note_entry:
+        edit: تعديل
+      on_this_day:
+        on_this_day: في مثل هذا اليوم
+        more: +%{count} أخرى
+  javascript:
+    messages:
+      click_on_the_map_to_place_a_note_esc_to: انقر على الخريطة لوضع ملاحظة. اضغط Esc للإلغاء.
+      failed_to_load_notes: تعذّر تحميل الملاحظات
+  shared:
+    navbar:
+      notes: اليوميات
+    links:
+      map_notes:
+        notes: الملاحظات
+  shared_links:
+    map_notes_toggle:
+      label: إظهار ملاحظاتي على الخريطة
+      hint: يعرض نص الملاحظات ووقتها المتعلقة بهذه الفترة، لا مكان كتابتها. ستظهر أيضًا الملاحظات التي تكتبها لاحقًا عن هذه الفترة.
+  ux_p2:
+    sharing:
+      sections:
+        show_map_notes: ملاحظات الخريطة

@@ -1,0 +1,131 @@
+ar:
+  activerecord:
+    errors:
+      models:
+        webhook:
+          attributes:
+            url:
+              https_required: يجب أن يستخدم https
+            base:
+              too_many: يمكنك امتلاك ما يصل إلى %{count} من خطافات الويب.
+  webhooks:
+    notifications:
+      deactivated:
+        title: تم إيقاف خطاف الويب
+        content: فشل خطاف الويب «%{name}» في خمس عمليات تسليم متتالية وتم إيقافه. تحقق من عنوان URL المستقبِل، ثم أعد تشغيله من الإعدادات ← السياج الجغرافي.
+  settings:
+    navigation:
+      geofencing: السياج الجغرافي
+    geofencing:
+      show:
+        title: السياج الجغرافي
+        intro: يسجّل Dawarich دخولك إلى مكان أو مغادرتك له عند تفعيل «إشعار عند الدخول والمغادرة»، سواء أبلغ عنه هاتفك أو استُنتج من النقاط التي يستقبلها، ويمكنه إرسال كل حدث إلى خدماتك الخاصة.
+        webhooks: خطافات الويب
+        webhooks_intro: يُرسَل كل حدث بصيغة JSON POST موقَّعة. قارن ترويسة X-Dawarich-Signature مع HMAC-SHA256 لمحتوى الطلب المنشأ بسرّك.
+        no_webhooks: لا توجد خطافات ويب بعد.
+        new_webhook: خطاف ويب جديد
+        upgrade_title: خطافات الويب جزء من Pro
+        upgrade_text: أرسل أحداث الدخول والمغادرة إلى Home Assistant أو Node-RED أو n8n أو خدمتك الخاصة.
+        upgrade: الترقية إلى Pro
+        events: الأحداث
+        no_events: لا توجد أحداث دخول أو مغادرة بعد. تظهر عندما يبلغ هاتفك أو تطبيق التتبع عن نقطة داخل أحد هذه الأماكن.
+        no_places: لا يوجد مكان يبلّغ عن الدخول والمغادرة بعد. افتح مكانًا وفعّل «إشعار عند الدخول والمغادرة».
+        open_places: فتح الأماكن
+        place: المكان
+        all_places: كل الأماكن
+        from: من
+        to: إلى
+        filter: تصفية
+        time: الوقت
+        event: الحدث
+        source: المصدر
+        deliveries: عمليات التسليم
+        event_types:
+          enter: دخول
+          leave: مغادرة
+        sources:
+          native_app: الهاتف
+          server_inferred: نقاط الموقع
+          owntracks_native: OwnTracks
+        delivered: 'تم التسليم: %{count}'
+        failed: 'فشل: %{count}'
+        in_progress: 'قيد التنفيذ: %{count}'
+        not_sent_late: 'لم يُرسَل: وصل متأخرًا أكثر من %{minutes} د'
+        not_sent_throttled: 'لم يُرسَل: تجاوز عدد أحداث الدخول والمغادرة في الساعة %{count}'
+    webhooks:
+      form:
+        name: الاسم
+        url: URL
+        events: الأحداث
+        places: الأماكن
+        places_hint: اترك كل الخيارات غير محددة لتلقي أحداث كل مكان يرسل إشعارات.
+        home_assistant_hint: 'يردّ Home Assistant على كل طلب بالرمز 200 حتى عندما يكون معرّف خطاف الويب خاطئًا، لذا فإن «تم التسليم» هنا لا يثبت تشغيل أتمتتك: تحقق من سجل التتبع في Home Assistant. لا يستطيع Home Assistant التحقق من التوقيع؛ ومعرّف خطاف الويب في عنوان URL هو ما يبقيه خاصًا.'
+        home_assistant_cloud_hint: افتراضيًا، يقبل Home Assistant خطافات الويب من شبكته المحلية فقط. استخدم عنوان URL لخطاف ويب من Nabu Casa، أو أوقف local_only في إعدادات خطاف الويب للمشغِّل.
+        active: نشط
+        save: حفظ
+        create: إضافة خطاف ويب
+      webhook:
+        active: نشط
+        inactive: متوقف
+        failing: يفشل
+        every_place: كل مكان
+        places_count:
+          zero: لا توجد أماكن
+          one: مكان واحد
+          two: مكانان
+          few: '%{count} أماكن'
+          many: '%{count} مكانًا'
+          other: '%{count} مكان'
+        last_success: آخر تسليم منذ %{time}
+        never_delivered: لم يُسلَّم شيء بعد
+        failures:
+          zero: لا توجد إخفاقات تسليم متتالية
+          one: إخفاق تسليم واحد متتالٍ
+          two: إخفاقا تسليم متتاليان
+          few: '%{count} إخفاقات تسليم متتالية'
+          many: '%{count} إخفاقًا متتاليًا في التسليم'
+          other: '%{count} إخفاق متتالٍ في التسليم'
+        test: إرسال اختبار
+        deliveries: عمليات التسليم
+        regenerate: سر جديد
+        delete: حذف
+        edit: تعديل
+        confirm_regenerate: هل تريد إنشاء سر جديد؟ سيتوقف القديم عن العمل فورًا.
+        confirm_delete: هل تريد حذف خطاف الويب هذا؟
+      secret:
+        title: سر التوقيع لـ %{name}
+        text: انسخه الآن — لن يُعرض مرة أخرى.
+        copy: نسخ
+      show:
+        title: 'عمليات التسليم: %{name}'
+        back: العودة إلى السياج الجغرافي
+        empty: لا توجد عمليات تسليم بعد.
+        time: الوقت
+        event: الحدث
+        status: الحالة
+        attempts: المحاولات
+        response: الاستجابة
+        retry: إعادة المحاولة
+        test: اختبار
+        statuses:
+          pending: قيد الانتظار
+          success: تم التسليم
+          failure: فشل
+          retrying: جارٍ إعادة المحاولة
+      create:
+        created: تمت إضافة خطاف الويب.
+      update:
+        updated: تم حفظ خطاف الويب.
+      destroy:
+        deleted: تم حذف خطاف الويب.
+      test:
+        sent: تم إرسال حدث الاختبار.
+        no_place: فعّل «إشعار عند الدخول والمغادرة» لمكان أولًا لإرسال حدث اختبار.
+        rate_limited: عمليات إرسال الاختبار كثيرة جدًا. انتظر دقيقة ثم حاول مرة أخرى.
+      retry_delivery:
+        queued: أُعيد وضع التسليم في قائمة الانتظار.
+  places:
+    drawer:
+      geofence: إشعار عند الدخول والمغادرة
+      geofence_hint: يستخدم نصف قطر الزيارة (%{radius} m).
+      geofence_link: الأحداث وخطافات الويب
