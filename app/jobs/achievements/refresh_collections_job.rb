@@ -10,7 +10,8 @@ module Achievements
                                      'OR timezone_version IS DISTINCT FROM ?',
                                     Exploration::Geography.current&.id, LocationTimezone.version)
       dirty.includes(:user).find_each do |state|
-        CollectionSchedule.call(state.user)
+        # Soft-deleted users retain their progress but are hidden by the user scope.
+        CollectionSchedule.call(state.user) if state.user
       end
     end
   end
