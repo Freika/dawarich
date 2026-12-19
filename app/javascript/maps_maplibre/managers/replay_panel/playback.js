@@ -139,7 +139,11 @@ export const playback = {
     )
     const end = this.parseTimestamp(this.replayManager.getTimestamp(nextPoint))
     if (!start || !end || end <= start) return fallback
-    return Math.min(Math.max((end - start) / (60 * this.replaySpeed), 50), 4000)
+    const durationAtDefaultSpeed = Math.min(
+      Math.max((end - start) / (60 * 2), 50),
+      4000,
+    )
+    return (durationAtDefaultSpeed * 2) / this.replaySpeed
   },
 
   frame() {
