@@ -164,7 +164,7 @@ RSpec.describe 'Shared::Digests', type: :request do
           expect(page.at_css('#pp-map .pp-city-list').text).to include('Berlin')
           expect(page.css('#pp-map .pp-map, #pp-map .pp-compass, #pp-map pattern')).to be_empty
           expect(page.css('.pp-page__number .sr-only')[1].text).to eq(I18n.t('wrapped.passport.page', number: 2))
-          expect(page_text).to include('Berlin', 'No map is shown in this passport.')
+          expect(page_text).to include('Berlin', 'No map is shown in this travel passport.')
           expect(page_text).not_to include('Germany')
         end
 

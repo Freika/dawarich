@@ -56,7 +56,7 @@ de:
       reload: "Neu laden"
       enabled_hint: "Alle mit dem Link sehen die öffentliche Version deines Jahres."
       visibility_heading: "Auf der öffentlichen Karte und Seite zeigen"
-      passport_heading: "Nur im öffentlichen Reisepass"
+      passport_heading: "Nur im öffentlichen Dawarich-Reisepass"
       visibility:
         map: "Karte der besuchten Länder"
         distance: "Strecke"
@@ -91,12 +91,12 @@ de:
       cta_button: "Auf dawarich.app starten"
     nudge:
       reminder: "Jährliche Erinnerung an Wrapped"
-      subject: "Dawarich Wrapped · Dein Reisepass für %{year} ist fertig"
-      title: "Dein Reisepass für %{year} ist fertig"
+      subject: "Dawarich Wrapped · Dein Reisejahr %{year} als Reisepass"
+      title: "Dein Dawarich-Reisepass für %{year} ist fertig"
       content: "Wirf einen Blick auf dein Reisejahr."
       dismiss: "Einladung für dieses Reisejahr ausblenden"
-      cta: "Meinen Reisepass öffnen"
-      alt: "Dein Reisepass für %{year}"
+      cta: "Meinen Dawarich-Reisepass öffnen"
+      alt: "Dein Dawarich-Reisepass für %{year}"
       footer: "Du erhältst diese E-Mail, weil die jährlichen Zusammenfassungen aktiviert sind."
       manage: "E-Mail-Einstellungen verwalten"
     email:
@@ -135,8 +135,8 @@ de:
       achievements: "Erfolge"
       collection: "Sammlung"
       earned: "Im Jahr %{year} verdient"
-      cover_title: "Reisepass"
-      open: "Reisepass öffnen"
+      cover_title: "Dawarich-Reisepass"
+      open: "Dawarich-Reisepass öffnen"
       mrz_name: "Reisende"
       map_spread: "Die Welt %{year}"
       fields:
@@ -151,7 +151,7 @@ de:
       days:
         one: "%{count} Tag"
         other: "%{count} Tage"
-      places_hidden: "In diesem Pass wird keine Karte angezeigt."
+      places_hidden: "Dieser Dawarich-Reisepass enthält keine Karte."
       log: "Reisetagebuch"
       by_month: "Nach Monaten"
       peak: "Spitze"

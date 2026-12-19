@@ -56,7 +56,7 @@ fr:
       reload: "Recharger"
       enabled_hint: "Toute personne disposant du lien peut voir la version publique de votre année."
       visibility_heading: "Afficher sur la carte et la page publiques"
-      passport_heading: "Passeport public uniquement"
+      passport_heading: "Uniquement dans le passeport de voyage public"
       visibility:
         map: "Carte des pays visités"
         distance: "Distance"
@@ -91,11 +91,11 @@ fr:
       cta_button: "Commencer sur dawarich.app"
     nudge:
       reminder: "Rappel annuel de Wrapped"
-      subject: "Dawarich Wrapped · Votre passeport %{year} est prêt"
-      title: "Votre passeport %{year} est prêt"
+      subject: "Dawarich Wrapped · Votre passeport de voyage %{year} est prêt"
+      title: "Votre passeport de voyage %{year} est prêt"
       content: "Jetez un œil à votre année de voyages."
       dismiss: "Masquer l’invitation de cette année"
-      cta: "Ouvrir mon passeport"
+      cta: "Ouvrir mon passeport de voyage"
       alt: "Votre passeport de voyage %{year}"
       footer: "Vous recevez cet e-mail parce que les bilans annuels par e-mail sont activés."
       manage: "Gérer les préférences d'e-mail"
@@ -136,7 +136,7 @@ fr:
       collection: "Collection"
       earned: "Obtenus en %{year}"
       cover_title: "Passeport de voyage"
-      open: "Ouvrir le passeport"
+      open: "Ouvrir le passeport de voyage"
       mrz_name: "Voyageur"
       map_spread: "Le monde en %{year}"
       fields:
@@ -151,7 +151,7 @@ fr:
       days:
         one: "%{count} jour"
         other: "%{count} jours"
-      places_hidden: "Ce passeport ne contient pas de carte."
+      places_hidden: "Ce passeport de voyage ne contient pas de carte."
       log: "Carnet de voyage"
       by_month: "Par mois"
       peak: "Pic"

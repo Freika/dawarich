@@ -56,7 +56,7 @@ es:
       reload: "Recargar"
       enabled_hint: "Cualquiera con el enlace puede ver la versión pública de tu año."
       visibility_heading: "Mostrar en la tarjeta y la página públicas"
-      passport_heading: "Solo en el pasaporte público"
+      passport_heading: "Solo en el pasaporte de viaje público"
       visibility:
         map: "Mapa de países visitados"
         distance: "Distancia"
@@ -91,11 +91,11 @@ es:
       cta_button: "Empieza en dawarich.app"
     nudge:
       reminder: "Recordatorio anual de Wrapped"
-      subject: "Dawarich Wrapped · Tu pasaporte de %{year} está listo"
-      title: "Tu pasaporte de %{year} está listo"
+      subject: "Dawarich Wrapped · Tu pasaporte de viaje de %{year} está listo"
+      title: "Tu pasaporte de viaje de %{year} está listo"
       content: "Echa un vistazo a tu año de viajes."
       dismiss: "Ocultar la invitación de este año"
-      cta: "Abrir mi pasaporte"
+      cta: "Abrir mi pasaporte de viaje"
       alt: "Tu pasaporte de viaje de %{year}"
       footer: "Recibes este correo porque los resúmenes anuales por correo están activados."
       manage: "Gestionar preferencias de correo"
@@ -136,7 +136,7 @@ es:
       collection: "Colección"
       earned: "Obtenidos en %{year}"
       cover_title: "Pasaporte de viaje"
-      open: "Abrir el pasaporte"
+      open: "Abrir el pasaporte de viaje"
       mrz_name: "Viajero"
       map_spread: "El mundo en %{year}"
       fields:
@@ -151,7 +151,7 @@ es:
       days:
         one: "%{count} día"
         other: "%{count} días"
-      places_hidden: "Este pasaporte no muestra ningún mapa."
+      places_hidden: "Este pasaporte de viaje no muestra ningún mapa."
       log: "Diario de viaje"
       by_month: "Por meses"
       peak: "Máximo"

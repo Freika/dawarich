@@ -56,7 +56,7 @@ en:
       reload: "Reload"
       enabled_hint: "Anyone with the link can see the public version of your year."
       visibility_heading: "Show on the public card and page"
-      passport_heading: "Public passport only"
+      passport_heading: "Public travel passport only"
       visibility:
         map: "Map of visited countries"
         distance: "Distance"
@@ -91,11 +91,11 @@ en:
       cta_button: "Start at dawarich.app"
     nudge:
       reminder: "Yearly Wrapped reminder"
-      subject: "Dawarich Wrapped · Your %{year} passport is ready"
-      title: "Your %{year} passport is ready"
+      subject: "Dawarich Wrapped · Your %{year} travel passport is ready"
+      title: "Your %{year} travel passport is ready"
       content: "Take a look at your year in travel."
       dismiss: "Dismiss this year's invitation"
-      cta: "Open my passport"
+      cta: "Open my travel passport"
       alt: "Your %{year} travel passport"
       footer: "You are receiving this because yearly digest emails are on."
       manage: "Manage email preferences"
@@ -136,7 +136,7 @@ en:
       collection: "Collection"
       earned: "Earned in %{year}"
       cover_title: "Travel passport"
-      open: "Open passport"
+      open: "Open travel passport"
       mrz_name: "Traveller"
       map_spread: "The world in %{year}"
       fields:
@@ -151,7 +151,7 @@ en:
       days:
         one: "%{count} day"
         other: "%{count} days"
-      places_hidden: "No map is shown in this passport."
+      places_hidden: "No map is shown in this travel passport."
       log: "Travel log"
       by_month: "By month"
       peak: "Peak"

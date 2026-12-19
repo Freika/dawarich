@@ -433,8 +433,10 @@ RSpec.describe Users::DigestsMailer, type: :mailer do
 
     it 'shows localized travel facts even when images are blocked' do
       user.update!(settings: user.settings.merge('locale' => 'ru'))
+      title = 'Ваш паспорт путешествий за 2026 год готов'
+      expect(mail.subject).to include(title)
       [html, mail.text_part.body.decoded].each do |body|
-        expect(body).to include('500 км · 3 страны · 5 городов', 'Открыть мой паспорт')
+        expect(body).to include(title, '500 км · 3 страны · 5 городов', 'Открыть паспорт путешествий')
         expect(body).not_to include(digest.sharing_uuid)
       end
     end
