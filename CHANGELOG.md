@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- Showing the API key and QR code no longer fails with a 422 error during password confirmation or provider sign-in (#4150).
 - Deleting an import refreshes the affected months even after their last points disappear, without scheduling duplicate monthly calculations during the same sweep.
 
 ## [1.26.0] - 2026-12-17, Berlin
