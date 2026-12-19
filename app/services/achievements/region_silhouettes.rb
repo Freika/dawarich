@@ -10,7 +10,7 @@ module Achievements
     FRAGMENT_SHARE = 0.01
     FRAGMENT_REACH = 0.03
 
-    CACHE_VERSION = 6
+    CACHE_VERSION = 7
     CACHE_TTL = 1.week
 
     SOURCES = {

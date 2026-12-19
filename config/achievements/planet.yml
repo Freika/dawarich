@@ -1890,6 +1890,7 @@ continents:
           QA-KH: Al Khor
           QA-MS: Madinat ash Shamal
           QA-RA: Al Rayyan
+          QA-SH: Al Shahaniya
           QA-US: Umm Salal
           QA-WA: Al Wakrah
           QA-ZA: Al Daayen
@@ -4108,6 +4109,7 @@ continents:
           TT-CHA: Chaguanas
           TT-CTT: Couva-Tabaquite-Talparo
           TT-DMN: Diego Martin Regional Corporation
+          TT-MRC: Mayaro–Rio Claro
           TT-PED: Penal-Debe Regional Corporation
           TT-POS: Port of Spain
           TT-PRT: Princes Town
@@ -4116,6 +4118,7 @@ continents:
           TT-SGE: Sangre Grande Regional Corporation
           TT-SIP: Siparia Regional Corporation
           TT-SJL: San Juan–Laventille
+          TT-TOB: Tobago
           TT-TUP: Tunapuna-Piarco Regional Corporation
       TC:
         name: Turks and Caicos Islands
