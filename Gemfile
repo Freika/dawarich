@@ -9,9 +9,9 @@ gem 'activerecord-postgis-adapter', '11.1.1'
 # https://meta.discourse.org/t/cant-rebuild-due-to-aws-sdk-gem-bump-and-new-aws-data-integrity-protections/354217/40
 gem 'addressable', '>= 2.9.0'
 gem 'apple_id', '~> 1.2'
-gem 'aws-sdk-core', '~> 3.271', require: false
-gem 'aws-sdk-kms', '~> 1.145', require: false
-gem 'aws-sdk-s3', '~> 1.245', require: false
+gem 'aws-sdk-core', '~> 3.276', require: false
+gem 'aws-sdk-kms', '~> 1.147', require: false
+gem 'aws-sdk-s3', '~> 1.248', require: false
 gem 'bcrypt', '>= 3.1.22'
 gem 'bootsnap', require: false
 gem 'cgi'
@@ -35,7 +35,7 @@ gem 'json', '>= 2.19.2'
 gem 'jwt', '~> 3.4.0'
 gem 'kaminari'
 gem 'lograge'
-gem 'mcp', '~> 1.11'
+gem 'mcp', '~> 1.14'
 gem 'net-imap', '>= 0.5.14'
 gem 'oj'
 gem 'omniauth-github', '~> 2.0.0'
@@ -69,7 +69,7 @@ gem 'sentry-rails', '>= 5.27.0'
 gem 'sentry-ruby'
 # 8.1.8 raises on a second `config.redis =`, which embedded Sidekiq in a clustered
 # Puma hits (the master's boot enqueue creates the pool first); fix that before bumping.
-gem 'sidekiq', '8.1.7'
+gem 'sidekiq', '8.1.8'
 gem 'sidekiq-cron', '>= 2.4.0'
 gem 'sidekiq-limit_fetch'
 gem 'sprockets-rails'
