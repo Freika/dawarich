@@ -161,6 +161,25 @@ RSpec.describe 'City collectible exploration' do
     expect(Achievements::CityArtwork.new(card).call[:unvisited_path]).to be_present
   end
 
+  it 'limits a shared passport mosaic to cells first opened in its year' do
+    user.achievement_city_selections.create!(territory_code: 'city_test', share_mosaic: true)
+    add_point(timestamp: Time.utc(2025, 6, 1).to_i)
+    original = Achievements::CityArtwork.new(calculate, public: true).call
+    add_point(timestamp: Time.utc(2026, 1, 2).to_i, lon: 13.39)
+    add_point(timestamp: Time.utc(2024, 12, 1).to_i, lon: 13.32)
+
+    travel(Exploration::State::REFRESH_INTERVAL + 1.minute) do
+      card = calculate
+      # This synthetic territory is too large for a single cell to earn the first level.
+      card.update!(level: 1, data: card.data.merge('levels' => { '1' => '2025-06-01T00:00:00Z' }))
+      expect(Achievements::CityArtwork.new(card, public: true).call).not_to eq(original)
+
+      visibility = { 'achievements' => true, 'map' => true, 'city_names' => true }
+      awards = Users::Digests::Wrapped::Awards.new(user, 2025, visibility:).call
+      expect(awards[:featured][:shape]).to eq(original)
+    end
+  end
+
   it 'shares a generic silhouette by default and masks both mosaic and progress when opted in' do
     selection = user.achievement_city_selections.create!(territory_code: 'city_test')
     add_point(timestamp: 100)

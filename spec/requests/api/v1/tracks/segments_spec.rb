@@ -220,6 +220,15 @@ RSpec.describe '/api/v1/tracks/:track_id/segments', type: :request do
       expect(other_segment.reload.transportation_mode).to eq('walking')
     end
 
+    it 'prevents inactive accounts from editing segments' do
+      user.update!(status: :inactive)
+      patch api_v1_track_segment_url(track, first_segment),
+            params: { transportation_mode: 'driving' }, headers: headers, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(first_segment.reload.transportation_mode).to eq('cycling')
+    end
+
     context 'when user is on lite plan' do
       before do
         allow(DawarichSettings).to receive(:self_hosted?).and_return(false)

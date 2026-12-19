@@ -4,6 +4,8 @@
 # supply its token verifier; message keys live under the provider's locale scope.
 class Api::V1::Auth::OauthController < Api::V1::Auth::BaseController
   def create
+    return render json: { error: 'registration_disabled' }, status: :forbidden if FirstAdminSetupsController.pending?
+
     claims =
       begin
         token_verifier.new(params[:id_token], nonce: params[:nonce]).call

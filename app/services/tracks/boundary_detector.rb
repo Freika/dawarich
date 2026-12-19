@@ -310,7 +310,11 @@ class Tracks::BoundaryDetector
   def merge_boundary_tracks(track_group)
     return false if track_group.size < 2
 
-    keeper = track_to_keep(track_group)
+    # Links can move to a new owner. Manual segments belong to their original track.
+    corrected = TrackSegment.manually_corrected.where(track_id: track_group.map(&:id)).distinct.pluck(:track_id)
+    return false if corrected.size > 1
+
+    keeper = track_group.find { |track| track.id == corrected.first } || track_to_keep(track_group)
     return extend_kept_track(keeper, track_group - [keeper]) if keeper
 
     sorted_tracks = track_group.sort_by(&:start_at)
@@ -365,7 +369,7 @@ class Tracks::BoundaryDetector
   end
 
   def track_to_keep(track_group)
-    track_group.select { |track| track.shared_links.exists? || track.track_segments.manually_corrected.exists? }
+    track_group.select { |track| track.shared_links.exists? }
                .max_by { |track| track.end_at - track.start_at }
   end
 

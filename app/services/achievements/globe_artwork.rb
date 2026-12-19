@@ -16,6 +16,20 @@ module Achievements
       @assets ||= JSON.parse(Rails.root.join('lib/assets/achievement_collections/globes.json').read)
     end
 
+    # Shared passports can show an award without identifying the place.
+    def self.neutral
+      view = assets.fetch('views').fetch('equatorial')
+      { path: view.fetch('sphere'), viewbox: '-50 -50 100 100',
+        details: base_details(view) }
+    end
+
+    def self.base_details(view)
+      [
+        { path: view.fetch('land'), fill: '#0d1d28', stroke: '#d6e2d8', stroke_width: 0.22, opacity: 0.76 },
+        { path: view.fetch('graticule'), fill: 'none', stroke: '#c3d9e2', stroke_width: 0.18, opacity: 0.4 }
+      ]
+    end
+
     def initialize(card)
       @card = card
       @members = GeographicRegions::GROUPS.fetch(card.subject_key)
@@ -52,9 +66,7 @@ module Achievements
                  when 'four_quarters' then @view.fetch('axes')
                  else @view.fetch('regions').fetch(@members.first)
                  end
-      [
-        { path: @view.fetch('land'), fill: '#0d1d28', stroke: '#d6e2d8', stroke_width: 0.22, opacity: 0.76 },
-        { path: @view.fetch('graticule'), fill: 'none', stroke: '#c3d9e2', stroke_width: 0.18, opacity: 0.4 },
+      self.class.base_details(@view) + [
         { path: boundary, fill: 'none', stroke: '#fff3d5', stroke_width: 0.65, opacity: 0.92 },
         { path: @view.fetch('sphere'), fill: 'none', stroke: '#c8dfe4', stroke_width: 0.45, opacity: 0.8 }
       ]

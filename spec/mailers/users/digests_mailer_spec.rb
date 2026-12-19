@@ -22,6 +22,13 @@ RSpec.describe Users::DigestsMailer, type: :mailer do
       expect(mail.subject).to include '2025 Year in Review'
     end
 
+    it 'puts the private passport before the detailed numbers in both formats' do
+      cta = I18n.t('wrapped.nudge.cta')
+      expect(page.at_css('img').parent['href']).to eq(users_digest_wrapped_url(2025))
+      expect(html.index(cta)).to be < html.index('data-block="numbers"')
+      expect(text.index(cta)).to be < text.index(I18n.t('wrapped.email.numbers.heading', year: 2025))
+    end
+
     it 'shows yearly counts, not all-time ones, in the numbers block' do
       numbers = page.at_css('[data-block="numbers"]').text
 
@@ -29,6 +36,42 @@ RSpec.describe Users::DigestsMailer, type: :mailer do
       expect(numbers).to include('5')
       expect(numbers).not_to include('40')
       expect(numbers).not_to include('300')
+    end
+
+    it 'uses the card count in both parts and omits a smaller all-time country total' do
+      create(:country, name: 'France', iso_a2: 'FR', iso_a3: 'FRA')
+      digest.update!(toponyms: [{ 'country' => 'Germany', 'cities' => [] }],
+                     travel_patterns: { 'visited_country_codes' => %w[DE FR] },
+                     all_time_stats: { 'total_countries' => 1, 'total_cities' => 300 })
+
+      expect(page.at_css('[data-block="numbers"]').text).to match(/2\s+Countries/)
+      expect(text).to match(/Countries: 2$/)
+      expect(page.at_css('[data-block="all-time"]').text).not_to include('Countries')
+      expect(text).not_to match(/Countries: 1$/)
+    end
+
+    it 'omits an incomparable name-only change when map codes add another country' do
+      create(:country, name: 'France', iso_a2: 'FR', iso_a3: 'FRA')
+      digest.update!(toponyms: [{ 'country' => 'Germany', 'cities' => [] }],
+                     travel_patterns: { 'visited_country_codes' => %w[DE FR] },
+                     year_over_year: { 'previous_year' => 2024, 'distance_change_percent' => 5,
+                                       'countries_change' => 0 })
+
+      expect(page.at_css('[data-block="year-over-year"]').text).not_to include('Countries')
+      expect(text).not_to match(/Countries: 0$/)
+      expect(Users::Digests::Wrapped::Passport.new(digest, distance_unit: 'km').year_over_year[:countries]).to be_nil
+    end
+
+    it 'compares with the previous passport when a country appeared there only by code' do
+      germany = [{ 'country' => 'Germany', 'cities' => [] }]
+      create(:country, name: 'France', iso_a2: 'FR', iso_a3: 'FRA')
+      create(:users_digest, user:, year: 2024, toponyms: germany,
+                            travel_patterns: { 'visited_country_codes' => %w[DE FR] })
+      digest.update!(toponyms: germany, year_over_year: { 'previous_year' => 2024, 'distance_change_percent' => 5,
+                                                         'countries_change' => 0, 'cities_change' => 0 })
+
+      expect(text).to match(/Countries: -1$/)
+      expect(Users::Digests::Wrapped::Passport.new(digest, distance_unit: 'km').year_over_year[:countries]).to eq('-1')
     end
 
     it 'puts the all-time totals in their own labelled block' do
@@ -46,16 +89,16 @@ RSpec.describe Users::DigestsMailer, type: :mailer do
       expect(text).not_to include(shared_users_digest_url(digest.sharing_uuid))
     end
 
-    it 'attaches the summary card inline' do
+    it 'attaches the passport spread inline' do
       expect(mail.attachments.map(&:filename)).to eq(['wrapped.png'])
       expect(mail.attachments.first).to be_inline
       expect(html).to include("cid:#{mail.attachments.first.cid}")
     end
 
-    it 'renders the story card at 1080x1920' do
+    it 'renders the passport spread at 1140x850' do
       mail.html_part
 
-      expect(SvgRasterizer).to have_received(:call).with(anything, width: 1080, height: 1920)
+      expect(SvgRasterizer).to have_received(:call).with(anything, width: 1140, height: 850)
     end
 
     it 'includes the email-digests unsubscribe anchor in both parts' do
@@ -111,14 +154,17 @@ RSpec.describe Users::DigestsMailer, type: :mailer do
           expect(page.at_css("[data-block=\"#{block}\"]")).to be_nil, "expected #{block} to be omitted"
         end
         expect(page.at_css('[data-block="numbers"]')).to be_present
-        expect(html).to include(users_digest_wrapped_url(2025))
+        expect(mail.attachments).to be_empty
+        expect(html).not_to include(users_digest_wrapped_url(2025))
+        expect(text).not_to include(users_digest_wrapped_url(2025))
       end
     end
 
     context 'with many first-time cities' do
       let(:digest) do
-        create(:users_digest, user: user, year: 2025,
-                              first_time_visits: { 'countries' => [], 'cities' => (1..15).map { |i| "Town#{i}" } })
+        cities = (1..15).map { |i| "Town#{i}" }
+        toponyms = [{ 'country' => 'Germany', 'cities' => cities.map { |city| { 'city' => city } } }]
+        create(:users_digest, user:, year: 2025, toponyms:, first_time_visits: { 'cities' => cities })
       end
 
       it 'lists the first twelve and counts the rest' do
@@ -372,17 +418,38 @@ RSpec.describe Users::DigestsMailer, type: :mailer do
       expect(mail.subject).to eq I18n.t('wrapped.nudge.subject', year: 2026)
     end
 
-    it 'attaches the summary card inline as wrapped.png' do
+    it 'attaches the passport spread inline as wrapped.png' do
       expect(mail.attachments.size).to eq 1
       expect(mail.attachments.first.filename).to eq 'wrapped.png'
       expect(mail.attachments.first).to be_inline
       expect(html).to include("cid:#{mail.attachments.first.cid}")
     end
 
-    it 'renders the story card at 1080x1920' do
+    it 'renders the passport spread at 1140x850' do
       mail.html_part
 
-      expect(SvgRasterizer).to have_received(:call).with(anything, width: 1080, height: 1920)
+      expect(SvgRasterizer).to have_received(:call).with(anything, width: 1140, height: 850)
+    end
+
+    it 'shows localized travel facts even when images are blocked' do
+      user.update!(settings: user.settings.merge('locale' => 'ru'))
+      title = 'Ваш паспорт путешествий за 2026 год готов'
+      expect(mail.subject).to include(title)
+      [html, mail.text_part.body.decoded].each do |body|
+        expect(body).to include(title, '500 км · 3 страны · 5 городов', 'Открыть паспорт путешествий')
+        expect(body).not_to include(digest.sharing_uuid)
+      end
+    end
+
+    it 'respects hidden fields in the reminder text and the attachment' do
+      digest.update_wrapped_visibility!('distance' => false, 'counts' => false, 'map' => false)
+      [html, mail.text_part.body.decoded].each do |body|
+        expect(body).not_to include('500 km', '3 countries', '5 cities')
+        expect(body).to include(I18n.t('wrapped.nudge.cta'))
+      end
+      expect(SvgRasterizer).to have_received(:call) do |svg, **_size|
+        expect(svg).not_to include('500 km', '500KM', '3C&lt;5T', 'data-code=')
+      end
     end
 
     it 'links the button to the Wrapped page in both parts' do
@@ -399,7 +466,7 @@ RSpec.describe Users::DigestsMailer, type: :mailer do
       it 'still renders the mail with the button and no image' do
         expect(mail.attachments).to be_empty
         expect(html).not_to include('<img')
-        expect(html).to include('/users/digests/2026/wrapped')
+        expect(html).to include('500 km · 3 countries · 5 cities', '/users/digests/2026/wrapped')
       end
     end
   end

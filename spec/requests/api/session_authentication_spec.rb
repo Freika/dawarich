@@ -39,6 +39,25 @@ RSpec.describe 'API session authentication', type: :request do
       expect(response.headers['X-Dawarich-Response']).to include('authenticated')
     end
 
+    it 'partitions cached yearly and insight responses by session and bearer token' do
+      create(:users_digest, user:, year: 2024)
+      [api_v1_digest_url(year: 2024), api_v1_insights_url, details_api_v1_insights_url].each do |url|
+        get url
+        expect(response).to have_http_status(:ok)
+        expect(response.headers['Vary']).to include('Cookie', 'Authorization')
+      end
+    end
+
+    it 'partitions thumbnail responses from different photo libraries at the same URL' do
+      sign_in create(:user, :with_photoprism_integration)
+      photo = double(success?: true, body: 'jpeg')
+      allow(Photos::Thumbnail).to receive(:new).and_return(instance_double(Photos::Thumbnail, call: photo))
+
+      get '/api/v1/photos/1/thumbnail', params: { source: 'photoprism' }
+      expect(response).to have_http_status(:ok)
+      expect(response.headers['Vary']).to include('Cookie', 'Authorization')
+    end
+
     it 'accepts a write that carries the CSRF token' do
       update_settings('X-CSRF-Token' => csrf_token)
 
@@ -80,6 +99,20 @@ RSpec.describe 'API session authentication', type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
+    it 'does not use the session for empty keys, even if a different bearer token is supplied' do
+      other = create(:user)
+      get '/api/v1/users/me', params: { api_key: '' }, headers: { 'Authorization' => "Bearer #{other.api_key}" }
+      expect(response).to have_http_status(:unauthorized)
+
+      get '/api/v1/users/me', params: { api_key: ' ' }
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'rejects malformed bearer credentials instead of using the signed-in user' do
+      get '/api/v1/users/me', headers: { 'Authorization' => 'Bearer' }
+      expect(response).to have_http_status(:unauthorized)
+    end
+
     it 'authenticates as the key owner when a key is sent' do
       other = create(:user)
       get '/api/v1/users/me', headers: { 'Authorization' => "Bearer #{other.api_key}" }
@@ -105,6 +138,23 @@ RSpec.describe 'API session authentication', type: :request do
 
       expect(response).to have_http_status(:no_content)
       expect(response.headers['Cache-Control']).to include('max-age=300', 'private')
+    end
+
+    it 'partitions cached tiles by session when a tab keeps the previous account URL' do
+      params = tile_range.merge(u: user.client_cache_scope)
+      path = '/api/v1/tiles/points/0/0/0.mvt'
+      get path, params: params
+      expect(response.headers['Vary']).to include('Cookie', 'Authorization')
+      etag = response.headers.fetch('ETag')
+
+      get path, params: params, headers: { 'If-None-Match' => etag }
+      expect(response).to have_http_status(:not_modified)
+      expect(response.headers['Vary']).to include('Cookie', 'Authorization')
+
+      sign_in create(:user)
+      get path, params: params, headers: { 'If-None-Match' => etag }
+      expect(response).to have_http_status(:no_content)
+      expect(response.headers['Cache-Control']).to include('no-store')
     end
 
     it 'does not cache a session tile URL that names no cache scope' do

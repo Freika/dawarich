@@ -6,7 +6,7 @@ class Users::RegistrationsController < Devise::RegistrationsController
   include AccountDeletionConfirmable
   include SignupLocalePersistable
 
-  before_action :redirect_to_first_admin_setup, only: %i[new]
+  before_action :redirect_to_first_admin_setup, only: %i[new create]
   before_action :set_invitation, only: %i[new create]
   before_action :check_registration_allowed, only: %i[new create]
   before_action :store_utm_params, only: %i[new], unless: -> { DawarichSettings.self_hosted? }

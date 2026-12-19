@@ -233,6 +233,27 @@ RSpec.describe Tracks::BoundaryDetector do
         end
       end
 
+      it 'keeps both tracks when each has a manual correction' do
+        [route, batch].each do |track|
+          create(:track_segment, track:, start_index: 0, end_index: 1, corrected_at: Time.current)
+        end
+
+        detector.resolve_cross_chunk_tracks
+
+        expect(user.tracks.pluck(:id)).to contain_exactly(route.id, batch.id)
+        expect(TrackSegment.manually_corrected.pluck(:track_id)).to contain_exactly(route.id, batch.id)
+      end
+
+      it 'keeps the corrected route even when a longer track has a shared link' do
+        shared_link.update!(resource_id: batch.id)
+        correction = create(:track_segment, track: route, start_index: 0, end_index: 1, corrected_at: Time.current)
+
+        detector.resolve_cross_chunk_tracks
+
+        expect(correction.reload.track_id).to eq(route.id)
+        expect(shared_link.reload.resource_id).to eq(route.id)
+      end
+
       it 'extends the shared route over the batch' do
         detector.resolve_cross_chunk_tracks
 

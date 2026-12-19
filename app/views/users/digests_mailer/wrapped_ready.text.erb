@@ -1,6 +1,6 @@
-<%= t('wrapped.nudge.body', year: @digest.year) %>
+<%= t('wrapped.nudge.title', year: @digest.year) %>
 
-<%= t('wrapped.nudge.cta') %>: <%= @wrapped_url %>
+<%= render 'users/digests_mailer/passport_invitation' %>
 
 ─────────────────────────────────────────
 <%= t('wrapped.nudge.footer') %>
