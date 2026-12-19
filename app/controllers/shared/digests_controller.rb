@@ -10,9 +10,10 @@ class Shared::DigestsController < ApplicationController
   helper CountryFlagHelper
 
   before_action :authenticate_user!, except: %i[show image]
-  before_action :authenticate_active_user!, only: [:update]
+  before_action :authenticate_active_user!, only: :update, unless: :revoking_access?
 
   def show
+    response.headers['Cache-Control'] = 'private, no-store'
     @digest = Users::Digest.find_by(sharing_uuid: params[:uuid])
 
     unless @digest&.public_accessible? && @digest.user
@@ -50,9 +51,18 @@ class Shared::DigestsController < ApplicationController
 
     return head :not_found unless @digest
 
-    @digest.update_wrapped_visibility!(visibility_params) if params.key?(:visibility)
-    # An unchecked modal switch sends no field; the self-hosted Wrapped panel has no switch at all.
-    toggle_sharing if params.key?(:enabled) || !wrapped_source?
+    # Visibility, link state and the nudge marker share a single JSON column.
+    @digest.with_lock do
+      if params.key?(:sharing_version) && params[:sharing_version] != @digest.sharing_version
+        flash[:alert] = I18n.t('controllers.shared.digests.failed_to_update_sharing_settings')
+        return head :conflict
+      end
+
+      @digest.update_wrapped_visibility!(visibility_params) if params.key?(:visibility)
+      # An unchecked modal switch sends no field. Wrapped sends only changed switches.
+      toggle_sharing if params.key?(:enabled) || !wrapped_source?
+      response.set_header('X-Digest-Sharing-Version', @digest.sharing_version)
+    end
 
     respond_to do |format|
       format.turbo_stream do
@@ -67,10 +77,18 @@ class Shared::DigestsController < ApplicationController
     end
   rescue StandardError => e
     ExceptionReporter.call(e, 'Failed to update digest sharing settings')
-    render_sharing_failure(I18n.t('controllers.shared.digests.failed_to_update_sharing_settings'))
+    status = wrapped_source? || params.key?(:sharing_version) ? :unprocessable_content : :ok
+    render_sharing_failure(I18n.t('controllers.shared.digests.failed_to_update_sharing_settings'), status:)
   end
 
   private
+
+  # Owners must be able to take a permanent link down after their subscription lapses.
+  def revoking_access?
+    return false if params.key?(:visibility) || params.key?(:regenerate)
+
+    params[:enabled] == '0' || (!wrapped_source? && !params.key?(:enabled))
+  end
 
   def public_distance_unit
     @user.safe_settings.distance_unit || 'km'
@@ -78,8 +96,13 @@ class Shared::DigestsController < ApplicationController
 
   def toggle_sharing
     if params[:enabled] == '1'
-      @digest.enable_sharing!(expiration: requested_expiration)
-      @digest.generate_new_sharing_uuid! if wrapped_source? && params[:regenerate] == '1'
+      if wrapped_source? && params[:regenerate] == '1'
+        return unless @digest.public_accessible?
+
+        @digest.generate_new_sharing_uuid!
+      else
+        @digest.enable_sharing!(expiration: requested_expiration)
+      end
       @sharing_url = shared_users_digest_url(@digest.sharing_uuid)
       @message = I18n.t('controllers.shared.digests.sharing_enabled')
     else

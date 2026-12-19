@@ -63,6 +63,14 @@ RSpec.describe Achievements::CollectiblePresenter, 'public stage' do
     expect(presenter.next_level_percent).to be_nil
   end
 
+  it 'refuses a public mosaic if its territory disappeared from the snapshot' do
+    city.city_selection = Achievements::CitySelection.new(share_mosaic: true)
+    allow(Exploration::Snapshot).to receive(:find_by!).and_return(instance_double(Exploration::Snapshot))
+    allow(Achievements::CityRule).to receive(:call).and_return(nil)
+
+    expect { described_class.new(city, public: true) }.to raise_error(ActiveRecord::RecordNotFound)
+  end
+
   it 'shows only the reached level on a public city card that does not share its mosaic' do
     headline = described_class.new(city, public: true).headline
 

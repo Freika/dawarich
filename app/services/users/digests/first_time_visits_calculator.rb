@@ -24,7 +24,7 @@ module Users
       end
 
       def current_year_stats
-        @current_year_stats ||= user.stats.where(year: year)
+        @current_year_stats ||= user.scoped_stats.where(year: year)
       end
 
       def previous_countries

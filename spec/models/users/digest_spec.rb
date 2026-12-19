@@ -366,6 +366,20 @@ RSpec.describe Users::Digest, type: :model do
     end
 
     describe '#enable_sharing!' do
+      it 'keeps expired and revoked URLs private when publishing Wrapped' do
+        digest.enable_sharing!(expiration: '1h')
+        expired = digest.sharing_uuid
+        travel 2.hours do
+          digest.enable_sharing!(expiration: 'never')
+          expect(digest.sharing_uuid).not_to eq(expired)
+
+          revoked = digest.sharing_uuid
+          digest.disable_sharing!
+          digest.enable_sharing!(expiration: 'never')
+          expect(digest.sharing_uuid).not_to eq(revoked)
+        end
+      end
+
       it 'enables sharing with default 24h expiration' do
         digest.enable_sharing!
 
@@ -599,6 +613,11 @@ RSpec.describe Users::Digest, type: :model do
       expect(build(:users_digest).wrapped_visibility).to eq(Users::Digest::WRAPPED_VISIBILITY_DEFAULTS)
     end
 
+    it 'keeps both passport additions private on existing links' do
+      digest = build(:users_digest, sharing_settings: { 'enabled' => true, 'wrapped' => { 'map' => true } })
+      expect(digest.wrapped_visibility).to include('dates' => false, 'achievements' => false)
+    end
+
     it 'treats a non-hash stored value as empty' do
       digest = build(:users_digest, sharing_settings: { 'wrapped' => 'garbage' })
       expect(digest.wrapped_visibility).to eq(Users::Digest::WRAPPED_VISIBILITY_DEFAULTS)
@@ -618,6 +637,11 @@ RSpec.describe Users::Digest, type: :model do
       digest.update_wrapped_visibility!('city_names' => '1', 'distance' => '0', 'home' => '1')
       expect(digest.reload.wrapped_visibility).to include('city_names' => true, 'distance' => false)
       expect(digest.wrapped_visibility).not_to have_key('home')
+    end
+
+    it 'requires an explicit opt-in for public passport details' do
+      digest.update_wrapped_visibility!('dates' => 'unknown', 'achievements' => 'no')
+      expect(digest.reload.wrapped_visibility).to include('dates' => false, 'achievements' => false)
     end
 
     it 'replaces a garbage stored value' do

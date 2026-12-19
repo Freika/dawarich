@@ -16,10 +16,9 @@ module TileCacheable
 
   def show
     started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    # Key clients authenticate by header, so URL-keyed caches need Vary to keep
-    # their tiles apart. The web app rides on its session cookie instead; its tile
-    # URLs carry the user's cache scope (`u`) for the same reason.
-    response.headers['Vary'] = [response.headers['Vary'], 'Authorization'].compact.join(', ')
+    # A tab can keep requesting the previous account's URLs after sign-in.
+    # Partition fresh cached responses before the request can reach the scope check.
+    vary_by_api_credentials
 
     # A partial or unparsable range used to fall back to "now"/whole-account in
     # the query: the caller silently got a different window than it asked for,
@@ -77,12 +76,9 @@ module TileCacheable
 
   private
 
-  # Web tile URLs carry the signed-in user's cache scope (`u`), because the
-  # session cookie doesn't key the browser cache. A URL without it, or built for
-  # another scope (a tab left open across a sign-in switch or a key rotation, a
-  # page loaded before an update), is served, but caching it would let the
-  # browser hand one account's tiles to another. Key clients are kept apart by
-  # Vary: Authorization and need no scope.
+  # The URL scope also changes on key rotation within a single session.
+  # Never cache an old tab's missing or mismatched scope. API clients without
+  # a scope are separated by their credentials.
   def own_cache_scope?
     return true if params[:u] == current_api_user.client_cache_scope
 

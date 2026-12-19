@@ -38,7 +38,7 @@ module Users
 
     def wrapped_email_all_time_rows(digest, unit)
       distance = digest.total_distance_all_time
-      countries = digest.total_countries_all_time
+      countries = digest.wrapped_total_countries_all_time
       cities = digest.total_cities_all_time
 
       [

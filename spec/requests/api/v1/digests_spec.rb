@@ -119,6 +119,7 @@ RSpec.describe 'Api::V1::Digests', type: :request do
       get api_v1_digest_url(year: 2024),
           headers: headers.merge('If-Modified-Since' => last_modified)
 
+      expect(response.headers['Vary']).to include('Cookie', 'Authorization')
       expect(response).to have_http_status(:not_modified)
     end
   end

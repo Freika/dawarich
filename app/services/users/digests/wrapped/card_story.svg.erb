@@ -1,57 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
-  <defs>
-    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise"/>
-      <feColorMatrix in="noise" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.5" result="grain"/>
-      <feComposite in="SourceGraphic" in2="grain" operator="in"/>
-    </filter>
-  </defs>
   <rect width="1080" height="1920" fill="<%= COVER %>"/>
-  <rect x="48" y="48" width="984" height="1824" rx="28" fill="#e3eee2"/>
-  <%= guilloche(left: 48, top: 48, width: 984, height: 1824, color: '#8fb7a0', lines: 34) %>
-  <rect x="48" y="48" width="984" height="1824" rx="28" fill="none" stroke="<%= INK %>" stroke-opacity="0.25" stroke-width="2"/>
+  <rect x="38" y="42" width="1004" height="1836" fill="none" stroke="<%= FOIL %>" stroke-width="2"/>
+  <%= emblem(left: 110, top: 142, size: 200) %>
+  <%= text('DAWARICH', left: 370, top: 218, font_size: 34, max_width: 590, fill: FOIL, font: MONO, spacing: 9) %>
+  <%= text(I18n.t('wrapped.passport.cover_title'), left: 370, top: 301, font_size: 60, max_width: 610, fill: FOIL) %>
+  <rect x="66" y="403" width="948" height="1354" rx="6" fill="<%= PAPER %>"/>
   <% if summary? %>
-    <%= text(scene[:value], left: 96, top: 350, font_size: 290, max_width: 880, bold: true, fill: COVER) %>
-    <line x1="104" y1="384" x2="976" y2="384" stroke="<%= INK %>" stroke-opacity="0.35" stroke-width="2"/>
+    <%= text(scene[:value], left: 120, top: 592, font_size: 156, max_width: 400, fill: INK) %>
+    <%= text(scene[:title], left: 960, top: 583, font_size: 45, max_width: 410, anchor: 'end', fill: INK_SOFT) %>
+    <path d="M120 633H960M120 640H960" stroke="<%= INK %>" stroke-width="2"/>
     <% if map? %>
-      <svg x="64" y="420" width="952" height="376" viewBox="<%= WorldMap::VIEWBOX %>" preserveAspectRatio="xMidYMid meet">
-        <g stroke="#9db1a3" stroke-width="0.15" stroke-linejoin="round" fill-rule="evenodd">
+      <svg x="104" y="675" width="872" height="344" viewBox="<%= WorldMap::VIEWBOX %>" preserveAspectRatio="xMidYMid meet">
+        <g stroke="<%= PAPER %>" stroke-width="0.18" stroke-linejoin="round" fill-rule="evenodd">
           <%= map_paths %>
         </g>
       </svg>
-      <g filter="url(#ink)">
-        <% stamp_countries.each_with_index do |country, index| %>
-          <% x = 110 + index * 290 %>
-          <% cx = x + 140 %>
-          <% ink = stamp_ink(index) %>
-          <g transform="rotate(<%= [-9, 7, -4][index] %> <%= cx %> 935)">
-            <%= stamp_frame(index, center_x: cx, center_y: 935, width: 280, height: 170, stroke: 7) %>
-            <%= text(digest.year, left: cx, top: 905, font_size: 28, max_width: 230, fill: ink, anchor: 'middle', font: MONO, spacing: 5) %>
-            <%= text(country.upcase, left: cx, top: 968, font_size: 50, max_width: 236, bold: true, fill: ink, anchor: 'middle') %>
-          </g>
-        <% end %>
-      </g>
+      <% countries = stamp_countries %>
+      <% countries.each_with_index do |country, index| %>
+        <% cx = 540 + (index - (countries.size - 1) / 2.0) * 286 %>
+        <% ink = stamp_ink(country) %>
+        <g transform="rotate(<%= [-6, 4, -3][index] %> <%= cx %> 1148)">
+          <%= stamp_frame(index, ink:, center_x: cx, center_y: 1148, width: 240, height: 136, stroke: 5) %>
+          <%= text(digest.year, left: cx, top: 1128, font_size: 22, max_width: 190, fill: ink, anchor: 'middle', font: MONO, spacing: 4) %>
+          <%= stamp_label(country.upcase, left: cx, top: 1176, font_size: 38, max_width: 194, min_font_size: 21, fill: ink) %>
+        </g>
+      <% end %>
     <% end %>
-    <% top = map? ? 1130 : 520 %>
-    <line x1="104" y1="<%= top %>" x2="976" y2="<%= top %>" stroke="<%= INK %>" stroke-opacity="0.35" stroke-width="2"/>
     <% stats.each_with_index do |stat, index| %>
-      <% left = index.zero? ? 104 : (index == 1 ? 104 : 560) %>
-      <% row_top = index.zero? ? top + 70 : top + 300 %>
-      <%= text(stat[:title].upcase, left: left, top: row_top, font_size: 30, max_width: index.zero? ? 870 : 410, bold: true, fill: INK_SOFT, spacing: 3) %>
-      <%= text(stat[:value], left: left - 4, top: row_top + (index.zero? ? 150 : 120), font_size: index.zero? ? 150 : 120, max_width: index.zero? ? 870 : 410, bold: true, fill: index.zero? ? COVER : INK) %>
+      <% y = (map? ? 1270 : 744) + index * (map? ? 116 : 272) %>
+      <path d="M120 <%= y %>H960" stroke="<%= INK %>" stroke-opacity=".35" stroke-width="2"/>
+      <%= text(stat[:title], left: 120, top: y + 75, font_size: 38, max_width: 405, fill: INK_SOFT) %>
+      <%= text(stat[:value], left: 960, top: y + 82, font_size: 74, max_width: 410, anchor: 'end', fill: INK) %>
     <% end %>
   <% else %>
-    <%= text(scene[:title], left: 104, top: 260, font_size: 64, max_width: 870, bold: true, fill: INK) %>
-    <line x1="104" y1="310" x2="976" y2="310" stroke="<%= INK %>" stroke-opacity="0.35" stroke-width="2"/>
-    <g filter="url(#ink)" transform="rotate(-5 540 860)">
-      <rect x="120" y="580" width="840" height="560" rx="40" fill="none" stroke="<%= VISITED_FILL %>" stroke-width="12"/>
-      <rect x="146" y="606" width="788" height="508" rx="26" fill="none" stroke="<%= VISITED_FILL %>" stroke-width="4"/>
-      <%= text(digest.year, left: 540, top: 700, font_size: 40, max_width: 600, fill: VISITED_FILL, anchor: 'middle', font: MONO, spacing: 8) %>
-      <%= text(scene[:value], left: 540, top: 900, font_size: 190, max_width: 720, bold: true, fill: VISITED_FILL, anchor: 'middle') %>
-      <%= text(scene[:detail], left: 540, top: 1030, font_size: 46, max_width: 720, fill: VISITED_FILL, anchor: 'middle') %>
+    <%= text(digest.year, left: 120, top: 570, font_size: 105, max_width: 830, fill: INK) %>
+    <path d="M120 633H960M120 640H960" stroke="<%= INK %>" stroke-width="2"/>
+    <%= text(scene[:title], left: 540, top: 800, font_size: 56, max_width: 810, anchor: 'middle') %>
+    <g transform="rotate(-4 540 1150)">
+      <rect x="132" y="918" width="816" height="464" rx="26" fill="none" stroke="<%= VISITED_FILL %>" stroke-width="10"/>
+      <rect x="150" y="936" width="780" height="428" rx="16" fill="none" stroke="<%= VISITED_FILL %>" stroke-width="3"/>
+      <%= text(scene[:value], left: 540, top: 1180, font_size: 165, max_width: 710, bold: true, fill: VISITED_FILL, anchor: 'middle') %>
+      <%= text(scene[:detail], left: 540, top: 1292, font_size: 44, max_width: 710, fill: VISITED_FILL, anchor: 'middle') %>
     </g>
   <% end %>
-  <line x1="104" y1="1690" x2="976" y2="1690" stroke="<%= INK %>" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="10 8"/>
-  <%= text(mrz, left: 104, top: 1752, font_size: 38, max_width: 872, fill: INK, font: MONO, spacing: 2) %>
-  <%= text('dawarich.app', left: 104, top: 1824, font_size: 40, max_width: 600, bold: true, fill: COVER) %>
+  <path d="M120 1620H960" stroke="<%= INK %>" stroke-opacity=".55" stroke-width="2" stroke-dasharray="10 8"/>
+  <%= text(mrz, left: 120, top: 1696, font_size: 30, max_width: 840, fill: INK_SOFT, font: MONO, spacing: 1) %>
+  <%= text('dawarich.app', left: 540, top: 1832, font_size: 34, max_width: 600, font: MONO, anchor: 'middle', fill: FOIL) %>
 </svg>

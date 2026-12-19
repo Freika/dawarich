@@ -69,6 +69,12 @@
               </div>
               <% else %>
                 <div class="bg-base-100 p-5 rounded-lg shadow-sm">
+                  <label class="label cursor-pointer justify-start gap-4 mb-4">
+                    <%= f.check_box :yearly_digest_emails_enabled,
+                                    checked: current_user.safe_settings.yearly_digest_emails_enabled?,
+                                    class: "toggle toggle-primary" %>
+                    <span class="label-text font-medium"><%= t('wrapped.nudge.reminder') %></span>
+                  </label>
                   <p class="text-sm text-base-content/70">
                     <%= t('controllers.settings.general.smtp_not_configured_html',
                           link: link_to(t('controllers.settings.general.smtp_not_configured_link'),

@@ -10,7 +10,7 @@ class FirstAdminSetupsController < ApplicationController
   before_action :ensure_pending
 
   def self.pending?
-    DawarichSettings.self_hosted? && !User.exists?
+    DawarichSettings.self_hosted? && !User.setup_complete?
   end
 
   def new
@@ -21,9 +21,11 @@ class FirstAdminSetupsController < ApplicationController
     @user = User.transaction do
       # Two visitors submitting at once must not both become admin.
       User.connection.execute("SELECT pg_advisory_xact_lock(#{LOCK_KEY})")
-      next if User.exists?
+      next if User.setup_complete?
 
-      User.create(user_params.merge(admin: true))
+      admin = User.create(user_params.merge(admin: true))
+      User.mark_setup_complete! if admin.persisted?
+      admin
     end
 
     return redirect_to(new_user_session_path) unless @user

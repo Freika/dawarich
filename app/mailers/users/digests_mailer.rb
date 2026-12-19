@@ -14,8 +14,7 @@ class Users::DigestsMailer < ApplicationMailer
     @user = params[:user]
     @digest = params[:digest]
     @distance_unit = distance_unit
-    @wrapped_url = users_digest_wrapped_url(@digest.year)
-    @card_attached = attach_wrapped_card
+    prepare_passport if @digest.wrapped_eligible?
     @top_countries = significant_locations(@digest.top_countries_by_time).first(TOP_LIMIT)
     @top_cities = significant_locations(@digest.top_cities_by_time).first(TOP_LIMIT)
     @transport_modes = transport_modes
@@ -53,21 +52,28 @@ class Users::DigestsMailer < ApplicationMailer
   def wrapped_ready
     @user = params[:user]
     @digest = params[:digest]
-    @wrapped_url = users_digest_wrapped_url(@digest.year)
-    @card_attached = attach_wrapped_card
+    return unless @digest.wrapped_eligible?
+
+    @distance_unit = distance_unit
+    prepare_passport
 
     mail(to: @user.email, subject: I18n.t('wrapped.nudge.subject', year: @digest.year))
   end
 
   private
 
+  def prepare_passport
+    @wrapped_url = users_digest_wrapped_url(@digest.year)
+    scenes = Users::Digests::Wrapped::Scenes.new(@digest, distance_unit: @distance_unit)
+    @wrapped_summary = scenes.summary_detail(@digest.wrapped_visibility)
+    @card_attached = attach_wrapped_card
+  end
+
   def attach_wrapped_card
     card = Users::Digests::Wrapped::Card.new(
       @digest,
-      format: :story,
-      scene: :summary,
-      distance_unit: distance_unit,
-      visibility: @digest.wrapped_visibility
+      format: :email,
+      distance_unit: @distance_unit
     )
     attachments.inline['wrapped.png'] = card.call
     true

@@ -3,9 +3,13 @@
 
 <%= t('wrapped.email.intro') %>
 
+<% if @wrapped_url -%>
+<%= render 'users/digests_mailer/passport_invitation' %>
+
+<% end -%>
 <%= t('wrapped.email.numbers.heading', year: @digest.year) %>
   <%= t('wrapped.email.numbers.distance') %>: <%= distance_with_unit(@digest.distance, @distance_unit) %>
-  <%= t('wrapped.email.numbers.countries') %>: <%= @digest.countries_count %>
+  <%= t('wrapped.email.numbers.countries') %>: <%= @digest.wrapped_countries_count %>
   <%= t('wrapped.email.numbers.cities') %>: <%= @digest.cities_count %>
 
 <% first_time = wrapped_email_first_time(@digest) -%>
@@ -56,8 +60,10 @@
 <% end -%>
 
 <% end -%>
+<% if @wrapped_url -%>
 <%= t('wrapped.email.share.body') %>
 <%= t('wrapped.email.share.cta') %>: <%= @wrapped_url %>
+<% end -%>
 <% if @upgrade_url.present? -%>
 
 <%= t('wrapped.email.upsell.title') %>

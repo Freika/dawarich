@@ -1,0 +1,78 @@
+<% title = t('wrapped.passport.map_spread', year: passport.year) %>
+<% distance = capture do %>
+  <% if passport.distance %>
+    <div class="pp-field pp-field--lead">
+      <dt><%= t('wrapped.scenes.distance.title') %></dt>
+      <dd data-passport-target="count"><%= passport.distance %></dd>
+    </div>
+  <% end %>
+<% end %>
+<% statistics = capture do %>
+  <% if passport.countries_count&.positive? %>
+    <div class="pp-field<%= ' pp-field--visited' if map.present? %>">
+      <dt><%= t('wrapped.passport.fields.countries') %></dt>
+      <dd data-passport-target="count"><%= passport.countries_count %></dd>
+    </div>
+  <% end %>
+  <% if passport.cities_count&.positive? %>
+    <div class="pp-field">
+      <dt><%= t('wrapped.passport.fields.cities') %></dt>
+      <dd data-passport-target="count"><%= passport.cities_count %></dd>
+    </div>
+  <% end %>
+  <% if passport.new_countries_count&.positive? %>
+    <div class="pp-field pp-field--new<%= ' pp-field--key' if map.present? %>">
+      <dt><%= t('wrapped.passport.fields.new_countries') %></dt>
+      <dd><%= passport.new_countries_count %></dd>
+    </div>
+  <% end %>
+  <% if (busiest = passport.busiest_month) %>
+    <div class="pp-field pp-field--month">
+      <dt><%= t('wrapped.passport.fields.busiest_month') %></dt>
+      <dd><%= busiest[:name] %></dd>
+    </div>
+  <% end %>
+<% end %>
+<% mrz = capture do %>
+  <p class="pp-mrz" aria-hidden="true"><% passport.mrz.each do |line| %><span><%= line %></span><% end %></p>
+<% end %>
+
+<% if map.present? %>
+  <section id="pp-map" class="pp-spread pp-spread--map" data-testid="wrapped-scene-summary"
+           data-action="pointermove->passport#reflect pointerleave->passport#resetFoil pointercancel->passport#resetFoil turbo:before-cache@document->passport#resetFoil">
+    <span class="pp-binding" aria-hidden="true"></span>
+    <div class="pp-page">
+      <header class="pp-page__head"><h2 class="pp-page__title"><%= title %></h2></header>
+      <div class="pp-map__details">
+        <% if distance.present? %><dl><%= distance %></dl><% end %>
+        <%= mrz %>
+      </div>
+      <%= render 'users/wrapped/passport_folio', number: 1 %>
+    </div>
+    <div class="pp-page">
+      <header class="pp-page__head">
+        <span class="pp-map__issuer">
+          <svg viewBox="0 0 32 22" fill="none" stroke="currentColor" stroke-width=".85" aria-hidden="true">
+            <ellipse cx="16" cy="11" rx="15" ry="10"/>
+            <ellipse cx="16" cy="11" rx="10" ry="10"/>
+            <ellipse cx="16" cy="11" rx="4" ry="10"/>
+            <path d="M1 11h30M3 6h26M3 16h26"/>
+          </svg>
+          Dawarich
+        </span>
+      </header>
+      <% if statistics.present? %><dl class="pp-fields"><%= statistics %></dl><% end %>
+      <%= render 'users/wrapped/passport_folio', number: 2 %>
+    </div>
+    <figure class="pp-map">
+      <%= render 'users/wrapped/passport_compass' %>
+      <%= map %>
+    </figure>
+  </section>
+<% else %>
+  <div class="pp-summary">
+    <p class="pp-note"><%= t('wrapped.passport.places_hidden') %></p>
+    <dl class="pp-fields"><%= distance %><%= statistics %></dl>
+    <%= mrz %>
+  </div>
+<% end %>

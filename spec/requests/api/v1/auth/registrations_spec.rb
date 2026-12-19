@@ -73,8 +73,9 @@ RSpec.describe 'POST /api/v1/auth/register', type: :request do
     expect(response).to have_http_status(:ok)
   end
 
-  context 'on a self-hosted instance' do
+  context 'on a self-hosted instance after initial setup' do
     before do
+      create(:user, admin: true)
       allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
       allow(DawarichSettings).to receive(:registration_enabled?).and_return(true)
       allow(DawarichSettings).to receive(:oidc_enabled?).and_return(false)

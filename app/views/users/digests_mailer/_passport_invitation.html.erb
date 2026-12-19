@@ -1,0 +1,10 @@
+<% if @wrapped_summary.present? %>
+  <p style="margin: 0 0 18px; font-size: 16px; line-height: 1.5; color: #435960;"><%= @wrapped_summary %></p>
+<% end %>
+<% if @card_attached %>
+  <a href="<%= @wrapped_url %>" style="display: block; margin-bottom: 22px;">
+    <%= image_tag attachments['wrapped.png'].url, alt: t('wrapped.nudge.alt', year: @digest.year),
+                  width: 552, style: 'width: 100%; max-width: 552px; height: auto; border-radius: 12px; border: 0; display: block;' %>
+  </a>
+<% end %>
+<a href="<%= @wrapped_url %>" style="display: inline-block; padding: 14px 26px; background-color: #0d3940; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;"><%= t('wrapped.nudge.cta') %></a>

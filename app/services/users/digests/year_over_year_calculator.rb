@@ -9,6 +9,9 @@ module Users
       end
 
       def call
+        # A partial previous year would make a full-year percentage misleading.
+        cutoff = user.data_window_start
+        return {} if cutoff && cutoff > Time.zone.local(year - 1, 1, 1)
         return {} unless previous_year_stats.exists?
 
         {

@@ -1,0 +1,42 @@
+<%# Coordinates are longitude and negated latitude, as in WorldMap. Leave a margin for the scale. %>
+<svg class="pp-map__svg" viewBox="-190 -92 380 160" preserveAspectRatio="xMidYMid meet"
+     role="img" aria-label="<%= title %>" data-passport-target="map" data-focus-view-box="<%= focus %>">
+  <defs>
+    <pattern id="pp-engraving" patternUnits="userSpaceOnUse" width="31" height="14" patternTransform="rotate(-32)">
+      <rect width="31" height="14" fill="#e7e4d1"/>
+      <g fill="none" stroke="#69847c" stroke-width=".24">
+        <% (-3..17).each do |i| %>
+          <% bend = 2.2 * Math.sin(i * Math::PI / 7) %>
+          <path d="M0 <%= i %>c5 0 6 <%= (bend - 2).round(2) %> 11 -2s4 4 9 4S26 <%= i %> 31 <%= i %>"/>
+        <% end %>
+      </g>
+    </pattern>
+    <pattern id="pp-striae" width="3" height="5" patternUnits="userSpaceOnUse" patternTransform="scale(3 2.6) rotate(32)">
+      <path d="M.6 0v5" stroke="#051e39" stroke-width=".7"/>
+      <path d="M1.3 0v5" stroke="#fef8bb" stroke-width=".5"/>
+    </pattern>
+    <%# Each country gets a full spectrum in its own bounds, even a small island. %>
+    <% { ocean: %w[021c48 00479b 0562a8 00b8b2 168f9b 00468a 082b64 0864aa],
+         copper: %w[88350d bd5314 d39735 ffd887 d47a20 a7430b 762709 d39735] }.each do |name, colors| %>
+      <%= render 'users/wrapped/passport_foil', name:, colors: %>
+    <% end %>
+    <pattern id="pp-grid" patternUnits="userSpaceOnUse" width="20" height="20">
+      <path d="M0 20V0H20" fill="none" stroke="#496765" stroke-width=".26" opacity=".45"/>
+    </pattern>
+  </defs>
+
+  <rect x="-180" y="-84" width="360" height="142" fill="url(#pp-grid)" stroke="#6b827e" stroke-width=".16"/>
+  <g class="pp-map__scale" aria-hidden="true">
+    <% (-180..180).step(20) do |lon| %>
+      <path d="M<%= lon %> -85.5v3M<%= lon %> 56.5v3"/>
+      <text x="<%= lon %>" y="-87.5"><%= lon.abs %>°</text>
+      <text x="<%= lon %>" y="64"><%= lon.abs %>°</text>
+    <% end %>
+    <% (-80..40).step(20) do |lat| %>
+      <path d="M-181.5 <%= lat %>h3M178.5 <%= lat %>h3"/>
+      <text x="-185" y="<%= lat + 1 %>"><%= lat.abs %>°</text>
+      <text x="185" y="<%= lat + 1 %>"><%= lat.abs %>°</text>
+    <% end %>
+  </g>
+  <g stroke-linejoin="round" fill-rule="evenodd"><%= shapes %></g>
+</svg>

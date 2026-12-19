@@ -20,6 +20,28 @@ RSpec.describe 'First admin setup', type: :request do
       expect(response).to redirect_to(new_first_admin_setup_path)
     end
 
+    it 'requires setup before ordinary web and API registration even with open signups' do
+      allow(DawarichSettings).to receive(:registration_enabled?).and_return(true)
+      post user_registration_path, params: params
+      expect(response).to redirect_to(new_first_admin_setup_path)
+
+      post '/api/v1/auth/register', params: params[:user]
+      expect(response).to have_http_status(:forbidden)
+      expect(User.unscoped).not_to exist
+    end
+
+    it 'keeps setup closed after the last account is deleted' do
+      user = create(:user, admin: true)
+      user.mark_as_deleted!
+      get new_first_admin_setup_path
+      expect(response).to redirect_to(new_user_session_path)
+
+      Users::Destroy.new(user).call
+      expect(User.unscoped).not_to exist
+      expect { post first_admin_setup_path, params: params }.not_to change(User, :count)
+      expect(response).to redirect_to(new_user_session_path)
+    end
+
     it 'shows the setup form' do
       get new_first_admin_setup_path
 

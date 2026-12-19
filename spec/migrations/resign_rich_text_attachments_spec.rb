@@ -28,6 +28,34 @@ RSpec.describe ResignRichTextAttachments do
       .not_to(change { ActionText::RichText.find_by(record: trip).body_before_type_cast })
   end
 
+  it 'repairs attachments once when storage becomes writable on a later boot' do
+    described_class.new.up
+    expect(attached_blobs).to be_empty
+
+    Dawarich::SecretKeyBase.replaced = placeholder
+    expect(RichTexts::ResignAttachments).to receive(:new).once.and_call_original
+    2.times { RichTexts::ResignAttachments.after_key_replacement }
+
+    expect(attached_blobs).to eq([blob])
+    expect(trip.description.to_plain_text).to start_with('Notes')
+  end
+
+  it 'repairs a partially re-signed description and leaves it unchanged on replay' do
+    Dawarich::SecretKeyBase.replaced = placeholder
+    current = ActiveStorage::Blob.create_and_upload!(io: StringIO.new('new'), filename: 'new.png',
+                                                     content_type: 'image/png')
+    attachment = %(<action-text-attachment sgid="#{current.attachable_sgid}"></action-text-attachment>)
+    description = trip.reload.description
+    html = description.body_before_type_cast.sub('</div>', "#{attachment}</div>")
+    description.update_column(:body, html)
+
+    described_class.new.up
+
+    expect(attached_blobs).to eq([blob, current])
+    expect(description.reload.body_before_type_cast).to include(attachment)
+    expect { described_class.new.up }.not_to(change { description.reload.body_before_type_cast })
+  end
+
   it 're-signs trip description attachments after the placeholder was replaced, keeping the text' do
     Dawarich::SecretKeyBase.replaced = placeholder
 
