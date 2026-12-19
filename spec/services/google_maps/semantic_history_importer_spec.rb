@@ -18,6 +18,20 @@ RSpec.describe GoogleMaps::SemanticHistoryImporter do
       )
     end
 
+    context 'with mixed coordinates' do
+      let(:file_name) { 'with_activitySegment_with_startLocation' }
+
+      it 'checks the raw points before the geographic adapter can wrap their longitude' do
+        importer = described_class.new(import, user.id)
+        allow(importer).to receive(:points_data).and_return(
+          [{ lonlat: 'POINT(181 12)', timestamp: 1_700_000_000, motion_data: {} },
+           { lonlat: 'POINT(15 12)', timestamp: 1_700_000_001, motion_data: {} }]
+        )
+        importer.call
+        expect(user.points.sole.lon).to eq(15)
+      end
+    end
+
     context 'when a batch fails to save' do
       let(:file_name) { 'with_activitySegment_with_startLocation' }
 

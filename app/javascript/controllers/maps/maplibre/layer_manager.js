@@ -1,3 +1,4 @@
+import { layerEvents } from "controllers/maps/maplibre/layer_events"
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
 import { AnomaliesLayer } from "maps_maplibre/layers/anomalies_layer"
@@ -16,7 +17,6 @@ import { VisitsLayer } from "maps_maplibre/layers/visits_layer"
 import { lazyLoader } from "maps_maplibre/utils/lazy_loader"
 import { performanceMonitor } from "maps_maplibre/utils/performance_monitor"
 import { SettingsManager } from "maps_maplibre/utils/settings_manager"
-import { layerEvents } from "./layer_events"
 
 const EMPTY_GEOJSON = { type: "FeatureCollection", features: [] }
 
@@ -29,7 +29,7 @@ export class LayerManager {
     this.settings = settings
     this.api = api
     this.controller = controller
-    this.apiKey = controller?.apiKeyValue || null
+    this.cacheScope = controller?.cacheScopeValue || null
     this.layers = {}
     this.eventHandlersSetup = false
     this.eventHandlerCleanups = []
@@ -284,6 +284,10 @@ export class LayerManager {
       }
     } else {
       this.layers.placesLayer.update(placesGeoJSON)
+      // A place created while the layer was off had made it visible.
+      if (!SettingsManager.getSetting("placesEnabled")) {
+        this.layers.placesLayer.hide()
+      }
     }
   }
 
@@ -331,7 +335,7 @@ export class LayerManager {
         speedColoring:
           SettingsManager.getSetting("speedColoredRoutes") === true,
         speedColorScale: SettingsManager.getSetting("speedColorScale"),
-        apiKey: this.apiKey,
+        cacheScope: this.cacheScope,
         importId: this.controller?.importIdValue || null,
         onTileError: () =>
           Toast.retry(
@@ -356,7 +360,7 @@ export class LayerManager {
       this.layers.pointsMvtLayer = new PointsMvtLayer(this.map, {
         heatmapVisible: Boolean(this.settings.heatmapEnabled),
         visible: this.settings.pointsVisible !== false,
-        apiKey: this.apiKey,
+        cacheScope: this.cacheScope,
         importId: this.controller?.importIdValue || null,
         styleName: this.settings.mapStyle,
         onTileError: () =>

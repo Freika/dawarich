@@ -1,0 +1,10 @@
+ru:
+  first_admin_setups:
+    new:
+      title: Настройка Dawarich
+      intro: Создайте учётную запись администратора этого сервера. Она управляет пользователями и настройками, и с ней вы входите в систему.
+      email: Email
+      password: Пароль
+      password_confirmation: Повторите пароль
+      password_hint: Не короче %{count} символов
+      submit: Создать администратора

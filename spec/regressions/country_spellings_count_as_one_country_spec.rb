@@ -136,7 +136,11 @@ RSpec.describe 'A country stored under two spellings counts as one country' do
       end
     end
 
-    it 'shows each country once on the public page', type: :request do
+    it 'shows each country once only after the owner enables the map on a legacy link', type: :request do
+      get shared_users_digest_url(digest.sharing_uuid)
+      expect(response.body).not_to include(canonical)
+
+      digest.update_wrapped_visibility!('map' => true)
       get shared_users_digest_url(digest.sharing_uuid)
 
       aggregate_failures do

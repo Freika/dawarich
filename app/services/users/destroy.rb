@@ -95,6 +95,7 @@ class Users::Destroy
         end
 
         # Hard delete the user (bypasses soft-delete, skips callbacks)
+        User.mark_setup_complete! if DawarichSettings.self_hosted?
         user.delete
       end
 

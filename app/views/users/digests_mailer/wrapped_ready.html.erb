@@ -1,0 +1,20 @@
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #fafafa;">
+  <tr>
+    <td align="center" style="padding: 16px 8px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width: 100%; max-width: 600px; background-color: #fff; border-radius: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
+        <tr>
+          <td align="center" style="padding: 30px 24px 24px;">
+            <h1 style="margin: 0 0 8px; font: bold 28px/1.2 Georgia, serif; color: #133942; text-wrap: balance;"><%= t('wrapped.nudge.title', year: @digest.year) %></h1>
+            <%= render 'users/digests_mailer/passport_invitation' %>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding: 16px 24px; color: #606b70; font-size: 12px; line-height: 1.5; border-top: 1px solid #e5e5e5;">
+            <%= t('wrapped.nudge.footer') %>
+            <a href="<%= settings_general_index_url(anchor: 'email-digests') %>" style="color: #435960;"><%= t('wrapped.nudge.manage') %></a>.
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>

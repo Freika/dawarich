@@ -1,0 +1,161 @@
+zh:
+  wrapped:
+    scenes:
+      distance:
+        title: "出行距离"
+      countries:
+        title: "国家"
+        new:
+          one: "今年新增 1 个"
+          other: "今年新增 %{count} 个"
+        all_time:
+          one: "共 1 个"
+          other: "共 %{count} 个"
+      cities:
+        title: "城市"
+        new:
+          one: "今年新增 1 个"
+          other: "今年新增 %{count} 个"
+        all_time:
+          one: "共 1 个"
+          other: "共 %{count} 个"
+      busiest_month:
+        title: "最活跃的月份"
+      transport:
+        title: "你的出行方式"
+        mode: "%{mode} %{percentage}%"
+      year_over_year:
+        title: "与 %{year} 年相比"
+        detail: "国家 %{countries} · 城市 %{cities}"
+      summary:
+        title: "你的年度小结"
+        countries:
+          one: "1 个国家"
+          other: "%{count} 个国家"
+        cities:
+          one: "1 个城市"
+          other: "%{count} 个城市"
+    card:
+      eyebrow: "我的 %{year} 旅行年度回顾"
+    show:
+      title: "你的 %{year} 年度回顾"
+      back: "返回年度总结"
+      previous: "上一页"
+      next: "下一页"
+      share: "分享"
+      download: "下载"
+      share_failed: "图片生成失败，请重试。"
+      link_copied: "链接已复制"
+      hidden_from_public: "已在公开卡片中隐藏。在下方开启后即可分享。"
+      not_enough_data: "数据还不足以生成年度回顾。当你的轨迹点识别出国家后，你的年度回顾就会显示在这里。"
+    panel:
+      title: "分享你的年度回顾"
+      enabled: "公开链接"
+      active_digest: "你的年度报告已有公开链接。所有持有链接的人都能看到这里的更改。"
+      unconfirmed: "无法确认更改。链接可能仍然公开。请刷新页面以检查分享设置。"
+      reload: "刷新"
+      enabled_hint: "任何拥有链接的人都能看到你这一年的公开版本。"
+      visibility_heading: "在公开卡片和页面上显示"
+      passport_heading: "仅在公开旅行护照中显示"
+      visibility:
+        map: "已到访国家地图"
+        distance: "距离"
+        counts: "国家和城市数量"
+        transport: "出行方式"
+        year_over_year: "与上一年对比"
+        city_names: "城市名称"
+        time_by_country: "在各国停留的时间（需开启地图）"
+        monthly: "月度图表"
+        dates: "印章和成就上的日期"
+        achievements: "年度成就"
+      never_shared: "轨迹点和轨迹永远不会被分享。"
+      link_label: "链接"
+      copy_link: "复制链接"
+      sticker_hint: "将其添加为链接贴纸"
+      link_disabled: "开启公开链接以获取可分享的网址。"
+      new_link: "新链接"
+      new_link_confirm: "要创建新链接吗？当前链接以及使用它的贴纸将失效。"
+    digests:
+      open_wrapped: "你的年度回顾"
+      refresh: "刷新"
+      never_expires: "永不"
+    public:
+      description: "用 Dawarich 制作的一年旅行概览。"
+      cities_heading: "去过的城市"
+      time_by_country_heading: "在各国停留的时间"
+      monthly_heading: "每月距离"
+      month: "月份"
+      distance: "距离"
+      cta_heading: "制作你自己的年度回顾"
+      cta_body: "Dawarich 把你的位置历史变成可以回顾和分享的一年。"
+      cta_button: "前往 dawarich.app 开始"
+    nudge:
+      reminder: "Wrapped 年度提醒"
+      subject: "Dawarich Wrapped · 你的 %{year} 年旅行护照已就绪"
+      title: "你的 %{year} 年旅行护照已就绪"
+      content: "来看看你这一年的旅行吧。"
+      dismiss: "隐藏本年度的邀请"
+      cta: "打开我的旅行护照"
+      alt: "你的 %{year} 年旅行护照"
+      footer: "你收到这封邮件，是因为已开启年度摘要邮件。"
+      manage: "管理邮件偏好"
+    email:
+      title: "你的 %{year} 年度回顾，详细版"
+      intro: "你这一年的旅行，附带全部细节。这封邮件只发给你本人，因此还会显示城市名称和你在每个地方停留的时间。"
+      numbers:
+        heading: "%{year} 年数据一览"
+        distance: "距离"
+        countries: "国家"
+        cities: "城市"
+      first_time:
+        heading: "首次到访"
+        countries: "新到访的国家"
+        cities: "新到访的城市"
+        more: "另有 %{count} 个"
+      time:
+        countries: "停留最久的国家"
+        cities: "停留最久的城市"
+      monthly:
+        heading: "每月距离"
+      transport:
+        heading: "你的出行方式"
+      year_over_year:
+        heading: "与 %{year} 年相比"
+      all_time:
+        heading: "历史累计"
+        note: "包含你记录过的所有年份，而不仅是今年。"
+      share:
+        body: "想分享你的这一年吗？打开你的年度回顾，选择公开哪些内容。"
+        cta: "分享我的年度回顾"
+      upsell:
+        title: "查看超过 12 个月的完整历史"
+        body: "你的套餐涵盖最近 12 个月的历史。开通完整历史后，你可以回顾记录过的每一年。"
+        cta: "查看套餐"
+    passport:
+      achievements: "成就"
+      collection: "收藏"
+      earned: "%{year} 年获得"
+      cover_title: "旅行护照"
+      open: "打开旅行护照"
+      mrz_name: "Traveller"
+      map_spread: "%{year} 年的世界"
+      fields:
+        year: "年份"
+        distance: "距离"
+        countries: "国家"
+        cities: "城市"
+        new_countries: "首次入境"
+        busiest_month: "最活跃的月份"
+      visas: "入境"
+      first_entry: "首次入境"
+      days:
+        one: "%{count} 天"
+        other: "%{count} 天"
+      places_hidden: "此旅行护照不显示地图。"
+      log: "旅行日志"
+      by_month: "按月份"
+      peak: "峰值"
+      transport: "出行方式"
+      issued: "由 Dawarich 根据其主人自己保存的位置历史签发。"
+      share_page: "分享一页"
+      page: "第 %{number} 页"

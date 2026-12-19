@@ -67,7 +67,7 @@ function fakeMap() {
 function build(options = {}) {
   const map = fakeMap()
   const layer = new TracksMvtLayer(map, {
-    apiKey: "secret-key-123",
+    cacheScope: "scope-1",
     startAt: "2024-01-01T00:00",
     endAt: "2024-12-31T23:59",
     tracksEnabled: true,
@@ -135,12 +135,11 @@ test("speed mode changes preserve visibility, order, scope and flight filters", 
   assert.equal(layer._lineColor(), "#6366F1")
 })
 
-test("track tiles are authenticated without putting the raw key in their URL", () => {
+test("track tile URLs carry the per-user cache scope", () => {
   const { layer } = build()
   const tileUrl = layer._buildTileUrl()
   assert.match(tileUrl, /^\/api\/v1\/tiles\/tracks\/\{z\}\/\{x\}\/\{y\}\.mvt\?/)
-  assert.ok(tileUrl.includes("u="))
-  assert.ok(!tileUrl.includes("secret-key-123"))
+  assert.equal(new URLSearchParams(tileUrl.split("?")[1]).get("u"), "scope-1")
 })
 
 test("track tile URLs preserve the selected import scope", () => {

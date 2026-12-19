@@ -1,10 +1,10 @@
+import { mapFit } from "controllers/maps/maplibre/map_fit"
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
 import { UpgradeBanner } from "maps_maplibre/components/upgrade_banner"
 import { flightWindows } from "maps_maplibre/utils/flight_mask"
 import { isGatedPlan } from "maps_maplibre/utils/layer_gate"
 import { performanceMonitor } from "maps_maplibre/utils/performance_monitor"
-import { mapFit } from "./map_fit"
 
 const EMPTY_GEOJSON = { type: "FeatureCollection", features: [] }
 

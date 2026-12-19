@@ -71,6 +71,7 @@ ru:
         thematic_benelux_v1: Бенилюкс
         thematic_baltics_v1: Прибалтика
         thematic_scandinavia_v1: Скандинавия
+        thematic_balkans_v1: Балканы
       explorer_name: Открыл %{place}
       description:
         thematic_set: Побывайте во всех странах (%{count}) региона %{place}.

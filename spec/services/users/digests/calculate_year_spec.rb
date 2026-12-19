@@ -61,6 +61,10 @@ RSpec.describe Users::Digests::CalculateYear do
         create(:point, user:, country_name: 'Fiji', timestamp: Time.utc(2024, 12, 31, 12).to_i)
       end
 
+      it 'records the first local day, including points carrying only a country name' do
+        expect(calculate_digest.travel_patterns['first_entry_dates']).to eq('New Zealand' => '2024-01-01')
+      end
+
       it 'counts country days and year bounds in the user timezone' do
         countries = calculate_digest.time_spent_by_location['countries']
 
@@ -136,6 +140,16 @@ RSpec.describe Users::Digests::CalculateYear do
         expect(france['cities'].map { |c| c['city'] }).to contain_exactly('Paris')
       end
 
+      it 'counts a country whose cities list is empty' do
+        create(:stat, user:, year: 2024, month: 3, distance: 1_000,
+                      toponyms: [{ 'country' => 'Austria', 'cities' => [] }])
+
+        digest = calculate_digest
+
+        expect(digest.toponyms).to include({ 'country' => 'Austria', 'cities' => [] })
+        expect(digest.countries_count).to eq(3)
+      end
+
       it 'builds monthly distances' do
         expect(calculate_digest.monthly_distances['1']).to eq('50000')
         expect(calculate_digest.monthly_distances['2']).to eq('75000')
@@ -174,6 +188,51 @@ RSpec.describe Users::Digests::CalculateYear do
 
       it 'calculates all time stats' do
         expect(calculate_digest.all_time_stats['total_distance']).to eq('125000')
+      end
+
+      context 'with located points' do
+        let(:germany) { create(:country, name: 'Germany', iso_a2: 'DE', iso_a3: 'DEU') }
+        let(:france) { create(:country, name: 'France', iso_a2: 'FR', iso_a3: 'FRA') }
+        let(:spain) { create(:country, name: 'Spain', iso_a2: 'ES', iso_a3: 'ESP') }
+        let(:italy) { create(:country, name: 'Italy', iso_a2: 'IT', iso_a3: 'ITA') }
+
+        before do
+          january_stat.update!(flight_distance: 1_200)
+          february_stat.update!(flight_distance: 800)
+          create(:point, user:, country: germany, timestamp: Time.zone.local(2024, 1, 5, 10).to_i)
+          create(:point, user:, country: germany, timestamp: Time.zone.local(2024, 1, 6, 10).to_i)
+          create(:point, user:, country: france, timestamp: Time.zone.local(2024, 2, 5, 10).to_i)
+          create(:point, user:, country: spain, velocity: '300', timestamp: Time.zone.local(2024, 3, 5, 10).to_i)
+          create(:point, user:, country: italy, timestamp: Time.zone.local(2023, 12, 20, 10).to_i)
+          create(:point, user: create(:user), country: italy, timestamp: Time.zone.local(2024, 4, 5, 10).to_i)
+        end
+
+        it 'stores the sorted ISO codes of countries visited in the year, flyovers excluded' do
+          expect(calculate_digest.visited_country_codes).to eq(%w[DE FR])
+        end
+
+        it 'records the first observation per country, excluding anomalies, other users and flights' do
+          create(:point, user:, country: germany, anomaly: true, timestamp: Time.utc(2024, 1, 3, 10).to_i)
+
+          expect(calculate_digest.travel_patterns['first_entry_dates']).to eq(
+            'Germany' => '2024-01-05', 'France' => '2024-02-05'
+          )
+        end
+
+        it 'leaves out territories without an ISO code' do
+          kosovo = create(:country, name: 'Kosovo', iso_a2: '-99', iso_a3: '-99')
+          create(:point, user:, country: kosovo, timestamp: Time.zone.local(2024, 5, 5, 10).to_i)
+
+          expect(calculate_digest.visited_country_codes).to eq(%w[DE FR])
+        end
+
+        it 'stores the flight distance summed over the monthly stats' do
+          expect(calculate_digest.flight_distance).to eq(2_000)
+        end
+      end
+
+      it 'stores no country codes when no point carries a country' do
+        expect(calculate_digest.visited_country_codes).to eq([])
       end
 
       context 'when user visits same country across multiple months' do
@@ -438,6 +497,27 @@ RSpec.describe Users::Digests::CalculateYear do
                         country_name: 'Russia', city: 'Moscow')
         create(:point, user: user, timestamp: Time.utc(2025, 12, 2, 10, 0).to_i,
                         country_name: 'Russia', city: 'Moscow')
+      end
+
+      it 'excludes older transport and skips a comparison with an inaccessible previous year' do
+        create(:stat, user:, year: 2024, month: 12, distance: 1_000)
+        january = create(:track, user:, start_at: Time.utc(2025, 1, 1, 10))
+        december = create(:track, user:, start_at: Time.utc(2025, 12, 1, 10))
+        create(:track_segment, track: january, transportation_mode: :driving, duration: 3600)
+        create(:track_segment, track: december, transportation_mode: :walking, duration: 1800)
+
+        digest = described_class.new(user.id, year).call
+
+        expect(digest.activity_breakdown.keys).to eq(['walking'])
+        expect(digest.transport_shares).to eq([['walking', 100]])
+        expect(digest.year_over_year).to be_empty
+      end
+
+      it 'keeps first visits inside the same window as the annual totals' do
+        digest = described_class.new(user.id, year).call
+
+        expect(digest.first_time_countries).to eq(['Russia'])
+        expect(digest.first_time_cities).to eq(['Moscow'])
       end
 
       it 'scopes time_spent_by_location countries to the in-window subset' do

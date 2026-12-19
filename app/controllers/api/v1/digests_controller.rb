@@ -1,11 +1,12 @@
 # frozen_string_literal: true
 
 class Api::V1::DigestsController < ApiController
+  before_action :vary_by_api_credentials, only: :show
   before_action :authenticate_active_api_user!, only: %i[create destroy]
 
   def index
     digests = current_api_user.digests.yearly.generation_ready.order(year: :desc)
-    available_years = available_years_for_generation
+    available_years = Users::Digests::YearPolicy.generatable_years(current_api_user) - digests.pluck(:year)
 
     render json: Api::DigestListSerializer.new(digests: digests, available_years: available_years).call
   end
@@ -22,7 +23,7 @@ class Api::V1::DigestsController < ApiController
   def create
     year = params[:year].to_i
 
-    unless Users::Digest.generatable_year?(current_api_user, year)
+    unless Users::Digests::YearPolicy.generatable?(year, user: current_api_user)
       render json: { error: I18n.t('controllers.api.v1.digests.invalid_year') }, status: :unprocessable_entity
       return
     end
@@ -45,12 +46,7 @@ class Api::V1::DigestsController < ApiController
 
   private
 
-  def available_years_for_generation
-    tracked_years = current_api_user.scoped_stats.select(:year).distinct.pluck(:year)
-    existing_digests = current_api_user.digests.yearly.select(:id, :year, :generation_status, :updated_at)
-                                       .select { |digest| digest.generation_ready? || digest.generation_pending? }
-                                       .map(&:year)
-
-    (tracked_years - existing_digests - [Time.current.year]).sort.reverse
+  def distance_unit
+    params[:distance_unit].presence || current_api_user.safe_settings.distance_unit || 'km'
   end
 end

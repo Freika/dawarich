@@ -1,3 +1,4 @@
+import BaseController from "controllers/base_controller"
 import { translate } from "i18n"
 import * as maplibregl from "maplibre-gl"
 import { collapsedAttributionControl } from "maps_maplibre/utils/collapsed_attribution"
@@ -7,7 +8,6 @@ import {
 } from "maps_maplibre/utils/map_loading"
 import { getCurrentTheme } from "maps_maplibre/utils/popup_theme"
 import { getMapStyle } from "maps_maplibre/utils/style_manager"
-import BaseController from "./base_controller"
 
 const HEATMAP_PAINT = {
   "heatmap-weight": 0.5,
@@ -57,7 +57,6 @@ export default class extends BaseController {
       this.element.dataset.month || `${new Date().getMonth() + 1}`,
       10,
     )
-    this.apiKey = this.element.dataset.apiKey
     this.initializeMap()
   }
 
@@ -146,10 +145,7 @@ export default class extends BaseController {
         `/api/v1/points?slim=true&start_at=${encodeURIComponent(startDate)}&end_at=${encodeURIComponent(endDate)}&per_page=1000&page=${page}&mask_privacy_zones=true`,
         {
           method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${this.apiKey}`,
-          },
+          headers: { Accept: "application/json" },
         },
       )
 

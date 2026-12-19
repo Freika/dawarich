@@ -1,6 +1,6 @@
-import { getMarkerStrokeColor } from "../utils/marker_theme"
-import { VectorTileLayer } from "./base_layer"
-import { heatmapPaint } from "./heatmap_layer"
+import { VectorTileLayer } from "maps_maplibre/layers/base_layer"
+import { heatmapPaint } from "maps_maplibre/layers/heatmap_layer"
+import { getMarkerStrokeColor } from "maps_maplibre/utils/marker_theme"
 
 export class PointsMvtLayer extends VectorTileLayer {
   // Ten minutes in a cell contributes a heatmap weight of one.

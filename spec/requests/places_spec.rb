@@ -401,7 +401,7 @@ RSpec.describe '/places', type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("Visit ##{duplicate_visit.id}")
-      expect(response.body).to include('both start at September 01, 2026')
+      expect(response.body).to include('visits to both start at the same time', '1 Sep 2026')
       expect(duplicate_visit.reload.place).to eq(duplicate)
     end
   end

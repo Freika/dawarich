@@ -1,7 +1,7 @@
 # Node.js comes from the official image (Debian's nodejs package is the
 # upstream-EOL 20.x line). bookworm-slim is the variant that still ships
 # linux/arm/v7; the binary runs unchanged on the trixie-based Ruby image.
-FROM node:22.23.4-bookworm-slim AS node
+FROM node:22.24.0-bookworm-slim AS node
 
 # Runtime libraries for the prebuilt maplibre-native Node binding
 # (vendor/poster_renderer). The binary is built on Ubuntu 24.04 and links
@@ -60,8 +60,6 @@ COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
-COPY ../Gemfile ../Gemfile.lock ../.ruby-version ../vendor ./
-
 # tzf2 ships no prebuilt gem for 32-bit ARM, so armv7 compiles it from
 # source; rb-sys' bindgen needs libclang, and rb-sys fetches its Rust
 # toolchain with curl.
@@ -72,29 +70,37 @@ RUN if [ "$TARGETARCH" = "arm" ]; then \
     && rm -rf /var/lib/apt/lists/*; \
     fi
 
-# Install production gems only
-RUN bundle config set --local path 'vendor/bundle' \
+# Dependency manifests go in before the source, so a code change reuses the
+# installed gems and node modules from cache.
+COPY Gemfile Gemfile.lock .ruby-version ./
+
+# Install production gems only. They live outside $APP_PATH so the runtime
+# stage copies them as their own layer, which a code change leaves untouched.
+RUN bundle config set --local path "$BUNDLE_PATH" \
     && bundle config set --local without 'development test' \
     && bundle install --jobs 4 --retry 3 \
-    && rm -rf vendor/bundle/ruby/*/cache/*.gem \
-       vendor/bundle/ruby/*/gems/*/ext/*/.rb-sys vendor/bundle/ruby/*/gems/*/ext/*/target
-
-COPY ../. ./
+    && rm -rf "$BUNDLE_PATH"/ruby/*/cache/*.gem \
+       "$BUNDLE_PATH"/ruby/*/gems/*/ext/*/.rb-sys "$BUNDLE_PATH"/ruby/*/gems/*/ext/*/target
 
 # Node deps (tailwind plugins like daisyui) are needed by assets:precompile.
 # Install them here so the build does not depend on a host-side `npm install`
 # having populated node_modules in the build context.
+COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund && rm -rf ~/.npm
 
 # Poster renderer dependencies — prebuilt maplibre-native binaries exist for
 # x64/arm64 only (Node 22 = ABI 127, which the release ships). On
 # armv7 the renderer is skipped; server-side poster rendering is unavailable
-# there.
+# there. Installed outside $APP_PATH (and symlinked back below) so the runtime
+# stage ships these ~100 MB as their own layer, untouched by code changes.
+COPY vendor/poster_renderer/package.json vendor/poster_renderer/package-lock.json /opt/poster_renderer/
 RUN if [ "$(uname -m)" = "x86_64" ] || [ "$(uname -m)" = "aarch64" ]; then \
-    cd vendor/poster_renderer \
+    cd /opt/poster_renderer \
     && npm ci --no-audit --no-fund \
     && rm -rf ~/.npm; \
     fi
+
+COPY . ./
 
 # Precompile assets. npm is build-only (the runtime calls `node` directly),
 # so it is dropped here along with its bundled dependencies.
@@ -102,9 +108,13 @@ RUN SECRET_KEY_BASE_DUMMY=1 bundle exec rake assets:precompile \
     && rm -rf node_modules tmp/cache \
        /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
-# Ensure tmp directory exists and is writable by any user (for custom uid:gid support)
+# Ensure tmp directory exists and is writable by any user (for custom uid:gid
+# support), and link the poster renderer's node modules back into the app.
 RUN mkdir -p tmp/pids tmp/cache tmp/sockets \
-    && chmod -R 777 tmp
+    && chmod -R 777 tmp \
+    && if [ -d /opt/poster_renderer/node_modules ]; then \
+    ln -s /opt/poster_renderer/node_modules vendor/poster_renderer/node_modules; \
+    fi
 
 # Stage a pristine copy of public/ for the entrypoint to sync into the
 # persistent volume at runtime. Lives under the app dir, not /tmp, so
@@ -163,11 +173,17 @@ ENV MALLOC_CONF="narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:1000"
 # Enable YJIT
 ENV RUBY_YJIT_ENABLE=1
 
-# Application, installed gems (vendor/bundle) and precompiled assets
+# Installed gems plus the bundler config. The base image points
+# BUNDLE_APP_CONFIG at /usr/local/bundle, so the `bundle config --local`
+# settings (path, without) live there, not in .bundle/. A separate layer from
+# the app, so a code change does not re-ship the gems.
+COPY --from=build /usr/local/bundle /usr/local/bundle
+
+# Poster renderer node modules (symlinked from vendor/poster_renderer)
+COPY --from=build /opt/poster_renderer /opt/poster_renderer
+
+# Application and precompiled assets
 COPY --from=build $APP_PATH $APP_PATH
-# The base image points BUNDLE_APP_CONFIG at /usr/local/bundle, so the
-# `bundle config --local` settings (path, without) live here, not in .bundle/.
-COPY --from=build /usr/local/bundle/config /usr/local/bundle/config
 
 # Entrypoint scripts
 COPY --chmod=755 ./docker/entrypoint-env-guard.sh ./docker/web-entrypoint.sh \

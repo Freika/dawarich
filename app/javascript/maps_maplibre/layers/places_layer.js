@@ -1,5 +1,5 @@
-import { HtmlLabelManager } from "../utils/html_label_manager"
-import { BaseLayer } from "./base_layer"
+import { BaseLayer } from "maps_maplibre/layers/base_layer"
+import { HtmlLabelManager } from "maps_maplibre/utils/html_label_manager"
 
 export class PlacesLayer extends BaseLayer {
   constructor(map, options = {}) {

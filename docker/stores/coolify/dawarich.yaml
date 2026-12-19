@@ -1,0 +1,85 @@
+# documentation: https://dawarich.app/docs/intro
+# slogan: Self-hosted alternative to Google Timeline. Track, import and explore your location history.
+# category: productivity
+# tags: location,gps,tracking,timeline,maps,google-timeline,owntracks,overland,travel
+# logo: svgs/dawarich.svg
+# port: 3000
+
+services:
+  dawarich:
+    image: freikin/dawarich:1.26.0
+    entrypoint: web-entrypoint.sh
+    command:
+      - bin/rails
+      - server
+      - "-p"
+      - "3000"
+      - "-b"
+      - "::"
+    stop_grace_period: 60s
+    volumes:
+      - dawarich-storage:/var/app/storage
+      - dawarich-watched:/var/app/tmp/imports/watched
+    environment:
+      - SERVICE_URL_DAWARICH_3000
+      - RAILS_ENV=production
+      - SELF_HOSTED=true
+      - STORE_GEODATA=true
+      - RAILS_LOG_TO_STDOUT=true
+      - SIDEKIQ_EMBEDDED=true
+      - WEB_CONCURRENCY=0
+      - BACKGROUND_PROCESSING_CONCURRENCY=${BACKGROUND_PROCESSING_CONCURRENCY:-2}
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_USERNAME=${SERVICE_USER_POSTGRES}
+      - DATABASE_PASSWORD=${SERVICE_PASSWORD_POSTGRES}
+      - DATABASE_NAME=${POSTGRES_DB:-dawarich}
+      - REDIS_URL=redis://default:${SERVICE_PASSWORD_REDIS}@redis:6379/0
+      # Not SERVICE_FQDN_DAWARICH_3000: Coolify appends ":3000" to it, and Rails would
+      # then block every request for the bare domain.
+      - APPLICATION_HOSTS=${SERVICE_FQDN_DAWARICH}
+      # Coolify's proxy terminates TLS. "https" here would make Rails redirect the internal healthcheck.
+      - APPLICATION_PROTOCOL=http
+      - TIME_ZONE=${TIME_ZONE:-Etc/UTC}
+      - SECRET_KEY_BASE=${SERVICE_HEX_128_SECRETKEYBASE}
+      - ARCHIVE_ENCRYPTION_KEY=${SERVICE_HEX_64_ARCHIVEKEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "wget -qO - http://127.0.0.1:3000/api/v1/health | grep -q '\"status\"\\s*:\\s*\"ok\"'"
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+
+  postgres:
+    image: imresamu/postgis:17-3.5-alpine
+    shm_size: 1g
+    volumes:
+      - dawarich-postgres:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_USER=${SERVICE_USER_POSTGRES}
+      - POSTGRES_PASSWORD=${SERVICE_PASSWORD_POSTGRES}
+      - POSTGRES_DB=${POSTGRES_DB:-dawarich}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    command: redis-server --save 3600 1 --appendonly no --requirepass ${SERVICE_PASSWORD_REDIS}
+    volumes:
+      - dawarich-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-e", "--pass", "${SERVICE_PASSWORD_REDIS}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s

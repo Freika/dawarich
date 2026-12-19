@@ -10,9 +10,9 @@ const source = (
     ),
     "utf8",
   )
-).replace(/^import .*\n/gm, "")
+).replace(/^import .*"achievements\/spectral_material"\n/m, "")
 const { default: AchievementCardController } = await import(
-  `data:text/javascript;base64,${Buffer.from(`const spectralMarkup = (...args) => globalThis.__spectralMarkup(...args)\nclass Controller {}\n${source}`).toString("base64")}`
+  `data:text/javascript;base64,${Buffer.from(`const spectralMarkup = (...args) => globalThis.__spectralMarkup(...args)\n${source}`).toString("base64")}`
 )
 
 function fixture(
@@ -183,13 +183,16 @@ test("unlocked cards retain pointer tilt and foil color shift", (t) => {
   const { controller, cardProperties, gradientAttributes, animationFrames } =
     fixture(t)
   controller.connect()
-  controller.move({ pointerType: "mouse", clientX: 240, clientY: 90 })
+  controller.move({ pointerType: "mouse", clientX: 225, clientY: 112.5 })
 
   assert.equal(animationFrames.length, 1)
   animationFrames[0]()
   assert.notEqual(cardProperties["--rx"], undefined)
   assert.notEqual(cardProperties["--ry"], undefined)
-  assert.match(gradientAttributes.gradientTransform, /rotate\(/)
+  assert.equal(
+    gradientAttributes.gradientTransform,
+    "rotate(13.5 150 130) translate(7 -4)",
+  )
 })
 
 test("mount derives the silhouette from fallback SVG without secure-context APIs", (t) => {

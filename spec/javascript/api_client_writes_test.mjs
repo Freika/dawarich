@@ -13,7 +13,7 @@ function recordFetch(t, response) {
 
 test("a visit write sends its method, path and JSON body", async (t) => {
   const calls = recordFetch(t, { ok: true, json: async () => ({ id: 3 }) })
-  const api = new ApiClient("key")
+  const api = new ApiClient()
 
   assert.deepEqual(await api.bulkUpdateVisits([3, 4], "confirmed"), { id: 3 })
   await api.deleteVisit(3)
@@ -29,10 +29,27 @@ test("a visit write sends its method, path and JSON body", async (t) => {
   assert.equal("body" in calls[1], false)
 })
 
+test("writes ride on the session: CSRF token, no API key", async (t) => {
+  const calls = recordFetch(t, { ok: true, json: async () => ({}) })
+  const originalDocument = globalThis.document
+  globalThis.document = {
+    querySelector: (selector) =>
+      selector === 'meta[name="csrf-token"]' ? { content: "csrf-token" } : null,
+  }
+  t.after(() => {
+    globalThis.document = originalDocument
+  })
+
+  await new ApiClient().deleteVisit(3)
+
+  assert.equal(calls[0].headers.Authorization, undefined)
+  assert.equal(calls[0].headers["X-CSRF-Token"], "csrf-token")
+})
+
 test("a failed write throws with the action and status text", async (t) => {
   recordFetch(t, { ok: false, statusText: "Unprocessable Entity" })
 
-  await assert.rejects(new ApiClient("key").markPointValid(7), {
+  await assert.rejects(new ApiClient().markPointValid(7), {
     message: "Failed to mark point as correct: Unprocessable Entity",
   })
 })

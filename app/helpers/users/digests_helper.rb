@@ -23,6 +23,10 @@ module Users
       toponyms.map { |country| country['cities']&.length || 0 }.max
     end
 
+    def wrapped_city_names(digest)
+      Array(digest.toponyms).flat_map { |country| Array(country['cities']).pluck('city') }.compact_blank.uniq
+    end
+
     def distance_with_unit(distance_meters, unit)
       value = Users::Digest.convert_distance(distance_meters, unit).round
       I18n.t('helpers.users.digests.distance_with_unit', distance: number_with_delimiter(value), unit: unit)

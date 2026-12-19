@@ -1,9 +1,9 @@
 import { translate } from "i18n"
 import * as maplibregl from "maplibre-gl"
-import { Toast } from "../components/toast"
-import { resolutionForZoom } from "../utils/h3_resolution"
-import { ProgressiveLoader } from "../utils/progressive_loader"
-import { BaseLayer } from "./base_layer"
+import { Toast } from "maps_maplibre/components/toast"
+import { BaseLayer } from "maps_maplibre/layers/base_layer"
+import { resolutionForZoom } from "maps_maplibre/utils/h3_resolution"
+import { ProgressiveLoader } from "maps_maplibre/utils/progressive_loader"
 
 const ZOOM_DEBOUNCE_MS = 250
 

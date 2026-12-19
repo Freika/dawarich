@@ -5,7 +5,7 @@
      class="alert <%= flash_alert_class(type) %> flash-message">
   <div class="flash-message__body">
     <span class="flash-message__icon" aria-hidden="true"><%= flash_icon(type) %></span>
-    <span class="flash-message__text"><%= message %></span>
+    <div class="flash-message__text"><%= flash_content(message) %></div>
   </div>
   <button type="button"
           data-action="click->removals#remove"

@@ -1,0 +1,16 @@
+<%# locals: (name:, colors:) %>
+<%# Match the collection's spectral material coordinates, independent of the shape's own bounds. %>
+<linearGradient id="pp-<%= name %>" x1="-20" y1="40" x2="320" y2="220" gradientUnits="userSpaceOnUse"
+                gradientTransform="rotate(8 150 130)" data-passport-target="spectrum">
+  <% colors.each_with_index do |color, index| %>
+    <stop offset="<%= (index.fdiv(colors.size - 1)).round(3) %>" stop-color="#<%= color %>"/>
+  <% end %>
+</linearGradient>
+<pattern id="pp-<%= name %>-foil" width="1" height="1" viewBox="0 0 300 260" preserveAspectRatio="none">
+  <rect width="300" height="260" fill="url(#pp-<%= name %>)"/>
+  <% unless name == :compass %>
+    <rect width="300" height="260" fill="url(#pp-striae)" opacity=".34"/>
+  <% end %>
+  <image width="300" height="260" href="<%= asset_path('achievements/foil-stamped-grain-v4.webp') %>"
+         class="pp-map__grain" preserveAspectRatio="xMidYMid slice"/>
+</pattern>

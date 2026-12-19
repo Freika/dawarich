@@ -1,4 +1,4 @@
-import { greatCircleLines } from "../../utils/flight_arcs"
+import { greatCircleLines } from "maps_maplibre/utils/flight_arcs"
 
 /**
  * A selected track's coloured segments and their hover events.

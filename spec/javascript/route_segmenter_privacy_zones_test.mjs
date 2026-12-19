@@ -12,7 +12,7 @@ const stripImports = (source) =>
 const arcsUrl = moduleUrl(await read("maps_maplibre/utils/flight_arcs.js"))
 const segmenterUrl = moduleUrl(
   (await read("maps_maplibre/utils/route_segmenter.js")).replace(
-    '"./flight_arcs"',
+    '"maps_maplibre/utils/flight_arcs"',
     `"${arcsUrl}"`,
   ),
 )

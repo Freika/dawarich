@@ -1,4 +1,4 @@
-import BaseController from "./base_controller"
+import BaseController from "controllers/base_controller"
 
 const ACTIVE_ROWS = ["created", "processing", "deleting"]
   .map((status) => `tr[data-import-status="${status}"]`)

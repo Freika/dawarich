@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 class Users::PasswordsController < Devise::PasswordsController
+  include RequiresEmailDelivery
+
+  before_action :require_email_delivery!, only: %i[new create]
+
   # Mirrors Devise::PasswordsController#update, but a 2FA-enabled account is not
   # auto-signed-in after a reset: it is sent through the OTP challenge, so a
   # password reset cannot bypass the second factor.

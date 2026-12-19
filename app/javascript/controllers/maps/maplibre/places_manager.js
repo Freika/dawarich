@@ -1,8 +1,8 @@
+import { PlacesTagFilters } from "controllers/maps/maplibre/places_tag_filters"
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
 import { SettingsManager } from "maps_maplibre/utils/settings_manager"
 import { setPrivacyZonesFingerprint } from "maps_maplibre/utils/tile_freshness"
-import { PlacesTagFilters } from "./places_tag_filters"
 
 /**
  * Manages places-related operations for Maps V2
@@ -95,13 +95,14 @@ export class PlacesManager extends PlacesTagFilters {
 
       const place = event?.detail?.place
       const removedId = event?.detail?.removedId
-      if (place || removedId) {
+      if (ensureVisible && place && !placesLayer.visible) {
+        this._showOnlyNewPlace(placesLayer, place)
+      } else if (place || removedId) {
         this._refreshSavedPlace(placesLayer, place, removedId)
       } else {
         await this._reloadPlaces(placesLayer)
       }
 
-      if (ensureVisible) this._ensurePlacesVisible(placesLayer)
       await this.refreshPrivacyZones()
     } catch (error) {
       console.error("[Maps V2] Failed to update places:", error)
@@ -167,19 +168,12 @@ export class PlacesManager extends PlacesTagFilters {
   }
 
   /**
-   * Auto-enable the layer if it was off (the default), otherwise a newly
-   * created place would land in a hidden layer and never appear.
+   * With the layer off, a new place still has to appear where it was put. The
+   * layer setting and its toggle stay off, and the other places stay hidden;
+   * the next load of the map clears the new one too.
    */
-  _ensurePlacesVisible(placesLayer) {
-    if (placesLayer.visible) return
-
+  _showOnlyNewPlace(placesLayer, place) {
+    placesLayer.update(this.dataLoader.placesToGeoJSON([place]))
     placesLayer.show()
-    SettingsManager.updateSetting("placesEnabled", true)
-    if (this.controller.hasPlacesToggleTarget) {
-      this.controller.placesToggleTarget.checked = true
-    }
-    if (this.controller.hasPlacesFiltersTarget) {
-      this.controller.placesFiltersTarget.style.display = "block"
-    }
   }
 }

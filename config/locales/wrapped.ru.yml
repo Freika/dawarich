@@ -1,0 +1,175 @@
+ru:
+  wrapped:
+    scenes:
+      distance:
+        title: "Пройденное расстояние"
+      countries:
+        title: "Страны"
+        new:
+          one: "%{count} новая в этом году"
+          few: "%{count} новые в этом году"
+          many: "%{count} новых в этом году"
+          other: "%{count} новых в этом году"
+        all_time:
+          one: "%{count} за всё время"
+          few: "%{count} за всё время"
+          many: "%{count} за всё время"
+          other: "%{count} за всё время"
+      cities:
+        title: "Города"
+        new:
+          one: "%{count} новый в этом году"
+          few: "%{count} новых в этом году"
+          many: "%{count} новых в этом году"
+          other: "%{count} новых в этом году"
+        all_time:
+          one: "%{count} за всё время"
+          few: "%{count} за всё время"
+          many: "%{count} за всё время"
+          other: "%{count} за всё время"
+      busiest_month:
+        title: "Самый активный месяц"
+      transport:
+        title: "На чём вы передвигались"
+        mode: "%{mode} %{percentage}%"
+      year_over_year:
+        title: "По сравнению с %{year}"
+        detail: "Страны %{countries} · Города %{cities}"
+      summary:
+        title: "Ваш год коротко"
+        countries:
+          one: "%{count} страна"
+          few: "%{count} страны"
+          many: "%{count} стран"
+          other: "%{count} страны"
+        cities:
+          one: "%{count} город"
+          few: "%{count} города"
+          many: "%{count} городов"
+          other: "%{count} города"
+    card:
+      eyebrow: "Мои путешествия в %{year}"
+    show:
+      title: "Ваш Wrapped за %{year}"
+      back: "Назад к итогам года"
+      previous: "Назад"
+      next: "Далее"
+      share: "Поделиться"
+      download: "Скачать"
+      share_failed: "Не удалось подготовить изображение. Попробуйте ещё раз."
+      link_copied: "Ссылка скопирована"
+      hidden_from_public: "Скрыто в вашей публичной карточке. Включите ниже, чтобы поделиться."
+      not_enough_data: "Для Wrapped пока не хватает данных. Когда для ваших точек определятся страны, ваш год появится здесь."
+    panel:
+      title: "Поделиться Wrapped"
+      enabled: "Публичная ссылка"
+      active_digest: "Годовой отчёт доступен по ссылке. Изменения увидят все, у кого она есть."
+      unconfirmed: "Не удалось подтвердить изменение. Ссылка может оставаться публичной. Обновите страницу, чтобы проверить настройки доступа."
+      reload: "Обновить"
+      enabled_hint: "Любой, у кого есть ссылка, увидит публичную версию вашего года."
+      visibility_heading: "Показывать в публичной карточке и на странице"
+      passport_heading: "Только в публичном паспорте путешествий"
+      visibility:
+        map: "Карта посещённых стран"
+        distance: "Расстояние"
+        counts: "Число стран и городов"
+        transport: "На чём вы передвигались"
+        year_over_year: "Сравнение с прошлым годом"
+        city_names: "Названия городов"
+        time_by_country: "Время в каждой стране (нужна карта)"
+        monthly: "График по месяцам"
+        dates: "Даты на штампах и наградах"
+        achievements: "Достижения за год"
+      never_shared: "Точки и треки никогда не публикуются."
+      link_label: "Ссылка"
+      copy_link: "Скопировать ссылку"
+      sticker_hint: "Добавьте её как стикер-ссылку"
+      link_disabled: "Включите публичную ссылку, чтобы получить адрес, которым можно поделиться."
+      new_link: "Новая ссылка"
+      new_link_confirm: "Создать новую ссылку? Текущая ссылка и все стикеры с ней перестанут работать."
+    digests:
+      open_wrapped: "Ваш Wrapped"
+      refresh: "Обновить"
+      never_expires: "Никогда"
+    public:
+      description: "Год путешествий одним взглядом, сделано в Dawarich."
+      cities_heading: "Посещённые города"
+      time_by_country_heading: "Время в каждой стране"
+      monthly_heading: "Расстояние по месяцам"
+      month: "Месяц"
+      distance: "Расстояние"
+      cta_heading: "Сделайте свой Wrapped"
+      cta_body: "Dawarich превращает историю ваших перемещений в год, к которому приятно вернуться и которым можно поделиться."
+      cta_button: "Начать на dawarich.app"
+    nudge:
+      reminder: "Ежегодное напоминание о Wrapped"
+      subject: "Dawarich Wrapped · Ваш паспорт путешествий за %{year} год готов"
+      title: "Ваш паспорт путешествий за %{year} год готов"
+      content: "Посмотрите, как прошёл ваш год в путешествиях."
+      dismiss: "Скрыть приглашение до следующего года"
+      cta: "Открыть паспорт путешествий"
+      alt: "Ваш паспорт путешествий за %{year} год"
+      footer: "Вы получили это письмо, потому что у вас включены годовые письма с итогами."
+      manage: "Настроить письма"
+    email:
+      title: "Ваш Wrapped за %{year} подробно"
+      intro: "Ваш год в путешествиях со всеми подробностями. Это письмо видите только вы, поэтому в нём есть названия городов и время, проведённое в каждом месте."
+      numbers:
+        heading: "%{year} в цифрах"
+        distance: "Расстояние"
+        countries: "Страны"
+        cities: "Города"
+      first_time:
+        heading: "Впервые"
+        countries: "Новые страны"
+        cities: "Новые города"
+        more: "и ещё %{count}"
+      time:
+        countries: "Больше всего времени, по странам"
+        cities: "Больше всего времени, по городам"
+      monthly:
+        heading: "Расстояние по месяцам"
+      transport:
+        heading: "На чём вы передвигались"
+      year_over_year:
+        heading: "По сравнению с %{year}"
+      all_time:
+        heading: "За всё время"
+        note: "За все годы, которые вы записывали, а не только за этот."
+      share:
+        body: "Хотите поделиться своим годом? Откройте Wrapped и выберите, что будет публичным."
+        cta: "Поделиться Wrapped"
+      upsell:
+        title: "Вся история, а не только последние 12 месяцев"
+        body: "Ваш тариф охватывает последние 12 месяцев истории. С полной историей можно вернуться к любому году, который вы записывали."
+        cta: "Посмотреть тарифы"
+    passport:
+      achievements: "Достижения"
+      collection: "Коллекция"
+      earned: "Получено за %{year} год"
+      cover_title: "Паспорт путешествий"
+      open: "Открыть паспорт путешествий"
+      mrz_name: "Puteshestvennik"
+      map_spread: "Мир в %{year}"
+      fields:
+        year: "Год"
+        distance: "Расстояние"
+        countries: "Страны"
+        cities: "Города"
+        new_countries: "Первые въезды"
+        busiest_month: "Самый активный месяц"
+      visas: "Въезды"
+      first_entry: "Первый въезд"
+      days:
+        one: "%{count} день"
+        few: "%{count} дня"
+        many: "%{count} дней"
+        other: "%{count} дня"
+      places_hidden: "В этом паспорте путешествий нет карты."
+      log: "Журнал путешествий"
+      by_month: "По месяцам"
+      peak: "Пик"
+      transport: "Транспорт"
+      issued: "Выдан Dawarich по истории перемещений, которую хранит её владелец."
+      share_page: "Поделиться страницей"
+      page: "Страница %{number}"

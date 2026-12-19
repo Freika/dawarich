@@ -39,8 +39,7 @@ module EnhancedImport
 
     private
 
-    # Import completion schedules track generation too, and both claim the same
-    # untracked points. The generator already serialises on this lock.
+    # Serialise extractions and track maintenance for the same user.
     def run(import, attempt)
       mark_running!(import)
 
@@ -97,28 +96,49 @@ module EnhancedImport
           place, = place_writer.upsert(item)
           counts[:places] += 1 if place
         when Extracted::Visit
-          place, = place_writer.upsert(item.place)
-          counts[:places] += 1 if place
+          place, created = place_writer.upsert(item.place)
           visit, = visit_writer.upsert(item, place)
           counts[:visits] += 1 if visit
-        when Extracted::Track
-          source_segments_take_over = trust_source?(import) && item.segments.any?
-          track, = track_writer.upsert(
-            item,
-            skip_segment_detection: source_segments_take_over
-          )
-          counts[:tracks] += 1 if track
-          if track && source_segments_take_over
-            item.segments.each do |segment|
-              written_segment, = segment_writer.upsert(track, segment)
-              counts[:segments] += 1 if written_segment
-            end
-            track.update_dominant_mode!
+          if created && visit && visit.place_id != place.id
+            place_writer.discard(place)
+          elsif place
+            counts[:places] += 1
           end
+        when Extracted::Track
+          write_track(item, track_writer, segment_writer, counts, trust_source?(import))
         end
       end
 
+      geocode_unnamed_places(user, place_writer)
       counts
+    end
+
+    # Replacing a generated classification and writing the source segments
+    # must commit together, even if a segment fails validation.
+    def write_track(item, track_writer, segment_writer, counts, trust_source)
+      Track.transaction do
+        source_segments_take_over = trust_source && item.segments.any?
+        track, = track_writer.upsert(
+          item,
+          skip_segment_detection: source_segments_take_over
+        )
+        counts[:tracks] += 1 if track
+        if track && source_segments_take_over
+          item.segments.each do |segment|
+            written_segment, = segment_writer.upsert(track, segment)
+            counts[:segments] += 1 if written_segment
+          end
+          track.update_dominant_mode!
+        end
+      end
+    end
+
+    def geocode_unnamed_places(user, place_writer)
+      return unless Geocoding::Config.for(user).enabled?
+
+      ActiveJob.perform_all_later(
+        place_writer.unnamed_place_ids.map { |place_id| ReverseGeocodingJob.new('place', place_id) }
+      )
     end
 
     def place_source_for(import)
@@ -159,11 +179,17 @@ module EnhancedImport
         'counts' => counts.transform_keys(&:to_s),
         'error_message' => nil
       )
+      finish_extraction(import, :completed, payload)
+    end
+
+    def finish_extraction(import, status, payload)
+      generate_tracks = payload.delete('generate_tracks')
       import.update_columns(
-        additional_data_extraction_status: Import.additional_data_extraction_statuses[:completed],
+        additional_data_extraction_status: Import.additional_data_extraction_statuses[status],
         additional_data_extraction: payload
       )
       broadcast_card(import)
+      Imports::Create.new(import.user, import).schedule_track_generation if generate_tracks
     end
 
     def mark_failed!(import, error, message: error.message)
@@ -171,11 +197,7 @@ module EnhancedImport
         'completed_at' => Time.current.iso8601,
         'error_message' => message
       )
-      import.update_columns(
-        additional_data_extraction_status: Import.additional_data_extraction_statuses[:failed],
-        additional_data_extraction: payload
-      )
-      broadcast_card(import)
+      finish_extraction(import, :failed, payload)
     end
   end
 end

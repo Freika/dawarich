@@ -62,7 +62,7 @@ description: 'Event type that produced the fix (e.g. motionchange, heartbeat)' }
         required: %w[device_id location]
       }
 
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'Point created' do
         let(:point) do
@@ -80,21 +80,21 @@ description: 'Event type that produced the fix (e.g. motionchange, heartbeat)' }
             activity: { type: 'walking' }
           }
         end
-        let(:api_key) { create(:user).api_key }
+        let(:Authorization) { "Bearer #{create(:user).api_key}" }
 
         run_test!
       end
 
       response '401', 'Unauthorized' do
         let(:point) { { device_id: 'x' } }
-        let(:api_key) { nil }
+        let(:Authorization) { nil }
 
         run_test!
       end
 
       response '422', 'Point rejected' do
         let(:point) { { device_id: 'x' } }
-        let(:api_key) { create(:user).api_key }
+        let(:Authorization) { "Bearer #{create(:user).api_key}" }
 
         run_test!
       end

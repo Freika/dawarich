@@ -50,6 +50,15 @@ RSpec.describe 'Enhanced import keeps extracted tracks on a single device' do
       create_points(tracker_id: 'tablet', count: 3, offset: 30, lon_base: 20.100)
     end
 
+    it 'excludes anomalous points before selecting the dominant device' do
+      import.points.where(tracker_id: 'phone').update_all(anomaly: true)
+
+      track, = result
+
+      expect(track.points.pluck(:tracker_id)).to eq(%w[tablet tablet tablet])
+      expect(import.points.where(anomaly: true).where.not(track_id: nil)).not_to exist
+    end
+
     it 'builds the track from the dominant device only' do
       track, created = result
 

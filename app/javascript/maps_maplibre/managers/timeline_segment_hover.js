@@ -1,4 +1,4 @@
-import { CleanupHelper } from "../utils/cleanup_helper"
+import { CleanupHelper } from "maps_maplibre/utils/cleanup_helper"
 
 // Temporary use of the existing track shimmer. A newer selection always wins;
 // hover must never restore an old track over a click or a date change.

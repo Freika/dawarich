@@ -4,8 +4,8 @@ module Achievements
   class SeriesArtwork
     COLORS = %w[#82c8f0 #8ad58b #edc564 #db976c].freeze
 
-    def self.call(card, public: false)
-      return CityArtwork.new(card, public: public).call if card.series == 'city'
+    def self.call(card, public: false, opened_during: nil)
+      return CityArtwork.new(card, public: public, opened_during:).call if card.series == 'city'
 
       return ParkArtwork.call(card) if card.series == 'park'
 

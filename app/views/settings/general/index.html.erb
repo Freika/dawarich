@@ -69,6 +69,12 @@
               </div>
               <% else %>
                 <div class="bg-base-100 p-5 rounded-lg shadow-sm">
+                  <label class="label cursor-pointer justify-start gap-4 mb-4">
+                    <%= f.check_box :yearly_digest_emails_enabled,
+                                    checked: current_user.safe_settings.yearly_digest_emails_enabled?,
+                                    class: "toggle toggle-primary" %>
+                    <span class="label-text font-medium"><%= t('wrapped.nudge.reminder') %></span>
+                  </label>
                   <p class="text-sm text-base-content/70">
                     <%= t('controllers.settings.general.smtp_not_configured_html',
                           link: link_to(t('controllers.settings.general.smtp_not_configured_link'),
@@ -126,11 +132,7 @@
                     <span class="label-text font-medium"><%= t('.your_timezone') %></span>
                   </label>
                   <%= f.select :timezone,
-                               ActiveSupport::TimeZone.all
-                                 .map { |tz| [tz.tzinfo.name, tz.formatted_offset, tz.utc_offset] }
-                                 .uniq(&:first)
-                                 .sort_by { |_, _, seconds| seconds }
-                                 .map { |iana, offset, _| ["(GMT#{offset}) #{iana}", iana] },
+                               timezone_options(current_user.timezone_iana),
                                { selected: current_user.timezone_iana },
                                class: "select select-bordered w-full" %>
                   <p class="text-sm text-base-content/70 mt-1">

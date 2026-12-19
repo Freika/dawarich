@@ -1,0 +1,71 @@
+<%# Locals: passport (Users::Digests::Wrapped::Passport), cta (show the "make your own" back cover) %>
+<% map = wrapped_passport_map(passport) if passport.map? %>
+<% page_number = map.present? ? 2 : 0 %>
+<div class="pp" data-controller="passport" data-passport-scene-key="summary"
+     data-action="keydown->passport#key touchstart->passport#startSwipe touchend->passport#endSwipe turbo:before-cache@document->passport#closeBook">
+  <section class="pp-closed" aria-label="<%= t('wrapped.passport.cover_title') %> <%= passport.year %>">
+    <div class="pp-cover">
+      <span class="pp-cover__issuer">Dawarich</span>
+      <%= icon 'passport-emblem', library: 'wrapped', class: 'pp-cover__emblem' %>
+      <p class="pp-cover__title"><%= t('wrapped.passport.cover_title') %></p>
+      <p class="pp-cover__year"><%= passport.year %></p>
+      <% if passport.distance %>
+        <p class="pp-cover__foot"><%= passport.distance %></p>
+      <% end %>
+    </div>
+    <a href="#pp-map" class="pp-open" data-action="passport#open" data-testid="wrapped-open">
+      <%= t('wrapped.passport.open') %>
+    </a>
+  </section>
+
+  <% if map.present? %>
+    <div class="pp-map-frame">
+      <div class="pp-map-scroll" data-passport-target="mapScroll" data-action="scroll->passport#mapScrolled" tabindex="0" role="region"
+           aria-label="<%= t('wrapped.passport.map_spread', year: passport.year) %>">
+        <%= render 'users/wrapped/passport_map', passport: passport, map: map %>
+      </div>
+    </div>
+  <% end %>
+
+  <% passport.spreads(include_summary: map.blank?).each do |pair| %>
+    <% scene = { summary: 'summary', stamps: 'countries', entries: 'countries', cities: 'cities',
+                 months: 'log', log: 'log', featured: 'achievements' }.fetch(pair.first.first) %>
+    <% awards = scene == 'achievements' %>
+    <% if awards && !achievements_visible? %>
+      <% content_for :head, achievement_stylesheet_tags %>
+    <% end %>
+    <%= tag.section class: 'pp-spread pp-spread--pair', id: ('pp-map' if scene == 'summary'),
+                    data: (awards ? achievement_modal_data : {}).merge(testid: "wrapped-scene-#{scene}") do %>
+      <span class="pp-binding" aria-hidden="true"></span>
+      <% pair.each do |kind, data| %>
+        <%= render 'users/wrapped/passport_page', passport: passport, kind: kind, data: data,
+                                                  number: page_number += 1 %>
+      <% end %>
+      <% if pair.one? %>
+        <div class="pp-page pp-endpaper" aria-hidden="true">
+          <%= icon 'passport-emblem', library: 'wrapped', class: 'pp-endpaper__emblem' %>
+        </div>
+      <% end %>
+      <%= render 'achievements/card_modal' if awards %>
+    <% end %>
+  <% end %>
+
+  <section class="pp-closed pp-closed--back">
+    <div class="pp-cover pp-cover--back">
+      <%= icon 'passport-emblem', library: 'wrapped', class: 'pp-cover__emblem pp-cover__emblem--small' %>
+      <p class="pp-cover__issued"><%= t('wrapped.passport.issued') %></p>
+      <% if cta %>
+        <h2 class="pp-cover__cta-title"><%= t('wrapped.public.cta_heading') %></h2>
+        <p class="pp-cover__cta-body"><%= t('wrapped.public.cta_body') %></p>
+        <a href="https://dawarich.app/wrapped?utm_source=wrapped&amp;utm_medium=shared_page&amp;utm_campaign=wrapped_2026"
+           class="pp-cta" data-testid="wrapped-cta" target="_blank" rel="noopener"><%= t('wrapped.public.cta_button') %></a>
+      <% end %>
+    </div>
+  </section>
+  <div class="pp-fold" aria-hidden="true" data-passport-target="fold"></div>
+  <div class="pp-controls">
+    <button type="button" data-action="passport#previous" data-passport-target="previous" aria-label="<%= t('wrapped.show.previous') %>">←</button>
+    <span aria-live="polite" aria-atomic="true" data-passport-target="position"></span>
+    <button type="button" data-action="passport#next" data-passport-target="next" aria-label="<%= t('wrapped.show.next') %>">→</button>
+  </div>
+</div>

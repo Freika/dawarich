@@ -52,6 +52,7 @@ class Users::OtpChallengeController < ApplicationController
   protected
 
   def after_sign_in_path_for(resource)
+    user_session['api_key_login_at'] = Time.current.to_i if resource.oauth_user?
     claim_pending_import_for(resource)
     super
   end

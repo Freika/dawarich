@@ -10,8 +10,7 @@ services:
     container_name: dawarich_redis
     command: >
       redis-server
-      --save 900 1
-      --save 300 10
+      --save 3600 1
       --appendonly no
     networks:
       - dawarich
@@ -19,7 +18,7 @@ services:
       - dawarich_shared:/data
     restart: always
     healthcheck:
-      test: [ "CMD", "redis-cli", "--raw", "incr", "ping" ]
+      test: [ "CMD", "redis-cli", "-e", "ping" ]
       interval: 10s
       retries: 5
       start_period: 30s
@@ -81,6 +80,10 @@ services:
       TIME_ZONE: ${TIME_ZONE:-Europe/London}
       APPLICATION_PROTOCOL: ${APPLICATION_PROTOCOL:-http}
       PROMETHEUS_EXPORTER_ENABLED: ${PROMETHEUS_EXPORTER_ENABLED:-false}
+      ### Left as CHANGE_ME, Dawarich generates a key on first start and keeps it in the
+      ### dawarich_storage volume at /var/app/storage/secret_key_base. Replace CHANGE_ME
+      ### with that key, so it no longer depends on the volume:
+      ###   docker exec dawarich_app cat /var/app/storage/secret_key_base
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:-"CHANGE_ME"}
       RAILS_LOG_TO_STDOUT: ${RAILS_LOG_TO_STDOUT:-true}
       SELF_HOSTED: ${SELF_HOSTED:-true}

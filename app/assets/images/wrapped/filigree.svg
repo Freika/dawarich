@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="32" viewBox="0 0 216 32" fill="none" stroke="#333" stroke-width=".58">
+  <defs>
+    <path id="wave" d="M0 0C18 0 30-10 54-10S90 0 108 0s30 10 54 10S198 0 216 0"/>
+    <g id="band">
+      <use href="#wave" transform="translate(0 11)"/>
+      <use href="#wave" transform="translate(0 13) scale(1 .8)"/>
+      <use href="#wave" transform="translate(0 15) scale(1 .6)"/>
+      <use href="#wave" transform="translate(0 17) scale(1 .4)"/>
+      <use href="#wave" transform="translate(0 19) scale(1 .2)"/>
+    </g>
+  </defs>
+  <use href="#band"/>
+  <use href="#band" transform="translate(0 32) scale(1 -1)"/>
+  <use href="#wave" transform="translate(0 16) scale(1 .51)" stroke-width="2.3"/>
+</svg>

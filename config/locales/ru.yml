@@ -142,6 +142,8 @@ ru:
         send_me_reset_password_instructions: Отправить мне инструкции по сбросу пароля
     registrations:
       api_key:
+        reveal: "Показать API-ключ и QR-код"
+        sign_in_again: "Выйти и войти снова для просмотра ключа"
         current_api_key: Текущий API-ключ
         docs: 'Документация:'
         scan_with_dawarich_app: Отсканируйте в приложении Dawarich
@@ -169,6 +171,8 @@ ru:
         password_confirmation: Подтверждение пароля
         current_password: Текущий пароль
         required_to_confirm_your_changes: "(требуется для подтверждения изменений)"
+        oauth_current_password_hint: "(нужен только для смены email или пароля. Ещё не задавали пароль? Выйдите из аккаунта и нажмите «Забыли пароль?»)"
+        oauth_current_password_hint_ask_administrator: "(нужен только для смены email или пароля. Ещё не задавали пароль? Попросите администратора сервера задать его в Настройках, раздел «Пользователи».)"
         import_your_data: Импортируйте ваши данные
         upload_a_zip_file_containing_your_exported_dawarich_data_to: Загрузите ZIP-файл с экспортированными данными Dawarich, чтобы восстановить точки, поездки и настройки.
         select_zip_archive: Выберите ZIP-архив
@@ -275,6 +279,7 @@ ru:
         register: Зарегистрироваться
         forgot_your_password: Забыли пароль?
         didn_t_receive_unlock_instructions: Не получили инструкции по разблокировке?
+        ask_administrator: "Забыли пароль или аккаунт заблокирован? Обратитесь к администратору сервера."
     unlocks:
       new:
         resend_unlock_instructions: Повторно отправить инструкции по разблокировке
@@ -1504,6 +1509,10 @@ ru:
     cancel_edit: Отмена
     place_details: Сведения о месте
     close_panel: Закрыть сведения о месте
+    visit_conflicts:
+      intro: "Эти места нельзя объединить: посещения обоих мест начинаются в одно и то же время. Откройте каждую пару, объедините два посещения или удалите одно из них, а затем снова объедините места."
+      visit: "Посещение №%{id}"
+      unlisted: "Ещё пар, не показанных здесь: %{number}"
     drawer:
       delete_consequences: |-
         Удалить это место?
@@ -1795,7 +1804,7 @@ ru:
         monthly_digest_emails: Email с итогами месяца
         summary_of_your_last_month_sent_on_the_2nd: Сводка за прошлый месяц, отправляется 2-го числа.
         year_end_digest_emails: Email с итогами года
-        receive_an_annual_summary_on_january_2nd_with_your_year: Получать годовой обзор 2 января с вашими итогами года.
+        receive_an_annual_summary_on_january_2nd_with_your_year: Получать уведомление и письмо о Wrapped 24 декабря, а 2 января — годовой обзор.
         news_updates: Новости и обновления
         receive_occasional_emails_about_new_features_and_important_updates: Получать редкие письма о новых функциях и важных обновлениях
         send_test_email: Отправить тестовое письмо
@@ -2098,8 +2107,8 @@ ru:
       impressum: Выходные данные
       blog: Блог
     locale_suggestion:
-      message: Dawarich также доступен на английском.
-      switch: Переключиться на английский
+      message: Dawarich также доступен на русском.
+      switch: Переключиться на русский
       dismiss: Закрыть
     navbar:
       family: Семья
@@ -2374,6 +2383,7 @@ ru:
       only_import: Будут показаны только точки из %{name} за выбранный период. Фотографии не включаются.
       unavailable: Выбранный импорт больше недоступен.
   stats:
+    logarithmic_scale: Логарифмическая шкала
     locked_year_card:
       available_on_pro: Доступно на Pro
       upgrade_to_pro: Перейти на Pro
@@ -3604,7 +3614,6 @@ ru:
       created: Место успешно создано!
       updated: Место успешно обновлено!
       merged: "«%{duplicate}» объединено с «%{survivor}»."
-      merge_visit_conflict: 'Эти места нельзя объединить: посещение №%{first_id} и посещение №%{second_id} начинаются в %{started_at}. Сначала разберитесь с этими посещениями.'
     points:
       no_points_selected: Точки не выбраны.
       points_were_successfully_destroyed: Точки успешно удалены.
@@ -4389,7 +4398,7 @@ ru:
       failed_to_load_anomalies: Не удалось загрузить аномалии
       cannot_update_recalculation_is_already_in_progress: 'Нельзя обновить: пересчёт уже выполняется'
       reloading_map_data_with_new_settings: Перезагрузка данных карты с новыми настройками...
-      api_key_not_available_please_reload_the_page: API-ключ недоступен; пожалуйста, перезагрузите страницу.
+      session_ended_please_reload_the_page: Сеанс завершён. Перезагрузите страницу, чтобы войти снова.
       click_on_the_map_to_place_a_visit_esc_to: Нажмите на карту, чтобы разместить посещение (Esc — отмена)
       visit_creation_modal_not_available: Модальное окно создания посещения недоступно
       visit_creation_controller_not_available: Контроллер создания посещения недоступен
@@ -4477,6 +4486,7 @@ ru:
       services_civic: Услуги и гражданские объекты
       urban_amenities: Городские удобства
     common:
+      reload: Перезагрузить
       add_row: Добавить строку
       and: и
       cancel: Отмена

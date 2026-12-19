@@ -4,7 +4,7 @@ class Trips::CalculateCountriesJob < Trips::CalculationStepJob
   RUN_TOKEN_INDEX = 2
 
   def perform(trip_id, distance_unit, run_token = nil)
-    trip = Trip.find(trip_id)
+    trip = find_trip_with_owner(trip_id)
 
     trip.calculate_countries
     trip.save!

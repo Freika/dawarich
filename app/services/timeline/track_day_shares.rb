@@ -19,7 +19,7 @@ module Timeline
       shares = {}
       cursor = start_local
       while cursor < end_local
-        boundary = [cursor.beginning_of_day + 1.day, end_local].min
+        boundary = [(cursor.to_date + 1).in_time_zone(tz), end_local].min
         shares[cursor.to_date] = (boundary - cursor).to_f / total
         cursor = boundary
       end

@@ -71,3 +71,20 @@ test("does not open a Place from clicks inside its boundary fill", () => {
   )
   assert.ok(!subscriptions.some(([, layer]) => layer === "places-radius-fill"))
 })
+
+test("a map load switches the Places layer off again after a new place had shown it", () => {
+  const calls = []
+  const placesLayer = {
+    update: () => calls.push("update"),
+    hide: () => calls.push("hide"),
+  }
+  const load = (placesEnabled) => {
+    calls.length = 0
+    globalThis.SettingsManager = { getSetting: () => placesEnabled }
+    LayerManager.prototype._addPlacesLayer.call({ layers: { placesLayer } }, {})
+    return [...calls]
+  }
+
+  assert.deepEqual(load(false), ["update", "hide"])
+  assert.deepEqual(load(true), ["update"])
+})

@@ -19,6 +19,8 @@ module Achievements
       snapshot = Exploration::Snapshot.find_by!(id: card.data['snapshot_id'], user_id: card.user_id)
       result = CityRule.call(card.user, card.city_selection, snapshot,
                              privacy_zone_masker: Maps::PrivacyZoneMasker.new(card.user))
+      raise ActiveRecord::RecordNotFound unless result
+
       @card = card.dup
       @card.id = card.id
       @card.city_selection = card.city_selection

@@ -180,7 +180,15 @@ RSpec.describe 'POST /api/v1/auth/google', type: :request do
       )
     end
 
+    it 'requires the first administrator to finish setup before auto-registration' do
+      post '/api/v1/auth/google', params: { id_token: 'fake_token' }
+
+      expect(response).to have_http_status(:forbidden)
+      expect(User.unscoped).not_to exist
+    end
+
     it 'creates the user in active status (not pending_payment)' do
+      create(:user, admin: true)
       expect do
         post '/api/v1/auth/google', params: { id_token: 'fake_token' }
       end.to change(User, :count).by(1)

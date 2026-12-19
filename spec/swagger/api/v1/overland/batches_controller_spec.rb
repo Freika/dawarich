@@ -151,7 +151,7 @@ describe 'Overland Batches API', type: :request do
         }
       }
 
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '201', 'Batch of points created' do
         let(:file_path) { 'spec/fixtures/files/overland/geodata.json' }
@@ -160,7 +160,7 @@ describe 'Overland Batches API', type: :request do
         let(:locations) do
           json.tap { |payload| payload['locations'].first['properties']['timestamp'] = 1_788_930_000 }
         end
-        let(:api_key) { create(:user).api_key }
+        let(:Authorization) { "Bearer #{create(:user).api_key}" }
 
         run_test!
       end
@@ -174,7 +174,7 @@ describe 'Overland Batches API', type: :request do
           { locations: [{ geometry: { type: 'Point', coordinates: [13.4, 52.5] },
                           properties: { timestamp: 'not-a-timestamp' } }] }
         end
-        let(:api_key) { create(:user).api_key }
+        let(:Authorization) { "Bearer #{create(:user).api_key}" }
 
         before { allow(Sentry).to receive(:capture_exception) }
 
@@ -190,7 +190,7 @@ describe 'Overland Batches API', type: :request do
         let(:json) { JSON.parse(file.read) }
         let(:params) { json }
         let(:locations) { params['locations'] }
-        let(:api_key) { nil }
+        let(:Authorization) { nil }
 
         run_test!
       end

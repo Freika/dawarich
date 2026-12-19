@@ -29,3 +29,30 @@ vendor/poster_renderer/node_modules/
 
 # Local git worktrees must never end up inside the image
 .worktrees/
+
+# Build definitions: editing them must not bust `COPY . ./` and force a full
+# asset precompile. docker/*.sh stays, the runtime stage copies the entrypoints.
+.dockerignore
+docker/Dockerfile
+docker/docker-compose*.yml
+.onedev-buildspec.yml
+
+# Tests never run inside the image
+spec/
+
+# Local-only files: secrets and tool output never belong in the image
+/storage/*
+!/storage/.keep
+.env
+.env.*.local
+.claude/
+.serena/
+.superpowers/
+.impeccable/
+.playwright-cli/
+.security-audit/
+coverage/
+playwright-report/
+test-results/
+erl_crash.dump
+.DS_Store

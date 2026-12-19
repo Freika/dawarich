@@ -2,8 +2,8 @@
 // - trips/new
 // - trips/edit
 
+import BaseController from "controllers/base_controller"
 import { translate } from "i18n"
-import BaseController from "./base_controller"
 
 export default class extends BaseController {
   static targets = ["startedAt", "endedAt"]

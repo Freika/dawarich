@@ -1,3 +1,14 @@
+// At 1x one real minute plays in one second.
+const REAL_MS_PER_REPLAY_MS = 60
+// ponytail: a gap between points longer than 5 minutes (a night at home, a
+// tracker switched off) plays as 5 minutes: 5 s at 1x, 0.5 s at 10x. The
+// marker never stands still for long, and the speed still applies.
+const MAX_GAP_MS = 5 * 60 * 1000
+// A frame later than this (a hidden tab, a stalled device) counts as this
+// long, so the replay resumes where it paused instead of racing through the
+// skipped time, and a slow device still moves the marker.
+const MAX_FRAME_GAP_MS = 250
+
 /**
  * Replay playback: play/pause, speed, segment timing and the animation frame.
  * Mixed into ReplayPanel; `this` is the ReplayPanel.
@@ -87,6 +98,8 @@ export const playback = {
 
     this.setPlayingState(true)
     this.replayLastTime = performance.now()
+    this.replayFrameTime = this.replayLastTime
+    this.replayPointsSinceHighlight = 0
     this.frame()
   },
 
@@ -119,6 +132,8 @@ export const playback = {
     this.replayPoints = []
     this.replayPointIndex = 0
     this.replayLastTime = 0
+    this.replayFrameTime = 0
+    this.replayPointsSinceHighlight = 0
     this.replayAnimationId = null
     this.replayCurrentCoords = null
     this.replayNextCoords = null
@@ -131,6 +146,8 @@ export const playback = {
       this.c.replaySpeedSliderTarget.value = 2
   },
 
+  // Replay time from one point to the next: the real gap, capped, divided by
+  // the speed. Points closer than a frame are passed several per frame.
   segmentDurationMs(currentPoint, nextPoint) {
     const fallback = 500 / this.replaySpeed
     if (!currentPoint || !nextPoint || !this.replayManager) return fallback
@@ -138,17 +155,39 @@ export const playback = {
       this.replayManager.getTimestamp(currentPoint),
     )
     const end = this.parseTimestamp(this.replayManager.getTimestamp(nextPoint))
-    if (!start || !end || end <= start) return fallback
-    return Math.min(Math.max((end - start) / (60 * this.replaySpeed), 50), 4000)
+    if (!start || !end) return fallback
+    const gap = Math.min(Math.max(end - start, 0), MAX_GAP_MS)
+    return gap / (REAL_MS_PER_REPLAY_MS * this.replaySpeed)
   },
 
   frame() {
     if (!this.replayActive) return
 
     const now = performance.now()
-    const elapsed = now - this.replayLastTime
-    const intervalMs = this.replaySegmentDurationMs || 500 / this.replaySpeed
-    const progress = Math.min(elapsed / intervalMs, 1)
+    const frameGap = now - this.replayFrameTime
+    if (frameGap > MAX_FRAME_GAP_MS) {
+      this.replayLastTime = Math.min(
+        this.replayLastTime + frameGap - MAX_FRAME_GAP_MS,
+        now,
+      )
+    }
+    this.replayFrameTime = now
+
+    // Pass every point whose segment ended before this frame, carrying the
+    // remainder, so a high speed moves the marker past several points a frame.
+    // When the replay runs out of points, this last frame still draws the
+    // point it stopped on.
+    let passed = 0
+    let playing = true
+    while (now - this.replayLastTime >= this.replaySegmentDurationMs) {
+      this.replayLastTime += this.replaySegmentDurationMs
+      playing = this.advancePoint()
+      if (!playing) break
+      passed++
+    }
+    if (passed > 0) this.showCurrentPoint(passed)
+
+    const progress = (now - this.replayLastTime) / this.replaySegmentDurationMs
 
     if (this.replayCurrentCoords && this.replayNextCoords) {
       const lon =
@@ -173,56 +212,72 @@ export const playback = {
       this.updateRevealedPhotos(curTs + (nextTs - curTs) * progress)
     }
 
-    if (elapsed >= intervalMs) {
-      this.replayLastTime = now
+    if (playing) {
+      this.replayAnimationId = requestAnimationFrame(() => this.frame())
+    }
+  },
+
+  // Moves to the next point, rolling over to the next day. False when the
+  // replay ran out of points and stopped; the index stays on the last point.
+  advancePoint() {
+    if (this.replayPointIndex + 1 < this.replayPoints.length) {
       this.replayPointIndex++
-
-      if (this.replayPointIndex >= this.replayPoints.length) {
-        if (this.replayManager.canGoNext()) {
-          this.replayManager.nextDay()
-          this.updateDayDisplay()
-          this.updateDayCount()
-          this.renderDensity()
-          this.syncAccordion()
-          this.replayPoints = this.replayManager.getPointsForDay(
-            this.replayManager.getCurrentDay(),
-          )
-          this.replayPointIndex = 0
-          this.resetReplayPhotos()
-          if (this.replayPoints.length === 0) return this.stopPlayback()
-        } else {
-          return this.stopPlayback()
-        }
+    } else {
+      if (!this.replayManager.canGoNext()) {
+        this.stopPlayback()
+        return false
       }
-
-      const currentPoint = this.replayPoints[this.replayPointIndex]
-      const nextPoint = this.replayPoints[this.replayPointIndex + 1]
-      if (!currentPoint) return this.stopPlayback()
-
-      this.replayCurrentCoords = this.replayManager.getCoordinates(currentPoint)
-      this.replayNextCoords = nextPoint
-        ? this.replayManager.getCoordinates(nextPoint)
-        : this.replayCurrentCoords
-      this.replaySegmentDurationMs = this.segmentDurationMs(
-        currentPoint,
-        nextPoint,
+      this.replayManager.nextDay()
+      this.updateDayDisplay()
+      this.updateDayCount()
+      this.renderDensity()
+      this.syncAccordion()
+      this.replayPoints = this.replayManager.getPointsForDay(
+        this.replayManager.getCurrentDay(),
       )
-      this.updateSpeedDisplay(this.getPointVelocity(currentPoint))
-
-      const pointTime = this.parseTimestamp(
-        this.replayManager.getTimestamp(currentPoint),
-      )
-      if (pointTime) {
-        const date = new Date(pointTime)
-        const minute = this.replayManager.minuteOfDay(date)
-        this.setScrubber(minute)
-        this.updateTimeDisplay(minute, false)
-      }
-
-      if (this.replayPointIndex % 5 === 0) this.highlightPoint(currentPoint)
-      this.hideCycleControls()
+      this.replayPointIndex = 0
+      this.resetReplayPhotos()
     }
 
-    this.replayAnimationId = requestAnimationFrame(() => this.frame())
+    const currentPoint = this.replayPoints[this.replayPointIndex]
+    if (!currentPoint) {
+      this.stopPlayback()
+      return false
+    }
+    const nextPoint = this.replayPoints[this.replayPointIndex + 1]
+
+    this.replayCurrentCoords = this.replayManager.getCoordinates(currentPoint)
+    this.replayNextCoords = nextPoint
+      ? this.replayManager.getCoordinates(nextPoint)
+      : this.replayCurrentCoords
+    this.replaySegmentDurationMs = this.segmentDurationMs(
+      currentPoint,
+      nextPoint,
+    )
+    return true
+  },
+
+  // Readouts for the point the replay reached; once a frame, however many
+  // points it passed.
+  showCurrentPoint(passed) {
+    const currentPoint = this.replayPoints[this.replayPointIndex]
+    if (!currentPoint) return
+    this.updateSpeedDisplay(this.getPointVelocity(currentPoint))
+
+    const pointTime = this.parseTimestamp(
+      this.replayManager.getTimestamp(currentPoint),
+    )
+    if (pointTime) {
+      const minute = this.replayManager.minuteOfDay(new Date(pointTime))
+      this.setScrubber(minute)
+      this.updateTimeDisplay(minute, false)
+    }
+
+    this.replayPointsSinceHighlight += passed
+    if (this.replayPointsSinceHighlight >= 5) {
+      this.replayPointsSinceHighlight = 0
+      this.highlightPoint(currentPoint)
+    }
+    this.hideCycleControls()
   },
 }
