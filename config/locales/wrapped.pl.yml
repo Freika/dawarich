@@ -1,0 +1,175 @@
+pl:
+  wrapped:
+    scenes:
+      distance:
+        title: "Przebyty dystans"
+      countries:
+        title: "Kraje"
+        new:
+          one: "1 nowy w tym roku"
+          few: "%{count} nowe w tym roku"
+          many: "%{count} nowych w tym roku"
+          other: "%{count} nowych w tym roku"
+        all_time:
+          one: "1 łącznie"
+          few: "%{count} łącznie"
+          many: "%{count} łącznie"
+          other: "%{count} łącznie"
+      cities:
+        title: "Miasta"
+        new:
+          one: "1 nowe w tym roku"
+          few: "%{count} nowe w tym roku"
+          many: "%{count} nowych w tym roku"
+          other: "%{count} nowych w tym roku"
+        all_time:
+          one: "1 łącznie"
+          few: "%{count} łącznie"
+          many: "%{count} łącznie"
+          other: "%{count} łącznie"
+      busiest_month:
+        title: "Najaktywniejszy miesiąc"
+      transport:
+        title: "Jak się przemieszczasz"
+        mode: "%{mode} %{percentage}%"
+      year_over_year:
+        title: "W porównaniu z %{year}"
+        detail: "Kraje %{countries} · Miasta %{cities}"
+      summary:
+        title: "Twój rok w skrócie"
+        countries:
+          one: "1 kraj"
+          few: "%{count} kraje"
+          many: "%{count} krajów"
+          other: "%{count} krajów"
+        cities:
+          one: "1 miasto"
+          few: "%{count} miasta"
+          many: "%{count} miast"
+          other: "%{count} miast"
+    card:
+      eyebrow: "Mój rok podróży %{year}"
+    show:
+      title: "Twój Wrapped %{year}"
+      back: "Wróć do podsumowania"
+      previous: "Wstecz"
+      next: "Dalej"
+      share: "Udostępnij"
+      download: "Pobierz"
+      share_failed: "Nie udało się przygotować obrazu. Spróbuj ponownie."
+      link_copied: "Link skopiowany"
+      hidden_from_public: "Ukryte na Twojej publicznej karcie. Włącz poniżej, aby to udostępnić."
+      not_enough_data: "Nie ma jeszcze wystarczająco danych na Wrapped. Gdy Twoim punktom zostaną przypisane kraje, Twój rok pojawi się tutaj."
+    panel:
+      title: "Udostępnij swój Wrapped"
+      enabled: "Link publiczny"
+      active_digest: "Podsumowanie roczne ma publiczny link. Każdy, kto go ma, zobaczy te zmiany."
+      unconfirmed: "Nie udało się potwierdzić zmiany. Link może nadal być publiczny. Odśwież stronę, aby sprawdzić ustawienia udostępniania."
+      reload: "Odśwież"
+      enabled_hint: "Każdy, kto ma link, zobaczy publiczną wersję Twojego roku."
+      visibility_heading: "Pokaż na publicznej karcie i stronie"
+      passport_heading: "Tylko w publicznym paszporcie podróżniczym"
+      visibility:
+        map: "Mapa odwiedzonych krajów"
+        distance: "Dystans"
+        counts: "Liczba krajów i miast"
+        transport: "Sposoby przemieszczania się"
+        year_over_year: "Porównanie z poprzednim rokiem"
+        city_names: "Nazwy miast"
+        time_by_country: "Czas w poszczególnych krajach (wymaga mapy)"
+        monthly: "Wykres miesięczny"
+        dates: "Daty na pieczątkach i odznakach"
+        achievements: "Osiągnięcia roku"
+      never_shared: "Punkty i trasy nigdy nie są udostępniane."
+      link_label: "Link"
+      copy_link: "Kopiuj link"
+      sticker_hint: "Dodaj go jako naklejkę z linkiem"
+      link_disabled: "Włącz link publiczny, aby otrzymać adres URL do udostępnienia."
+      new_link: "Nowy link"
+      new_link_confirm: "Utworzyć nowy link? Obecny link i wszystkie naklejki, które go używają, przestaną działać."
+    digests:
+      open_wrapped: "Twój Wrapped"
+      refresh: "Odśwież"
+      never_expires: "Nigdy"
+    public:
+      description: "Rok podróży w pigułce, stworzony w Dawarich."
+      cities_heading: "Odwiedzone miasta"
+      time_by_country_heading: "Czas spędzony w każdym kraju"
+      monthly_heading: "Dystans w poszczególnych miesiącach"
+      month: "Miesiąc"
+      distance: "Dystans"
+      cta_heading: "Stwórz własny Wrapped"
+      cta_body: "Dawarich zamienia historię Twoich lokalizacji w rok, do którego możesz wracać i którym możesz się dzielić."
+      cta_button: "Zacznij na dawarich.app"
+    nudge:
+      reminder: "Coroczne przypomnienie o Wrapped"
+      subject: "Dawarich Wrapped · Twój paszport podróżniczy za rok %{year} jest gotowy"
+      title: "Twój paszport podróżniczy za rok %{year} jest gotowy"
+      content: "Zobacz swój rok podróży."
+      dismiss: "Ukryj tegoroczne zaproszenie"
+      cta: "Otwórz mój paszport podróżniczy"
+      alt: "Twój paszport podróżniczy za rok %{year}"
+      footer: "Dostajesz tę wiadomość, ponieważ roczne podsumowania e-mail są włączone."
+      manage: "Zarządzaj preferencjami e-mail"
+    email:
+      title: "Twój Wrapped %{year} ze szczegółami"
+      intro: "Twój rok w podróży ze wszystkimi szczegółami. Ta wiadomość jest tylko dla Ciebie, dlatego pokazuje też nazwy miast i czas spędzony w każdym miejscu."
+      numbers:
+        heading: "%{year} w liczbach"
+        distance: "Dystans"
+        countries: "Kraje"
+        cities: "Miasta"
+      first_time:
+        heading: "Pierwsze wizyty"
+        countries: "Nowe kraje"
+        cities: "Nowe miasta"
+        more: "+%{count} więcej"
+      time:
+        countries: "Najwięcej czasu, według kraju"
+        cities: "Najwięcej czasu, według miasta"
+      monthly:
+        heading: "Dystans w poszczególnych miesiącach"
+      transport:
+        heading: "Jak się przemieszczasz"
+      year_over_year:
+        heading: "W porównaniu z %{year}"
+      all_time:
+        heading: "Podsumowanie z całego okresu"
+        note: "Ze wszystkich zarejestrowanych lat, nie tylko z tego roku."
+      share:
+        body: "Chcesz podzielić się swoim rokiem? Otwórz Wrapped i wybierz, co będzie publiczne."
+        cta: "Udostępnij mój Wrapped"
+      upsell:
+        title: "Zobacz pełną historię sięgającą dalej niż 12 miesięcy"
+        body: "Twój plan obejmuje ostatnie 12 miesięcy historii. Z pełną historią możesz wrócić do każdego zarejestrowanego roku."
+        cta: "Zobacz plany"
+    passport:
+      achievements: "Osiągnięcia"
+      collection: "Kolekcja"
+      earned: "Zdobyte w %{year} roku"
+      cover_title: "Paszport podróżniczy"
+      open: "Otwórz paszport podróżniczy"
+      mrz_name: "Podroznik"
+      map_spread: "Świat w %{year}"
+      fields:
+        year: "Rok"
+        distance: "Dystans"
+        countries: "Kraje"
+        cities: "Miasta"
+        new_countries: "Pierwsze wjazdy"
+        busiest_month: "Najbardziej aktywny miesiąc"
+      visas: "Wjazdy"
+      first_entry: "Pierwszy wjazd"
+      days:
+        one: "%{count} dzień"
+        few: "%{count} dni"
+        many: "%{count} dni"
+        other: "%{count} dnia"
+      places_hidden: "W tym paszporcie podróżniczym nie ma mapy."
+      log: "Dziennik podróży"
+      by_month: "Według miesięcy"
+      peak: "Szczyt"
+      transport: "Środki transportu"
+      issued: "Wystawiony przez Dawarich na podstawie historii lokalizacji, którą przechowuje jej właściciel."
+      share_page: "Udostępnij stronę"
+      page: "Strona %{number}"

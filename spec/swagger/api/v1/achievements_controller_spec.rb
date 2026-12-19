@@ -16,8 +16,7 @@ RSpec.describe 'Achievements API', type: :request do
     get 'Read lifetime achievement collections' do
       tags 'Achievements'
       produces 'application/json'
-      security [{ bearer_auth: [] }, { api_key: [] }]
-      parameter name: :Authorization, in: :header, type: :string
+      security [{ bearer_auth: [] }]
       response '200', 'Lifetime overview; does not claim or celebrate unlocks' do
         schema '$ref' => '#/components/schemas/AchievementOverview'
         run_test!
@@ -34,8 +33,7 @@ RSpec.describe 'Achievements API', type: :request do
     get 'Browse a continent or country collection' do
       tags 'Achievements'
       produces 'application/json'
-      security [{ bearer_auth: [] }, { api_key: [] }]
-      parameter name: :Authorization, in: :header, type: :string
+      security [{ bearer_auth: [] }]
       parameter name: :q, in: :query, required: false, schema: { type: :string, maxLength: 100 }
       parameter name: :status, in: :query, required: false,
                 schema: { type: :string, enum: %w[all unlocked in_progress locked], default: 'all' }
@@ -61,8 +59,7 @@ RSpec.describe 'Achievements API', type: :request do
       tags 'Achievements'
       consumes 'application/json'
       produces 'application/json'
-      security [{ bearer_auth: [] }, { api_key: [] }]
-      parameter name: :Authorization, in: :header, type: :string
+      security [{ bearer_auth: [] }]
       parameter name: :payload, in: :body, schema: {
         type: :object, required: ['enabled'], properties: { enabled: { type: :boolean } }
       }
@@ -83,8 +80,7 @@ RSpec.describe 'Achievements API', type: :request do
       tags 'Achievements'
       consumes 'application/json'
       produces 'application/json'
-      security [{ bearer_auth: [] }, { api_key: [] }]
-      parameter name: :Authorization, in: :header, type: :string
+      security [{ bearer_auth: [] }]
       parameter name: :payload, in: :body, required: false, schema: {
         type: :object, properties: {
           claim_token: { type: :string, pattern: '^[0-9a-f]{32}$' }, batch_end_id: { type: :integer, minimum: 1 }
@@ -123,8 +119,7 @@ RSpec.describe 'Achievements API', type: :request do
     post 'Acknowledge an unlock for the authenticated account' do
       tags 'Achievements'
       consumes 'application/json'
-      security [{ bearer_auth: [] }, { api_key: [] }]
-      parameter name: :Authorization, in: :header, type: :string
+      security [{ bearer_auth: [] }]
       parameter name: :payload, in: :body, schema: {
         type: :object, required: ['claim_token'],
         properties: { claim_token: { type: :string, pattern: '^[0-9a-f]{32}$' } }
@@ -152,8 +147,7 @@ RSpec.describe 'Achievements API', type: :request do
     post 'Dismiss pending unlocks through the batch boundary' do
       tags 'Achievements'
       consumes 'application/json'
-      security [{ bearer_auth: [] }, { api_key: [] }]
-      parameter name: :Authorization, in: :header, type: :string
+      security [{ bearer_auth: [] }]
       parameter name: :payload, in: :body, schema: {
         type: :object, required: ['batch_end_id'], properties: { batch_end_id: { type: :integer, minimum: 1 } }
       }

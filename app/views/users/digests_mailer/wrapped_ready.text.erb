@@ -1,0 +1,7 @@
+<%= t('wrapped.nudge.title', year: @digest.year) %>
+
+<%= render 'users/digests_mailer/passport_invitation' %>
+
+─────────────────────────────────────────
+<%= t('wrapped.nudge.footer') %>
+<%= t('wrapped.nudge.manage') %>: <%= settings_general_index_url(anchor: 'email-digests') %>

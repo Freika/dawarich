@@ -10,7 +10,7 @@ module Insights
   # - home: tracked, with visits only at the Home of that date and no movement;
   # - out: tracked otherwise (a visit elsewhere, or any track);
   # - untracked: everything else.
-  # Hours: visits at home, visits at other places, time in tracks, and the rest.
+  # Hours: visits at home, visits elsewhere, moving tracks, then untracked time, in that order.
   # A visit or track counts toward the day it starts on.
   class TimeShares
     Result = Struct.new(:days, :hours, keyword_init: true)
@@ -54,14 +54,16 @@ module Insights
     end
 
     def hours(total, range)
-      spent = Hash.new(0.0)
-      visits(range).each do |place_id, started, ended|
-        spent[home?(place_id, started.to_date) ? :home : :places] += (ended - started) / 3600.0
-      end
-      spent[:moving] = tracks(range).sum { |started, ended| (ended - started) / 3600.0 }
-      known = spent.values.sum
-      { home: spent[:home].round(1), places: spent[:places].round(1), moving: spent[:moving].round(1),
-        no_data: [total - known, 0].max.round(1) }
+      at_home, elsewhere = visits(range).partition { |place_id, started, _ended| home?(place_id, started.to_date) }
+                                        .map { |group| group.map { |_place_id, started, ended| [started, ended] } }
+      moving_tracks = tracks(range).filter_map { |started, ended, mode| [started, ended] unless mode == 'stationary' }
+
+      home = Timeline::TimeSpans.seconds(at_home) / 3600.0
+      stays = Timeline::TimeSpans.seconds(at_home + elsewhere) / 3600.0
+      covered = Timeline::TimeSpans.seconds(at_home + elsewhere + moving_tracks) / 3600.0
+
+      { home: home.round(1), places: (stays - home).round(1), moving: (covered - stays).round(1),
+        no_data: [total - covered, 0].max.round(1) }
     end
 
     def visits(range)
@@ -70,7 +72,7 @@ module Insights
     end
 
     def tracks(range)
-      @tracks ||= user.scoped_tracks.where(start_at: range).pluck(:start_at, :end_at)
+      @tracks ||= user.scoped_tracks.where(start_at: range).pluck(:start_at, :end_at, :dominant_mode)
     end
 
     def trips(range)

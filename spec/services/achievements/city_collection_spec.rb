@@ -54,6 +54,54 @@ RSpec.describe 'City collectible exploration' do
     expect(Achievements::CollectionState.find_by!(user: user)).not_to be_current
   end
 
+  it 'lets city cards lag new points until the exploration refresh window has passed' do
+    user.achievement_city_selections.create!(territory_code: 'city_test')
+    add_point(timestamp: 100)
+    calculate
+    add_point(timestamp: 200, lon: 13.39)
+
+    expect { calculate }.not_to change(Exploration::Snapshot, :count)
+    travel(Exploration::State::REFRESH_INTERVAL + 1.minute) do
+      expect { calculate }.to change(Exploration::Snapshot, :count).by(1)
+      expect(Achievements::CollectionState.find_by!(user: user)).to be_current
+    end
+  end
+
+  it 'marks city cards stale when a later exploration rebuild publishes a newer snapshot' do
+    user.achievement_city_selections.create!(territory_code: 'city_test')
+    add_point(timestamp: 100)
+    calculate
+    add_point(timestamp: 200, lon: 13.39)
+    lagging = calculate
+    expect(Achievements::CollectionState.find_by!(user: user)).to be_current
+
+    travel(Exploration::State::REFRESH_INTERVAL + 1.minute) do
+      Exploration::RebuildJob.perform_now(user.id)
+      expect(Achievements::CollectionState.find_by!(user: user)).not_to be_current
+      expect(calculate.data['snapshot_id']).not_to eq(lagging.data['snapshot_id'])
+    end
+  end
+
+  it 'does not publish city cards measured on a snapshot that was replaced during the check' do
+    user.achievement_city_selections.create!(territory_code: 'city_test')
+    add_point(timestamp: 100)
+    calculate
+    add_point(timestamp: 200, lon: 13.39)
+    rebuilt = false
+    allow(Exploration::FlightEvidence).to receive(:anchor!).and_wrap_original do |method, *args|
+      unless rebuilt
+        rebuilt = true
+        Exploration::Rebuild.new(user).call # an earlier rebuild publishes while the check runs
+      end
+      method.call(*args)
+    end
+
+    calculate
+
+    expect(rebuilt).to be(true)
+    expect(Achievements::CollectionState.find_by!(user: user)).not_to be_current
+  end
+
   it 'queues another calculation when the first city is selected during a running one' do
     add_point(timestamp: 100)
     Achievements::CollectionChecker.new(user, notify: false).call
@@ -74,10 +122,10 @@ RSpec.describe 'City collectible exploration' do
     add_point(timestamp: 200)
     calculate
     add_point(timestamp: 100)
-    card = calculate
+    card = travel(Exploration::State::REFRESH_INTERVAL + 1.minute) { calculate }
     expect(Exploration::Opening.find_by!(snapshot_id: card.data['snapshot_id']).first_timestamp).to eq(100)
     user.points.delete_all
-    expect(calculate.data['progress']).to eq(0)
+    expect(travel(2 * (Exploration::State::REFRESH_INTERVAL + 1.minute)) { calculate }.data['progress']).to eq(0)
   end
 
   it 'does not award a city level from future-only observations' do
@@ -111,6 +159,25 @@ RSpec.describe 'City collectible exploration' do
     cell_area = connection.select_value('SELECT ST_Area(geom::geography) FROM exploration_cells LIMIT 1').to_f
     expect(card.data['opened_area']).to be < cell_area
     expect(Achievements::CityArtwork.new(card).call[:unvisited_path]).to be_present
+  end
+
+  it 'limits a shared passport mosaic to cells first opened in its year' do
+    user.achievement_city_selections.create!(territory_code: 'city_test', share_mosaic: true)
+    add_point(timestamp: Time.utc(2025, 6, 1).to_i)
+    original = Achievements::CityArtwork.new(calculate, public: true).call
+    add_point(timestamp: Time.utc(2026, 1, 2).to_i, lon: 13.39)
+    add_point(timestamp: Time.utc(2024, 12, 1).to_i, lon: 13.32)
+
+    travel(Exploration::State::REFRESH_INTERVAL + 1.minute) do
+      card = calculate
+      # This synthetic territory is too large for a single cell to earn the first level.
+      card.update!(level: 1, data: card.data.merge('levels' => { '1' => '2025-06-01T00:00:00Z' }))
+      expect(Achievements::CityArtwork.new(card, public: true).call).not_to eq(original)
+
+      visibility = { 'achievements' => true, 'map' => true, 'city_names' => true }
+      awards = Users::Digests::Wrapped::Awards.new(user, 2025, visibility:).call
+      expect(awards[:featured][:shape]).to eq(original)
+    end
   end
 
   it 'shares a generic silhouette by default and masks both mosaic and progress when opted in' do

@@ -4,9 +4,8 @@ import { LoadingCounter } from "maps_maplibre/utils/loading_counter"
 import { visitsToGeoJSON } from "maps_maplibre/utils/visit_features"
 
 export class DataLoader {
-  constructor(api, apiKey, settings = {}) {
+  constructor(api, settings = {}) {
     this.api = api
-    this.apiKey = apiKey
     this.settings = settings
   }
 
@@ -235,8 +234,8 @@ export class DataLoader {
             photo.longitude !== 0,
         )
         .map((photo) => {
-          // Construct thumbnail URL
-          const thumbnailUrl = `/api/v1/photos/${photo.id}/thumbnail.jpg?api_key=${this.apiKey}&source=${photo.source}`
+          // The image request carries the session cookie; no key in the URL
+          const thumbnailUrl = `/api/v1/photos/${photo.id}/thumbnail.jpg?source=${photo.source}`
 
           return {
             type: "Feature",

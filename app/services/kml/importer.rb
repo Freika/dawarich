@@ -15,6 +15,7 @@ class Kml::Importer
     @import = import
     @user_id = user_id
     @file_path = file_path
+    @inserted_count = 0
   end
 
   BATCH_SIZE = 1000
@@ -58,7 +59,8 @@ class Kml::Importer
 
   def flush(batch)
     inserted = bulk_insert_points(batch)
-    broadcast_import_progress(import, inserted)
+    @inserted_count += inserted
+    broadcast_import_progress(import, @inserted_count)
     inserted
   end
 

@@ -35,7 +35,8 @@ class Trips::Photos
   def photo_thumbnail(asset)
     {
       id: asset[:id],
-      url: "/api/v1/photos/#{asset[:id]}/thumbnail.jpg?api_key=#{user.api_key}&source=#{asset[:source]}",
+      # The trip page's <img> request carries the sign-in session cookie.
+      url: "/api/v1/photos/#{asset[:id]}/thumbnail.jpg?source=#{asset[:source]}",
       source: asset[:source],
       orientation: asset[:orientation],
       taken_at: asset[:capturedAt] || asset[:localDateTime]

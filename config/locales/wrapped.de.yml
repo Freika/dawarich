@@ -1,0 +1,161 @@
+de:
+  wrapped:
+    scenes:
+      distance:
+        title: "Zurückgelegte Strecke"
+      countries:
+        title: "Länder"
+        new:
+          one: "1 neu in diesem Jahr"
+          other: "%{count} neu in diesem Jahr"
+        all_time:
+          one: "1 insgesamt"
+          other: "%{count} insgesamt"
+      cities:
+        title: "Städte"
+        new:
+          one: "1 neu in diesem Jahr"
+          other: "%{count} neu in diesem Jahr"
+        all_time:
+          one: "1 insgesamt"
+          other: "%{count} insgesamt"
+      busiest_month:
+        title: "Aktivster Monat"
+      transport:
+        title: "So warst du unterwegs"
+        mode: "%{mode} %{percentage}%"
+      year_over_year:
+        title: "Im Vergleich zu %{year}"
+        detail: "Länder %{countries} · Städte %{cities}"
+      summary:
+        title: "Dein Jahr in Kürze"
+        countries:
+          one: "1 Land"
+          other: "%{count} Länder"
+        cities:
+          one: "1 Stadt"
+          other: "%{count} Städte"
+    card:
+      eyebrow: "Mein Reisejahr %{year}"
+    show:
+      title: "Dein Wrapped %{year}"
+      back: "Zurück zum Rückblick"
+      previous: "Zurück"
+      next: "Weiter"
+      share: "Teilen"
+      download: "Herunterladen"
+      share_failed: "Das Bild konnte nicht erstellt werden. Bitte versuche es erneut."
+      link_copied: "Link kopiert"
+      hidden_from_public: "Auf deiner öffentlichen Karte ausgeblendet. Schalte es unten ein, um es zu teilen."
+      not_enough_data: "Für ein Wrapped gibt es noch nicht genug Daten. Sobald deinen Punkten Länder zugeordnet sind, erscheint dein Jahr hier."
+    panel:
+      title: "Dein Wrapped teilen"
+      enabled: "Öffentlicher Link"
+      active_digest: "Dein Jahresrückblick hat einen öffentlichen Link. Alle mit diesem Link sehen deine Änderungen."
+      unconfirmed: "Die Änderung konnte nicht bestätigt werden. Der Link ist möglicherweise noch öffentlich. Lade die Seite neu, um die Freigabe zu prüfen."
+      reload: "Neu laden"
+      enabled_hint: "Alle mit dem Link sehen die öffentliche Version deines Jahres."
+      visibility_heading: "Auf der öffentlichen Karte und Seite zeigen"
+      passport_heading: "Nur im öffentlichen Dawarich-Reisepass"
+      visibility:
+        map: "Karte der besuchten Länder"
+        distance: "Strecke"
+        counts: "Anzahl der Länder und Städte"
+        transport: "So warst du unterwegs"
+        year_over_year: "Vergleich mit dem Vorjahr"
+        city_names: "Städtenamen"
+        time_by_country: "Zeit pro Land (Karte erforderlich)"
+        monthly: "Monatsdiagramm"
+        dates: "Daten auf Stempeln und Auszeichnungen"
+        achievements: "Erfolge des Jahres"
+      never_shared: "Punkte und Tracks werden nie geteilt."
+      link_label: "Link"
+      copy_link: "Link kopieren"
+      sticker_hint: "Füge ihn als Link-Sticker hinzu"
+      link_disabled: "Schalte den öffentlichen Link ein, um eine teilbare URL zu erhalten."
+      new_link: "Neuer Link"
+      new_link_confirm: "Neuen Link erstellen? Der aktuelle Link und alle Sticker damit funktionieren dann nicht mehr."
+    digests:
+      open_wrapped: "Dein Wrapped"
+      refresh: "Aktualisieren"
+      never_expires: "Nie"
+    public:
+      description: "Ein Reisejahr auf einen Blick, erstellt mit Dawarich."
+      cities_heading: "Besuchte Städte"
+      time_by_country_heading: "Verbrachte Zeit pro Land"
+      monthly_heading: "Strecke pro Monat"
+      month: "Monat"
+      distance: "Strecke"
+      cta_heading: "Erstelle dein eigenes Wrapped"
+      cta_body: "Dawarich macht aus deinem Standortverlauf ein Jahr, auf das du zurückblicken und das du teilen kannst."
+      cta_button: "Auf dawarich.app starten"
+    nudge:
+      reminder: "Jährliche Erinnerung an Wrapped"
+      subject: "Dawarich Wrapped · Dein Reisejahr %{year} als Reisepass"
+      title: "Dein Dawarich-Reisepass für %{year} ist fertig"
+      content: "Wirf einen Blick auf dein Reisejahr."
+      dismiss: "Einladung für dieses Reisejahr ausblenden"
+      cta: "Meinen Dawarich-Reisepass öffnen"
+      alt: "Dein Dawarich-Reisepass für %{year}"
+      footer: "Du erhältst diese E-Mail, weil die jährlichen Zusammenfassungen aktiviert sind."
+      manage: "E-Mail-Einstellungen verwalten"
+    email:
+      title: "Dein Wrapped %{year} im Detail"
+      intro: "Dein Reisejahr mit allen Details. Diese E-Mail ist nur für dich, deshalb zeigt sie auch Städtenamen und die Zeit, die du an jedem Ort verbracht hast."
+      numbers:
+        heading: "%{year} in Zahlen"
+        distance: "Entfernung"
+        countries: "Länder"
+        cities: "Städte"
+      first_time:
+        heading: "Erstbesuche"
+        countries: "Neue Länder"
+        cities: "Neue Städte"
+        more: "+%{count} weitere"
+      time:
+        countries: "Meiste Zeit, nach Land"
+        cities: "Meiste Zeit, nach Stadt"
+      monthly:
+        heading: "Entfernung pro Monat"
+      transport:
+        heading: "Wie du unterwegs warst"
+      year_over_year:
+        heading: "Im Vergleich zu %{year}"
+      all_time:
+        heading: "Gesamtwerte aller Zeiten"
+        note: "Über alle Jahre, die du aufgezeichnet hast, nicht nur dieses."
+      share:
+        body: "Möchtest du dein Jahr teilen? Öffne dein Wrapped und wähle, was öffentlich sichtbar wird."
+        cta: "Mein Wrapped teilen"
+      upsell:
+        title: "Sieh deinen gesamten Verlauf über 12 Monate hinaus"
+        body: "Dein Tarif deckt die letzten 12 Monate deines Verlaufs ab. Mit dem vollständigen Verlauf kannst du auf jedes Jahr zurückblicken, das du aufgezeichnet hast."
+        cta: "Tarife ansehen"
+    passport:
+      achievements: "Erfolge"
+      collection: "Sammlung"
+      earned: "Im Jahr %{year} verdient"
+      cover_title: "Dawarich-Reisepass"
+      open: "Dawarich-Reisepass öffnen"
+      mrz_name: "Reisende"
+      map_spread: "Die Welt %{year}"
+      fields:
+        year: "Jahr"
+        distance: "Strecke"
+        countries: "Länder"
+        cities: "Städte"
+        new_countries: "Ersteinreisen"
+        busiest_month: "Aktivster Monat"
+      visas: "Einreisen"
+      first_entry: "Ersteinreise"
+      days:
+        one: "%{count} Tag"
+        other: "%{count} Tage"
+      places_hidden: "Dieser Dawarich-Reisepass enthält keine Karte."
+      log: "Reisetagebuch"
+      by_month: "Nach Monaten"
+      peak: "Spitze"
+      transport: "Verkehrsmittel"
+      issued: "Ausgestellt von Dawarich aus einem Standortverlauf, den sein Besitzer selbst verwahrt."
+      share_page: "Seite teilen"
+      page: "Seite %{number}"

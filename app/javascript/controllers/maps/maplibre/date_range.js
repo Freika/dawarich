@@ -1,7 +1,7 @@
+import { DateManager } from "controllers/maps/maplibre/date_manager"
 import { anomaliesVisible } from "maps_maplibre/utils/layer_dependencies"
 import { parseTimestamp } from "maps_maplibre/utils/realtime_date_filter"
 import { SettingsManager } from "maps_maplibre/utils/settings_manager"
-import { DateManager } from "./date_manager"
 
 /**
  * The map's selected date range. The range itself stays in the controller's

@@ -1,7 +1,7 @@
-<%# locals: (name:, rarity:, map_lat:, map_lon:, map_zoom:, marker_lat: nil, marker_lon: nil, description: nil, flavor: nil, place: nil, size: :md, percent: 0, completed: false, locked: false, earned_label: nil, celebrate: false, reveal_delay: 0.1, modal: false, share: nil, silhouette: nil, geography_key: nil, metric_label: nil) %>
+<%# locals: (name:, rarity:, map_lat: nil, map_lon: nil, map_zoom: nil, marker_lat: nil, marker_lon: nil, description: nil, flavor: nil, place: nil, size: :md, percent: 0, completed: false, locked: false, earned_label: nil, earned_on: nil, celebrate: false, reveal_delay: 0.1, modal: false, share: nil, silhouette: nil, geography_key: nil, metric_label: nil) %>
 <% actions = locked ? '' : 'pointermove->achievement-card#move pointerleave->achievement-card#leave'
    actions += ' click->card-modal#open keydown->card-modal#openOnKey' if modal
-   status = earned_label.presence || t("achievements.cards.status.#{locked ? 'locked' : (completed ? 'unlocked' : 'in_progress')}")
+   status = earned_label.presence || earned_on&.strftime('%d.%m.%Y') || t("achievements.cards.status.#{locked ? 'locked' : (completed ? 'unlocked' : 'in_progress')}")
    metric = metric_label.presence || (completed ? t('achievements.cards.metric.explored') : (locked ? t('achievements.cards.metric.not_yet_explored') : t('achievements.cards.metric.percent_explored', percent: percent)))
    status = t('achievements.cards.status.in_progress') if status == metric && !completed && !locked
    rarity_label = t("achievements.cards.rarity.#{rarity.downcase}") %>
@@ -35,7 +35,14 @@
       <div class="meta-row">
         <div class="metric"><%= icon 'map-pin' %><span><%= metric %></span></div>
         <span class="meta-divider" aria-hidden="true"></span>
-        <div class="earned"><%= icon(locked ? 'lock' : (completed ? 'calendar' : 'clock')) %><span><%= status %></span></div>
+        <div class="earned">
+          <%= icon(locked ? 'lock' : (completed ? 'calendar' : 'clock')) %>
+          <% if earned_on %>
+            <time datetime="<%= earned_on.iso8601 %>"><%= status %></time>
+          <% else %>
+            <span><%= status %></span>
+          <% end %>
+        </div>
       </div>
       <% if !locked && !completed && percent.positive? %>
         <div class="spectral-progress" role="progressbar" aria-label="<%= t('achievements.cards.progress_label') %>" aria-valuenow="<%= percent %>" aria-valuemin="0" aria-valuemax="100"><span style="width: <%= percent.clamp(0, 100) %>%"></span></div>

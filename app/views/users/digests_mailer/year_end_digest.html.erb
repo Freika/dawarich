@@ -1,68 +1,145 @@
-<% pre_style = 'white-space: pre; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; line-height: 1.25; font-size: 13px; background: #fff; padding: 16px; border-radius: 6px; border: 1px solid #e5e5e5; overflow-x: auto; margin: 0 0 1em 0;' %>
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-           max-width: 600px; margin: 0 auto; padding: 20px;
-           color: #1a1a1a; background: #fafafa; }
-    pre.ascii { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-                line-height: 1.25; font-size: 13px; white-space: pre;
-                background: #fff; padding: 16px; border-radius: 6px;
-                border: 1px solid #e5e5e5; overflow-x: auto; }
-    h1, h2 { color: #1a1a1a; }
-    .meta { color: #666; font-size: 14px; }
-    .footer { color: #888; font-size: 12px; margin-top: 32px;
-              border-top: 1px solid #e5e5e5; padding-top: 16px; }
-  </style>
-</head>
-<body>
-  <h1><%= t('.year_in_review_title', year: @digest.year) %></h1>
-  <p class="meta"><%= t('.year_at_a_glance', year: @digest.year) %></p>
+<% first_time = wrapped_email_first_time(@digest) %>
+<% month_rows = wrapped_email_month_rows(@digest, @distance_unit) %>
+<% yoy_rows = wrapped_email_year_over_year_rows(@digest) %>
+<% all_time_rows = wrapped_email_all_time_rows(@digest, @distance_unit) %>
+<% value_style = 'font-size: 26px; line-height: 1.2; font-weight: 700; color: #1a1a1a; word-break: break-word; overflow-wrap: anywhere;' %>
+<% label_style = 'font-size: 13px; line-height: 1.4; color: #6b7280; padding-top: 2px; word-break: break-word; overflow-wrap: anywhere;' %>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; background-color: #fafafa;">
+  <tr>
+    <td align="center" style="padding: 16px 8px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width: 100%; max-width: 600px; background-color: #ffffff; border-radius: 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1a1a1a; text-align: left;">
+        <tr>
+          <td style="padding: 28px 24px 0 24px; word-break: break-word; overflow-wrap: anywhere;">
+            <h1 style="margin: 0 0 8px 0; font-size: 24px; line-height: 1.3; color: #1a1a1a;"><%= t('wrapped.email.title', year: @digest.year) %></h1>
+            <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #4b5563;"><%= t('wrapped.email.intro') %></p>
+          </td>
+        </tr>
 
-  <h2><%= t('.the_numbers') %></h2>
-  <pre class="ascii" style="<%= pre_style %>">
-<%= t('.distance') %>       <%= distance_with_unit(@digest.distance, @distance_unit) %>
-<%= t('.countries') %>      <%= @digest.all_time_stats.to_h['total_countries'] %>
-<%= t('.cities') %>         <%= @digest.all_time_stats.to_h['total_cities'] %>
-</pre>
+        <% if @wrapped_url %>
+          <tr>
+            <td align="center" style="padding: 20px 24px 0;">
+              <%= render 'users/digests_mailer/passport_invitation' %>
+            </td>
+          </tr>
+        <% end %>
 
-  <% if @daily_values.any? %>
-    <h2><%= t('.activity_heatmap') %></h2>
-    <pre class="ascii" style="<%= pre_style %>"><%= ascii_year_heatmap(@daily_values, start_date: Date.new(@digest.year, 1, 1)) %>
+        <%= render layout: 'users/digests_mailer/wrapped_section', locals: { block: 'numbers', heading: t('wrapped.email.numbers.heading', year: @digest.year) } do %>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%;">
+            <tr>
+              <td colspan="2" style="padding-bottom: 16px;">
+                <div style="<%= value_style %>"><%= distance_with_unit(@digest.distance, @distance_unit) %></div>
+                <div style="<%= label_style %>"><%= t('wrapped.email.numbers.distance') %></div>
+              </td>
+            </tr>
+            <tr>
+              <td width="50%" valign="top" style="padding-right: 8px;">
+                <div style="<%= value_style %>"><%= number_with_delimiter(@digest.wrapped_countries_count) %></div>
+                <div style="<%= label_style %>"><%= t('wrapped.email.numbers.countries') %></div>
+              </td>
+              <td width="50%" valign="top" style="padding-left: 8px;">
+                <div style="<%= value_style %>"><%= number_with_delimiter(@digest.cities_count) %></div>
+                <div style="<%= label_style %>"><%= t('wrapped.email.numbers.cities') %></div>
+              </td>
+            </tr>
+          </table>
+        <% end %>
 
-<%= t('.none_light_moderate_high_peak') %></pre>
-  <% end %>
+        <% if first_time.any? %>
+          <%= render layout: 'users/digests_mailer/wrapped_section', locals: { block: 'first-time', heading: t('wrapped.email.first_time.heading') } do %>
+            <% first_time.each do |label, names| %>
+              <p style="margin: 0 0 8px 0; font-size: 15px; line-height: 1.5;"><strong><%= label %>:</strong> <%= names %></p>
+            <% end %>
+          <% end %>
+        <% end %>
 
-  <h2><%= t('.monthly_distance') %></h2>
-  <pre class="ascii" style="<%= pre_style %>"><%= ascii_hbar(
-      (1..12).map { |m| @monthly_distances[m.to_s].to_f.round },
-      labels: I18n.t('date.abbr_month_names').compact,
-      width: 24,
-      suffix: " #{@distance_unit}"
-    ) %></pre>
+        <% if @top_countries.any? %>
+          <%= render layout: 'users/digests_mailer/wrapped_section', locals: { block: 'top-countries', heading: t('wrapped.email.time.countries') } do %>
+            <%= render 'users/digests_mailer/wrapped_rows', rows: wrapped_email_time_rows(@top_countries) %>
+          <% end %>
+        <% end %>
 
-  <% if @top_countries.any? %>
-    <h2><%= t('.top_countries') %></h2>
-    <pre class="ascii" style="<%= pre_style %>"><%= ascii_ranked_list(@top_countries.first(5), value_key: 'minutes', label_key: 'name', width: 20, format: ->(m) { "#{(m.to_f / 60).round}h" }) %></pre>
-  <% end %>
+        <% if @top_cities.any? %>
+          <%= render layout: 'users/digests_mailer/wrapped_section', locals: { block: 'top-cities', heading: t('wrapped.email.time.cities') } do %>
+            <%= render 'users/digests_mailer/wrapped_rows', rows: wrapped_email_time_rows(@top_cities) %>
+          <% end %>
+        <% end %>
 
-  <% if @digest.year_over_year.to_h['distance_change_percent'].present? %>
-    <h2><%= t('.vs_previous_year') %></h2>
-    <pre class="ascii" style="<%= pre_style %>"><%= t('.distance') %>  <%= ascii_trend_from_pct(@digest.distance, @digest.year_over_year['distance_change_percent']) %>
-</pre>
-  <% end %>
+        <% if month_rows.any? %>
+          <%= render layout: 'users/digests_mailer/wrapped_section', locals: { block: 'monthly', heading: t('wrapped.email.monthly.heading') } do %>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: collapse;">
+              <% month_rows.each do |label, value, percent| %>
+                <tr>
+                  <td width="36" style="padding: 4px 8px 4px 0; font-size: 13px; line-height: 1.4; color: #6b7280;"><%= label %></td>
+                  <td style="padding: 4px 0;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%;">
+                      <tr>
+                        <% if percent.positive? %>
+                          <td width="<%= percent %>%" bgcolor="#4f6bed" style="width: <%= percent %>%; background-color: #4f6bed; border-radius: 3px; height: 10px; font-size: 0; line-height: 0;">&nbsp;</td>
+                        <% end %>
+                        <td style="font-size: 0; line-height: 0;">&nbsp;</td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td width="84" align="right" style="padding: 4px 0 4px 8px; font-size: 13px; line-height: 1.4; white-space: nowrap;"><%= value %></td>
+                </tr>
+              <% end %>
+            </table>
+          <% end %>
+        <% end %>
 
-  <p><a href="<%= insights_url %>"><%= t('.view_full_insights_rarr') %></a></p>
+        <% if @transport_modes.any? %>
+          <%= render layout: 'users/digests_mailer/wrapped_section', locals: { block: 'transport', heading: t('wrapped.email.transport.heading') } do %>
+            <%= render 'users/digests_mailer/wrapped_rows', rows: @transport_modes.map { |label, percentage| [label, "#{percentage}%"] } %>
+          <% end %>
+        <% end %>
 
-  <% if @digest.sharing_uuid.present? %>
-    <p><a href="<%= shared_users_digest_url(uuid: @digest.sharing_uuid) %>"><%= t('.share_your_year_rarr') %></a></p>
-  <% end %>
+        <% if yoy_rows.any? %>
+          <%= render layout: 'users/digests_mailer/wrapped_section', locals: { block: 'year-over-year', heading: t('wrapped.email.year_over_year.heading', year: @digest.previous_year) } do %>
+            <%= render 'users/digests_mailer/wrapped_rows', rows: yoy_rows %>
+          <% end %>
+        <% end %>
 
-  <div class="footer">
-    <%= t('.you_re_receiving_this_because_yearly_digest_emails_are_on') %>
-    <a href="<%= settings_general_index_url(anchor: 'email-digests') %>"><%= t('.manage_email_preferences') %></a>.
-  </div>
-</body>
-</html>
+        <% if all_time_rows.any? %>
+          <%= render layout: 'users/digests_mailer/wrapped_section', locals: { block: 'all-time', heading: t('wrapped.email.all_time.heading') } do %>
+            <p style="margin: 0 0 8px 0; font-size: 13px; line-height: 1.5; color: #6b7280;"><%= t('wrapped.email.all_time.note') %></p>
+            <%= render 'users/digests_mailer/wrapped_rows', rows: all_time_rows %>
+          <% end %>
+        <% end %>
+
+        <% if @wrapped_url %>
+          <tr>
+            <td data-block="share" align="center" style="padding: 32px 24px 0 24px; word-break: break-word; overflow-wrap: anywhere;">
+              <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.5; color: #4b5563;"><%= t('wrapped.email.share.body') %></p>
+              <a href="<%= @wrapped_url %>" style="display: inline-block; padding: 12px 24px; background-color: #1a1a1a; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;"><%= t('wrapped.email.share.cta') %></a>
+            </td>
+          </tr>
+        <% end %>
+
+        <% if @upgrade_url.present? %>
+          <tr>
+            <td data-block="upsell" style="padding: 32px 24px 0 24px; word-break: break-word; overflow-wrap: anywhere;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; background-color: #f3f4f6; border-radius: 8px;">
+                <tr>
+                  <td style="padding: 20px; word-break: break-word; overflow-wrap: anywhere;">
+                    <h2 style="margin: 0 0 8px 0; font-size: 17px; line-height: 1.4; color: #1a1a1a;"><%= t('wrapped.email.upsell.title') %></h2>
+                    <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.5; color: #4b5563;"><%= t('wrapped.email.upsell.body') %></p>
+                    <a href="<%= @upgrade_url %>" style="display: inline-block; padding: 10px 20px; background-color: #4f6bed; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 15px;"><%= t('wrapped.email.upsell.cta') %></a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        <% end %>
+
+        <tr>
+          <td style="padding: 32px 24px 28px 24px;">
+            <p style="margin: 0; padding-top: 16px; border-top: 1px solid #e5e5e5; color: #888888; font-size: 12px; line-height: 1.5; word-break: break-word; overflow-wrap: anywhere;">
+              <%= t('wrapped.nudge.footer') %>
+              <a href="<%= settings_general_index_url(anchor: 'email-digests') %>" style="color: #888888;"><%= t('wrapped.nudge.manage') %></a>.
+            </p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>

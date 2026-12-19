@@ -20,7 +20,7 @@ export default class extends Controller {
   static values = {
     tilesUrl: String,
     bounds: Array,
-    apiKey: String,
+    cacheScope: String,
     lines: String,
     linesUrl: String,
     plan: String,
@@ -31,16 +31,12 @@ export default class extends Controller {
   }
 
   async connect() {
-    this.map = await MapInitializer.initialize(
-      this.element,
-      {
-        mapStyle: this.mapStyleValue,
-        center: [0, 0],
-        zoom: 2,
-        showControls: this.interactiveValue,
-      },
-      this.apiKeyValue || null,
-    )
+    this.map = await MapInitializer.initialize(this.element, {
+      mapStyle: this.mapStyleValue,
+      center: [0, 0],
+      zoom: 2,
+      showControls: this.interactiveValue,
+    })
 
     if (!this.interactiveValue) {
       this.map.dragPan.disable()
@@ -107,7 +103,7 @@ export default class extends Controller {
 
     let extent
     try {
-      extent = await new ApiClient(this.apiKeyValue).fetchHistoryBounds({
+      extent = await new ApiClient().fetchHistoryBounds({
         start_at: startAt,
         end_at: endAt,
       })
@@ -120,6 +116,7 @@ export default class extends Controller {
     const params = new URLSearchParams({ start_at: startAt, end_at: endAt })
     if (this.privacyZonesFingerprintValue)
       params.set("pz", this.privacyZonesFingerprintValue)
+    if (this.cacheScopeValue) params.set("u", this.cacheScopeValue)
     const tiles = [
       `/api/v1/tiles/tracks/{z}/{x}/{y}.mvt?${params}`,
       "tracks",

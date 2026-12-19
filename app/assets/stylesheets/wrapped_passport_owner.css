@@ -1,0 +1,119 @@
+/* Owner view: the passport next to its share desk. */
+.pp-owner {
+  display: grid;
+  gap: 2rem;
+  max-width: 64rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 auto;
+}
+
+.pp-owner__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.pp-owner__title {
+  font: 400 clamp(1.5rem, 3vw, 2rem)/1.2 var(--pp-serif);
+  color: var(--pp-foil-light);
+  min-width: 0;
+}
+
+.pp-owner__back {
+  color: #e3d6c3;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.pp-share-desk {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.pp-share-pages {
+  display: grid;
+  gap: 0.6rem;
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(214 177 96 / 0.25);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+}
+
+.pp-share-pages__title {
+  font: 400 1.65rem/1.2 var(--pp-serif);
+  color: var(--pp-foil-light);
+}
+
+.pp-share-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid rgb(214 177 96 / 0.14);
+}
+
+.pp-share-row__title {
+  font-size: 0.8rem;
+  color: #c7b9a6;
+  overflow-wrap: anywhere;
+}
+.pp-share-row__value {
+  font-family: var(--pp-display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  color: #f7ecdb;
+  overflow-wrap: anywhere;
+}
+
+.pp-share-row > [id^="wrapped-actions-"] {
+  margin-top: 0;
+  justify-content: flex-end;
+}
+
+.pp-share-desk > [data-testid="wrapped-share-panel"] {
+  margin-top: 0;
+  --b1: 97% 0.016 85;
+  --b2: 96% 0.016 85;
+  --bc: 30% 0.04 223;
+  --p: 42% 0.08 235;
+  --pc: 98% 0.01 85;
+  color: var(--pp-ink);
+  background: var(--pp-paper);
+}
+
+.pp-share-desk .card-title { font: 400 1.65rem/1.2 var(--pp-serif); }
+.pp-share-row > [id^="wrapped-actions-"] p { color: #d7cebd; }
+
+/* App controls on the share desk take the passport's foil instead of the app accent. */
+.pp-share-desk {
+  --p: 78% 0.105 84;
+  --pc: 24% 0.04 208;
+}
+.pp-share-row .btn-primary { color: var(--pp-cover-deep); }
+.pp-share-row .btn-ghost {
+  padding-inline: 0.4rem;
+  color: var(--pp-foil-light);
+  font-weight: 500;
+}
+
+.pp-share-row .btn-ghost:hover {
+  background: rgb(255 255 255 / 0.09);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.pp-share-row .btn svg { width: 1.1rem; height: 1.1rem; }
+
+@media (max-width: 640px) {
+  .pp-share-row {
+    grid-template-columns: 1fr;
+  }
+  .pp-share-row > [id^="wrapped-actions-"] {
+    justify-content: flex-start;
+  }
+}

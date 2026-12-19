@@ -11,7 +11,7 @@ const source = (
     "utf8",
   )
 ).replace(
-  'import BaseController from "./base_controller"',
+  'import BaseController from "controllers/base_controller"',
   "class BaseController {}",
 )
 const { default: ImportsController } = await import(

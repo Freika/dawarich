@@ -1,9 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
 import { DirectUpload } from "@rails/activestorage"
+import Flash from "controllers/flash_controller"
 import { translate } from "i18n"
 import { queueAnalyticsEvent } from "services/analytics_event"
 import { shouldZip, zipSingleFile } from "services/zip_file"
-import Flash from "./flash_controller"
 
 const MAX_FILE_SIZE = 11 * 1024 * 1024 // 11MB
 const VALID_ZIP_TYPES = ["application/zip", "application/x-zip-compressed"]

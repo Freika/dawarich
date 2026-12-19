@@ -1,4 +1,4 @@
-import { VectorTileLayer } from "./base_layer"
+import { VectorTileLayer } from "maps_maplibre/layers/base_layer"
 
 /**
  * Vector-tile line layer for canonical backend Tracks.

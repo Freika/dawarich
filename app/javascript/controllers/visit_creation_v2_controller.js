@@ -23,7 +23,6 @@ export default class extends Controller {
   ]
 
   static values = {
-    apiKey: String,
     timezone: { type: String, default: "UTC" },
   }
 
@@ -191,7 +190,6 @@ export default class extends Controller {
         method: method,
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${this.apiKeyValue}`,
           "X-CSRF-Token":
             document.querySelector('meta[name="csrf-token"]')?.content || "",
         },

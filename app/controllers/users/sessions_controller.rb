@@ -3,12 +3,19 @@
 class Users::SessionsController < Devise::SessionsController
   include PendingImportClaimable
 
+  before_action :redirect_to_first_admin_setup, only: [:new]
   before_action :load_invitation_context, only: [:new]
   prepend_before_action :check_otp_required, only: [:create]
   prepend_before_action :check_email_password_login_allowed, only: [:create]
 
   def new
     super
+  end
+
+  def create
+    super do |user|
+      user_session['api_key_login_at'] = Time.current.to_i if user.oauth_user?
+    end
   end
 
   protected

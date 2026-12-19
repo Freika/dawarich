@@ -1,4 +1,4 @@
-import { BaseLayer } from "./base_layer"
+import { BaseLayer } from "maps_maplibre/layers/base_layer"
 
 // Shared so the tiled points layer can draw an identical heatmap from its own source
 export function heatmapPaint(opacity = 0.6) {

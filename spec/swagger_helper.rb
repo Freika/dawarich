@@ -29,16 +29,11 @@ RSpec.configure do |config|
       components: {
         schemas: YAML.load_file(Rails.root.join('spec/support/achievement_api_schemas.yml')),
         securitySchemes: {
-          api_key: {
-            type: :apiKey,
-            name: :api_key,
-            in: :query,
-            description: 'API key passed as a query parameter'
-          },
           bearer_auth: {
             type: :http,
             scheme: :bearer,
-            description: 'Bearer token authentication'
+            description: 'Enter your Dawarich API key. Requests use the Authorization: Bearer header. ' \
+                         'Existing clients can still use the legacy api_key query parameter.'
           }
         }
       }

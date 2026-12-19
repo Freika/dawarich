@@ -3,6 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe 'Sign-in page benefits', type: :request do
+  # With no account at all, sign-in and sign-up redirect to first-admin setup.
+  before { create(:user) }
+
   def benefit_titles
     Nokogiri::HTML(response.body).css('[data-testid="sign-in-benefits"] h2').map { _1.text.strip }
   end

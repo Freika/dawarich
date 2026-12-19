@@ -24,6 +24,7 @@ class Point < ApplicationRecord
   belongs_to :track, optional: true
 
   validates :timestamp, :lonlat, presence: true
+  validate :coordinates_in_bounds, if: :lonlat_came_from_user?
   validates :lonlat, uniqueness: {
     scope: %i[timestamp user_id],
     message: ->(*) { I18n.t('models.point.already_has_a_point_at_this_location_and_time_for') },
@@ -187,25 +188,38 @@ class Point < ApplicationRecord
 
   private
 
-  # Metrics/AbcSize
-  def broadcast_coordinates
-    if user.safe_settings.live_map_enabled && !Maps::PrivacyZoneMasker.new(user).in_zone?(lon, lat)
-      PointsChannel.broadcast_to(
-        user,
-        [
-          lat,
-          lon,
-          battery.to_s,
-          altitude.to_s,
-          timestamp.to_s,
-          velocity.to_s,
-          id.to_s,
-          country_name.to_s
-        ]
-      )
-    end
+  def coordinates_in_bounds
+    return if lonlat_before_type_cast.blank? || Points::Coordinates.valid_lonlat?(lonlat_before_type_cast)
 
-    broadcast_to_family if should_broadcast_to_family?
+    errors.add(:lonlat, :invalid)
+  end
+
+  # A point inside a Privacy Zone goes to no live channel: not the owner's
+  # live map and not the family.
+  def broadcast_coordinates
+    live_map = user.safe_settings.live_map_enabled
+    family = should_broadcast_to_family?
+    return unless live_map || family
+    return if Maps::PrivacyZoneMasker.new(user).in_zone?(lon, lat)
+
+    broadcast_to_live_map if live_map
+    broadcast_to_family if family
+  end
+
+  def broadcast_to_live_map
+    PointsChannel.broadcast_to(
+      user,
+      [
+        lat,
+        lon,
+        battery.to_s,
+        altitude.to_s,
+        timestamp.to_s,
+        velocity.to_s,
+        id.to_s,
+        country_name.to_s
+      ]
+    )
   end
 
   # family_sharing_enabled? goes first: it answers from already-loaded data,

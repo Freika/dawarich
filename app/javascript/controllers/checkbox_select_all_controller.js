@@ -1,4 +1,4 @@
-import BaseController from "./base_controller"
+import BaseController from "controllers/base_controller"
 
 // Connects to data-controller="checkbox-select-all"
 export default class extends BaseController {

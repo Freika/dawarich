@@ -1,4 +1,22 @@
 import { Controller } from "@hotwired/stimulus"
+import { MapDateRange } from "controllers/maps/maplibre/date_range"
+import { FamilyManager } from "controllers/maps/maplibre/family_manager"
+import { InfoPanel } from "controllers/maps/maplibre/info_panel"
+import { LoadingBadge } from "controllers/maps/maplibre/loading_badge"
+import {
+  buildMapFeatures,
+  listenToDateLinks,
+  listenToDocument,
+} from "controllers/maps/maplibre/map_bootstrap"
+import { MapReplayActions } from "controllers/maps/maplibre/map_replay"
+import {
+  initializeMap,
+  isWebGLSupported,
+  loadViewSettings,
+  showWebGLError,
+} from "controllers/maps/maplibre/map_startup"
+import { SettingsController } from "controllers/maps/maplibre/settings_manager"
+import { TimelineMapBridge } from "controllers/maps/maplibre/timeline_map_bridge"
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
 import { CleanupHelper } from "maps_maplibre/utils/cleanup_helper"
@@ -8,20 +26,6 @@ import { performanceMonitor } from "maps_maplibre/utils/performance_monitor"
 import { SettingsManager } from "maps_maplibre/utils/settings_manager"
 import { syncSidebarLayout } from "maps_maplibre/utils/sidebar_layout"
 import { setPrivacyZonesFingerprint } from "maps_maplibre/utils/tile_freshness"
-import { MapDateRange } from "./maplibre/date_range"
-import { FamilyManager } from "./maplibre/family_manager"
-import { InfoPanel } from "./maplibre/info_panel"
-import { LoadingBadge } from "./maplibre/loading_badge"
-import { buildMapFeatures, listenToDocument } from "./maplibre/map_bootstrap"
-import { MapReplayActions } from "./maplibre/map_replay"
-import {
-  initializeMap,
-  isWebGLSupported,
-  loadViewSettings,
-  showWebGLError,
-} from "./maplibre/map_startup"
-import { SettingsController } from "./maplibre/settings_manager"
-import { TimelineMapBridge } from "./maplibre/timeline_map_bridge"
 
 /**
  * Main map controller for Maps V2
@@ -29,7 +33,7 @@ import { TimelineMapBridge } from "./maplibre/timeline_map_bridge"
  */
 export default class MapController extends Controller {
   static values = {
-    apiKey: String,
+    cacheScope: String,
     startDate: String,
     endDate: String,
     timezone: String,
@@ -132,16 +136,18 @@ export default class MapController extends Controller {
     this.containerTarget.classList.remove("hidden")
     this.webglErrorTarget.classList.add("hidden")
 
+    this.cleanup = new CleanupHelper()
+    listenToDateLinks(this)
+
     if (!isWebGLSupported()) {
       showWebGLError(this)
       return
     }
 
-    this.cleanup = new CleanupHelper()
     setPrivacyZonesFingerprint(this.privacyZonesFingerprintValue)
 
     // Initialize API and settings
-    SettingsManager.initialize(this.apiKeyValue)
+    SettingsManager.initialize()
     this.familyManager = new FamilyManager(this)
     this.loadingBadge = new LoadingBadge(this)
     this.infoPanel = new InfoPanel(this)
@@ -340,10 +346,7 @@ export default class MapController extends Controller {
   async openVisitModal(visitId) {
     try {
       const response = await fetch(`/api/v1/visits/${visitId}`, {
-        headers: {
-          Authorization: `Bearer ${this.apiKeyValue}`,
-          "Content-Type": "application/json",
-        },
+        headers: { Accept: "application/json" },
       })
       if (!response.ok) {
         throw new Error(`Failed to fetch visit: ${response.status}`)

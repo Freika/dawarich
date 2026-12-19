@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="<%= COVER %>"/>
+  <rect x="28" y="28" width="368" height="574" fill="none" stroke="<%= FOIL %>" stroke-width="2"/>
+  <rect x="35" y="35" width="354" height="560" fill="none" stroke="<%= FOIL %>" stroke-opacity=".5"/>
+  <%= text('DAWARICH', left: 212, top: 108, font_size: 24, max_width: 306, anchor: 'middle', font: MONO, spacing: 6, fill: FOIL) %>
+  <%= emblem(left: 96, top: 145, size: 232) %>
+  <%= text(digest.year, left: 212, top: 492, font_size: 110, max_width: 305, anchor: 'middle', fill: FOIL) %>
+  <%= text('dawarich.app', left: 212, top: 556, font_size: 22, max_width: 300, anchor: 'middle', font: MONO, fill: FOIL) %>
+  <rect x="422" width="778" height="630" fill="<%= PAPER %>"/>
+  <% if map? %>
+    <svg x="450" y="24" width="720" height="284" viewBox="<%= WorldMap::VIEWBOX %>" preserveAspectRatio="xMidYMid meet">
+      <g stroke="<%= PAPER %>" stroke-width="0.18" stroke-linejoin="round" fill-rule="evenodd">
+        <%= map_paths %>
+      </g>
+    </svg>
+    <% countries = stamp_countries %>
+    <% countries.each_with_index do |country, index| %>
+      <% cx = 811 + (index - (countries.size - 1) / 2.0) * 225 %>
+      <% ink = stamp_ink(country) %>
+      <g transform="rotate(<%= [-6, 4, -3][index] %> <%= cx %> 370)">
+        <%= stamp_frame(index, ink:, center_x: cx, center_y: 370, width: 184, height: 96, stroke: 4) %>
+        <%= text(digest.year, left: cx, top: 356, font_size: 15, max_width: 120, fill: ink, anchor: 'middle', font: MONO, spacing: 3) %>
+        <%= stamp_label(country.upcase, left: cx, top: 392, font_size: 29, max_width: 150, min_font_size: 18, fill: ink) %>
+      </g>
+    <% end %>
+  <% else %>
+    <%= text(scene[:title], left: 468, top: 168, font_size: 62, max_width: 678, fill: INK) %>
+    <%= text(scene[:value], left: 468, top: 330, font_size: 132, max_width: 678, fill: VISITED_FILL) %>
+    <% unless summary? %>
+      <%= text(scene[:detail], left: 468, top: 406, font_size: 36, max_width: 678, fill: INK_SOFT) %>
+    <% end %>
+  <% end %>
+  <path d="M466 452H1156M466 458H1156" stroke="<%= INK %>"/>
+  <% if summary? %>
+    <% stats.each_with_index do |stat, index| %>
+      <% left = [466, 810, 1000][index] %>
+      <% width = index.zero? ? 318 : 156 %>
+      <%= text(stat[:title].upcase, left:, top: 497, font_size: 19, max_width: width, fill: INK_SOFT, spacing: 1) %>
+      <%= text(stat[:value], left:, top: 562, font_size: 60, max_width: width, fill: INK) %>
+    <% end %>
+  <% end %>
+  <%= text(mrz, left: 466, top: 602, font_size: 21, max_width: 684, font: MONO, spacing: 2, fill: INK_SOFT) %>
+</svg>

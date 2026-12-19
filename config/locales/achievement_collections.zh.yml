@@ -14,7 +14,7 @@ zh:
       open_map: 打开探索地图
       fog_rules: 全部已保存历史用于开启固定的 H3 网格，与城市卡片共用。一个有效地面观测点即可开启网格，飞行记录不计入。所选时间段仅高亮首次发现，已开启的旧网格保持开启。
       cities: 城市探索
-      city_catalog_note: 首批边界目录包含柏林、汉堡和德累斯顿，采用包含森林和郊区的行政陆地边界。添加其他城市需要更新目录版本；缺失边界不会用圆形代替。
+      city_catalog_note: 边界目录包含柏林、汉堡、德累斯顿和保加利亚的 27 座城市，采用包含森林和郊区的行政陆地边界。添加其他城市需要更新目录版本；缺失边界不会用圆形代替。
       catalog_preparing: 正在后台准备城市和公园边界目录。
       city_progress: "%{percent}% · 已开启 %{area} 平方公里"
       city_public_level: 城市探索 · %{percent}% 等级
@@ -36,7 +36,7 @@ zh:
       parks_progress: 国家公园：%{count} · 下一级 %{target}
       regions_progress: "%{count}/%{target} 个区域"
       observed_time: 已观测 %{minutes} 分钟
-      nature_catalog_note: 此试点目录包含哈尔茨、萨克森瑞士和艾费尔国家公园。这是精选的区域目录，并非完整列表。添加公园需要更新目录版本。
+      nature_catalog_note: 此试点目录包含德国的哈尔茨、萨克森瑞士和艾费尔国家公园，以及保加利亚的里拉、皮林和中巴尔干国家公园。这是精选的区域目录，并非完整列表。添加公园需要更新目录版本。
       public_privacy_note: 公开进度排除隐私区域内的观测，因此可能低于私人进度。应用边界、时区或隐私区域变更期间会暂停公开页面和图片。
       milestones:
         north_south: 赤道两侧

@@ -2,9 +2,10 @@
 
 module Achievements
   class CityArtwork
-    def initialize(card, public: false)
+    def initialize(card, public: false, opened_during: nil)
       @card = card
       @public = public
+      @opened_during = opened_during
     end
 
     def call
@@ -34,6 +35,9 @@ module Achievements
     def opened_geometry_sql(snapshot)
       return 'SELECT NULL::geometry' if @public && !@card.city_selection&.share_mosaic?
 
+      if @opened_during
+        period = "AND o.first_timestamp BETWEEN #{@opened_during.begin.to_i} AND #{@opened_during.end.to_i}"
+      end
       exclusions = ''
       if @public
         masker = Maps::PrivacyZoneMasker.new(@card.user)
@@ -43,7 +47,7 @@ module Achievements
         SELECT ST_UnaryUnion(ST_Collect(c.geom)) FROM exploration_openings o JOIN exploration_cells c ON c.id=o.cell_id
         JOIN exploration_territories t ON t.id=#{@card.data.fetch('territory_id').to_i}
           AND c.geom && t.boundary AND ST_Intersects(c.geom,t.boundary)
-        WHERE o.snapshot_id=#{snapshot.id} #{exclusions}
+        WHERE o.snapshot_id=#{snapshot.id} #{period} #{exclusions}
       SQL
     end
   end

@@ -21,6 +21,9 @@ class DataMigrations::BackfillMissingVelocitiesJob < ApplicationJob
         recalculate_trips(user, result.flyover_timestamps)
       end
     end
+    if filled.flyover_timestamps.any?
+      Achievements::CheckJob.schedule(user.id, oldest_timestamp: filled.flyover_timestamps.min)
+    end
     Points::TileEpoch.bump_range(user.id, filled.first_timestamp, filled.last_timestamp) if filled.updated.positive?
     Rails.logger.info("[DataMigrations::BackfillMissingVelocities] import_id=#{import.id} updated=#{filled.updated}")
   end

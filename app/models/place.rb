@@ -144,6 +144,7 @@ class Place < ApplicationRecord
     return if stale_names.empty?
 
     visits.where(name: stale_names).update_all(name: nil, updated_at: Time.current)
+    visits.where(location_label: DEFAULT_NAME).update_all(location_label: name, updated_at: Time.current)
   end
 
   def osm_id

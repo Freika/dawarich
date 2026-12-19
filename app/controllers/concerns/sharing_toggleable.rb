@@ -31,9 +31,9 @@ module SharingToggleable
     end
   end
 
-  def render_sharing_failure(message)
+  def render_sharing_failure(message, status: :ok)
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: stream_flash(:error, message) }
+      format.turbo_stream { render turbo_stream: stream_flash(:error, message), status: status }
       format.json { render json: { success: false, message: message }, status: :unprocessable_content }
     end
   end

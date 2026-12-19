@@ -1,5 +1,6 @@
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
+import { apiHeaders } from "maps_maplibre/utils/api_headers"
 
 export async function deletePlace(controller, placeId) {
   if (!confirm(translate("places.confirm_delete"))) return
@@ -9,10 +10,7 @@ export async function deletePlace(controller, placeId) {
       `/api/v1/places/${encodeURIComponent(placeId)}`,
       {
         method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${controller.apiKeyValue}`,
-          "Content-Type": "application/json",
-        },
+        headers: apiHeaders(),
       },
     )
     if (!response.ok) throw new Error("Place deletion failed")

@@ -1,4 +1,4 @@
-import { RouteSegmenter } from "./route_segmenter"
+import { RouteSegmenter } from "maps_maplibre/utils/route_segmenter"
 
 const PALETTE = [
   "#6366F1",

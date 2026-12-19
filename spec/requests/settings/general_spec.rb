@@ -18,6 +18,15 @@ RSpec.describe 'settings/general', type: :request do
         allow(ENV).to receive(:[]).with('SMTP_SERVER').and_return('smtp.example.com')
       end
 
+      it 'offers the Wrapped reminder opt-out without SMTP' do
+        allow(DawarichSettings).to receive(:email_configured?).and_return(false)
+
+        get settings_general_index_url
+
+        expect(response.body).to include('name="yearly_digest_emails_enabled"')
+        expect(response.body).not_to include('name="monthly_digest_emails_enabled"')
+      end
+
       it 'returns a success response' do
         get settings_general_index_url
 
@@ -44,6 +53,12 @@ RSpec.describe 'settings/general', type: :request do
         expect(response.body).to include('id="email-digests"')
         expect(response.body).to include('name="monthly_digest_emails_enabled"')
         expect(response.body).to include('name="yearly_digest_emails_enabled"')
+      end
+
+      it 'explains both dates controlled by the yearly digest switch' do
+        get settings_general_index_url
+        label = Nokogiri::HTML(response.body).at_css('input[name="yearly_digest_emails_enabled"]').ancestors('label').first
+        expect(label.text).to include('December 24', 'January 2')
       end
 
       it 'renders the date and time selects with the saved values and example labels' do
@@ -75,6 +90,18 @@ RSpec.describe 'settings/general', type: :request do
         get settings_general_index_url
         select = Nokogiri::HTML(response.body).at_css('select[name="timezone"] option[selected]')
         expect(select['value']).to eq(effective_timezone)
+      end
+
+      it 'keeps a saved timezone that Rails does not name selected through a form submit' do
+        user.update!(settings: { 'timezone' => 'America/Vancouver' })
+        get settings_general_index_url
+
+        select = Nokogiri::HTML(response.body).at_css('select[name="timezone"]')
+        expect(select.at_css('option[selected]')['value']).to eq('America/Vancouver')
+
+        patch settings_general_path, params: { timezone: select.at_css('option[selected]')['value'] }
+
+        expect(user.reload.settings['timezone']).to eq('America/Vancouver')
       end
 
       it 'shows a not-configured notice instead of preferences when SMTP is unset' do
@@ -131,6 +158,13 @@ RSpec.describe 'settings/general', type: :request do
 
       context 'when the user still has the legacy digest_emails_enabled key' do
         let!(:user) { create(:user, settings: { 'digest_emails_enabled' => false }) }
+
+        it 'preserves the monthly opt-out when only the yearly toggle is visible' do
+          patch settings_general_path, params: { yearly_digest_emails_enabled: '1' }
+
+          expect(user.reload.safe_settings.monthly_digest_emails_enabled?).to be(false)
+          expect(user.safe_settings.yearly_digest_emails_enabled?).to be(true)
+        end
 
         it 'removes the legacy key once a new digest key is written, leaving only the new key' do
           patch settings_general_path, params: { monthly_digest_emails_enabled: '0' }

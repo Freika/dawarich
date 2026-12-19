@@ -3,6 +3,8 @@
 require 'rails_helper'
 
 RSpec.describe Users::Digest, type: :model do
+  include ActiveSupport::Testing::TimeHelpers
+
   describe 'associations' do
     it { is_expected.to belong_to(:user) }
   end
@@ -364,6 +366,20 @@ RSpec.describe Users::Digest, type: :model do
     end
 
     describe '#enable_sharing!' do
+      it 'keeps expired and revoked URLs private when publishing Wrapped' do
+        digest.enable_sharing!(expiration: '1h')
+        expired = digest.sharing_uuid
+        travel 2.hours do
+          digest.enable_sharing!(expiration: 'never')
+          expect(digest.sharing_uuid).not_to eq(expired)
+
+          revoked = digest.sharing_uuid
+          digest.disable_sharing!
+          digest.enable_sharing!(expiration: 'never')
+          expect(digest.sharing_uuid).not_to eq(revoked)
+        end
+      end
+
       it 'enables sharing with default 24h expiration' do
         digest.enable_sharing!
 
@@ -393,6 +409,38 @@ RSpec.describe Users::Digest, type: :model do
 
         expect(digest.sharing_enabled?).to be false
         expect(digest.sharing_settings['expiration']).to be_nil
+      end
+    end
+
+    describe '#mark_wrapped_nudged!' do
+      it 'stores an ISO8601 timestamp and reports the digest as nudged' do
+        expect(digest.wrapped_nudged?).to be false
+
+        freeze_time do
+          digest.mark_wrapped_nudged!
+
+          expect(digest.sharing_settings['wrapped_nudge_sent_at']).to eq(Time.current.iso8601)
+        end
+        expect(digest.reload.wrapped_nudged?).to be true
+      end
+
+      it 'survives enabling and disabling sharing' do
+        digest.mark_wrapped_nudged!
+        marker = digest.sharing_settings['wrapped_nudge_sent_at']
+
+        digest.enable_sharing!
+        digest.disable_sharing!
+
+        expect(digest.reload.sharing_settings['wrapped_nudge_sent_at']).to eq(marker)
+      end
+    end
+
+    describe '#generate_new_sharing_uuid!' do
+      it 'generates a new UUID' do
+        old_uuid = digest.sharing_uuid
+        digest.generate_new_sharing_uuid!
+
+        expect(digest.sharing_uuid).not_to eq(old_uuid)
       end
     end
   end
@@ -524,6 +572,130 @@ RSpec.describe Users::Digest, type: :model do
         yearly_digest = create(:users_digest, user: user)
         expect(yearly_digest.mom_distance_change).to be_nil
       end
+    end
+  end
+
+  describe '#visited_country_codes' do
+    let(:toponyms) { [{ 'country' => 'Germany', 'cities' => [] }, { 'country' => 'France', 'cities' => [] }] }
+
+    before do
+      create(:country, name: 'Germany', iso_a2: 'DE', iso_a3: 'DEU')
+      create(:country, name: 'France', iso_a2: 'FR', iso_a3: 'FRA')
+    end
+
+    it 'returns the stored codes' do
+      digest = build(:users_digest, toponyms:, travel_patterns: { 'visited_country_codes' => ['DE'] })
+
+      expect(digest.visited_country_codes).to eq(['DE'])
+    end
+
+    it 'derives codes from the country names of a digest built before Wrapped' do
+      digest = build(:users_digest, toponyms:, travel_patterns: {})
+
+      expect(digest.visited_country_codes).to contain_exactly('DE', 'FR')
+    end
+
+    it 'returns no codes for a legacy digest whose toponyms are not a list' do
+      digest = build(:users_digest, toponyms: { 'Germany' => [] }, travel_patterns: {})
+
+      expect(digest.visited_country_codes).to eq([])
+    end
+
+    it 'keeps an empty stored list empty' do
+      digest = build(:users_digest, toponyms:, travel_patterns: { 'visited_country_codes' => [] })
+
+      expect(digest.visited_country_codes).to eq([])
+    end
+  end
+
+  describe '#wrapped_visibility' do
+    it 'returns the defaults when nothing is stored' do
+      expect(build(:users_digest).wrapped_visibility).to eq(Users::Digest::WRAPPED_VISIBILITY_DEFAULTS)
+    end
+
+    it 'keeps both passport additions private on existing links' do
+      digest = build(:users_digest, sharing_settings: { 'enabled' => true, 'wrapped' => { 'map' => true } })
+      expect(digest.wrapped_visibility).to include('dates' => false, 'achievements' => false)
+    end
+
+    it 'treats a non-hash stored value as empty' do
+      digest = build(:users_digest, sharing_settings: { 'wrapped' => 'garbage' })
+      expect(digest.wrapped_visibility).to eq(Users::Digest::WRAPPED_VISIBILITY_DEFAULTS)
+    end
+
+    it 'treats nil sharing_settings as empty' do
+      digest = create(:users_digest)
+      digest.update_column(:sharing_settings, nil)
+      expect(digest.reload.wrapped_visibility).to eq(Users::Digest::WRAPPED_VISIBILITY_DEFAULTS)
+    end
+  end
+
+  describe '#update_wrapped_visibility!' do
+    let(:digest) { create(:users_digest) }
+
+    it 'coerces form strings and drops unknown keys' do
+      digest.update_wrapped_visibility!('city_names' => '1', 'distance' => '0', 'home' => '1')
+      expect(digest.reload.wrapped_visibility).to include('city_names' => true, 'distance' => false)
+      expect(digest.wrapped_visibility).not_to have_key('home')
+    end
+
+    it 'requires an explicit opt-in for public passport details' do
+      digest.update_wrapped_visibility!('dates' => 'unknown', 'achievements' => 'no')
+      expect(digest.reload.wrapped_visibility).to include('dates' => false, 'achievements' => false)
+    end
+
+    it 'replaces a garbage stored value' do
+      digest.update!(sharing_settings: { 'wrapped' => 'garbage' })
+      digest.update_wrapped_visibility!('monthly' => true)
+      expect(digest.reload.wrapped_visible?('monthly')).to be(true)
+    end
+  end
+
+  describe 'sharing writers keep other keys' do
+    let(:digest) { create(:users_digest) }
+
+    it 'preserves visibility and the nudge marker across disable and enable' do
+      digest.update_wrapped_visibility!('city_names' => '1')
+      digest.update!(sharing_settings: digest.sharing_settings.merge('wrapped_nudge_sent_at' => '2026-12-10T09:00:00Z'))
+      digest.disable_sharing!
+      digest.enable_sharing!(expiration: 'never')
+      expect(digest.reload.wrapped_visible?('city_names')).to be(true)
+      expect(digest.sharing_settings['wrapped_nudge_sent_at']).to eq('2026-12-10T09:00:00Z')
+    end
+  end
+
+  describe "expiration 'never'" do
+    it 'is publicly accessible with no expires_at' do
+      digest = create(:users_digest)
+      digest.enable_sharing!(expiration: 'never')
+      expect(digest.reload.sharing_settings['expires_at']).to be_nil
+      expect(digest.public_accessible?).to be(true)
+    end
+  end
+
+  describe '#transport_shares' do
+    let(:digest) do
+      build(:users_digest, travel_patterns: {
+              'activity_breakdown' => {
+                'walking' => { 'percentage' => 30 }, 'driving' => { 'percentage' => 30 },
+                'flying' => { 'percentage' => 10 }, 'boat' => { 'percentage' => 0 },
+                'stationary' => { 'percentage' => 90 }, 'total' => 5
+              }
+            })
+    end
+
+    it 'ranks by share then mode, leaving out stationary, empty and non-hash entries' do
+      expect(digest.transport_shares).to eq [['driving', 30], ['walking', 30], ['flying', 10]]
+    end
+
+    it 'leaves out the unknown mode' do
+      digest.travel_patterns['activity_breakdown']['unknown'] = { 'percentage' => 95 }
+
+      expect(digest.transport_shares.map(&:first)).not_to include('unknown')
+    end
+
+    it 'keeps only the top entries when limited' do
+      expect(digest.transport_shares(limit: 2)).to eq [['driving', 30], ['walking', 30]]
     end
   end
 end

@@ -154,7 +154,7 @@
                 <% end %>
               </button>
             </li>
-            <li><%= link_to t('.logout'), destroy_user_session_path, method: :delete, data: { turbo: false } %></li>
+            <li><button type="submit" form="sign-out-form"><%= t('.logout') %></button></li>
           </ul>
         </details>
       </div>
@@ -256,7 +256,7 @@
                   </button>
                 </li>
 
-                <li><%= link_to t('.logout'), destroy_user_session_path, method: :delete, data: { turbo: false } %></li>
+                <li><button type="submit" form="sign-out-form"><%= t('.logout') %></button></li>
               </ul>
             </details>
           </li>
@@ -277,4 +277,8 @@
       <% end %>
     <% end %>
   </div>
+  <% if user_signed_in? %>
+    <%# Both logout menu entries submit this form, so they stay plain menu buttons. %>
+    <%= form_with url: destroy_user_session_path, method: :delete, id: 'sign-out-form', class: 'hidden', data: { turbo: false } do %><% end %>
+  <% end %>
 </div>

@@ -142,6 +142,8 @@ pl:
         send_me_reset_password_instructions: Wyślij instrukcję resetowania hasła
     registrations:
       api_key:
+        reveal: "Pokaż klucz API i kod QR"
+        sign_in_again: "Wyloguj się i zaloguj ponownie, aby zobaczyć klucz"
         current_api_key: Aktualny klucz API
         docs: 'Dokumentacja:'
         scan_with_dawarich_app: Zeskanuj kod w aplikacji Dawarich
@@ -169,6 +171,8 @@ pl:
         password_confirmation: Potwierdzenie hasła
         current_password: Aktualne hasło
         required_to_confirm_your_changes: "(wymagane do potwierdzenia zmian)"
+        oauth_current_password_hint: "(potrzebne tylko do zmiany adresu e-mail lub hasła. Nie masz hasła? Wyloguj się i użyj „Nie pamiętasz hasła?”)"
+        oauth_current_password_hint_ask_administrator: "(potrzebne tylko do zmiany adresu e-mail lub hasła. Nie masz hasła? Poproś administratora serwera, aby ustawił je w Ustawieniach, Użytkownicy.)"
         import_your_data: Zaimportuj swoje dane
         upload_a_zip_file_containing_your_exported_dawarich_data_to: "Prześlij archiwum ZIP z wyeksportowanymi danymi Dawarich, aby przywrócić punkty, podróże i ustawienia. Połączenia integracji (Immich, Photoprism, AirTrail, TeslaMate) nie są przywracane; połącz je ponownie w Ustawienia → Integracje."
         select_zip_archive: Wybierz archiwum ZIP
@@ -275,6 +279,7 @@ pl:
         register: Zarejestruj się
         forgot_your_password: Nie pamiętasz hasła?
         didn_t_receive_unlock_instructions: Nie otrzymałeś instrukcji odblokowania?
+        ask_administrator: "Nie pamiętasz hasła albo konto jest zablokowane? Poproś o pomoc administratora serwera."
     unlocks:
       new:
         resend_unlock_instructions: Wyślij instrukcję odblokowania ponownie
@@ -1494,6 +1499,10 @@ pl:
     cancel_edit: "Anuluj"
     place_details: "Szczegóły miejsca"
     close_panel: "Zamknij szczegóły miejsca"
+    visit_conflicts:
+      intro: "Tych miejsc nie można scalić, ponieważ wizyty w obu zaczynają się o tej samej porze. Otwórz każdą parę, scal obie wizyty lub usuń jedną z nich, a potem ponownie scal miejsca."
+      visit: "Wizyta #%{id}"
+      unlisted: "Pozostałe pary, których tu nie widać: %{number}"
     drawer:
       delete_consequences: "Usunąć to miejsce?\nAktywne wizyty: %{visits}. Zachowają etykietę lokalizacji.\nTagi stref prywatności: %{privacy_tags}.\nWebhooki, z których zostanie usunięte to miejsce: %{webhooks}.\nZdarzenia geostrefy zostają zachowane z nazwą miejsca. Tej operacji nie można cofnąć."
       source: 'Źródło:'
@@ -1801,7 +1810,7 @@ pl:
         monthly_digest_emails: Miesięczne podsumowania e-mail
         summary_of_your_last_month_sent_on_the_2nd: Podsumowanie poprzedniego miesiąca, wysyłane 2. dnia miesiąca.
         year_end_digest_emails: Roczne podsumowania e-mail
-        receive_an_annual_summary_on_january_2nd_with_your_year: Otrzymuj roczne podsumowanie 2 stycznia z przeglądem całego roku.
+        receive_an_annual_summary_on_january_2nd_with_your_year: Otrzymuj powiadomienie i wiadomość e-mail o Wrapped 24 grudnia oraz podsumowanie roku 2 stycznia.
         news_updates: Aktualności i nowości
         receive_occasional_emails_about_new_features_and_important_updates: Otrzymuj okazjonalne wiadomości o nowych funkcjach i ważnych aktualizacjach
         send_test_email: Wyślij testowego e-maila
@@ -2357,6 +2366,7 @@ pl:
       only_import: Udostępnione zostaną tylko punkty z %{name} z wybranego okresu. Zdjęcia nie są udostępniane.
       unavailable: Wybrany import nie jest już dostępny.
   stats:
+    logarithmic_scale: Skala logarytmiczna
     locked_year_card:
       available_on_pro: Dostępne w planie Pro
       upgrade_to_pro: Przejdź na Pro
@@ -2814,26 +2824,6 @@ pl:
         month_year_in_review: Podsumowanie %{month} %{year}
         new_country_line: "→ %{country}  (nowy kraj)"
         new_city_line: "→ %{city}  (nowe miasto)"
-      year_end_digest:
-        year_in_review_title: Twoje podsumowanie roku %{year}
-        year_at_a_glance: Oto skrót Twojego %{year}.
-        the_numbers: LICZBY
-        distance: Dystans
-        countries: Kraje
-        cities: Miasta
-        activity_heatmap: MAPA AKTYWNOŚCI
-        none_light_moderate_high_peak: "· brak ░ lekka ▒ umiarkowana ▓ wysoka █ szczytowa"
-        monthly_distance: DYSTANS MIESIĘCZNY
-        top_countries: NAJWAŻNIEJSZE KRAJE
-        vs_previous_year: VS POPRZEDNI ROK
-        view_full_insights_rarr: Zobacz pełne statystyki →
-        share_your_year_rarr: Udostępnij swój rok →
-        you_re_receiving_this_because_yearly_digest_emails_are_on: Otrzymujesz tę wiadomość, ponieważ na Twoim koncie są włączone roczne podsumowania e-mail.
-        manage_email_preferences: Zarządzaj preferencjami e-mail
-        view_full_insights: "-> Zobacz pełne statystyki:"
-        share_your_year: "-> Udostępnij swój rok:"
-        you_re_receiving_this_because_yearly_digest_emails_are_on_3: Otrzymujesz tę wiadomość, ponieważ roczne podsumowania e-mail są włączone.
-        manage_email_preferences_2: 'Zarządzaj preferencjami e-mail:'
   users_mailer:
     account_destroy_confirmation:
       confirm_account_deletion: Potwierdź usunięcie konta
@@ -3583,7 +3573,6 @@ pl:
       created: Miejsce utworzono pomyślnie!
       updated: Miejsce zaktualizowano pomyślnie!
       merged: Połączono „%{duplicate}” z „%{survivor}”.
-      merge_visit_conflict: "Tych miejsc nie można scalić, ponieważ wizyta #%{first_id} i wizyta #%{second_id} zaczynają się o %{started_at}. Najpierw usuń jedną z nich."
     points:
       no_points_selected: Nie wybrano punktów.
       points_were_successfully_destroyed: Punkty zostały pomyślnie usunięte.
@@ -4362,7 +4351,7 @@ pl:
       failed_to_load_anomalies: Nie udało się załadować anomalii
       cannot_update_recalculation_is_already_in_progress: 'Nie można zaktualizować: przeliczanie już trwa'
       reloading_map_data_with_new_settings: Odświeżanie danych mapy z nowymi ustawieniami...
-      api_key_not_available_please_reload_the_page: Klucz API niedostępny; odśwież stronę.
+      session_ended_please_reload_the_page: Sesja została zakończona. Odśwież stronę, aby zalogować się ponownie.
       click_on_the_map_to_place_a_visit_esc_to: Kliknij na mapie, aby dodać wizytę (Esc aby anulować)
       visit_creation_modal_not_available: Okno tworzenia wizyty jest niedostępne
       visit_creation_controller_not_available: Kontroler tworzenia wizyty jest niedostępny
@@ -4450,6 +4439,7 @@ pl:
       services_civic: Usługi i sprawy publiczne
       urban_amenities: Udogodnienia miejskie
     common:
+      reload: Odśwież
       add_row: Dodaj wiersz
       and: i
       cancel: Anuluj

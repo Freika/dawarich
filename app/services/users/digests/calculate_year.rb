@@ -36,7 +36,8 @@ module Users
           first_time_visits: calculate_first_time_visits,
           year_over_year: calculate_yoy_comparison,
           all_time_stats: calculate_all_time_stats,
-          travel_patterns: calculate_travel_patterns
+          travel_patterns: calculate_travel_patterns,
+          flight_distance: monthly_stats.sum(:flight_distance)
         )
 
         digest.save!
@@ -71,12 +72,12 @@ module Users
             country = toponym['country']
             next if country.blank?
 
-            country_cities[country]
+            cities = country_cities[country]
             next unless toponym['cities'].is_a?(Array)
 
             toponym['cities'].each do |city|
               city_name = city['city'] if city.is_a?(Hash)
-              country_cities[country].add(city_name) if city_name.present?
+              cities.add(city_name) if city_name.present?
             end
           end
         end
@@ -141,12 +142,16 @@ module Users
         country_minutes
       end
 
-      def fetch_daily_country_stats
-        timezone = user.timezone_iana
-        start_of_year = ActiveSupport::TimeZone[timezone].local(year, 1, 1, 0, 0, 0)
-        end_of_year = start_of_year.end_of_year
+      def year_bounds
+        start_of_year = ActiveSupport::TimeZone[user.timezone_iana].local(year, 1, 1, 0, 0, 0)
         lower_bound = [start_of_year, user.data_window_start].compact.max.to_i
 
+        [lower_bound, start_of_year.end_of_year.to_i]
+      end
+
+      def fetch_daily_country_stats
+        timezone = user.timezone_iana
+        lower_bound, upper_bound = year_bounds
         country = Countries::NameAliases::POINT_NAME_SQL
 
         sql = <<~SQL
@@ -159,7 +164,7 @@ module Users
           #{Countries::NameAliases.point_joins_sql}
           WHERE points.user_id = #{user.id}
             AND points.timestamp >= #{lower_bound}
-            AND points.timestamp <= #{end_of_year.to_i}
+            AND points.timestamp <= #{upper_bound}
             AND points.country_name IS NOT NULL
             AND points.country_name != ''
             AND points.anomaly IS NOT TRUE
@@ -247,10 +252,14 @@ module Users
       end
 
       def calculate_travel_patterns
+        entries = CountryEntries.new(user, year)
         {
           'time_of_day' => Stats::TimeOfDayQuery.new(user, year, nil, user.timezone).call,
           'seasonality' => SeasonalityCalculator.new(user, year).call,
-          'activity_breakdown' => ActivityBreakdownCalculator.new(user, year, nil).call
+          'activity_window_start' => year_bounds.first,
+          'activity_breakdown' => ActivityBreakdownCalculator.new(user, year, nil).call,
+          'visited_country_codes' => entries.codes,
+          'first_entry_dates' => entries.dates
         }
       end
     end

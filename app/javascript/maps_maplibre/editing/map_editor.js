@@ -1,15 +1,15 @@
-import { EditableTrackLayer } from "../layers/editable_track_layer"
-import { EditSuccessIndicator } from "./edit_success_indicator"
+import { EditSuccessIndicator } from "maps_maplibre/editing/edit_success_indicator"
 import {
   clone,
   pointFeature,
   segmentFeature,
   uncoveredTrackFeature,
   updateSegmentGeometry,
-} from "./editable_track_data"
-import { EditorHistory } from "./editor_history"
-import { editorDrag } from "./map_editor/drag"
-import { TileExclusions } from "./tile_exclusions"
+} from "maps_maplibre/editing/editable_track_data"
+import { EditorHistory } from "maps_maplibre/editing/editor_history"
+import { editorDrag } from "maps_maplibre/editing/map_editor/drag"
+import { TileExclusions } from "maps_maplibre/editing/tile_exclusions"
+import { EditableTrackLayer } from "maps_maplibre/layers/editable_track_layer"
 
 export class MapEditor {
   constructor(

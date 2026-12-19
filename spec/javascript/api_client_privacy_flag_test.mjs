@@ -16,7 +16,7 @@ async function requestedUrls(calls) {
     }
   }
   try {
-    const client = new ApiClient("test-key")
+    const client = new ApiClient()
     for (const call of calls) {
       try {
         await call(client)
@@ -123,7 +123,7 @@ test("an area selection over the point cap reports it was truncated", async () =
     max_latitude: 2,
   }
   try {
-    const client = new ApiClient("test-key")
+    const client = new ApiClient()
     globalThis.fetch = respond("3")
     assert.deepEqual(await client.fetchPointsInArea(bbox), {
       points: [{ id: 1 }],
@@ -161,7 +161,7 @@ test("privacy zones come back as the shifted masked areas with the fingerprint h
     ],
   })
   try {
-    const result = await new ApiClient("test-key").fetchPrivacyZones()
+    const result = await new ApiClient().fetchPrivacyZones()
 
     assert.deepEqual(result, {
       zones: [{ lon: 13.502, lat: 52.401, radiusMeters: 430 }],
@@ -178,7 +178,7 @@ test("a failed zone request leaves the map without zones instead of failing", as
     throw new Error("offline")
   }
   try {
-    assert.deepEqual(await new ApiClient("test-key").fetchPrivacyZones(), {
+    assert.deepEqual(await new ApiClient().fetchPrivacyZones(), {
       zones: [],
       fingerprint: null,
       failed: true,

@@ -1,0 +1,551 @@
+/* Wrapped passport: the year as a passport on a desk. Loaded only on Wrapped pages. */
+
+@font-face {
+  font-family: "Wrapped Oswald";
+  src: url(<%= asset_path("poster/oswald-700.woff2") %>) format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Wrapped Oswald";
+  src: url(<%= asset_path("poster/oswald-400.woff2") %>) format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Wrapped Mono";
+  src: url(<%= asset_path("poster/jetbrains-mono-400.woff2") %>) format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+.pp-desk {
+  --pp-desk: #08252a;
+  --pp-cover: #133942;
+  --pp-cover-deep: #09262d;
+  --pp-foil: #d7b778;
+  --pp-foil-light: #f0d7a2;
+  --pp-ink: #172f39;
+  --pp-ink-soft: #506066;
+  --pp-paper: #f8f3e7;
+  --pp-rule: rgb(23 47 57 / 0.26);
+  --pp-red: #ac3824;
+  --pp-blue: #205473;
+  --pp-serif: Georgia, "Times New Roman", serif;
+  --pp-page-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.7), 0 8px 18px -8px rgb(0 0 0 / 0.5);
+  --pp-display: "Wrapped Oswald", "Archivo", "Arial Narrow", sans-serif;
+  --pp-text: "Archivo", system-ui, sans-serif;
+  --pp-mono: "Wrapped Mono", ui-monospace, monospace;
+
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgb(255 246 216 / 0.07), transparent 70%),
+    var(--pp-desk);
+  color: #efe7dc;
+  font-family: var(--pp-text);
+  /* Full-bleed: the desk runs edge to edge instead of sitting as a card inside the app frame. */
+  flex: none;
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  padding: clamp(1.5rem, 4vw, 3.5rem) clamp(0.75rem, 3vw, 2.5rem) 4rem;
+}
+
+body:has(.pp-desk) { overflow-x: clip; }
+
+.pp-desk ::selection {
+  background: var(--pp-foil);
+  color: var(--pp-cover-deep);
+}
+
+/* Equal tracks grow with the longest translation or list in this passport. */
+.pp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  --paper-radius: clamp(0.75rem, 2.4vw, 1.8rem);
+  --page-edge: #aa916e;
+  --page-stack:
+    0 1px 0 var(--page-edge), 0 3px 0 #f2e4ca, 0 4px 0 var(--page-edge),
+    0 6px 0 #e8d9ba, 0 7px 0 var(--page-edge), 0 8px 0 #cfb992,
+    0 2px 0 2px #dbcfb6, 0 2px 0 3px #97764f,
+    0 3px 0 8px #082d35, 0 3px 0 9px #41757b, 0 5px 0 11px #031b20,
+    0 17px 22px -6px #000b, 0 36px 60px -16px #0008;
+  grid-auto-rows: 1fr;
+  row-gap: clamp(5rem, 7vw, 6rem);
+  justify-items: center;
+  width: calc(100% - 1rem);
+  max-width: 63rem;
+  margin: 0 auto;
+}
+
+/* Cover */
+.pp-closed {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 50%;
+  min-height: min(65vw, 44.75rem);
+  perspective: 1800px;
+}
+
+.pp-cover {
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: space-between;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 2.4rem 1.8rem 2.3rem 2.5rem;
+  max-width: 100%;
+  border-radius: 0.6rem 1.1rem 1.1rem 0.6rem;
+  background:
+    url(<%= asset_path("wrapped/leather.svg") %>),
+    linear-gradient(90deg, #031d24 0%, transparent 2%, #00141866 4%, #87abb626 5%, transparent 6%),
+    linear-gradient(125deg, #21515a, var(--pp-cover) 52%, var(--pp-cover-deep));
+  box-shadow: var(--pp-page-shadow);
+  color: var(--pp-foil);
+  text-align: center;
+}
+
+.pp-cover::before {
+  content: "";
+  position: absolute;
+  inset: 4% 5% 4% 8%;
+  border: 1px solid rgb(215 183 120 / 0.65);
+  outline: 1px solid rgb(215 183 120 / 0.32);
+  outline-offset: 4px;
+  pointer-events: none;
+}
+
+.pp-cover__issuer,
+.pp-cover__foot {
+  font: 0.8rem var(--pp-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+}
+
+.pp-cover__title {
+  font: 400 clamp(1.12rem, 10.5cqi, 2rem)/1.08 var(--pp-serif);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: var(--pp-foil-light);
+}
+
+.pp-cover__emblem { width: 59cqi; height: auto; aspect-ratio: 1; }
+.pp-cover__emblem--small { width: 22%; }
+
+.pp-cover__year {
+  font: 400 clamp(2.8rem, 25cqi, 5rem)/0.94 var(--pp-serif);
+  letter-spacing: -0.035em;
+  font-variant-numeric: lining-nums;
+}
+
+/* Keep the open link in the gap so it does not change the cover size. */
+.pp-open {
+  position: absolute;
+  top: calc(100% + 0.75rem);
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.95rem;
+  color: var(--pp-foil-light);
+  padding: 0.75rem 0.15rem;
+  border-bottom: 1px solid var(--pp-foil);
+}
+
+.pp-open::after { content: "→"; font-size: 1.35rem; line-height: 1; }
+.pp-open:hover { color: white; border-color: currentColor; }
+.pp-open:focus-visible,
+.pp-cta:focus-visible { outline: 3px solid var(--pp-foil-light); outline-offset: 4px; }
+
+/* The map and the following spreads share the same paper and binding. */
+.pp-page {
+  position: relative;
+  min-width: 0;
+  overflow-x: clip;
+  color: var(--pp-ink);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 1.25rem;
+  padding: max(1.3rem, var(--margin));
+}
+
+.pp-spread--pair .pp-page__title {
+  font-size: clamp(1.65rem, 3.4vw, 2.25rem);
+  text-wrap: balance;
+}
+
+/* Align both rules even when a translated heading wraps. */
+@media (min-width: 900px) {
+  .pp-spread--pair { grid-template-rows: auto 1fr auto; row-gap: 1.25rem; }
+  .pp-spread--pair > .pp-page {
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    row-gap: normal;
+  }
+}
+
+.pp-page.pp-endpaper {
+  place-items: center;
+}
+
+.pp-endpaper__emblem { grid-row: 2; width: 52%; color: var(--pp-ink); opacity: 0.13; }
+
+.pp-summary {
+  container-type: inline-size;
+  display: grid;
+  align-content: space-between;
+  gap: 1.25rem;
+}
+
+.pp-summary .pp-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pp-summary .pp-mrz { font-size: min(3.1cqi, 0.86rem); }
+
+.pp-page__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 0.4rem 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 3px double var(--pp-ink);
+}
+
+.pp-page__title {
+  font: 600 clamp(1.65rem, 4vw, 2.6rem)/1.08 var(--pp-serif);
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+
+.pp-page__number {
+  border-top: 1px solid var(--pp-rule);
+  padding-top: 0.6rem;
+  font: 1rem var(--pp-serif);
+  color: var(--pp-ink-soft);
+}
+
+.pp-label, .pp-field dt {
+  font: 700 0.68rem/1.35 var(--pp-text);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--pp-ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.pp-note { font-size: 1.05rem; color: var(--pp-ink-soft); max-width: 40ch; }
+
+.pp-spread {
+  position: relative;
+  display: grid;
+  scroll-margin-top: 1.5rem;
+  --margin: clamp(0.75rem, 3.2vw, 2.5rem);
+  --pp-ink: #092d38;
+  --pp-ink-soft: #1f3a43;
+  --pp-blue: #095485;
+  --pp-red: #a4410b;
+  --pp-rule: #38525c99;
+  isolation: isolate;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  background: #e4d4b8;
+  border-radius: var(--paper-radius);
+  box-shadow: var(--page-stack);
+}
+
+/* Only the map runs across the fold, including on phones. */
+.pp-map-frame, .pp-map-scroll {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+}
+
+.pp-map-frame { position: relative; }
+
+.pp-map-scroll:focus-visible { outline: 2px solid var(--pp-foil-light); outline-offset: 0.9rem; }
+
+.pp-spread--map {
+  grid-template-rows: auto auto 1fr auto;
+  row-gap: clamp(0.7rem, 1.65vw, 1.15rem);
+}
+
+.pp-spread--map > .pp-page {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+  row-gap: normal;
+  padding: var(--margin);
+}
+
+.pp-spread--map > .pp-page + .pp-page { grid-column: 2; }
+
+.pp-spread > .pp-page {
+  --paper: #fbf2df;
+  border-radius: var(--paper-radius) 4% 1% var(--paper-radius) / var(--paper-radius) 1.5% 1% var(--paper-radius);
+  background:
+    linear-gradient(90deg, #a6855324, transparent 3%, transparent 92%, #99734624),
+    url(<%= asset_path("achievements/paper-pressed-fiber-v2.webp") %>) center / 38rem,
+    var(--paper);
+  background-blend-mode: normal, soft-light, normal;
+  --paper-shadow: inset 0 0 0 1px #b29d7e, inset 0 0 15px #97734038;
+  box-shadow: var(--paper-shadow);
+}
+
+.pp-spread > .pp-page + .pp-page {
+  border-radius: 4% var(--paper-radius) var(--paper-radius) 1% / 1.5% var(--paper-radius) var(--paper-radius) 1%;
+  background-position: right center, left center, center;
+}
+
+.pp-spread .pp-page::before, .pp-spread .pp-page::after {
+  content: "";
+  position: absolute;
+  inset: 0.3rem 3% auto;
+  height: clamp(0.6rem, 2.6vw, 1.95rem);
+  mask: url(<%= asset_path("wrapped/filigree.svg") %>) center / auto 100% repeat-x;
+  background: repeating-linear-gradient(110deg, #a4753f, #559ea6 3rem, #948aae 6rem, #dea959 9rem, #a4753f 12rem);
+  opacity: 0.58;
+  pointer-events: none;
+}
+
+.pp-spread .pp-page::after { top: auto; bottom: 0.2rem; transform: scaleY(-1); }
+/* A single reading order. Release the binding between ordinary sheets on narrow screens. */
+@media (width < 900px) {
+  .pp { width: calc(100% - 0.5rem); max-width: 31.5rem; }
+  .pp-closed { width: 100%; min-height: min(126vw, 44.75rem); }
+
+  /* One visible leaf, two full-width leaves on the same sheet of paper. */
+  .pp-map-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    border-radius: var(--paper-radius);
+    box-shadow: var(--page-stack);
+  }
+  .pp-spread--map { width: 200%; box-shadow: none; }
+  .pp-spread--map > .pp-page { scroll-snap-align: start; }
+
+  .pp-spread--pair {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    grid-row: span 2;
+    background: none;
+    box-shadow: none;
+  }
+
+  .pp-spread--pair:has(> .pp-endpaper) { grid-row: span 1; }
+  .pp-spread--pair::after, .pp-spread--pair .pp-binding, .pp-spread--pair .pp-endpaper { display: none; }
+  .pp-spread--pair > .pp-page, .pp-spread--pair > .pp-page + .pp-page {
+    border-radius: var(--paper-radius);
+    box-shadow: var(--paper-shadow), var(--page-stack);
+  }
+}
+
+.pp-map__issuer {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  margin-left: auto;
+  font: 600 clamp(0.68rem, 1.3vw, 1.02rem) var(--pp-serif);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+
+.pp-map__issuer svg { width: 2.2em; }
+.pp-spread--map .pp-page__number { grid-row: 4; }
+.pp-page + .pp-page .pp-page__number { text-align: right; }
+.pp-map__details, .pp-spread--map .pp-fields { grid-row: 3; }
+.pp-map__details { container-type: inline-size; display: grid; align-content: space-between; gap: 1rem; }
+.pp-spread--map .pp-field--lead { border: 0; padding: 0; }
+.pp-spread--map .pp-field--lead dd {
+  font: 500 min(16cqi, 4rem)/1.07 var(--pp-serif);
+  letter-spacing: -0.045em;
+  font-variant-numeric: lining-nums;
+}
+
+.pp-spread--map .pp-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; }
+.pp-spread--map .pp-field:not(.pp-field--lead) dt { min-height: 0; }
+.pp-spread--map .pp-mrz { font-size: min(3.1cqi, 0.86rem); }
+.pp-spread::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 50%;
+  translate: -50% 0;
+  pointer-events: none;
+  width: clamp(1.2rem, 5vw, 4rem);
+  background: linear-gradient(90deg, transparent, #69431512 28%, #66452135 47%, #54341977 50%, #74522228 54%, transparent);
+}
+
+.pp-binding {
+  position: absolute;
+  inset: 1% auto 1% 50%;
+  z-index: 1;
+  width: 4px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse 2px 4px, #fff5cd 22%, #b69769 62%, transparent 90%) center / 100% 10%;
+  pointer-events: none;
+}
+
+.pp-map {
+  position: relative;
+  grid-area: 2 / 1 / 3 / -1;
+  margin-inline: calc(var(--margin) * 0.83);
+  color: var(--pp-ink);
+}
+
+/* Keep island outlines above the seal in the South Pacific. */
+.pp-map__svg { position: relative; display: block; width: 100%; height: auto; max-height: 34rem; }
+.pp-map__scale { font: 2.8px var(--pp-mono); text-anchor: middle; fill: #455955; }
+.pp-map__scale path { stroke: #536e6c; stroke-width: 0.18; }
+.pp-map__grain { mix-blend-mode: overlay; opacity: 0.85; }
+.pp-land { fill: url(#pp-engraving) #c9d2cd; stroke: #788e86; stroke-width: 0.19; }
+.pp-land--visited { fill: url(#pp-ocean-foil) var(--pp-blue); stroke: #063e60; stroke-width: 0.2; }
+.pp-land--new { fill: url(#pp-copper-foil) var(--pp-red); stroke: #893105; stroke-width: 0.2; }
+
+.pp-compass {
+  position: absolute;
+  width: 11.6%;
+  left: 7%;
+  bottom: 11%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #937439;
+  pointer-events: none;
+}
+
+.pp-compass svg { display: block; width: 100%; height: 100%; }
+
+.pp-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.1rem;
+  align-items: start;
+}
+
+.pp-field { min-width: 0; }
+.pp-field dt { margin-bottom: 0.3rem; }
+.pp-field:not(.pp-field--lead) dt { min-height: 2lh; }
+.pp-fields:empty { display: none; }
+.pp-field dd {
+  font: 400 clamp(1.6rem, 3.5vw, 2.35rem)/1.1 var(--pp-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.pp-field--lead {
+  grid-column: 1 / -1;
+  border-bottom: 1px solid var(--pp-rule);
+  padding-bottom: 1rem;
+}
+
+.pp-field--lead dd {
+  font: 400 clamp(2.6rem, 7vw, 4.3rem)/1.08 var(--pp-display);
+  letter-spacing: -0.025em;
+}
+
+.pp-field--visited dt::before, .pp-field--key dt::before {
+  content: "";
+  display: inline-block;
+  margin-right: 0.4rem;
+  width: 0.75em;
+  height: 0.75em;
+  background: var(--pp-blue);
+}
+
+.pp-field--key dt::before { background: var(--pp-red); }
+.pp-field--new dd { color: var(--pp-red); }
+
+.pp-mrz {
+  display: grid;
+  gap: 0.12rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed var(--pp-rule);
+  font: clamp(0.5rem, 2vw, 1rem)/1.2 var(--pp-mono);
+  letter-spacing: 0.1em;
+  color: var(--pp-ink-soft);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+@media (width < 900px) {
+  .pp-page { gap: 1rem; }
+  .pp-spread--map { grid-template-rows: auto 1fr auto auto; }
+  .pp-map { display: grid; align-items: center; }
+  .pp-spread--map > .pp-page { padding: max(1.3rem, var(--margin)); }
+  .pp-spread--map .pp-map__issuer { font-size: clamp(0.8rem, 2.8vw, 1rem); }
+  .pp-spread--map .pp-fields { gap: 0.85rem 0.5rem; }
+  .pp-spread--map .pp-field:not(.pp-field--lead) dd { font-size: clamp(1.35rem, 6vw, 1.8rem); }
+  .pp-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.6rem; }
+  .pp-field dt { font-size: 0.6rem; letter-spacing: 0.06em; }
+}
+
+/* Stack the actual leaves. Invisible sheets still participate in sizing. */
+.pp-controls, .pp-fold { display: none; }
+@media screen {
+  .pp.is-book {
+    position: relative;
+    isolation: isolate;
+    margin-bottom: 5rem;
+    scroll-margin: 2rem 0 5rem;
+  }
+
+  .pp-sheet { grid-area: 1 / 1; visibility: hidden; }
+  .pp-sheet.is-current, .pp-sheet.is-leaving { visibility: visible; }
+  .pp-sheet.is-leaving { pointer-events: none; }
+  .pp-sheet.is-leaving .pp-open { visibility: hidden; }
+  .pp-fold {
+    display: block;
+    position: absolute;
+    inset: 0 0 0 50%;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    transform-origin: left center;
+    border-radius: 0 var(--paper-radius) var(--paper-radius) 0;
+    background:
+      linear-gradient(90deg, #67442366, #f8eaca33 8%, #fff8ebbb 65%, #b3905b77),
+      url(<%= asset_path("achievements/paper-pressed-fiber-v2.webp") %>) center / 38rem, #f4e3bf;
+    background-blend-mode: normal, soft-light, normal;
+    box-shadow: 12px 0 30px #43301647;
+  }
+
+  .pp.is-reading .pp-controls {
+    display: flex;
+    position: absolute;
+    top: calc(100% + 1.25rem);
+    z-index: 4;
+    align-items: center;
+    justify-content: center;
+    gap: 1.1rem;
+    color: var(--pp-foil-light);
+    font: 0.9rem var(--pp-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pp-controls span { min-width: 9ch; text-align: center; }
+  .pp-controls button {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: 1.65rem var(--pp-serif);
+    min-width: 3rem;
+    min-height: 2.75rem;
+    cursor: pointer;
+  }
+  .pp-controls button:focus-visible { outline: 2px solid currentColor; }
+  .pp-controls button:enabled:hover { color: white; }
+  .pp-controls button:disabled { visibility: hidden; }
+}
+
+@media screen and (width < 900px) {
+  .pp.is-book .pp-spread--pair { display: contents; }
+  .pp.is-book .pp-spread--pair > .pp-page { width: 100%; }
+}
+
+@media print {
+  .pp-map-scroll { overflow: visible; }
+  .pp-map-scroll .pp-spread--map { width: 100%; }
+  .pp-open { display: none; }
+}

@@ -189,6 +189,39 @@ preserved: anything, fallback: false).and_return(detector)
     expect(rows.first.point_id).to eq(user.points.find_by!(timestamp: 100).id)
   end
 
+  it 'checks the territory boundaries once per rebuild, not once per batch of points' do
+    stub_const('Exploration::Rebuild::BATCH_SIZE', 1)
+    5.times { |i| add_point(timestamp: 100 + i) }
+    add_point(timestamp: 200, lon: 13.39)
+    checks = 0
+    counter = ->(*, payload) { checks += 1 if payload[:sql].include?('ST_Covers') }
+
+    state = ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { rebuild }
+
+    expect(checks).to eq(1)
+    expect(Exploration::CountryTotal.where(snapshot_id: state.snapshot_id, visited: true).count).to eq(2)
+  end
+
+  it 'records visits again when the source snapshot is retried after a serialization failure' do
+    stub_const('Exploration::Rebuild::BATCH_SIZE', 1)
+    add_point(timestamp: 100)
+    add_point(timestamp: 200, lon: 13.39)
+    failed = false
+    # Fails after the first batch has filled the visit coordinates, before they are checked.
+    allow(Exploration::Opening).to receive(:upsert_all).and_wrap_original do |method, *args, **kwargs|
+      unless failed || Exploration::Opening.none?
+        failed = true
+        raise ActiveRecord::SerializationFailure, 'could not serialize access'
+      end
+      method.call(*args, **kwargs)
+    end
+
+    state = rebuild
+
+    expect(failed).to be(true)
+    expect(Exploration::CountryTotal.where(snapshot_id: state.snapshot_id, visited: true).count).to eq(2)
+  end
+
   it 'uses the same water mask for opened land and country land' do
     connection.execute(<<~SQL)
       UPDATE exploration_territories SET land = ST_Multi(ST_Difference(land,

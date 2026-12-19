@@ -1,0 +1,19 @@
+<p><%= t('.intro') %></p>
+<ul class="mt-2 space-y-2">
+  <% conflicts.each do |conflict| %>
+    <% started_at = Time.zone.parse(conflict['started_at']) %>
+    <li>
+      <div class="tabular-nums"><%= l(started_at, format: :human) %></div>
+      <div class="flex flex-wrap gap-x-4">
+        <% conflict['visit_ids'].each do |visit_id| %>
+          <%= link_to t('.visit', id: visit_id),
+                      map_v2_path(panel: 'timeline', date: started_at.to_date, visit_id:),
+                      class: 'link link-primary inline-block py-1' %>
+        <% end %>
+      </div>
+    </li>
+  <% end %>
+</ul>
+<% if unlisted.positive? %>
+  <p class="mt-2"><%= t('.unlisted', number: unlisted) %></p>
+<% end %>

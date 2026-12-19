@@ -1,0 +1,262 @@
+/* Wrapped passport pages: stamps, travel log and the back cover. */
+
+/* Stamps */
+.pp-stamps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.65rem 1rem;
+  align-items: center;
+  justify-items: center;
+  padding: 1rem 0;
+}
+
+.pp-stamp {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  gap: 0.4rem;
+  width: 95%;
+  max-width: 13rem;
+  min-height: 9.5rem;
+  padding: 1.35rem 1rem;
+  color: var(--ink);
+  border: 3px solid currentColor;
+  text-align: center;
+  transform: rotate(var(--tilt, 0deg));
+  -webkit-mask: url(<%= asset_path("wrapped/ink-grain.svg") %>) center / 260px repeat;
+  mask: url(<%= asset_path("wrapped/ink-grain.svg") %>) center / 260px repeat;
+}
+
+.pp-stamp::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid currentColor;
+  border-radius: inherit;
+}
+
+.pp-stamp--box { border-radius: 0.7rem; }
+.pp-stamp--round { border-radius: 50%; aspect-ratio: 1; max-width: 11rem; }
+.pp-stamp--oval { border-radius: 50%; }
+.pp-stamp--double { border-width: 4px; border-radius: 0.15rem; }
+.pp-stamp--double::before { border-style: dashed; }
+.pp-stamps > :nth-child(even) { translate: 0 0.5rem; }
+.pp-ink--red { --ink: var(--pp-red); }
+.pp-ink--blue { --ink: var(--pp-blue); }
+
+.pp-stamp__year {
+  font: 0.76rem var(--pp-mono);
+  letter-spacing: 0.12em;
+}
+
+.pp-stamp__year::before, .pp-stamp__year::after {
+  content: "✦";
+  margin: 0 0.45em;
+}
+
+.pp-stamp__country {
+  max-width: 100%;
+  border-block: 1px solid currentColor;
+  padding-block: 0.25em;
+  font: 700 clamp(1.35rem, 3.2vw, 1.85rem)/1.08 var(--pp-display);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.pp-stamp__first {
+  font: 400 0.8rem/1.15 var(--pp-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.pp-city-list { display: flex; align-content: start; overflow-wrap: anywhere; flex-wrap: wrap; gap: 0.6rem 1.4rem; font: 1.4rem var(--pp-serif); }
+
+/* Travel log */
+.pp-log { display: grid; align-content: start; gap: 1.5rem; }
+.pp-log__months:only-child .pp-months { gap: 0.95rem; }
+.pp-log__months, .pp-log__modes { display: grid; gap: 0.85rem; }
+.pp-months, .pp-modes { display: grid; gap: 0.6rem; }
+.pp-month, .pp-mode {
+  display: grid;
+  grid-template-columns: minmax(0, 36%) 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.pp-month__name, .pp-mode__name { overflow-wrap: anywhere; }
+.pp-month__track, .pp-mode__track { background: rgb(32 84 115 / 0.09); height: 0.45rem; }
+.pp-month__bar, .pp-mode__bar {
+  display: block;
+  height: 100%;
+  width: calc(var(--share) * 100%);
+  background: var(--pp-blue);
+}
+
+.pp-month__bar { min-width: 2px; }
+.pp-month--peak .pp-month__bar { background: var(--pp-red); }
+.pp-month--peak { color: var(--pp-red); font-weight: 700; }
+.pp-month__value, .pp-mode__value {
+  font: 0.8rem var(--pp-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.pp-month__value { min-width: 10ch; }
+.pp-month__value:empty { min-width: 0; }
+.pp-month__peak {
+  color: var(--pp-red);
+  font: 700 0.63rem var(--pp-text);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+
+.pp-log__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 1rem;
+  border-block: 1px solid var(--pp-rule);
+  padding-block: 1.15rem;
+}
+
+.pp-log__summary:first-child { border-top: 0; padding-top: 0; }
+.pp-log__summary:first-child + .pp-log__modes .pp-modes { gap: 1rem; }
+.pp-comparison { display: grid; gap: 0.35rem; align-content: start; overflow-wrap: anywhere; }
+.pp-comparison__value { font: 2.4rem/1.1 var(--pp-serif); }
+.pp-comparison__detail { font-size: 0.88rem; color: var(--pp-ink-soft); }
+.pp-mode__value { order: 1; min-width: 5ch; }
+
+.pp { counter-reset: country; }
+.pp-entry {
+  display: flow-root;
+  position: relative;
+  counter-increment: country;
+  padding: 0.95rem 0 0.95rem 2rem;
+  border-bottom: 1px dotted var(--pp-rule);
+  overflow-wrap: anywhere;
+}
+
+.pp-entry::before {
+  content: counter(country, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 1.3rem;
+  font: 0.78rem var(--pp-mono);
+  color: var(--pp-ink-soft);
+}
+.pp-entry__country { font: 1.45rem/1.1 var(--pp-serif); }
+.pp-entry__meta { float: right; margin-top: 0.35rem; font: 0.78rem var(--pp-mono); }
+.pp-entry__cities { display: block; clear: both; margin-top: 0.25rem; font-size: 0.88rem; color: var(--pp-ink-soft); }
+.pp-entry__first { color: var(--pp-red); }
+
+/* Back cover */
+.pp-cover--back {
+  align-content: center;
+  gap: 1.1rem;
+  padding: 2.5rem clamp(1.5rem, 5vw, 3rem);
+}
+.pp-cover__issued { font-size: 0.85rem; color: var(--pp-foil-light); max-width: 34ch; }
+.pp-cover__cta-title {
+  font: 400 clamp(1.8rem, 5vw, 2.6rem)/1.12 var(--pp-serif);
+  text-wrap: balance;
+  color: var(--pp-foil-light);
+}
+.pp-cover__cta-body { color: #f3e6d2; max-width: 40ch; }
+.pp-cta {
+  font-weight: 600;
+  color: var(--pp-cover-deep);
+  background: var(--pp-foil);
+  padding: 0.8rem 1.3rem;
+  border-radius: 0.2rem;
+  transition: background 200ms ease-out;
+}
+.pp-cta:hover { background: var(--pp-foil-light); }
+
+/* Motion: stamps land one by one once JS is on; content stays visible without it. */
+.pp.is-animated .pp-stamp:not(.is-stamped) { opacity: 0; transform: rotate(var(--tilt, 0deg)) scale(1.06); }
+.pp.is-animated .pp-stamp {
+  transition: opacity 260ms ease-out, transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--delay, 0ms);
+}
+
+@media print {
+  .pp.is-animated .pp-stamp { opacity: 1; transform: rotate(var(--tilt, 0deg)); transition: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-cover,
+  .pp.is-animated .pp-stamp { transition: none; }
+}
+
+@media (max-width: 640px) {
+  .pp-stamps { gap: 1rem 0.6rem; }
+  .pp-stamp { min-height: 7rem; padding: 1.1rem 0.75rem; width: 100%; gap: 0.25rem; }
+  .pp-stamp--round { aspect-ratio: auto; }
+  .pp-stamp__country { font-size: clamp(1rem, 4vw, 1.4rem); }
+  .pp-stamp__year, .pp-stamp__first { font-size: 0.66rem; }
+  .pp-entry { padding-block: 0.55rem; }
+  .pp-entry::before { top: 0.9rem; }
+  .pp-entry__meta { font-size: 0.7rem; }
+  .pp-month, .pp-mode { gap: 0.45rem; font-size: 0.82rem; }
+  .pp-month__value, .pp-mode__value { font-size: 0.72rem; }
+}
+
+.pp-stamp time { white-space: nowrap; letter-spacing: 0.04em; }
+.pp-stamp time::before, .pp-stamp time::after { display: none; }
+
+/* Size the real collection cards to the available paper. A card moved
+   into the collection dialog regains its ordinary full-size layout. */
+.pp-prize, .pp-awards, .pp-awards__list li {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  container-type: size;
+}
+.pp-awards__total { display: flex; align-items: baseline; gap: 0.65rem; }
+.pp-awards__total strong { font: 500 1.65rem/1 var(--pp-serif); }
+.pp-awards__list {
+  display: grid;
+  place-content: center;
+  width: 100%;
+  height: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 4cqi;
+}
+.pp-awards__list:has(> :only-child) { grid-template-columns: 1fr; }
+.pp-awards__list li:nth-child(3):last-child { grid-column: 1 / -1; }
+.pp-prize > .ach-spectral-wrap, .pp-awards li > .ach-spectral-wrap {
+  width: min(96cqw, 64cqh);
+}
+.pp-prize .ach-spectral, .pp-awards .ach-spectral {
+  --shadow-y: 1.8cqi;
+  --shadow-blur: 5.5cqi;
+  --cast-shadow-opacity: 0.45;
+}
+.pp .ach-spectral time::before, .pp .ach-spectral time::after { display: none; }
+.pp-prize .ach-spectral .card-title, .pp-awards .ach-spectral .card-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+/* At thumbnail size keep the title, foil, date and rarity legible. */
+@container (max-width: 195px) {
+  .pp-awards .ach-spectral .card-title { font-size: 8cqw; -webkit-line-clamp: 2; }
+  .pp-awards .ach-spectral .meta-row { margin-top: 4cqw; }
+  .pp-awards .ach-spectral .metric,
+  .pp-awards .ach-spectral .earned:not(:has(time)) { display: none; }
+  .pp-awards .ach-spectral .earned { font-size: 7cqw; }
+  .pp-awards .ach-spectral .earned svg { min-width: 0; width: 7cqw; }
+  .pp-awards .ach-spectral .rarity { font-size: 6cqw; letter-spacing: 0.15em; }
+  .pp-awards .ach-spectral .wordmark { font-size: 5cqw; }
+  .pp-awards .ach-spectral .spectral-unavailable { font-size: 7cqw; text-align: center; }
+  .pp-awards .ach-spectral .spectral-unavailable svg { width: 32cqw; }
+}

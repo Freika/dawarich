@@ -4,7 +4,7 @@ require 'swagger_helper'
 
 RSpec.describe 'Countries Borders API', type: :request do
   let(:user) { create(:user) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
 
   path '/api/v1/countries/borders' do
     get 'Retrieves country borders GeoJSON data' do
@@ -12,7 +12,7 @@ RSpec.describe 'Countries Borders API', type: :request do
       description 'Returns GeoJSON FeatureCollection containing country border geometries. ' \
                   'Response is cached for 1 day.'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'borders found' do
         schema type: :object,
@@ -45,7 +45,7 @@ RSpec.describe 'Countries Borders API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end

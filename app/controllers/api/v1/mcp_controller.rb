@@ -3,7 +3,10 @@
 module Api
   module V1
     class McpController < ApiController
-      TOOLS = [McpTools::GetTimeline, McpTools::GetLatestLocation, McpTools::SearchVisits].freeze
+      TOOLS = [
+        McpTools::GetTimeline, McpTools::GetLatestLocation, McpTools::SearchVisits,
+        McpTools::GetTravelStats, McpTools::GetPlacesVisited
+      ].freeze
 
       before_action :require_pro_api!
 
@@ -19,6 +22,11 @@ module Api
 
       def api_key
         extract_bearer_token
+      end
+
+      # MCP clients are tools outside the browser: Bearer token only.
+      def session_api_user
+        nil
       end
 
       def transport

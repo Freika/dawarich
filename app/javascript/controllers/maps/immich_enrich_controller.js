@@ -1,8 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
+import Flash from "controllers/flash_controller"
+import { matchList } from "controllers/maps/immich_enrich/match_list"
+import { matchMarkers } from "controllers/maps/immich_enrich/match_markers"
 import { formatDateTime, translate } from "i18n"
-import Flash from "../flash_controller"
-import { matchList } from "./immich_enrich/match_list"
-import { matchMarkers } from "./immich_enrich/match_markers"
 
 const SCAN_DEBOUNCE_MS = 2000
 
@@ -22,7 +22,7 @@ export default class ImmichEnrichController extends Controller {
     "scanButton",
   ]
 
-  static values = { apiKey: String, toggleBtn: String, immichUrl: String }
+  static values = { toggleBtn: String, immichUrl: String }
 
   connect() {
     this.matches = []
@@ -109,10 +109,12 @@ export default class ImmichEnrichController extends Controller {
 
   // --- API helpers ---
 
+  // The session cookie authenticates; writes need the page's CSRF token.
   apiHeaders() {
     return {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${this.apiKeyValue}`,
+      "X-CSRF-Token":
+        document.querySelector('meta[name="csrf-token"]')?.content || "",
     }
   }
 
@@ -233,7 +235,7 @@ export default class ImmichEnrichController extends Controller {
   }
 
   thumbnailUrl(assetId) {
-    return `/api/v1/photos/${assetId}/thumbnail?source=immich&api_key=${this.apiKeyValue}`
+    return `/api/v1/photos/${assetId}/thumbnail?source=immich`
   }
 
   formatDatetime(isoString) {

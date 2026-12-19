@@ -1,5 +1,5 @@
+import { DateManager } from "controllers/maps/maplibre/date_manager"
 import { timeOverlapOpacityExpr } from "maps_maplibre/utils/time_overlap"
-import { DateManager } from "./date_manager"
 
 const TIMELINE_EVENTS = {
   "timeline-feed:day-expanded": "handleDayExpanded",

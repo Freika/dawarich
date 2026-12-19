@@ -1,5 +1,5 @@
 import { formatDateTime } from "i18n"
-import { calculateDistance } from "./geometry"
+import { calculateDistance } from "maps_maplibre/utils/geometry"
 
 export const SIMPLIFIED_POINTS_DISTANCE_METERS = 50
 

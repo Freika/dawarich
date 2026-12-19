@@ -33,6 +33,9 @@
                   <%= t('places.management.active_visits') %>: <%= place.active_visit_count %>
                   · <%= t('places.management.meters', distance: cluster.distances.fetch(place.id).round) %>
                 </p>
+                <p class="text-xs text-base-content/60 tabular-nums">
+                  <%= t('places.management.last_visit') %>: <%= place.last_visited_at ? human_datetime(place.last_visited_at, current_user_safe_settings.timezone) : '—' %>
+                </p>
                 <% if place.tags.any? %><div class="mt-1"><%= render 'tags', place: %></div><% end %>
               </div>
             </div>

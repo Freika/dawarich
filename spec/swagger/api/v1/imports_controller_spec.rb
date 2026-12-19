@@ -4,14 +4,14 @@ require 'swagger_helper'
 
 describe 'Imports API', type: :request do
   let(:user) { create(:user) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
 
   path '/api/v1/imports' do
     get 'Lists imports' do
       tags 'Imports'
       description 'Returns all imports for the authenticated user, ordered by creation date (newest first)'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :page, in: :query, type: :integer, required: false, description: 'Page number'
       parameter name: :per_page, in: :query, type: :integer, required: false,
                 description: 'Items per page (default: 25)'
@@ -42,7 +42,7 @@ describe 'Imports API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end
@@ -55,7 +55,7 @@ describe 'Imports API', type: :request do
                   'Processing happens asynchronously in the background.'
       consumes 'multipart/form-data'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :file, in: :formData, type: :file, required: true,
                 description: 'The file to import (GPX, GeoJSON, KML, OwnTracks JSON, etc.)'
 
@@ -85,7 +85,7 @@ describe 'Imports API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:file) { fixture_file_upload('gpx/gpx_track_single_segment.gpx', 'application/gpx+xml') }
 
         run_test!
@@ -100,7 +100,7 @@ describe 'Imports API', type: :request do
       tags 'Imports'
       description 'Returns details of a specific import including processing status and point count'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'import found' do
         schema type: :object,
@@ -129,7 +129,7 @@ describe 'Imports API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:id) { create(:import).id }
 
         run_test!

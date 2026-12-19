@@ -124,7 +124,11 @@ module Users
         end
       end
 
-      def start_time = month ? Time.zone.local(year, month, 1).beginning_of_month : Time.zone.local(year, 1, 1)
+      # Apply the same lower bound to segments and to gaps between tracks.
+      def start_time
+        @start_time ||= [Time.zone.local(year, month || 1, 1), user.data_window_start].compact.max
+      end
+
       def end_time = month ? Time.zone.local(year, month, 1).end_of_month : Time.zone.local(year, 12, 31).end_of_year
     end
   end
