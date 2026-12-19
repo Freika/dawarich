@@ -1841,6 +1841,33 @@ pl:
         trip_detection_feature: "Automatycznie znajduj podróże"
         trip_detection_feature_hint: "Znajduje podróże w Twojej historii lokalizacji i dodaje je do Twoich podróży. Po wyłączeniu wyszukiwanie zostaje zatrzymane, a już znalezione podróże pozostają. Po ponownym włączeniu wyszukiwanie rusza od razu."
     integrations:
+      location_source:
+        owntracks_recorder_intro: "Nadal wysyłaj lokalizacje do Recorder. Dawarich pobierze je dla wybranego tutaj urządzenia."
+        url: "Bazowy adres URL %{service}"
+        geopulse_intro: "Użyj tokenu API GeoPulse tylko do odczytu, aby zaimportować punkty GPS ze swojego konta."
+        reitti_intro: "Użyj tokenu API Reitti powiązanego z urządzeniem lub podaj poniżej identyfikator urządzenia."
+        token: "Token API"
+        keep_token: "Pozostaw pole puste, aby zachować token. Po zmianie adresu URL wprowadź go ponownie."
+        device_optional: "Identyfikator urządzenia (opcjonalnie)"
+        api_history_help: "Zaimportuj historię lokalizacji z zapisanego połączenia. Istniejące punkty nie zostaną powielone."
+        start_date: "Data rozpoczęcia (UTC)"
+        username: "Nazwa użytkownika OwnTracks"
+        device: "Identyfikator urządzenia"
+        auth: "Uwierzytelnianie HTTP Basic (opcjonalne)"
+        login: "Nazwa użytkownika HTTP"
+        password: "Hasło HTTP"
+        keep: "Pozostaw pole hasła puste, aby je zachować. Po zmianie adresu URL lub nazwy użytkownika HTTP wpisz hasło ponownie."
+        automatic: "Synchronizuj nowe lokalizacje co 10 minut"
+        history: "Historia lokalizacji"
+        history_help: "Zaimportuj wszystkie dostępne miesiące z zapisanego urządzenia. Istniejące punkty nie zostaną powielone."
+        import: "Importuj historię"
+        restart: "Uruchom import ponownie"
+        running: "Import trwa. Odśwież stronę, aby sprawdzić stan."
+        ok: "Import historii zakończony."
+        failed: "Synchronizacja nie powiodła się. Sprawdź zapisane połączenie i spróbuj ponownie."
+        limit: "Osiągnięto limit punktów. Synchronizacja zatrzymana."
+        disconnect: "Rozłącz"
+        disconnect_confirm: "Usunąć połączenie i zatrzymać synchronizację? Zaimportowane punkty zostaną zachowane."
       trek:
         title: "Integracja z TREK"
         subtitle: "Zaimportuj wybrany plan podróży z TREK jako podróż w Dawarich. TREK pozostaje źródłem planu."
@@ -1867,6 +1894,9 @@ pl:
           immich: Immich
           photoprism: PhotoPrism
           airtrail: AirTrail
+          owntracks_recorder: OwnTracks Recorder
+          geopulse: GeoPulse
+          reitti: Reitti
           teslamate: TeslaMateApi
           trek: "TREK"
         status_connected: Połączono

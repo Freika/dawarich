@@ -3,6 +3,15 @@
 class Settings::Update
   include UrlValidatable
 
+  CONNECTION_FIELDS = {
+    **Integrations::LocationSource::CONNECTION_FIELDS,
+    'immich' => %w[immich_url immich_api_key immich_skip_ssl_verification],
+    'photoprism' => %w[photoprism_url photoprism_api_key photoprism_skip_ssl_verification],
+    'airtrail' => %w[airtrail_url airtrail_api_key airtrail_skip_ssl_verification],
+    'teslamate' => %w[teslamate_url teslamate_username teslamate_password teslamate_api_token
+                      teslamate_skip_ssl_verification]
+  }.freeze
+
   attr_reader :user, :settings_params, :refresh_photos_cache
 
   def initialize(user, settings_params, refresh_photos_cache: false, connection_action: nil, service: nil)
@@ -21,23 +30,20 @@ class Settings::Update
 
     existing_settings = user.safe_settings.settings
     params_hash = cast_boolean_params(settings_params)
+    if Integrations::LocationSource::CLIENTS.key?(@service)
+      config = Integrations::LocationSource.new(@service, existing_settings, params_hash)
+      return { success: false, notices: [], alerts: [I18n.t('services.settings.update.failed')] } unless config.valid?
+
+      params_hash = config.attributes
+    end
     reset_teslamate_checkpoint(params_hash, existing_settings)
     updated_settings = existing_settings.merge(params_hash)
 
-    immich_changed = settings_changed?(existing_settings, updated_settings,
-                                       %w[immich_url immich_api_key immich_skip_ssl_verification])
-    photoprism_changed = settings_changed?(existing_settings, updated_settings,
-                                           %w[photoprism_url photoprism_api_key photoprism_skip_ssl_verification])
-    airtrail_changed = settings_changed?(existing_settings, updated_settings,
-                                         %w[airtrail_url airtrail_api_key airtrail_skip_ssl_verification])
-    teslamate_changed = settings_changed?(
-      existing_settings,
-      updated_settings,
-      %w[teslamate_url teslamate_username teslamate_password teslamate_api_token
-         teslamate_skip_ssl_verification]
-    )
-
-    %w[immich_url photoprism_url airtrail_url teslamate_url].each do |key|
+    services = CONNECTION_FIELDS.filter_map do |name, keys|
+      name if name == @service || keys.intersect?(params_hash.keys)
+    end
+    services.each do |service|
+      key = "#{service}_url"
       next if updated_settings[key].blank?
 
       validate_integration_url!(updated_settings[key])
@@ -52,13 +58,16 @@ class Settings::Update
     test_notices = []
     alerts = []
     statuses = {}
-    changed = { 'immich' => immich_changed, 'photoprism' => photoprism_changed,
-                'airtrail' => airtrail_changed, 'teslamate' => teslamate_changed }
-    changed.each do |service, did_change|
+    services.each do |service|
+      did_change = settings_changed?(existing_settings, updated_settings, CONNECTION_FIELDS.fetch(service))
       if @connection_action == 'save'
         statuses["#{service}_connection_status"] = nil if did_change
       elsif did_change || (@service == service && @connection_action.present?)
-        send("test_#{service}_connection", updated_settings, test_notices, alerts, statuses)
+        if (client = Integrations::LocationSource::CLIENTS[service])
+          record_result(service, client.new(updated_settings).test, test_notices, alerts, statuses)
+        else
+          send("test_#{service}_connection", updated_settings, test_notices, alerts, statuses)
+        end
       end
     end
     if @connection_action == 'test'
@@ -154,7 +163,11 @@ class Settings::Update
 
   def record_result(service, result, notices, alerts, statuses)
     @connection_results[service] = { success: result[:success], reason: result[:reason] || 'check_settings' }
-    result[:success] ? notices << result[:message] : alerts << result[:error]
+    if result[:success]
+      notices << result[:message] if result[:message]
+    elsif result[:error]
+      alerts << result[:error]
+    end
     statuses["#{service}_connection_status"] = result[:success] ? 'ok' : 'failed'
   end
 end
