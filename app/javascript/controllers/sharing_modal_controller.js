@@ -11,6 +11,11 @@ export default class extends Controller {
   ]
 
   toggleSharing() {
+    this.toggleSettings()
+    this.formTarget.requestSubmit()
+  }
+
+  toggleSettings() {
     const isEnabled = this.enableToggleTarget.checked
 
     if (isEnabled) {
@@ -21,8 +26,6 @@ export default class extends Controller {
         this.sharingLinkTarget.value = ""
       }
     }
-
-    this.formTarget.requestSubmit()
   }
 
   expirationChanged() {

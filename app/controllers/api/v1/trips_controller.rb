@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class Api::V1::TripsController < ApiController
-  before_action :authenticate_active_api_user!, only: %i[create]
+  before_action :authenticate_active_api_user!, only: %i[create update destroy]
+  before_action :require_write_api!, only: %i[update destroy]
   before_action :set_trip, only: %i[show update destroy]
 
   def index

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="850" viewBox="0 0 1140 850">
+  <defs>
+    <linearGradient id="spine">
+      <stop stop-color="#533820" stop-opacity="0"/>
+      <stop offset=".46" stop-color="#533820" stop-opacity=".21"/>
+      <stop offset=".50" stop-color="#533820" stop-opacity=".46"/>
+      <stop offset=".54" stop-color="#fff" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="84" height="56" x="66" y="170" patternUnits="userSpaceOnUse">
+      <path d="M84 0H0V56" stroke="#71918b" stroke-width="1.5" opacity=".32" fill="none"/>
+    </pattern>
+  </defs>
+  <rect width="1140" height="850" fill="#08252a"/>
+  <rect x="36" y="36" width="1068" height="786" rx="26" fill="<%= COVER %>" stroke="<%= FOIL %>" stroke-width="2"/>
+  <% [48, 570].each_with_index do |x, page| %>
+    <g transform="translate(<%= x %> 45)">
+      <rect y="11" width="522" height="756" rx="18" fill="#bba884"/>
+      <rect y="6" width="522" height="756" rx="18" fill="#e1d5bc"/>
+      <rect width="522" height="756" rx="17" fill="<%= PAPER %>"/>
+      <path d="M24 99H498M24 105H498M24 532H498" stroke="#b09a71" stroke-width="2"/>
+      <%= text("0#{page + 1}", left: page.zero? ? 34 : 488, top: 731, font_size: 17, max_width: 48, font: MONO, fill: INK_SOFT, anchor: page.zero? ? 'start' : 'end') %>
+    </g>
+  <% end %>
+  <%= text(I18n.t('wrapped.passport.map_spread', year: digest.year), left: 83, top: 119, font_size: 44, max_width: 438, bold: true, font: 'Georgia, DejaVu Serif, serif') %>
+  <g transform="translate(776 101)" stroke="<%= COVER %>" stroke-width="2.5" fill="none">
+    <circle r="20"/><ellipse rx="9" ry="20"/><path d="M-20 0H20M-17 10H17M-17 -10H17"/>
+  </g>
+  <%= text('DAWARICH', left: 1053, top: 111, font_size: 30, max_width: 238, anchor: 'end', font: MONO, spacing: 9, bold: true) %>
+  <% if passport.map? && map? %>
+    <rect x="72" y="166" width="996" height="398" fill="url(#grid)"/>
+    <svg x="68" y="169" width="1004" height="396" viewBox="<%= WorldMap::VIEWBOX %>" preserveAspectRatio="xMidYMid meet">
+      <g stroke="<%= PAPER %>" stroke-width=".18" stroke-linejoin="round" fill-rule="evenodd">
+        <%= map_paths %>
+      </g>
+    </svg>
+    <g transform="translate(187 468)" stroke="#83693e" fill="none">
+      <circle r="34"/><circle r="30" stroke-width="3" stroke-dasharray="1 3"/>
+      <% 4.times do |i| %>
+        <g transform="rotate(<%= i * 90 %>)">
+          <path d="M0 -43L-7 -7L0 0Z" fill="<%= COVER %>"/>
+          <path d="M0 -43L7 -7L0 0Z" fill="<%= FOIL %>"/>
+        </g>
+      <% end %>
+    </g>
+  <% else %>
+    <rect x="72" y="169" width="996" height="387" rx="6" fill="<%= COVER %>"/>
+    <%= emblem(left: 161, top: 212, size: 300) %>
+    <%= text(digest.year, left: 824, top: 415, font_size: 158, max_width: 406, anchor: 'middle', fill: FOIL) %>
+  <% end %>
+  <% key = passport.distance ? :distance : :year %>
+  <%= text(I18n.t("wrapped.passport.fields.#{key}"), left: 85, top: 620, font_size: 24, max_width: 434, fill: INK_SOFT) %>
+  <%= text(passport.distance || digest.year, left: 82, top: 689, font_size: 64, max_width: 437, bold: true) %>
+  <% passport.mrz.each_with_index do |line, i| %>
+    <%= text(line, left: 85, top: 724 + 19 * i, font_size: 16, max_width: 445, font: MONO, fill: INK_SOFT) %>
+  <% end %>
+  <% fields = { countries: passport.countries_count, cities: passport.cities_count,
+                new_countries: passport.new_countries_count, busiest_month: passport.busiest_month&.fetch(:name) } %>
+  <% fields.compact.each_with_index do |(field, value), index| %>
+    <% x = 611 + (index % 2) * 212; y = 618 + (index / 2) * 87; width = index.even? ? 196 : 238 %>
+    <%= text(I18n.t("wrapped.passport.fields.#{field}"), left: x, top: y, font_size: 23, max_width: width, fill: INK_SOFT) %>
+    <%= text(value, left: x, top: y + 44, font_size: 39, max_width: width, bold: true, fill: field == :new_countries ? FIRST_FILL : INK) %>
+  <% end %>
+  <rect x="531" y="45" width="78" height="756" fill="url(#spine)"/>
+</svg>

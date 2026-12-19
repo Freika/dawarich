@@ -1,0 +1,4 @@
+<%# locals: (award:) %>
+<%= render 'achievements/card', name: award[:name], rarity: award[:rarity],
+           geography_key: award[:geography_key], silhouette: award[:shape],
+           earned_on: award[:date], completed: true, modal: true %>

@@ -4,6 +4,7 @@
 # Tracks::SegmentsController: same Tracks::SegmentEditor, JSON instead of
 # Turbo Streams.
 class Api::V1::Tracks::SegmentsController < ApiController
+  before_action :authenticate_active_api_user!, only: :update
   before_action :require_write_api!, only: :update
   before_action :load_track
 

@@ -61,6 +61,10 @@ RSpec.describe Users::Digests::CalculateYear do
         create(:point, user:, country_name: 'Fiji', timestamp: Time.utc(2024, 12, 31, 12).to_i)
       end
 
+      it 'records the first local day, including points carrying only a country name' do
+        expect(calculate_digest.travel_patterns['first_entry_dates']).to eq('New Zealand' => '2024-01-01')
+      end
+
       it 'counts country days and year bounds in the user timezone' do
         countries = calculate_digest.time_spent_by_location['countries']
 
@@ -205,6 +209,14 @@ RSpec.describe Users::Digests::CalculateYear do
 
         it 'stores the sorted ISO codes of countries visited in the year, flyovers excluded' do
           expect(calculate_digest.visited_country_codes).to eq(%w[DE FR])
+        end
+
+        it 'records the first observation per country, excluding anomalies, other users and flights' do
+          create(:point, user:, country: germany, anomaly: true, timestamp: Time.utc(2024, 1, 3, 10).to_i)
+
+          expect(calculate_digest.travel_patterns['first_entry_dates']).to eq(
+            'Germany' => '2024-01-05', 'France' => '2024-02-05'
+          )
         end
 
         it 'leaves out territories without an ISO code' do
@@ -485,6 +497,27 @@ RSpec.describe Users::Digests::CalculateYear do
                         country_name: 'Russia', city: 'Moscow')
         create(:point, user: user, timestamp: Time.utc(2025, 12, 2, 10, 0).to_i,
                         country_name: 'Russia', city: 'Moscow')
+      end
+
+      it 'excludes older transport and skips a comparison with an inaccessible previous year' do
+        create(:stat, user:, year: 2024, month: 12, distance: 1_000)
+        january = create(:track, user:, start_at: Time.utc(2025, 1, 1, 10))
+        december = create(:track, user:, start_at: Time.utc(2025, 12, 1, 10))
+        create(:track_segment, track: january, transportation_mode: :driving, duration: 3600)
+        create(:track_segment, track: december, transportation_mode: :walking, duration: 1800)
+
+        digest = described_class.new(user.id, year).call
+
+        expect(digest.activity_breakdown.keys).to eq(['walking'])
+        expect(digest.transport_shares).to eq([['walking', 100]])
+        expect(digest.year_over_year).to be_empty
+      end
+
+      it 'keeps first visits inside the same window as the annual totals' do
+        digest = described_class.new(user.id, year).call
+
+        expect(digest.first_time_countries).to eq(['Russia'])
+        expect(digest.first_time_cities).to eq(['Moscow'])
       end
 
       it 'scopes time_spent_by_location countries to the in-window subset' do

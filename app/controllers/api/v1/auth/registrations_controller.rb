@@ -20,7 +20,7 @@ class Api::V1::Auth::RegistrationsController < Api::V1::Auth::BaseController
   private
 
   def check_registration_allowed
-    return if registration_policy.allowed?
+    return if registration_policy.allowed? && !FirstAdminSetupsController.pending?
 
     render json: {
       error: 'registration_disabled',

@@ -15,12 +15,10 @@
           </td>
         </tr>
 
-        <% if @card_attached %>
+        <% if @wrapped_url %>
           <tr>
-            <td align="center" style="padding: 24px 24px 0 24px;">
-              <a href="<%= @wrapped_url %>">
-                <%= image_tag attachments['wrapped.png'].url, alt: t('wrapped.nudge.alt', year: @digest.year), width: 270, style: 'width: 270px; max-width: 100%; height: auto; border-radius: 12px; border: 0; display: block;' %>
-              </a>
+            <td align="center" style="padding: 20px 24px 0;">
+              <%= render 'users/digests_mailer/passport_invitation' %>
             </td>
           </tr>
         <% end %>
@@ -35,7 +33,7 @@
             </tr>
             <tr>
               <td width="50%" valign="top" style="padding-right: 8px;">
-                <div style="<%= value_style %>"><%= number_with_delimiter(@digest.countries_count) %></div>
+                <div style="<%= value_style %>"><%= number_with_delimiter(@digest.wrapped_countries_count) %></div>
                 <div style="<%= label_style %>"><%= t('wrapped.email.numbers.countries') %></div>
               </td>
               <td width="50%" valign="top" style="padding-left: 8px;">
@@ -108,12 +106,14 @@
           <% end %>
         <% end %>
 
-        <tr>
-          <td data-block="share" align="center" style="padding: 32px 24px 0 24px; word-break: break-word; overflow-wrap: anywhere;">
-            <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.5; color: #4b5563;"><%= t('wrapped.email.share.body') %></p>
-            <a href="<%= @wrapped_url %>" style="display: inline-block; padding: 12px 24px; background-color: #1a1a1a; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;"><%= t('wrapped.email.share.cta') %></a>
-          </td>
-        </tr>
+        <% if @wrapped_url %>
+          <tr>
+            <td data-block="share" align="center" style="padding: 32px 24px 0 24px; word-break: break-word; overflow-wrap: anywhere;">
+              <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.5; color: #4b5563;"><%= t('wrapped.email.share.body') %></p>
+              <a href="<%= @wrapped_url %>" style="display: inline-block; padding: 12px 24px; background-color: #1a1a1a; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;"><%= t('wrapped.email.share.cta') %></a>
+            </td>
+          </tr>
+        <% end %>
 
         <% if @upgrade_url.present? %>
           <tr>

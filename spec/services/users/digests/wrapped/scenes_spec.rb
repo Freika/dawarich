@@ -74,6 +74,15 @@ RSpec.describe Users::Digests::Wrapped::Scenes do
       expect(countries[:detail]).to eq('10 in total')
     end
 
+    it 'omits a smaller all-time total when this year also includes countries from map codes' do
+      digest.toponyms = []
+      digest.first_time_visits = {}
+      digest.travel_patterns = { 'visited_country_codes' => %w[DE FR] }
+      digest.all_time_stats = { 'total_countries' => 1 }
+
+      expect(scenes.all.find { |scene| scene[:key] == :countries }).to include(value: '2', detail: '')
+    end
+
     it 'omits countries and cities when their counts are zero' do
       digest.toponyms = []
 

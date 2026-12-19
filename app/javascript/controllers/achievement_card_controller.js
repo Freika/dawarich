@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { spectralMarkup } from "achievements/spectral_material"
+import { RESTING_SPECTRUM, spectrumMotion } from "achievements/spectrum_motion"
 
 let uidSequence = 0
 
@@ -157,28 +158,11 @@ export default class extends Controller {
     if (this.frame) return
     this.frame = requestAnimationFrame(() => {
       this.frame = null
-      const rect = this.restingRect
-      const x = Math.max(
-        -1,
-        Math.min(1, ((this.pointer.x - rect.left) / rect.width) * 2 - 1),
-      )
-      const y = Math.max(
-        -1,
-        Math.min(1, ((this.pointer.y - rect.top) / rect.height) * 2 - 1),
-      )
+      const { x, y, transform } = spectrumMotion(this.pointer, this.restingRect)
       this.card.style.setProperty("--rx", `${-y * 10}deg`)
       this.card.style.setProperty("--ry", `${x * 10}deg`)
       this.card.querySelectorAll("[data-spectrum]").forEach((gradient) => {
-        gradient.setAttribute(
-          "gradientTransform",
-          "rotate(" +
-            (8 + x * 8 - y * 3) +
-            " 150 130) translate(" +
-            x * 14 +
-            " " +
-            y * 8 +
-            ")",
-        )
+        gradient.setAttribute("gradientTransform", transform)
       })
     })
   }
@@ -190,7 +174,7 @@ export default class extends Controller {
     this.card?.style.removeProperty("--rx")
     this.card?.style.removeProperty("--ry")
     this.card?.querySelectorAll("[data-spectrum]").forEach((gradient) => {
-      gradient.setAttribute("gradientTransform", "rotate(8 150 130)")
+      gradient.setAttribute("gradientTransform", RESTING_SPECTRUM)
     })
   }
 }

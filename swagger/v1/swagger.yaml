@@ -7173,6 +7173,8 @@ paths:
                 - ended_at
         '422':
           description: invalid request
+        '403':
+          description: write_api_restricted on the Lite plan
         '404':
           description: trip not found
         '401':
@@ -7213,6 +7215,8 @@ paths:
       responses:
         '200':
           description: trip deleted
+        '403':
+          description: write_api_restricted on the Lite plan
         '404':
           description: trip not found
         '401':

@@ -108,7 +108,7 @@ module EnhancedImport
       # Track generation runs against the same import; claiming a point that
       # already belongs to a generated track would empty that track out.
       def matching_points(extracted)
-        points = Point.where(
+        points = Point.not_anomaly.where(
           user_id: user.id,
           import_id: @import.id,
           track_id: nil,

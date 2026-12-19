@@ -164,6 +164,21 @@ describe 'Trips API', type: :request do
         run_test!
       end
 
+      response '403', 'write_api_restricted on the Lite plan' do
+        let(:Authorization) { "Bearer #{api_key}" }
+        let(:id) { create(:trip, user: user).id }
+        let(:trip) { { trip: { name: 'Renamed trip' } } }
+
+        before do
+          allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+          user.update!(plan: :lite)
+        end
+
+        run_test! do |response|
+          expect(response.parsed_body['error']).to eq('write_api_restricted')
+        end
+      end
+
       response '404', 'trip not found' do
         let(:Authorization) { "Bearer #{api_key}" }
         let(:id) { 999_999 }
@@ -192,6 +207,20 @@ describe 'Trips API', type: :request do
         let(:id) { create(:trip, user: user).id }
 
         run_test!
+      end
+
+      response '403', 'write_api_restricted on the Lite plan' do
+        let(:Authorization) { "Bearer #{api_key}" }
+        let(:id) { create(:trip, user: user).id }
+
+        before do
+          allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+          user.update!(plan: :lite)
+        end
+
+        run_test! do |response|
+          expect(response.parsed_body['error']).to eq('write_api_restricted')
+        end
       end
 
       response '404', 'trip not found' do

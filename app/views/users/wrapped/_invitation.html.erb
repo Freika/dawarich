@@ -1,0 +1,18 @@
+<% if (digest = wrapped_invitation) %>
+  <aside class="wrapped-invitation" data-turbo-temporary id="wrapped-invitation-<%= digest.year %>" data-testid="wrapped-invitation">
+    <%= link_to users_digest_wrapped_path(digest.year) do %>
+      <span class="wrapped-invitation__cover" aria-hidden="true">
+        <%= icon 'passport-emblem', library: 'wrapped', class: 'size-7' %>
+        <%= digest.year %>
+      </span>
+      <span>
+        <strong><%= t('wrapped.nudge.title', year: digest.year) %></strong>
+        <span class="wrapped-invitation__open"><%= t('wrapped.passport.open') %> <span aria-hidden="true">→</span></span>
+      </span>
+    <% end %>
+    <%= button_to dismiss_users_digest_wrapped_path(digest.year), method: :patch,
+                  title: t('wrapped.nudge.dismiss'), aria: { label: t('wrapped.nudge.dismiss') } do %>
+      <span aria-hidden="true">×</span>
+    <% end %>
+  </aside>
+<% end %>

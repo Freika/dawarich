@@ -6,7 +6,8 @@ RSpec.describe Users::DigestsMailerPreview, type: :mailer do
   before do
     user = create(:user)
     user.digests.create!(year: 2026, month: 3, period_type: :monthly, distance: 100)
-    user.digests.create!(year: 2025, period_type: :yearly, distance: 4287)
+    user.digests.create!(year: 2025, period_type: :yearly, distance: 4287,
+                         travel_patterns: { 'visited_country_codes' => %w[DE FR] })
   end
 
   describe '#monthly_digest' do
