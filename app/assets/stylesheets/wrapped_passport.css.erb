@@ -22,26 +22,25 @@
 }
 
 .pp-desk {
-  --pp-desk: #141011;
-  --pp-cover: #5b1a2a;
-  --pp-cover-deep: #3f0f1c;
-  --pp-foil: #d6b160;
-  --pp-foil-light: #f0d68f;
-  --pp-ink: #1d2733;
-  --pp-ink-soft: #4a5562;
-  --pp-mint: #e3eee2;
-  --pp-peach: #f6e6dc;
-  --pp-red: #b3262b;
-  --pp-blue: #2846a6;
-  --pp-green: #1e7a4b;
-  --pp-violet: #6a3c9c;
+  --pp-desk: #08252a;
+  --pp-cover: #133942;
+  --pp-cover-deep: #09262d;
+  --pp-foil: #d7b778;
+  --pp-foil-light: #f0d7a2;
+  --pp-ink: #172f39;
+  --pp-ink-soft: #506066;
+  --pp-paper: #f8f3e7;
+  --pp-rule: rgb(23 47 57 / 0.26);
+  --pp-red: #ac3824;
+  --pp-blue: #205473;
+  --pp-serif: Georgia, "Times New Roman", serif;
   --pp-page-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.7), 0 8px 18px -8px rgb(0 0 0 / 0.5);
   --pp-display: "Wrapped Oswald", "Archivo", "Arial Narrow", sans-serif;
-  --pp-text: "Archivo", "Inter", system-ui, sans-serif;
+  --pp-text: "Archivo", system-ui, sans-serif;
   --pp-mono: "Wrapped Mono", ui-monospace, monospace;
 
   background:
-    radial-gradient(ellipse 80% 60% at 50% 0%, rgb(214 177 96 / 0.08), transparent 70%),
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgb(255 246 216 / 0.07), transparent 70%),
     var(--pp-desk);
   color: #efe7dc;
   font-family: var(--pp-text);
@@ -59,270 +58,494 @@ body:has(.pp-desk) { overflow-x: clip; }
   color: var(--pp-cover-deep);
 }
 
+/* Equal tracks grow with the longest translation or list in this passport. */
 .pp {
   display: grid;
-  gap: clamp(2.5rem, 6vw, 5rem);
+  grid-template-columns: minmax(0, 1fr);
+  --paper-radius: clamp(0.75rem, 2.4vw, 1.8rem);
+  --page-edge: #aa916e;
+  --page-stack:
+    0 1px 0 var(--page-edge), 0 3px 0 #f2e4ca, 0 4px 0 var(--page-edge),
+    0 6px 0 #e8d9ba, 0 7px 0 var(--page-edge), 0 8px 0 #cfb992,
+    0 2px 0 2px #dbcfb6, 0 2px 0 3px #97764f,
+    0 3px 0 8px #082d35, 0 3px 0 9px #41757b, 0 5px 0 11px #031b20,
+    0 17px 22px -6px #000b, 0 36px 60px -16px #0008;
+  grid-auto-rows: 1fr;
+  row-gap: clamp(5rem, 7vw, 6rem);
   justify-items: center;
-  width: 100%;
-  max-width: 1180px;
+  width: calc(100% - 1rem);
+  max-width: 63rem;
   margin: 0 auto;
 }
 
 /* Cover */
 .pp-closed {
+  position: relative;
   display: grid;
-  justify-items: center;
-  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  width: 50%;
+  min-height: min(65vw, 44.75rem);
   perspective: 1800px;
-  min-height: min(88svh, 900px);
-  align-content: center;
 }
 
 .pp-cover {
   position: relative;
+  container-type: inline-size;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   align-content: space-between;
-  gap: 1rem;
-  /* As tall as the viewport allows, so the closed passport reads at page scale. */
-  width: min(82vw, 32rem, calc((88svh - 5rem) * 0.704));
-  aspect-ratio: 88 / 125;
-  padding: 2.25rem 1.75rem 2rem;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 2.4rem 1.8rem 2.3rem 2.5rem;
+  max-width: 100%;
   border-radius: 0.6rem 1.1rem 1.1rem 0.6rem;
   background:
     url(<%= asset_path("wrapped/leather.svg") %>),
-    linear-gradient(115deg, #6a2133 0%, var(--pp-cover) 45%, var(--pp-cover-deep) 100%);
+    linear-gradient(90deg, #031d24 0%, transparent 2%, #00141866 4%, #87abb626 5%, transparent 6%),
+    linear-gradient(125deg, #21515a, var(--pp-cover) 52%, var(--pp-cover-deep));
   box-shadow: var(--pp-page-shadow);
   color: var(--pp-foil);
   text-align: center;
-  transform-origin: left center;
-  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1), filter 900ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.pp-cover__issuer,
-.pp-cover__title,
-.pp-cover__foot {
-  font-family: var(--pp-display);
-  text-transform: uppercase;
-  letter-spacing: 0.32em;
-}
-
-.pp-cover__issuer { font-size: 0.8rem; font-weight: 400; }
-.pp-cover__title { font-size: clamp(1rem, 3.4vw, 1.35rem); font-weight: 700; }
-.pp-cover__foot { font-size: 0.85rem; font-weight: 400; color: var(--pp-foil-light); }
-
-.pp-cover__emblem {
-  width: 46%;
-  height: auto;
-}
-
-.pp-cover__emblem--small { width: 22%; }
-
-.pp-cover__year {
-  font-family: var(--pp-display);
-  font-weight: 700;
-  font-size: clamp(4.5rem, 18vw, 6rem);
-  line-height: 0.9;
-  letter-spacing: 0.02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--pp-foil-light);
-}
-
-.pp-open {
-  font-family: var(--pp-display);
-  text-transform: uppercase;
-  letter-spacing: 0.24em;
-  font-size: 0.95rem;
-  color: var(--pp-desk);
-  background: var(--pp-foil);
-  padding: 0.85rem 1.75rem;
-  border-radius: 999px;
-  box-shadow: 0 10px 24px -10px rgb(214 177 96 / 0.6);
-  transition: transform 200ms ease-out, background 200ms ease-out;
-}
-
-.pp-open:hover { background: var(--pp-foil-light); transform: translateY(-1px); }
-.pp-open:focus-visible,
-.pp-cta:focus-visible { outline: 3px solid var(--pp-foil-light); outline-offset: 4px; }
-
-.pp-closed:not(.pp-closed--back) .pp-cover { backface-visibility: hidden; }
-/* The cover swings until it is edge-on, accelerating like a page let go, then the passport is open. */
-.pp.is-opening .pp-cover:not(.pp-cover--back) {
-  transform: rotateY(-95deg);
-  filter: brightness(0.6);
-  transition-duration: 600ms;
-  transition-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
-}
-.pp.is-opening .pp-open { opacity: 0; pointer-events: none; }
-/* Opened: the front cover is gone, so the passport starts at the map spread. */
-.pp.is-open > .pp-closed:not(.pp-closed--back) { display: none; }
-
-/* Spreads and pages */
-.pp-spread {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  width: 100%;
-  box-shadow: var(--pp-page-shadow);
-  border-radius: 0.5rem;
-  scroll-margin-top: 1.5rem;
-}
-
-.pp-spread--pair::after {
+.pp-cover::before {
   content: "";
   position: absolute;
-  inset: 0 auto 0 50%;
-  width: 2.5rem;
-  translate: -50% 0;
-  background: linear-gradient(90deg, transparent, rgb(29 39 51 / 0.18) 45%, rgb(29 39 51 / 0.28) 50%, rgb(29 39 51 / 0.18) 55%, transparent);
+  inset: 4% 5% 4% 8%;
+  border: 1px solid rgb(215 183 120 / 0.65);
+  outline: 1px solid rgb(215 183 120 / 0.32);
+  outline-offset: 4px;
   pointer-events: none;
 }
 
+.pp-cover__issuer,
+.pp-cover__foot {
+  font: 0.8rem var(--pp-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+}
+
+.pp-cover__title {
+  font: 400 clamp(1.12rem, 10.5cqi, 2rem)/1.08 var(--pp-serif);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: var(--pp-foil-light);
+}
+
+.pp-cover__emblem { width: 59cqi; height: auto; aspect-ratio: 1; }
+.pp-cover__emblem--small { width: 22%; }
+
+.pp-cover__year {
+  font: 400 clamp(2.8rem, 25cqi, 5rem)/0.94 var(--pp-serif);
+  letter-spacing: -0.035em;
+  font-variant-numeric: lining-nums;
+}
+
+/* Keep the open link in the gap so it does not change the cover size. */
+.pp-open {
+  position: absolute;
+  top: calc(100% + 0.75rem);
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.95rem;
+  color: var(--pp-foil-light);
+  padding: 0.75rem 0.15rem;
+  border-bottom: 1px solid var(--pp-foil);
+}
+
+.pp-open::after { content: "→"; font-size: 1.35rem; line-height: 1; }
+.pp-open:hover { color: white; border-color: currentColor; }
+.pp-open:focus-visible,
+.pp-cta:focus-visible { outline: 3px solid var(--pp-foil-light); outline-offset: 4px; }
+
+/* The map and the following spreads share the same paper and binding. */
 .pp-page {
   position: relative;
   min-width: 0;
-  /* A tilted stamp may run off the paper, never off the screen. */
   overflow-x: clip;
   color: var(--pp-ink);
-  padding: clamp(1.25rem, 3.2vw, 2.5rem);
   display: grid;
-  align-content: start;
+  grid-template-rows: auto 1fr auto;
+  gap: 1.25rem;
+  padding: max(1.3rem, var(--margin));
+}
+
+.pp-spread--pair .pp-page__title {
+  font-size: clamp(1.65rem, 3.4vw, 2.25rem);
+  text-wrap: balance;
+}
+
+/* Align both rules even when a translated heading wraps. */
+@media (min-width: 900px) {
+  .pp-spread--pair { grid-template-rows: auto 1fr auto; row-gap: 1.25rem; }
+  .pp-spread--pair > .pp-page {
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    row-gap: normal;
+  }
+}
+
+.pp-page.pp-endpaper {
+  place-items: center;
+}
+
+.pp-endpaper__emblem { grid-row: 2; width: 52%; color: var(--pp-ink); opacity: 0.13; }
+
+.pp-summary {
+  container-type: inline-size;
+  display: grid;
+  align-content: space-between;
   gap: 1.25rem;
 }
 
-.pp-page { border-radius: 0.5rem; }
-.pp-page + .pp-page { border-top: 2px dashed rgb(29 39 51 / 0.25); border-radius: 0 0 0.5rem 0.5rem; }
-.pp-spread--pair > .pp-page:first-child { border-radius: 0.5rem 0.5rem 0 0; }
-
-@media (min-width: 900px) {
-  .pp-spread--pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pp-spread--pair > .pp-page { min-height: 30rem; }
-  .pp-spread--pair > .pp-page:first-child { border-radius: 0.5rem 0 0 0.5rem; }
-  .pp-spread--pair > .pp-page + .pp-page { border-top: 0; border-radius: 0 0.5rem 0.5rem 0; }
-}
-
-@media (max-width: 899px) {
-  .pp-spread--pair::after { display: none; }
-}
-
-/* A page left without a partner stays one page wide. */
-/* Spreads are two cover-widths wide, so the closed cover matches the pages it closes over. */
-.pp-spread--pair { max-width: 64rem; }
-.pp-spread--single { max-width: 32rem; }
-
-.pp-paper--mint { background: url(<%= asset_path("wrapped/guilloche-mint.svg") %>) center / 480px repeat, var(--pp-mint); }
-.pp-paper--peach { background: url(<%= asset_path("wrapped/guilloche-peach.svg") %>) center / 480px repeat, var(--pp-peach); }
+.pp-summary .pp-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pp-summary .pp-mrz { font-size: min(3.1cqi, 0.86rem); }
 
 .pp-page__head {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: baseline;
-  gap: 0.25rem 1rem;
-  padding-bottom: 0.6rem;
-  border-bottom: 1px solid rgb(29 39 51 / 0.35);
-  box-shadow: 0 3px 0 -2px rgb(29 39 51 / 0.2);
+  align-items: end;
+  gap: 0.4rem 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 3px double var(--pp-ink);
 }
 
 .pp-page__title {
-  font-family: var(--pp-display);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: clamp(1.4rem, 3.4vw, 2.25rem);
-  line-height: 1.05;
-  min-width: 0;
+  font: 600 clamp(1.65rem, 4vw, 2.6rem)/1.08 var(--pp-serif);
+  letter-spacing: -0.045em;
   overflow-wrap: anywhere;
 }
 
 .pp-page__number {
-  font-family: var(--pp-mono);
-  font-size: 0.75rem;
+  border-top: 1px solid var(--pp-rule);
+  padding-top: 0.6rem;
+  font: 1rem var(--pp-serif);
   color: var(--pp-ink-soft);
 }
 
-.pp-label {
-  font-family: var(--pp-text);
-  font-size: 0.75rem;
-  font-weight: 700;
+.pp-label, .pp-field dt {
+  font: 700 0.68rem/1.35 var(--pp-text);
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   color: var(--pp-ink-soft);
+  overflow-wrap: anywhere;
 }
 
 .pp-note { font-size: 1.05rem; color: var(--pp-ink-soft); max-width: 40ch; }
 
-/* Map spread */
-.pp-map { position: relative; margin: 0 -0.5rem; }
-.pp-map__loupe {
+.pp-spread {
+  position: relative;
+  display: grid;
+  scroll-margin-top: 1.5rem;
+  --margin: clamp(0.75rem, 3.2vw, 2.5rem);
+  --pp-ink: #092d38;
+  --pp-ink-soft: #1f3a43;
+  --pp-blue: #095485;
+  --pp-red: #a4410b;
+  --pp-rule: #38525c99;
+  isolation: isolate;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  background: #e4d4b8;
+  border-radius: var(--paper-radius);
+  box-shadow: var(--page-stack);
+}
+
+/* Only the map runs across the fold, including on phones. */
+.pp-map-frame, .pp-map-scroll {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+}
+
+.pp-map-frame { position: relative; }
+
+.pp-map-scroll:focus-visible { outline: 2px solid var(--pp-foil-light); outline-offset: 0.9rem; }
+
+.pp-spread--map {
+  grid-template-rows: auto auto 1fr auto;
+  row-gap: clamp(0.7rem, 1.65vw, 1.15rem);
+}
+
+.pp-spread--map > .pp-page {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+  row-gap: normal;
+  padding: var(--margin);
+}
+
+.pp-spread--map > .pp-page + .pp-page { grid-column: 2; }
+
+.pp-spread > .pp-page {
+  --paper: #fbf2df;
+  border-radius: var(--paper-radius) 4% 1% var(--paper-radius) / var(--paper-radius) 1.5% 1% var(--paper-radius);
+  background:
+    linear-gradient(90deg, #a6855324, transparent 3%, transparent 92%, #99734624),
+    url(<%= asset_path("achievements/paper-pressed-fiber-v2.webp") %>) center / 38rem,
+    var(--paper);
+  background-blend-mode: normal, soft-light, normal;
+  --paper-shadow: inset 0 0 0 1px #b29d7e, inset 0 0 15px #97734038;
+  box-shadow: var(--paper-shadow);
+}
+
+.pp-spread > .pp-page + .pp-page {
+  border-radius: 4% var(--paper-radius) var(--paper-radius) 1% / 1.5% var(--paper-radius) var(--paper-radius) 1%;
+  background-position: right center, left center, center;
+}
+
+.pp-spread .pp-page::before, .pp-spread .pp-page::after {
+  content: "";
   position: absolute;
-  right: 1%;
-  top: 34%;
-  width: clamp(9rem, 22%, 14rem);
+  inset: 0.3rem 3% auto;
+  height: clamp(0.6rem, 2.6vw, 1.95rem);
+  mask: url(<%= asset_path("wrapped/filigree.svg") %>) center / auto 100% repeat-x;
+  background: repeating-linear-gradient(110deg, #a4753f, #559ea6 3rem, #948aae 6rem, #dea959 9rem, #a4753f 12rem);
+  opacity: 0.58;
+  pointer-events: none;
+}
+
+.pp-spread .pp-page::after { top: auto; bottom: 0.2rem; transform: scaleY(-1); }
+/* A single reading order. Release the binding between ordinary sheets on narrow screens. */
+@media (width < 900px) {
+  .pp { width: calc(100% - 0.5rem); max-width: 31.5rem; }
+  .pp-closed { width: 100%; min-height: min(126vw, 44.75rem); }
+
+  /* One visible leaf, two full-width leaves on the same sheet of paper. */
+  .pp-map-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    border-radius: var(--paper-radius);
+    box-shadow: var(--page-stack);
+  }
+  .pp-spread--map { width: 200%; box-shadow: none; }
+  .pp-spread--map > .pp-page { scroll-snap-align: start; }
+
+  .pp-spread--pair {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    grid-row: span 2;
+    background: none;
+    box-shadow: none;
+  }
+
+  .pp-spread--pair:has(> .pp-endpaper) { grid-row: span 1; }
+  .pp-spread--pair::after, .pp-spread--pair .pp-binding, .pp-spread--pair .pp-endpaper { display: none; }
+  .pp-spread--pair > .pp-page, .pp-spread--pair > .pp-page + .pp-page {
+    border-radius: var(--paper-radius);
+    box-shadow: var(--paper-shadow), var(--page-stack);
+  }
+}
+
+.pp-map__issuer {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  margin-left: auto;
+  font: 600 clamp(0.68rem, 1.3vw, 1.02rem) var(--pp-serif);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+
+.pp-map__issuer svg { width: 2.2em; }
+.pp-spread--map .pp-page__number { grid-row: 4; }
+.pp-page + .pp-page .pp-page__number { text-align: right; }
+.pp-map__details, .pp-spread--map .pp-fields { grid-row: 3; }
+.pp-map__details { container-type: inline-size; display: grid; align-content: space-between; gap: 1rem; }
+.pp-spread--map .pp-field--lead { border: 0; padding: 0; }
+.pp-spread--map .pp-field--lead dd {
+  font: 500 min(16cqi, 4rem)/1.07 var(--pp-serif);
+  letter-spacing: -0.045em;
+  font-variant-numeric: lining-nums;
+}
+
+.pp-spread--map .pp-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; }
+.pp-spread--map .pp-field:not(.pp-field--lead) dt { min-height: 0; }
+.pp-spread--map .pp-mrz { font-size: min(3.1cqi, 0.86rem); }
+.pp-spread::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 50%;
+  translate: -50% 0;
+  pointer-events: none;
+  width: clamp(1.2rem, 5vw, 4rem);
+  background: linear-gradient(90deg, transparent, #69431512 28%, #66452135 47%, #54341977 50%, #74522228 54%, transparent);
+}
+
+.pp-binding {
+  position: absolute;
+  inset: 1% auto 1% 50%;
+  z-index: 1;
+  width: 4px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse 2px 4px, #fff5cd 22%, #b69769 62%, transparent 90%) center / 100% 10%;
+  pointer-events: none;
+}
+
+.pp-map {
+  position: relative;
+  grid-area: 2 / 1 / 3 / -1;
+  margin-inline: calc(var(--margin) * 0.83);
+  color: var(--pp-ink);
+}
+
+/* Keep island outlines above the seal in the South Pacific. */
+.pp-map__svg { position: relative; display: block; width: 100%; height: auto; max-height: 34rem; }
+.pp-map__scale { font: 2.8px var(--pp-mono); text-anchor: middle; fill: #455955; }
+.pp-map__scale path { stroke: #536e6c; stroke-width: 0.18; }
+.pp-map__grain { mix-blend-mode: overlay; opacity: 0.85; }
+.pp-land { fill: url(#pp-engraving) #c9d2cd; stroke: #788e86; stroke-width: 0.19; }
+.pp-land--visited { fill: url(#pp-ocean-foil) var(--pp-blue); stroke: #063e60; stroke-width: 0.2; }
+.pp-land--new { fill: url(#pp-copper-foil) var(--pp-red); stroke: #893105; stroke-width: 0.2; }
+
+.pp-compass {
+  position: absolute;
+  width: 11.6%;
+  left: 7%;
+  bottom: 11%;
   aspect-ratio: 1;
   border-radius: 50%;
-  overflow: hidden;
-  background: #d5e5e8;
-  border: 4px solid var(--pp-ink);
-  box-shadow: 0 16px 30px -12px rgb(0 0 0 / 0.45), inset 0 0 0 3px var(--pp-mint);
+  box-shadow: inset 0 0 0 1px #937439;
+  pointer-events: none;
 }
-.pp-map__loupe svg { display: block; width: 100%; height: 100%; }
-.pp-map__loupe .pp-land,
-.pp-map__loupe .pp-land--visited,
-.pp-map__loupe .pp-land--new { stroke-width: 0.06; }
-.pp-map__svg { display: block; width: 100%; height: auto; max-height: 34rem; }
-.pp-land { fill: #c9d6cb; stroke: #9db1a3; stroke-width: 0.12; }
-.pp-land--visited { fill: var(--pp-red); stroke: #7d1a1e; stroke-width: 0.15; }
-.pp-land--new { fill: var(--pp-green); stroke: #134d30; stroke-width: 0.15; }
+
+.pp-compass svg { display: block; width: 100%; height: 100%; }
 
 .pp-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-  gap: 0.9rem 1.5rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.1rem;
+  align-items: start;
 }
 
 .pp-field { min-width: 0; }
-.pp-field dt {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--pp-ink-soft);
-}
+.pp-field dt { margin-bottom: 0.3rem; }
+.pp-field:not(.pp-field--lead) dt { min-height: 2lh; }
+.pp-fields:empty { display: none; }
 .pp-field dd {
-  font-family: var(--pp-display);
-  font-weight: 700;
-  font-size: clamp(1.5rem, 3.4vw, 2.1rem);
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
+  font: 400 clamp(1.6rem, 3.5vw, 2.35rem)/1.1 var(--pp-serif);
+  font-variant-numeric: lining-nums tabular-nums;
   overflow-wrap: anywhere;
 }
-.pp-field--lead { grid-column: span 2; }
 
-@media (min-width: 1024px) {
-  .pp-fields { grid-template-columns: auto auto auto auto auto auto; justify-content: space-between; }
-  .pp-field--lead { grid-column: auto; }
+.pp-field--lead {
+  grid-column: 1 / -1;
+  border-bottom: 1px solid var(--pp-rule);
+  padding-bottom: 1rem;
 }
 
-.pp-field--lead dd { font-size: clamp(2.4rem, 6.5vw, 4rem); color: var(--pp-cover); }
-.pp-field--new dd { color: var(--pp-green); }
+.pp-field--lead dd {
+  font: 400 clamp(2.6rem, 7vw, 4.3rem)/1.08 var(--pp-display);
+  letter-spacing: -0.025em;
+}
+
+.pp-field--visited dt::before, .pp-field--key dt::before {
+  content: "";
+  display: inline-block;
+  margin-right: 0.4rem;
+  width: 0.75em;
+  height: 0.75em;
+  background: var(--pp-blue);
+}
+
+.pp-field--key dt::before { background: var(--pp-red); }
+.pp-field--new dd { color: var(--pp-red); }
 
 .pp-mrz {
   display: grid;
-  gap: 0.15rem;
-  margin-top: 0.5rem;
-  padding-top: 0.9rem;
-  border-top: 1px dashed rgb(29 39 51 / 0.35);
-  font-family: var(--pp-mono);
-  font-size: clamp(0.62rem, 1.45vw, 1.05rem);
-  letter-spacing: 0.12em;
-  color: var(--pp-ink);
+  gap: 0.12rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed var(--pp-rule);
+  font: clamp(0.5rem, 2vw, 1rem)/1.2 var(--pp-mono);
+  letter-spacing: 0.1em;
+  color: var(--pp-ink-soft);
   overflow: hidden;
   white-space: nowrap;
 }
 
-@media (max-width: 640px) {
-  .pp-map__loupe { display: none; }
-  .pp-field--lead { grid-column: 1 / -1; }
-  .pp-map { margin: 0 -1rem; }
+@media (width < 900px) {
+  .pp-page { gap: 1rem; }
+  .pp-spread--map { grid-template-rows: auto 1fr auto auto; }
+  .pp-map { display: grid; align-items: center; }
+  .pp-spread--map > .pp-page { padding: max(1.3rem, var(--margin)); }
+  .pp-spread--map .pp-map__issuer { font-size: clamp(0.8rem, 2.8vw, 1rem); }
+  .pp-spread--map .pp-fields { gap: 0.85rem 0.5rem; }
+  .pp-spread--map .pp-field:not(.pp-field--lead) dd { font-size: clamp(1.35rem, 6vw, 1.8rem); }
+  .pp-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.6rem; }
+  .pp-field dt { font-size: 0.6rem; letter-spacing: 0.06em; }
+}
+
+/* Stack the actual leaves. Invisible sheets still participate in sizing. */
+.pp-controls, .pp-fold { display: none; }
+@media screen {
+  .pp.is-book {
+    position: relative;
+    isolation: isolate;
+    margin-bottom: 5rem;
+    scroll-margin: 2rem 0 5rem;
+  }
+
+  .pp-sheet { grid-area: 1 / 1; visibility: hidden; }
+  .pp-sheet.is-current, .pp-sheet.is-leaving { visibility: visible; }
+  .pp-sheet.is-leaving { pointer-events: none; }
+  .pp-sheet.is-leaving .pp-open { visibility: hidden; }
+  .pp-fold {
+    display: block;
+    position: absolute;
+    inset: 0 0 0 50%;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    transform-origin: left center;
+    border-radius: 0 var(--paper-radius) var(--paper-radius) 0;
+    background:
+      linear-gradient(90deg, #67442366, #f8eaca33 8%, #fff8ebbb 65%, #b3905b77),
+      url(<%= asset_path("achievements/paper-pressed-fiber-v2.webp") %>) center / 38rem, #f4e3bf;
+    background-blend-mode: normal, soft-light, normal;
+    box-shadow: 12px 0 30px #43301647;
+  }
+
+  .pp.is-reading .pp-controls {
+    display: flex;
+    position: absolute;
+    top: calc(100% + 1.25rem);
+    z-index: 4;
+    align-items: center;
+    justify-content: center;
+    gap: 1.1rem;
+    color: var(--pp-foil-light);
+    font: 0.9rem var(--pp-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pp-controls span { min-width: 9ch; text-align: center; }
+  .pp-controls button {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: 1.65rem var(--pp-serif);
+    min-width: 3rem;
+    min-height: 2.75rem;
+    cursor: pointer;
+  }
+  .pp-controls button:focus-visible { outline: 2px solid currentColor; }
+  .pp-controls button:enabled:hover { color: white; }
+  .pp-controls button:disabled { visibility: hidden; }
+}
+
+@media screen and (width < 900px) {
+  .pp.is-book .pp-spread--pair { display: contents; }
+  .pp.is-book .pp-spread--pair > .pp-page { width: 100%; }
+}
+
+@media print {
+  .pp-map-scroll { overflow: visible; }
+  .pp-map-scroll .pp-spread--map { width: 100%; }
+  .pp-open { display: none; }
 }

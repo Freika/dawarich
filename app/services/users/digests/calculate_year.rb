@@ -149,14 +149,6 @@ module Users
         [lower_bound, start_of_year.end_of_year.to_i]
       end
 
-      def calculate_visited_country_codes
-        lower_bound, upper_bound = year_bounds
-
-        user.points.not_flyover.not_anomaly.where(timestamp: lower_bound..upper_bound).joins(:country)
-            .where.not(countries: { iso_a2: Wrapped::WorldMap::UNKNOWN_ISO_A2 })
-            .distinct.order('countries.iso_a2').pluck('countries.iso_a2')
-      end
-
       def fetch_daily_country_stats
         timezone = user.timezone_iana
         lower_bound, upper_bound = year_bounds
@@ -260,11 +252,14 @@ module Users
       end
 
       def calculate_travel_patterns
+        entries = CountryEntries.new(user, year)
         {
           'time_of_day' => Stats::TimeOfDayQuery.new(user, year, nil, user.timezone).call,
           'seasonality' => SeasonalityCalculator.new(user, year).call,
+          'activity_window_start' => year_bounds.first,
           'activity_breakdown' => ActivityBreakdownCalculator.new(user, year, nil).call,
-          'visited_country_codes' => calculate_visited_country_codes
+          'visited_country_codes' => entries.codes,
+          'first_entry_dates' => entries.dates
         }
       end
     end

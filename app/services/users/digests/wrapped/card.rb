@@ -10,16 +10,18 @@ module Users
 
         FORMATS = {
           story: { width: 1080, height: 1920 },
-          og: { width: 1200, height: 630 }
+          og: { width: 1200, height: 630 },
+          email: { width: 1140, height: 850 }
         }.freeze
         STAT_KEYS = %i[distance countries cities].freeze
-        VISITED_FILL = '#b3262b'
-        LAND_FILL = '#c9d6cb'
-        COVER = '#5b1a2a'
-        FOIL = '#d6b160'
-        INK = '#1d2733'
-        INK_SOFT = '#4a5562'
-        STAMP_INKS = %w[#b3262b #2846a6 #1e7a4b #6a3c9c].freeze
+        VISITED_FILL = '#205473'
+        FIRST_FILL = '#ac3824'
+        LAND_FILL = '#c9d2cd'
+        COVER = '#133942'
+        FOIL = '#e5c688'
+        PAPER = '#f8f3e7'
+        INK = '#172f39'
+        INK_SOFT = '#506066'
         STAMP_LIMIT = 3
         # Oswald and JetBrains Mono come from vendor/fonts/wrapped through config/fontconfig/fonts.conf.
         FONT = 'Oswald, Noto Sans CJK SC, DejaVu Sans, sans-serif'
@@ -38,6 +40,7 @@ module Users
           @size = FORMATS.fetch(@format)
           @scene_key = scene.to_sym
           @visibility = visibility.to_h.stringify_keys
+          @passport = Passport.new(digest, distance_unit:, visibility: @visibility)
           @scenes = Scenes.new(digest, distance_unit:).public(@visibility)
         end
 
@@ -52,7 +55,7 @@ module Users
 
         private
 
-        attr_reader :digest, :format, :size, :scene_key, :visibility, :scenes
+        attr_reader :digest, :passport, :format, :size, :scene_key, :visibility, :scenes
 
         def template
           Rails.root.join("app/services/users/digests/wrapped/card_#{format}.svg.erb")
@@ -72,17 +75,23 @@ module Users
         end
 
         def map?
-          summary? && visibility['map']
+          summary? && visibility['map'] && world_paths.any?
+        end
+
+        def world_paths
+          @world_paths ||= WorldMap.paths
         end
 
         def map_paths
-          visited = digest.visited_country_codes.to_set
-          WorldMap.paths.map do |code, path|
+          visited = passport.visited_codes
+          first = passport.first_time_codes
+          world_paths.map do |code, path|
             land = %(<path data-code="#{escape(code)}" d="#{escape(path)}" fill="#{LAND_FILL}"/>)
             next land unless visited.include?(code)
 
             main, rest = WorldMap.split_main(path)
-            visited_path = %(<path data-code="#{escape(code)}" d="#{escape(main)}" fill="#{VISITED_FILL}"/>)
+            fill = first.include?(code) ? FIRST_FILL : VISITED_FILL
+            visited_path = %(<path data-code="#{escape(code)}" d="#{escape(main)}" fill="#{fill}"/>)
             rest.present? ? %(#{visited_path}<path d="#{escape(rest)}" fill="#{LAND_FILL}"/>) : visited_path
           end.join("\n")
         end
@@ -91,16 +100,22 @@ module Users
         def stamp_countries
           return [] unless visibility['map']
 
-          Array(digest.toponyms).filter_map { |entry| entry['country'].presence }.first(STAMP_LIMIT)
+          digest.wrapped_stamp_entries.first(STAMP_LIMIT).pluck('country')
         end
 
-        def stamp_ink(index)
-          STAMP_INKS[index % STAMP_INKS.size]
+        def stamp_ink(country)
+          passport.first_time_names.include?(country) ? FIRST_FILL : VISITED_FILL
+        end
+
+        # Use the same engraving as the interactive cover. librsvg needs explicit dimensions and colours.
+        def emblem(left:, top:, size:)
+          Rails.root.join('app/assets/svg/icons/wrapped/passport-emblem.svg').read
+               .sub('<svg ', %(<svg x="#{left}" y="#{top}" width="#{size}" height="#{size}" ))
+               .gsub('currentColor', FOIL).sub('var(--pp-cover)', COVER)
         end
 
         # A stamp outline in one of three shapes, so a row of stamps never repeats itself.
-        def stamp_frame(index, center_x:, center_y:, width:, height:, stroke:)
-          ink = stamp_ink(index)
+        def stamp_frame(index, ink:, center_x:, center_y:, width:, height:, stroke:)
           left = center_x - (width / 2.0)
           top = center_y - (height / 2.0)
           outline = %(fill="none" stroke="#{ink}" stroke-width="#{stroke}")
@@ -118,20 +133,6 @@ module Users
             corner = (height * 0.13).round
             %(<rect x="#{left}" y="#{top}" width="#{width}" height="#{height}" rx="#{corner}" #{outline}/>)
           end
-        end
-
-        # Fine wavy security-paper lines across a page.
-        def guilloche(left:, top:, width:, height:, color:, lines: 18)
-          step = height.to_f / lines
-          (0...lines).map do |line|
-            points = (0..width).step(24).map do |x|
-              wave = (9 * Math.sin((x / 46.0) + line)) + (4 * Math.sin((x / 13.0) + (line * 2)))
-              y = top + (step * (line + 0.5)) + wave
-              "#{left + x},#{y.round(1)}"
-            end
-            attributes = %(fill="none" stroke="#{color}" stroke-width="1" stroke-opacity="0.45")
-            %(<polyline points="#{points.join(' ')}" #{attributes}/>)
-          end.join("\n")
         end
 
         def mrz
@@ -182,6 +183,8 @@ module Users
 
         def char_width(char, bold)
           return 1.0 if char.match?(WIDE_CHAR)
+          # The bundled Oswald falls back to a wider face for Cyrillic labels.
+          return char.match?(/[[:upper:]]/) ? 0.82 : 0.68 if char.match?(/\p{Cyrillic}/)
           return 0.25 if char == ' '
 
           # Oswald is condensed: its capitals and figures run about half an em.

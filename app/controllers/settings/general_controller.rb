@@ -135,7 +135,13 @@ class Settings::GeneralController < ApplicationController
       digest_keys_written = true
     end
 
-    current_user.settings.delete('digest_emails_enabled') if digest_keys_written
+    if digest_keys_written && current_user.settings.key?('digest_emails_enabled')
+      # The yearly switch is also shown without SMTP, when the monthly field is absent.
+      legacy = current_user.settings.delete('digest_emails_enabled')
+      unless current_user.settings.key?('monthly_digest_emails_enabled')
+        current_user.settings['monthly_digest_emails_enabled'] = legacy
+      end
+    end
 
     return unless params.key?(:news_emails_enabled)
 

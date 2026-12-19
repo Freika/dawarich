@@ -97,6 +97,15 @@ class User < ApplicationRecord
   OTP_LOCK_DURATION = 30.minutes
   OTP_LOCK_EMAIL_THROTTLE = 1.hour
 
+  # The last user can disappear in two stages. Neither stage makes this a fresh install.
+  def self.setup_complete?
+    unscoped.exists? || connection_pool.internal_metadata['first_admin_setup_complete'] == 'true'
+  end
+
+  def self.mark_setup_complete!
+    connection_pool.internal_metadata['first_admin_setup_complete'] = 'true'
+  end
+
   # A disabled account keeps its admin flag, so re-enabling it restores the
   # role, but it holds no admin rights while disabled. Every admin check
   # (controllers, routes, views) goes through this predicate.

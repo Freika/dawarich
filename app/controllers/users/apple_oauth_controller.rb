@@ -6,6 +6,7 @@ class Users::AppleOauthController < ApplicationController
 
   skip_before_action :verify_authenticity_token, only: :callback
   before_action :ensure_enabled
+  before_action :redirect_to_first_admin_setup
 
   COOKIE_TTL = 10.minutes
   COOKIE_OPTS = { httponly: true, same_site: :none, secure: true }.freeze

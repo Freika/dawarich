@@ -5,6 +5,7 @@
 <% content_for :title, title %>
 <% content_for :head do %>
   <%= stylesheet_link_tag 'wrapped_passport', 'wrapped_passport_pages', 'data-turbo-track': 'reload' %>
+  <meta name="turbo-cache-control" content="no-cache">
   <meta name="robots" content="noindex">
   <meta property="og:type" content="website">
   <meta property="og:title" content="<%= title %>">
@@ -29,6 +30,9 @@
       <section class="pp-closed pp-closed--back">
         <div class="pp-cover pp-cover--back">
           <%= icon 'passport-emblem', library: 'wrapped', class: 'pp-cover__emblem pp-cover__emblem--small' %>
+          <% if summary&.dig(:detail).present? %>
+            <p class="pp-cover__cta-body"><%= summary[:detail] %></p>
+          <% end %>
           <h2 class="pp-cover__cta-title"><%= t('wrapped.public.cta_heading') %></h2>
           <p class="pp-cover__cta-body"><%= t('wrapped.public.cta_body') %></p>
           <a href="https://dawarich.app/wrapped?utm_source=wrapped&amp;utm_medium=shared_page&amp;utm_campaign=wrapped_2026"

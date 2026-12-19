@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Api::V1::InsightsController < ApiController
+  before_action :vary_by_api_credentials, only: %i[index details]
+
   def index
     load_year_data
     load_totals

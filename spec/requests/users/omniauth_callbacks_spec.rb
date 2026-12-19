@@ -29,6 +29,7 @@ RSpec.describe 'Users::OmniauthCallbacks', type: :request do
   end
 
   before do
+    User.mark_setup_complete!
     Rails.application.env_config['devise.mapping'] = Devise.mappings[:user]
   end
 

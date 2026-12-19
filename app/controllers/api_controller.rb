@@ -38,6 +38,12 @@ class ApiController < ApplicationController
     response.set_header('X-Dawarich-Version', APP_VERSION)
   end
 
+  # Private browser caches survive sign-out. Cacheable URLs can be shared by
+  # different sessions or API clients, including on conditional requests.
+  def vary_by_api_credentials
+    response.headers['Vary'] = [response.headers['Vary'], 'Cookie', 'Authorization'].compact.join(', ')
+  end
+
   def authenticate_api_key
     return head :unauthorized unless current_api_user
 
@@ -163,7 +169,12 @@ class ApiController < ApplicationController
   def current_api_user
     return @current_api_user if defined?(@current_api_user)
 
-    @current_api_user = api_key.present? ? User.find_by(api_key:) : session_api_user
+    @current_api_user = if params.key?(:api_key) || request.headers['Authorization'].to_s.match?(/\ABearer\b/i)
+                          key = api_key
+                          User.find_by(api_key: key) if key.is_a?(String) && key.present?
+                        else
+                          session_api_user
+                        end
   end
 
   # A cookie travels with any request the browser makes, so a session counts
@@ -180,7 +191,7 @@ class ApiController < ApplicationController
   end
 
   def api_key
-    params[:api_key] || extract_bearer_token
+    params.fetch(:api_key) { extract_bearer_token }
   end
 
   def extract_bearer_token

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class Api::V1::DigestsController < ApiController
+  before_action :vary_by_api_credentials, only: :show
   before_action :authenticate_active_api_user!, only: %i[create destroy]
 
   def index

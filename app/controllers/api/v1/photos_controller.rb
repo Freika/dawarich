@@ -4,6 +4,7 @@ class Api::V1::PhotosController < ApiController
   THUMBNAIL_BROWSER_CACHE_MAX_AGE = 30.minutes
   PHOTO_SOURCE_ERRORS_HEADER = 'X-Photo-Source-Errors'
 
+  before_action :vary_by_api_credentials, only: :thumbnail
   before_action :check_integration_configured, only: %i[index thumbnail]
   before_action :check_source, only: %i[thumbnail]
 

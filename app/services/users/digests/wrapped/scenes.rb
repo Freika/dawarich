@@ -14,7 +14,7 @@ module Users
         end
 
         def eligible?
-          digest.distance.positive? && countries_count.positive?
+          digest.wrapped_eligible?
         end
 
         def all
@@ -23,6 +23,17 @@ module Users
 
         def public(visibility)
           build(visibility.to_h.stringify_keys)
+        end
+
+        def summary_detail(shown)
+          parts = []
+          parts << format_distance(digest.distance) if shown['distance']
+          if shown['counts']
+            parts << translate('summary.countries', count: countries_count) if countries_count.positive?
+            parts << translate('summary.cities', count: digest.cities_count) if digest.cities_count.positive?
+          end
+
+          parts.join(SEPARATOR)
         end
 
         private
@@ -37,7 +48,7 @@ module Users
             busiest_month_scene(with_distance: shown['distance']),
             (transport_scene if shown['transport']),
             (year_over_year_scene(with_counts: shown['counts']) if shown['year_over_year']),
-            summary_scene(shown)
+            scene(:summary, value: digest.year.to_s, detail: summary_detail(shown))
           ].compact
         end
 
@@ -46,8 +57,7 @@ module Users
         end
 
         def countries_count
-          geocoded = digest.countries_count
-          geocoded.positive? ? geocoded : digest.visited_country_codes.size
+          digest.wrapped_countries_count
         end
 
         def countries_scene
@@ -56,7 +66,7 @@ module Users
 
           scene(:countries, value: count.to_s,
                             detail: count_detail(:countries, digest.first_time_countries.size,
-                                                 digest.total_countries_all_time))
+                                                 digest.wrapped_total_countries_all_time))
         end
 
         def cities_scene
@@ -99,17 +109,6 @@ module Users
           translate('year_over_year.detail', countries: signed(countries), cities: signed(cities))
         end
 
-        def summary_scene(shown)
-          parts = []
-          parts << format_distance(digest.distance) if shown['distance']
-          if shown['counts']
-            parts << translate('summary.countries', count: countries_count) if countries_count.positive?
-            parts << translate('summary.cities', count: digest.cities_count) if digest.cities_count.positive?
-          end
-
-          scene(:summary, value: digest.year.to_s, detail: parts.join(SEPARATOR))
-        end
-
         def scene(key, value:, detail: '', **title_options)
           { key: key, title: translate("#{key}.title", **title_options), value: value, detail: detail }
         end
@@ -127,8 +126,8 @@ module Users
 
         def format_distance(meters)
           value = ::Users::Digest.convert_distance(meters.to_i, distance_unit).round
-          I18n.t('helpers.users.digests.distance_with_unit',
-                 distance: ActiveSupport::NumberHelper.number_to_delimited(value), unit: distance_unit)
+          I18n.t(distance_unit == 'mi' ? 'units.miles' : 'units.kilometers',
+                 value: ActiveSupport::NumberHelper.number_to_delimited(value))
         end
 
         def signed(number)

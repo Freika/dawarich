@@ -5,6 +5,19 @@ module Users
     SELF_HOSTED_STICKER_URL =
       'https://dawarich.app/wrapped?utm_source=wrapped&utm_medium=self_hosted&utm_campaign=wrapped_2026'
 
+    def wrapped_invitation
+      today = Time.current.in_time_zone(current_user.timezone_iana).to_date
+      year = if today.month == 12 && today.day >= 24
+               today.year
+             elsif today.month == 1 && today.day <= 15
+               today.year - 1
+             end
+      return unless year
+
+      digest = current_user.digests.yearly.generation_ready.find_by(year:)
+      digest if digest && !digest.wrapped_banner_dismissed? && digest.wrapped_eligible?
+    end
+
     def wrapped_sticker_url(digest)
       return SELF_HOSTED_STICKER_URL if DawarichSettings.self_hosted?
 
@@ -36,21 +49,9 @@ module Users
         [tag.path(d: main, class: state, data: { code: code }),
          (tag.path(d: rest, class: 'pp-land') if rest.present?)].compact
       end
-      tag.svg(tag.g(safe_join(shapes), id: 'pp-world'), class: 'pp-map__svg', viewBox: Users::Digests::Wrapped::WorldMap::VIEWBOX,
-                                 preserveAspectRatio: 'xMidYMid meet', role: 'img',
-                                 'aria-label': t('wrapped.passport.map_spread', year: passport.year),
-                                 data: { passport_target: 'map',
-                                         focus_view_box: passport_focus_view_box(paths, visited) })
-    end
-
-    # A close-up of the visited countries, drawn from the world map above by reference.
-    def wrapped_passport_loupe(passport)
-      focus = passport_focus_view_box(Users::Digests::Wrapped::WorldMap.paths, passport.visited_codes)
-      return unless focus
-
-      tag.div(tag.svg(tag.use(href: '#pp-world'), viewBox: focus, preserveAspectRatio: 'xMidYMid slice',
-                                                  'aria-hidden': 'true'),
-              class: 'pp-map__loupe')
+      render 'users/wrapped/passport_chart', shapes: safe_join(shapes),
+                                             title: t('wrapped.passport.map_spread', year: passport.year),
+                                             focus: passport_focus_view_box(paths, visited)
     end
 
     # A viewBox around the main body of each visited country, so a phone shows the places, not the oceans.
@@ -64,9 +65,13 @@ module Users
       max_y = boxes.map(&:last).max
       width = [max_x - min_x, PASSPORT_FOCUS_MIN_SPAN].max + (PASSPORT_FOCUS_PADDING * 2)
       height = [max_y - min_y, PASSPORT_FOCUS_MIN_SPAN * 0.8].max + (PASSPORT_FOCUS_PADDING * 2)
+      # A long east-west trip would otherwise collapse the map into a narrow strip.
+      height = [height, width / 2.5].max
       center_x = (min_x + max_x) / 2.0
       center_y = (min_y + max_y) / 2.0
-      [center_x - (width / 2), center_y - (height / 2), width, height].map { |value| value.round(1) }.join(' ')
+      top = center_y - (height / 2)
+      top = top.clamp(-84, 58 - height) if height <= 142
+      [center_x - (width / 2), top, width, height].map { |value| value.round(1) }.join(' ')
     end
 
     def main_outline_box(path)
