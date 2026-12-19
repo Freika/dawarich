@@ -56,7 +56,7 @@ ca:
       reload: "Torna a carregar"
       enabled_hint: "Qualsevol persona amb l’enllaç pot veure la versió pública del teu any."
       visibility_heading: "Mostra a la targeta i la pàgina públiques"
-      passport_heading: "Només al passaport públic"
+      passport_heading: "Només al passaport de viatge públic"
       visibility:
         map: "Mapa dels països visitats"
         distance: "Distància"
@@ -91,11 +91,11 @@ ca:
       cta_button: "Comença a dawarich.app"
     nudge:
       reminder: "Recordatori anual de Wrapped"
-      subject: "Dawarich Wrapped · El teu passaport del %{year} ja està a punt"
-      title: "El teu passaport del %{year} ja està a punt"
+      subject: "Dawarich Wrapped · El teu passaport de viatge del %{year} ja està a punt"
+      title: "El teu passaport de viatge del %{year} ja està a punt"
       content: "Fes un cop d'ull al teu any de viatges."
       dismiss: "Amaga la invitació d’aquest any"
-      cta: "Obre el meu passaport"
+      cta: "Obre el meu passaport de viatge"
       alt: "El teu passaport de viatge del %{year}"
       footer: "Reps aquest correu perquè els resums anuals per correu estan activats."
       manage: "Gestionar les preferències de correu"
@@ -136,7 +136,7 @@ ca:
       collection: "Col·lecció"
       earned: "Aconseguits el %{year}"
       cover_title: "Passaport de viatge"
-      open: "Obre el passaport"
+      open: "Obre el passaport de viatge"
       mrz_name: "Viatger"
       map_spread: "El món el %{year}"
       fields:
@@ -151,7 +151,7 @@ ca:
       days:
         one: "%{count} dia"
         other: "%{count} dies"
-      places_hidden: "Aquest passaport no mostra cap mapa."
+      places_hidden: "Aquest passaport de viatge no mostra cap mapa."
       log: "Diari de viatge"
       by_month: "Per mesos"
       peak: "Màxim"
