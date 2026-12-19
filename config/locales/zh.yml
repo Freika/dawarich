@@ -1635,7 +1635,7 @@ zh:
         all_years: "所有年份"
         find_trips: "在我的历史中查找旅行"
         trip_detection: "旅行检测"
-        trip_detection_max_days: "最长旅行天数"
+        trip_detection_max_days: "最长离家天数"
         trip_duration_hint: "离家时间超过此上限的行程将被跳过，默认为 %{default_days} 天。启用自动检测后，更改上限可能会修改或删除自动检测到且未经手动编辑的旅行。"
         find_trips_hint: "在全部历史中查找离家过夜的旅行。它也会在每晚和每次导入后运行。"
         find_trips_off: "请先在“常规”中开启“自动查找旅行”。"

@@ -90,6 +90,14 @@ RSpec.describe Trips::Detection::Candidates do
       .to have_attributes(periods: [], long_absence: true)
   end
 
+  it 'excludes the roads to and from home when applying a personal limit' do
+    start = Time.utc(2026, 1, 1, 12)
+    stay = run(start, start + 1.day, home_before: start - 12.hours, home_after: start + 36.hours)
+    result = described_class.new([stay], time_zone: berlin, max_days: 1).call
+
+    expect(result.periods).to eq([candidate(start - 12.hours, start + 36.hours)])
+  end
+
   it 'measures 90 days in elapsed time, not calendar days' do
     # 90 days minus 30 minutes across the spring clock change
     expect(periods(run(t[2026, 1, 1, 12], t[2026, 4, 1, 12, 30])).size).to eq(1)

@@ -1670,7 +1670,7 @@ de:
         all_years: "Alle Jahre"
         find_trips: "Reisen in meinem Verlauf finden"
         trip_detection: "Reiseerkennung"
-        trip_detection_max_days: "Maximale Reisedauer (Tage)"
+        trip_detection_max_days: "Maximale Abwesenheit von zu Hause (Tage)"
         trip_duration_hint: "Längere Abwesenheiten werden übersprungen. Der Standardwert beträgt %{default_days} Tage. Bei aktiver Erkennung kann ein neuer Grenzwert unbearbeitete, automatisch erkannte Reisen ändern oder entfernen."
         find_trips_hint: "Sucht im gesamten Verlauf nach Reisen mit Übernachtung fern von zu Hause. Läuft außerdem jede Nacht und nach Importen."
         find_trips_off: "Schalte zuerst „Reisen automatisch finden“ unter Allgemein ein."

@@ -60,7 +60,7 @@ zh:
       # A Place carries a tag named Home, which does not make it a Home.
       tagged_home: "“%{place}”带有“%{tag}”标签，但标签不会设置您的住所。请点击它旁边的“我住在这里”。"
       tagged_home_link: "查看带有“%{tag}”标签的地点"
-      long_absence: "Dawarich 跳过了一段离家超过 %{days} 天的时间。如果您当时住在别处，请添加那个更早的住所。"
+      long_absence: "Dawarich 跳过了离家超过 %{duration} 的行程。如果您当时住在别处，请添加之前的住所。"
       add_home: "在“地点”页面添加住所"
       # On the Places list while there is no Home; the second is a link to the new Place form.
       pick_home: "在列表中您的住所旁点击“我住在这里”。"

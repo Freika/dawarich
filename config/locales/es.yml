@@ -1670,7 +1670,7 @@ es:
         all_years: "Todos los años"
         find_trips: "Buscar viajes en mi historial"
         trip_detection: "Detección de viajes"
-        trip_detection_max_days: "Duración máxima del viaje (días)"
+        trip_detection_max_days: "Tiempo máximo fuera de casa (días)"
         trip_duration_hint: "Se omiten las ausencias más largas. El límite predeterminado es de %{default_days} días. Si la detección está activa, cambiar el límite puede modificar o eliminar viajes detectados que no hayas editado."
         find_trips_hint: "Busca en todo tu historial viajes con noche fuera de casa. También se ejecuta cada noche y después de cada importación."
         find_trips_off: "Activa primero «Encontrar viajes automáticamente» en General."
