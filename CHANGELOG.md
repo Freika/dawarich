@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [1.26.1] - Unreleased
 
+### Added
+
+- Choose how many days away from home can count as a trip in Settings → Data processing. The default stays at 90 days (#4149).
+
 ### Changed
 
 - The map now loads H3 density as vector tiles. Hover a cell to see the full point count for the selected period, including histories beyond 100,000 points.

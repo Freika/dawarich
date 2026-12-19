@@ -14,6 +14,7 @@ class Settings::DataProcessingController < ApplicationController
   VISIT_KEYS = %w[visit_radius_meters visit_min_points visit_min_duration_minutes].freeze
   INTEGER_KEYS = %w[meters_between_routes minutes_between_routes gps_accuracy_threshold
                     min_minutes_spent_in_city].concat(VISIT_KEYS).freeze
+  TRIP_DAYS_KEY = 'trip_detection_max_days'
   MODES_KEY = 'enabled_transportation_modes'
 
   def show
@@ -28,13 +29,17 @@ class Settings::DataProcessingController < ApplicationController
 
     # The updater refuses any change to the modes while a re-classification
     # runs; an unchanged list from a page opened earlier must not block the rest.
-    stored_modes = current_user.safe_settings.enabled_transportation_modes
+    safe = current_user.safe_settings
+    stored_modes = safe.enabled_transportation_modes
     settings.delete(MODES_KEY) if settings[MODES_KEY]&.sort == stored_modes.sort
 
     visit_settings = settings.extract!(*VISIT_KEYS)
+    settings.delete(TRIP_DAYS_KEY) if settings[TRIP_DAYS_KEY] == safe.trip_detection_max_days
+    settings[Trips::Detection::Runner::LONG_ABSENCE_KEY] = false if settings.key?(TRIP_DAYS_KEY)
     result = Users::SettingsUpdater.new(current_user, settings).call
     if result.success?
       merge_visit_settings(visit_settings) if visit_settings.any?
+      Trips::DetectJob.schedule(current_user.id) if settings.key?(TRIP_DAYS_KEY) && safe.trip_detection_enabled?
       back_with(notice: t('controllers.settings.general.settings_updated'))
     else
       back_with(alert: result.error || t('controllers.api.v1.settings.something_went_wrong'))
@@ -84,13 +89,15 @@ class Settings::DataProcessingController < ApplicationController
   # A form sends strings and "0"/"1"; store the booleans and integers the map
   # panel used to send, since parts of the app read these settings raw.
   def coerced_settings
-    raw = params.require(:settings).permit(*BOOLEAN_KEYS, *INTEGER_KEYS, MODES_KEY => []).to_h
+    raw = params.require(:settings).permit(*BOOLEAN_KEYS, *INTEGER_KEYS, TRIP_DAYS_KEY, MODES_KEY => []).to_h
+    max_days = Users::SafeSettings.parse_trip_detection_max_days(raw.delete(TRIP_DAYS_KEY))
     settings = raw.to_h do |key, value|
       next [key, ActiveModel::Type::Boolean.new.cast(value)] if BOOLEAN_KEYS.include?(key)
       next [key, value.to_i] if INTEGER_KEYS.include?(key)
 
       [key, value.compact_blank]
     end
+    settings[TRIP_DAYS_KEY] = max_days if max_days
     # An emptied or garbled number field keeps the stored value instead of saving 0.
     settings.reject { |key, value| INTEGER_KEYS.include?(key) && !value.positive? }
   end

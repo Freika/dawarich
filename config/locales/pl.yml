@@ -1698,6 +1698,9 @@ pl:
         rebuild_year: "Rok"
         all_years: "Wszystkie lata"
         find_trips: "Znajdź podróże w mojej historii"
+        trip_detection: "Wykrywanie podróży"
+        trip_detection_max_days: "Maksymalny czas poza domem (dni)"
+        trip_duration_hint: "Dłuższe pobyty poza domem są pomijane. Domyślny limit to %{default_days} dni. Gdy wykrywanie jest włączone, zmiana limitu może zmienić lub usunąć automatycznie wykryte podróże bez ręcznych zmian."
         find_trips_hint: "Przeszukuje całą historię w poszukiwaniu podróży z noclegiem poza domem. Działa też co noc i po każdym imporcie."
         find_trips_off: "Najpierw włącz „Automatycznie znajduj podróże” w zakładce Ogólne."
         these_settings_control_how_the_app_groups_your_gps_points: Te ustawienia kontrolują, jak aplikacja grupuje punkty GPS w wizyty w miejscach.
