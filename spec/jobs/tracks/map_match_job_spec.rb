@@ -23,6 +23,27 @@ RSpec.describe Tracks::MapMatchJob do
                                       start_at: Time.zone.at(100), end_at: Time.zone.at(110))
   end
 
+  it 'publishes a standalone Valhalla match and never forwards queued points to a changed endpoint' do
+    allow(DawarichSettings).to receive_messages(map_matching_provider: 'valhalla', valhalla_url: 'http://router.test')
+    stub_host_addresses('router.test', '10.0.0.5')
+    stub_request(:get, 'http://router.test/status').to_return(body: { version: '3.6.1' }.to_json)
+    request = stub_request(:post, 'http://router.test/trace_attributes').to_return(body: {
+      shape: '_ajccB_{zpX_pR_pR', matched_points: [{ type: 'matched' }, { type: 'matched' }]
+    }.to_json)
+    digest = MapMatching::Fingerprint.call(MapMatching::Input.new(track))
+    track.update!(map_matching_input_digest: digest)
+    described_class.perform_now(track.id, digest)
+    expect(track.reload).to be_map_matching_status_matched
+    expect(track.matched_path.geometry_n(0).points.map(&:x)).to eq([13.4, 13.41])
+    expect(request).to have_been_requested.once
+
+    track.update!(map_matching_status: :pending)
+    allow(DawarichSettings).to receive(:valhalla_url).and_return('https://new.test')
+    described_class.perform_now(track.id, digest)
+    expect(track.reload.map_matching_status).to be_nil
+    expect(request).to have_been_requested.once
+  end
+
   it 'runs ChibiGeo through the normal job with no Atlas URL and preserves recorded geometry' do
     allow(DawarichSettings).to receive_messages(map_matching_provider: 'chibigeo',
                                                 map_matching_api_key: 'job-matching-key', atlas_url: nil)

@@ -35,6 +35,7 @@ Rails.application.routes.draw do
       resource :settings, only: %i[show update] do
         post :test_geocoding
         post :test_map_matching
+        post :backfill_map_matching
       end
     end
   end

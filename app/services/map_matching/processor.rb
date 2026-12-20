@@ -2,7 +2,6 @@
 
 module MapMatching
   class Processor
-    MAX_POINTS = 10_000
     SCHEMA_VERSION = 1
 
     Result = Data.define(:status, :path, :data)
@@ -23,7 +22,7 @@ module MapMatching
       return skipped_result unless input.eligible?
 
       provider = client.version
-      input.portions.drop(outcomes.size).each { |portion| outcomes << process(portion) }
+      Chunks.call(input).drop(outcomes.size).each { |portion| outcomes << process(portion) }
       accepted = outcomes.count { |outcome| outcome[:accepted] }
       status = status_for(outcomes, accepted)
       path = Composer.call(outcomes.flat_map { |outcome| outcome[:lines] }) if accepted.positive?
@@ -41,7 +40,6 @@ module MapMatching
 
     def process(portion)
       return fallback(portion, result: 'unsupported') unless portion.eligible?
-      return fallback(portion, result: 'rejected', reasons: ['too_many_points']) if portion.points.size > MAX_POINTS
 
       response = Metrics.atlas_request(portion.atlas_mode, portion.points.size) do
         client.map_match(shape: portion.points.map(&:atlas_shape), mode: portion.atlas_mode)
@@ -49,7 +47,7 @@ module MapMatching
       decision = QualityPolicy.call(
         geometry: response.geometry,
         stats: response.stats,
-        input_point_count: portion.points.size
+        input_point_count: portion.points.size, original: portion.original_coordinates
       )
 
       if decision.accepted?

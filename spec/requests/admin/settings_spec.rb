@@ -7,9 +7,10 @@ RSpec.describe 'Admin::Settings' do
   let(:non_admin) { create(:user) }
 
   around do |example|
-    saved = %w[PHOTON_API_HOST ATLAS_URL MAP_MATCHING_ENABLED].index_with { |key| ENV.fetch(key, nil) }
+    saved = %w[PHOTON_API_HOST ATLAS_URL VALHALLA_URL MAP_MATCHING_ENABLED].index_with { |key| ENV.fetch(key, nil) }
     ENV['PHOTON_API_HOST'] = nil
     ENV['ATLAS_URL'] = nil
+    ENV['VALHALLA_URL'] = nil
     ENV['MAP_MATCHING_ENABLED'] = nil
     InstanceSettings::Resolver.reset!
     example.run
@@ -404,6 +405,35 @@ kml_max_file_size_mb: '128' } }
   describe 'map matching input' do
     before { sign_in admin }
 
+    it 'selects standalone Valhalla and tests the saved server without Atlas or a key' do
+      patch '/admin/settings', params: {
+        section: 'map_matching',
+        instance_settings: { map_matching_provider: 'valhalla', valhalla_url: 'http://router.test:8002/',
+                             map_matching_enabled: 'true' }
+      }
+      expect(MapMatching::Provider).to be_enabled
+      expect(DawarichSettings.valhalla_url).to eq('http://router.test:8002')
+      get '/admin/settings', params: { section: 'map_matching' }
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css('#instance_settings_map_matching_provider option[selected]').text).to eq('Valhalla')
+      expect(page.at_css('#instance_settings_valhalla_url')['value']).to eq('http://router.test:8002')
+      stub_host_addresses('router.test', '10.0.0.5')
+      stub_request(:get, 'http://router.test:8002/status').to_return(body: { version: '3.6.1' }.to_json)
+      post '/admin/settings/test_map_matching'
+      expect(flash[:notice]).to include('3.6.1')
+    end
+
+    it 'requires a dedicated Valhalla endpoint without credentials' do
+      ['', 'https://user:pass@router.test', 'http://router.test?token=hidden'].each do |url|
+        patch '/admin/settings', params: {
+          instance_settings: { map_matching_provider: 'valhalla', valhalla_url: url,
+                               atlas_url: 'http://atlas:4567', map_matching_enabled: 'true' }
+        }
+        expect(flash[:alert]).to include('Valhalla')
+        expect(MapMatching::Provider).not_to be_enabled
+      end
+    end
+
     it 'stores a valid Atlas URL and enables map matching' do
       patch '/admin/settings', params: {
         section: 'map_matching',
@@ -790,6 +820,34 @@ kml_max_file_size_mb: '128' } }
           end
         end
       end
+    end
+  end
+
+  describe 'POST backfill_map_matching' do
+    before { allow(DawarichSettings).to receive_messages(map_matching_enabled?: true, atlas_url: 'http://atlas:4567') }
+
+    it 'queues a bounded history scan only for an admin using the saved provider' do
+      sign_in admin
+      get '/admin/settings', params: { section: 'map_matching' }
+      expect(response.body).to include('action="/admin/settings/backfill_map_matching"')
+      expect do
+        post '/admin/settings/backfill_map_matching',
+             params: { user_id: non_admin.id, request_limit: '12', provider: MapMatching::Provider.destination }
+      end.to have_enqueued_job(Tracks::MapMatchingBackfillJob).with(non_admin.id, MapMatching::Provider.destination, 12)
+    end
+
+    it 'rejects invalid limits, stale provider forms and non-admin callers' do
+      sign_in admin
+      expect do
+        [0, 1001, '1.9'].each do |limit|
+          post '/admin/settings/backfill_map_matching',
+               params: { user_id: admin.id, request_limit: limit, provider: MapMatching::Provider.destination }
+        end
+        post '/admin/settings/backfill_map_matching',
+             params: { user_id: admin.id, request_limit: 1, provider: 'valhalla' }
+        sign_in non_admin
+        post '/admin/settings/backfill_map_matching', params: { user_id: admin.id, request_limit: 1, provider: MapMatching::Provider.destination }
+      end.not_to have_enqueued_job(Tracks::MapMatchingBackfillJob)
     end
   end
 

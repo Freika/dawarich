@@ -7,7 +7,7 @@ class Tracks::MapMatchJob < ApplicationJob
   sidekiq_options retry: false
   self.enqueue_after_transaction_commit = true
 
-  def perform(track_id, digest)
+  def perform(track_id, digest, backfill: false)
     track = Track.find_by(id: track_id)
     return unless current?(track, digest)
     return release_claim(track, digest) unless processing_allowed?(track)
@@ -15,11 +15,15 @@ class Tracks::MapMatchJob < ApplicationJob
     input = ::MapMatching::Input.new(track)
     return release_claim(track, digest) unless ::MapMatching::Fingerprint.call(input) == digest
 
+    # Each historical chunk has exactly one reserved request. Avoid a second
+    # charge if Sidekiq delivers the same job twice or a gateway times out.
+    return if backfill && !Sidekiq.redis { |r| r.set("map_matching:history:#{job_id}", 1, nx: true, ex: 1.day.to_i) }
+
     processor = ::MapMatching::Processor.new(input, completed: completed_portions(track))
     result = processor.call
     publish(track, digest, result)
   rescue ::MapMatching::Atlas::Client::RetryableError => e
-    if executions < MAX_ATTEMPTS
+    if !backfill && executions < MAX_ATTEMPTS
       checkpoint(track, digest, processor)
       retry_job(wait: e.retry_after.presence || polynomial_wait)
     else

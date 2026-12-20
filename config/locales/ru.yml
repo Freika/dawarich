@@ -67,15 +67,17 @@ ru:
           map_matching_provider: "Сервис привязки к дорогам"
           map_matching_api_key: "Ключ API ChibiGeo"
           atlas_url: "Адрес Atlas"
+          valhalla_url: "Адрес Valhalla"
           map_matching_enabled: "Привязывать треки к дорогам"
           host_hint: Имя хоста без схемы, опционально с портом, например photon.example.com:2322
           rps_hint: Оставьте пустым для отсутствия лимита. Укажите значение, разрешённое вашим сервером или тарифом.
           photon_api_language_hint: Двухбуквенный код языка для названий мест или default для названий на местном языке. Индекс Photon должен содержать этот язык. Изменение действует только для новых запросов, и город может после этого появиться в статистике дважды.
           api_key_keep_hint: Оставьте пустым, чтобы сохранить текущий ключ.
           store_geodata_hint: Определяет названия городов и стран при добавлении новых точек. Ночные проверки всё равно выполняются при настроенном провайдере, даже если эта опция выключена.
-          map_matching_provider_hint: "Используйте ChibiGeo или свой сервер Atlas."
+          map_matching_provider_hint: "Выберите ChibiGeo, свой сервер Atlas или подключитесь напрямую к Valhalla."
           map_matching_api_key_hint: "Оставьте поле пустым, чтобы сохранить текущий ключ."
           atlas_url_hint: "Только для Atlas. Укажите полный адрес HTTP или HTTPS."
+          valhalla_url_hint: "Только для Valhalla. Укажите полный адрес HTTP или HTTPS."
           map_matching_enabled_hint: "Для всех пользователей. Старые треки не изменятся."
           import_max_file_size_mb: Максимальный файл, читаемый целиком (МБ)
           kml_max_file_size_mb: Максимальный файл KML (МБ)
@@ -88,9 +90,11 @@ ru:
         language_invalid: Язык должен быть двухбуквенным кодом, например en или nl, или default.
         chibigeo_key_required: ChibiGeo требует API-ключ. Бесплатный тариф Hobby включает 2 500 запросов в день — получите ключ на chibigeo.com.
         atlas_url_invalid: "Укажите полный HTTP- или HTTPS-адрес Atlas без учётных данных, параметров и фрагмента."
-        map_matching_provider_invalid: "Выберите Atlas или ChibiGeo."
+        valhalla_url_invalid: "Укажите полный HTTP- или HTTPS-адрес Valhalla без учётных данных, параметров и фрагмента."
+        map_matching_provider_invalid: "Выберите Atlas, ChibiGeo или Valhalla."
         map_matching_api_key_required: "Сначала задайте ключ API ChibiGeo."
         atlas_url_required: "Сначала укажите адрес Atlas."
+        valhalla_url_required: "Сначала укажите адрес Valhalla."
       test_geocoding:
         not_configured: Провайдер геокодирования не настроен. Сначала сохраните провайдера.
         success: Ваш провайдер определил тестовые координаты как %{place}.
@@ -98,10 +102,18 @@ ru:
         failure: 'Проверка не удалась: %{error}'
         rate_limited: Лимит запросов провайдера сейчас исчерпан — попробуйте через мгновение.
         paused: Провайдер отклонил запросы из-за превышения лимита. Они приостановлены ещё на %{seconds} с, поэтому тест не отправлен.
+      backfill_map_matching:
+        title: "Привязка старых треков"
+        hint: "Отправить необработанные треки одного пользователя в %{provider}. Каждый подходящий участок расходует один запрос и может учитываться в квоте. Если оставшихся запросов на весь трек не хватит, он будет пропущен."
+        user: "ID пользователя"
+        limit: "Лимит запросов (1–1000)"
+        start: "Запустить привязку"
+        queued: "Обработка поставлена в очередь. Лимит запросов — %{limit}."
+        invalid: "Проверьте пользователя, лимит запросов и сохранённые настройки сервиса."
       test_map_matching:
-        not_configured: "Укажите адрес Atlas или выберите ChibiGeo и сохраните ключ API."
+        not_configured: "Сначала сохраните адрес Atlas или Valhalla либо ключ API ChibiGeo."
         success: "Сервис привязки к дорогам %{version} готов."
-        routing_unavailable: "Atlas %{version} ответил, но маршрутизация недоступна."
+        routing_unavailable: "Сервис %{version} ответил, но маршрутизация недоступна."
         failure: "Не удалось подключиться к сервису привязки к дорогам (%{error})."
   activerecord:
     errors:

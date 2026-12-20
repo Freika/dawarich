@@ -71,6 +71,7 @@ module Admin
       when :store_geodata then t('admin.settings.show.fields.store_geodata_hint')
       when :map_matching_provider then t('admin.settings.show.fields.map_matching_provider_hint')
       when :map_matching_api_key then t('admin.settings.show.fields.map_matching_api_key_hint')
+      when :valhalla_url then t('admin.settings.show.fields.valhalla_url_hint')
       when :atlas_url then t('admin.settings.show.fields.atlas_url_hint')
       when :map_matching_enabled then t('admin.settings.show.fields.map_matching_enabled_hint')
       when :import_max_file_size_mb then t('admin.settings.show.fields.import_max_file_size_mb_hint')

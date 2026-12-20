@@ -81,15 +81,52 @@ RSpec.describe MapMatching::Processor do
     expect(result.data.dig(:segments, 0, :reasons)).to eq(['invalid_input'])
   end
 
-  it 'does not call Atlas for an oversized portion' do
-    oversized = walking.with(points: Array.new(described_class::MAX_POINTS + 1, points.first))
-    input = instance_double(MapMatching::Input, eligible?: true, portions: [oversized])
+  it 'splits a long portion with one shared point, preserving rejected chunks and resuming by chunk' do
+    stub_const('MapMatching::Chunks::MAX_POINTS', 3)
+    samples = 5.times.map { |i| points.first.with(id: i, lon: 13.4 + i * 0.001, timestamp: 100 + i) }
+    input = instance_double(MapMatching::Input, eligible?: true,
+                            portions: [walking.with(points: samples, end_index: 4)])
+    first = atlas_result(geometry: { 'type' => 'LineString', 'coordinates' => samples.first(3).map(&:coordinates) },
+                         stats: { 'matched' => 3 })
+    second = atlas_result(geometry: { 'type' => 'LineString', 'coordinates' => samples.last(3).map(&:coordinates) },
+                          stats: { 'matched' => 0 })
+    allow(client).to receive(:map_match).and_return(first, second)
+    processor = described_class.new(input, client:)
+    result = processor.call
+    expect(result.status).to eq(:partial)
+    expect(result.path.geometry_n(1).points.map(&:x)).to eq(samples.last(3).map(&:lon))
+    expect(client).to have_received(:map_match).with(mode: 'pedestrian',
+                                                     shape: samples.first(3).map(&:atlas_shape)).once
+    resumed = described_class.new(input, client:, completed: processor.outcomes.take(1)).call
+    expect(resumed.status).to eq(:partial)
+    expect(client).to have_received(:map_match).with(mode: 'pedestrian',
+                                                     shape: samples.last(3).map(&:atlas_shape)).twice
+  end
 
+  it 'splits long journeys by distance even when the point count is low' do
+    samples = 4.times.map { |i| points.first.with(lon: 13.4 + i, timestamp: 100 + i * 300) }
+    input = instance_double(MapMatching::Input, eligible?: true,
+                            portions: [walking.with(points: samples, end_index: 3)])
+    allow(client).to receive(:map_match) do |shape:, **|
+      atlas_result(geometry: { 'type' => 'LineString', 'coordinates' => shape.map { |p| p.values_at(:lon, :lat) } },
+                   stats: { 'matched' => shape.size })
+    end
+    expect(described_class.new(input, client:).call.status).to eq(:matched)
+    expect(client).to have_received(:map_match).twice
+  end
+
+  it 'keeps the original between two fixes too far apart for a single request' do
+    samples = points + [points.last.with(lon: 18.0, timestamp: 120)]
+    portion = walking.with(points: samples, end_index: 2)
+    input = instance_double(MapMatching::Input, eligible?: true, portions: [portion])
+    allow(client).to receive(:map_match).and_return(
+      atlas_result(geometry: { 'type' => 'LineString', 'coordinates' => points.map(&:coordinates) },
+                   stats: { 'matched' => 2 })
+    )
     result = described_class.new(input, client:).call
-
-    expect(client).not_to have_received(:map_match)
-    expect(result.status).to eq(:rejected)
-    expect(result.data.dig(:segments, 0, :reasons)).to eq(['too_many_points'])
+    expect(client).to have_received(:map_match).once
+    expect(result.status).to eq(:partial)
+    expect(result.path.geometry_n(1).points.map(&:x)).to eq([13.41, 18.0])
   end
 
   describe 'metrics' do

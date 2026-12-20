@@ -109,5 +109,25 @@
     <%= form_with url: test_map_matching_admin_settings_path, method: :post,
                   id: 'map-matching-connection-test', class: 'hidden' do %>
     <% end %>
+    <% if MapMatching::Provider.enabled? %>
+      <%= form_with url: backfill_map_matching_admin_settings_path, method: :post,
+                    data: { turbo_frame: '_top' }, class: 'card-body border-t border-base-content/10' do %>
+        <% copy = 'admin.settings.backfill_map_matching' %>
+        <%= hidden_field_tag :provider, MapMatching::Provider.destination %>
+        <h3 class="font-semibold"><%= t("#{copy}.title") %></h3>
+        <% service = MapMatching::Provider.name == 'chibigeo' ? 'ChibiGeo' : MapMatching::Provider.name.capitalize %>
+        <p class="text-sm text-base-content/70"><%= t("#{copy}.hint", provider: service) %></p>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="text-sm"><%= t("#{copy}.user") %>
+            <%= number_field_tag :user_id, current_user.id, min: 1, required: true, class: 'input input-bordered w-full' %>
+          </label>
+          <label class="text-sm"><%= t("#{copy}.limit") %>
+            <%= number_field_tag :request_limit, 25, min: 1, max: Tracks::MapMatchingBackfillJob::MAX_REQUESTS,
+                                 required: true, class: 'input input-bordered w-full' %>
+          </label>
+        </div>
+        <%= submit_tag t("#{copy}.start"), class: 'btn btn-outline self-start' %>
+      <% end %>
+    <% end %>
   <% end %>
 </div>

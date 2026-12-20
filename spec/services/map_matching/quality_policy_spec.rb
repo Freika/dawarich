@@ -13,7 +13,7 @@ RSpec.describe MapMatching::QualityPolicy do
     )
 
     expect(decision).to be_accepted
-    expect(described_class::VERSION).to eq(1)
+    expect(described_class::VERSION).to eq(2)
   end
 
   it 'rejects empty coverage' do
@@ -40,5 +40,19 @@ RSpec.describe MapMatching::QualityPolicy do
     )
 
     expect(decision.reasons).to include('invalid_geometry')
+  end
+
+  it 'rejects short coverage, excessive detours and disconnected paths independently' do
+    cases = {
+      'low_distance_coverage' => [[[13.4, 52.5], [13.401, 52.501]]],
+      'excessive_detour' => [[[13.4, 52.5], [14, 53], [13.41, 52.51]]],
+      'disconnected_path' => [[[13.4, 52.5], [13.404, 52.504]], [[13.408, 52.508], [13.41, 52.51]]]
+    }
+    cases.each do |reason, lines|
+      decision = described_class.call(geometry: { 'type' => 'MultiLineString', 'coordinates' => lines },
+                                      stats: { 'matched' => 2 }, input_point_count: 2,
+                                      original: geometry['coordinates'])
+      expect(decision.reasons).to include(reason)
+    end
   end
 end

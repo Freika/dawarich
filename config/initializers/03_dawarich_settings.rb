@@ -89,6 +89,10 @@ class DawarichSettings
       setting(:store_geodata, STORE_GEODATA)
     end
 
+    def valhalla_url
+      setting(:valhalla_url, ENV.fetch('VALHALLA_URL', nil))
+    end
+
     def atlas_url
       setting(:atlas_url, ENV.fetch('ATLAS_URL', nil))
     end

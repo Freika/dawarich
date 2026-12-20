@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Added
 
-- Compare recorded tracks with routes along roads and paths. Map matching is off by default. When enabled, the worker sends coordinates, timestamps, GPS accuracy and travel mode to the configured Atlas or ChibiGeo service. Custom Sidekiq deployments must consume the `map_matching` queue. Recorded points and distances stay unchanged.
+- Compare recorded tracks with routes along roads and paths. Map matching is off by default. When enabled, the worker sends coordinates, timestamps, GPS accuracy and travel mode to the configured Atlas, ChibiGeo or Valhalla service. Custom Sidekiq deployments must consume the `map_matching` queue. Recorded points and distances stay unchanged.
 
 - Connect OwnTracks Recorder, GeoPulse or Reitti in Settings → Integrations to import location history and sync new points every ten minutes. Existing points keep their original data.
 

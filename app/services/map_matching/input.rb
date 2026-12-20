@@ -50,7 +50,7 @@ module MapMatching
       {
         points: points.map(&:atlas_shape),
         segments: segment_fingerprint,
-        provider: Provider.name,
+        provider: Provider.destination,
         policy_version: QualityPolicy::VERSION,
         request: REQUEST_PROFILE
       }

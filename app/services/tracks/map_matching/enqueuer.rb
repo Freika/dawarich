@@ -5,19 +5,20 @@ module Tracks
     class Enqueuer
       STALE_CLAIM_AFTER = 1.hour
 
-      def self.call(track)
-        new(track).call
+      def self.call(track, backfill_provider: nil, &reserve)
+        new(track, backfill_provider).call(&reserve)
       rescue StandardError => e
         track_id = track&.id
         ExceptionReporter.call(e, "Failed to prepare map matching for track #{track_id}")
         false
       end
 
-      def initialize(track)
+      def initialize(track, backfill_provider = nil)
+        @backfill_provider = backfill_provider
         @track = track
       end
 
-      def call
+      def call(&reserve)
         return false unless track&.persisted?
         return false unless ::MapMatching::Provider.enabled? || track.map_matching_input_digest?
 
@@ -27,7 +28,11 @@ module Tracks
           @track = Track.lock.find_by(id: track.id)
           next if track.nil? || track.demo?
 
-          prepare_claim
+          if backfill_provider && (track.map_matching_status || backfill_provider != ::MapMatching::Provider.destination)
+            next
+          end
+
+          prepare_claim(&reserve)
         end
 
         digest.present? && !!enqueue(digest)
@@ -35,7 +40,7 @@ module Tracks
 
       private
 
-      attr_reader :track
+      attr_reader :track, :backfill_provider
 
       def prepare_claim
         input = ::MapMatching::Input.new(track)
@@ -49,6 +54,7 @@ module Tracks
 
         return publish_skipped(digest, input) unless input.eligible?
         return if current_result?(digest) || live_claim?(digest)
+        return if backfill_provider && !yield(::MapMatching::Chunks.call(input).count(&:eligible?))
 
         track.write_map_matching!(
           {
@@ -75,6 +81,8 @@ module Tracks
       end
 
       def enqueue(digest)
+        return Tracks::MapMatchJob.perform_later(track.id, digest, backfill: true) if backfill_provider
+
         Tracks::MapMatchJob.perform_later(track.id, digest)
       rescue StandardError => e
         Tracks::MapMatchJob.publish_failure(track.id, digest, e, attempt: 0)

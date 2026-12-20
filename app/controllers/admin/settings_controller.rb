@@ -14,7 +14,7 @@ module Admin
       'locationiq' => %i[locationiq_api_key],
       'rate_limit' => %i[reverse_geocoding_rps],
       'points' => %i[store_geodata],
-      'map_matching' => %i[map_matching_provider map_matching_api_key atlas_url map_matching_enabled],
+      'map_matching' => %i[map_matching_provider map_matching_api_key atlas_url valhalla_url map_matching_enabled],
       'imports' => %i[import_max_file_size_mb kml_max_file_size_mb]
     }.freeze
 
@@ -62,6 +62,20 @@ module Admin
           redirect_to admin_settings_path(section: 'map_matching'), type => message, status: :see_other
         end
       end
+    end
+
+    def backfill_map_matching
+      limit = Integer(params[:request_limit].to_s, 10, exception: false)
+      user = User.find_by(id: Integer(params[:user_id].to_s, 10, exception: false))
+      provider = MapMatching::Provider
+      back = admin_settings_path(section: 'map_matching')
+      unless user && limit&.between?(1, Tracks::MapMatchingBackfillJob::MAX_REQUESTS) &&
+             provider.enabled? && provider.destination == params[:provider] && provider.processing_allowed?(user)
+        return redirect_to back, alert: t('.invalid'), status: :see_other
+      end
+
+      Tracks::MapMatchingBackfillJob.perform_later(user.id, params[:provider], limit)
+      redirect_to back, notice: t('.queued', limit:), status: :see_other
     end
 
     private

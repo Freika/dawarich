@@ -10,8 +10,7 @@ module InstanceSettings
       @values = values.dup
       @errors = []
 
-      normalize_atlas_url
-      validate_atlas_url
+      %i[atlas_url valhalla_url].each { |key| normalize_url(key) }
       validate_provider
       validate_enabled_configuration
     end
@@ -22,46 +21,41 @@ module InstanceSettings
 
     private
 
-    def normalize_atlas_url
-      return unless values.key?(:atlas_url)
+    def normalize_url(key)
+      return unless values.key?(key)
 
-      raw = values[:atlas_url].to_s.strip
-      values[:atlas_url] = raw.presence&.sub(%r{/+\z}, '')
+      raw = values[key].to_s.strip
+      values[key] = raw.presence&.sub(%r{/+\z}, '')
+      return if values[key].blank?
+
+      uri = URI.parse(values[key])
+      return if uri.is_a?(URI::HTTP) && uri.host.present? && !uri.userinfo && !uri.query && !uri.fragment
+
+      errors << I18n.t("admin.settings.update.#{key}_invalid")
+    rescue URI::InvalidURIError
+      errors << I18n.t("admin.settings.update.#{key}_invalid")
     end
 
-    def validate_atlas_url
-      return if values[:atlas_url].blank?
-
-      uri = URI.parse(values[:atlas_url])
-      valid = uri.is_a?(URI::HTTP) && uri.host.present? && uri.userinfo.blank? &&
-              uri.query.blank? && uri.fragment.blank?
-      errors << I18n.t('admin.settings.update.atlas_url_invalid') unless valid
-    rescue URI::InvalidURIError
-      errors << I18n.t('admin.settings.update.atlas_url_invalid')
+    def setting(key)
+      values.fetch(key) { InstanceSettings::Resolver.value(key) }
     end
 
     def validate_provider
-      provider = values.fetch(:map_matching_provider) { InstanceSettings::Resolver.value(:map_matching_provider) }
-      return if %w[atlas chibigeo].include?(provider)
+      return if %w[atlas chibigeo valhalla].include?(setting(:map_matching_provider))
 
       errors << I18n.t('admin.settings.update.map_matching_provider_invalid')
     end
 
     def validate_enabled_configuration
-      enabled = values.fetch(:map_matching_enabled) do
-        InstanceSettings::Resolver.value(:map_matching_enabled)
-      end
-      return unless enabled
+      return unless setting(:map_matching_enabled)
 
-      provider = values.fetch(:map_matching_provider) { InstanceSettings::Resolver.value(:map_matching_provider) }
-      if provider == 'chibigeo'
-        key = values.fetch(:map_matching_api_key) { InstanceSettings::Resolver.value(:map_matching_api_key) }
-        errors << I18n.t('admin.settings.update.map_matching_api_key_required') if key.blank?
-        return
-      end
-
-      atlas_url = values.fetch(:atlas_url) { InstanceSettings::Resolver.value(:atlas_url) }
-      errors << I18n.t('admin.settings.update.atlas_url_required') if atlas_url.blank?
+      key = case setting(:map_matching_provider)
+            when 'atlas' then :atlas_url
+            when 'valhalla' then :valhalla_url
+            when 'chibigeo' then :map_matching_api_key
+            else return
+            end
+      errors << I18n.t("admin.settings.update.#{key}_required") if setting(key).blank?
     end
   end
 end
