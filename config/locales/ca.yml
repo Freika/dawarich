@@ -6,6 +6,8 @@ ca:
         intro: "Aquesta configuració s'aplica a tota la instància. Un paràmetre definit per una variable d'entorn es mostra només de lectura: elimina la variable per editar-lo aquí."
         save: "Desa la configuració"
         saving: "S'està desant…"
+        automatic_provider: "Automàtic (%{provider})"
+        inherited_from: "Es fa servir la configuració de %{section}"
         secret_set: "Hi ha un valor desat"
         pinned_hint: "Fixat per %{variable}"
         clear_secret: "Esborra el valor desat"
@@ -53,6 +55,8 @@ ca:
         imports:
           title: "Importacions"
         fields:
+          geocoding_use_map_matching: "Utilitza la configuració de rutes si no hi ha geocodificador"
+          geocoding_use_map_matching_hint: "Utilitza Atlas o ChibiGeo per cercar adreces i llocs. Un servidor Photon propi o un altre geocodificador té prioritat."
           photon_api_host: "Amfitrió"
           photon_api_key: "Clau d'API"
           photon_api_use_https: "Utilitza HTTPS"
@@ -74,7 +78,7 @@ ca:
           photon_api_language_hint: "Codi d'idioma de dues lletres per als noms de llocs, o default per als noms en l'idioma local. El teu índex de Photon ha d'incloure aquest idioma. El canvi només afecta les cerques noves, i una mateixa ciutat pot aparèixer dues vegades a les estadístiques."
           api_key_keep_hint: "Deixa-ho en blanc per mantenir la clau desada."
           store_geodata_hint: "Cerca la ciutat i el país quan s’afegeixen punts nous. Les cerques nocturnes continuen si hi ha un proveïdor configurat, encara que aquesta opció estigui desactivada."
-          map_matching_provider_hint: "Utilitza ChibiGeo o el teu servidor Atlas o Valhalla."
+          map_matching_provider_hint: "El mode automàtic utilitza Atlas o ChibiGeo de Photon. Pots triar un altre proveïdor i desactivar l’ús compartit per a la geocodificació a Photon."
           map_matching_api_key_hint: "Deixa el camp buit per conservar la clau desada."
           atlas_url_hint: "URL base HTTP o HTTPS completa del teu servei privat Dawarich Atlas."
           valhalla_url_hint: "URL base HTTP o HTTPS completa del teu servei privat Valhalla."

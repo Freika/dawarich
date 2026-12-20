@@ -405,6 +405,109 @@ kml_max_file_size_mb: '128' } }
   describe 'map matching input' do
     before { sign_in admin }
 
+    it 'displays the inherited key without exposing or storing it, including after an automatic save' do
+      configure_instance_geocoding(photon_api_host: 'app.chibigeo.com/v1/photon', photon_api_key: 'geo-only-secret')
+      get '/admin/settings', params: { section: 'map_matching' }
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css('#instance_settings_map_matching_provider option[selected]').text).to include('ChibiGeo')
+      expect(page.at_css('#instance_settings_map_matching_api_key')['placeholder']).to include('Photon')
+      expect(page.at_css('#instance_settings_map_matching_api_key_clear')).to be_nil
+      expect(response.body).not_to include('geo-only-secret')
+
+      patch '/admin/settings', params: { section: 'map_matching', instance_settings: {
+        map_matching_provider: 'auto', map_matching_api_key: '', atlas_url: '', map_matching_enabled: 'true'
+      } }
+      expect(MapMatching::Provider).to be_enabled
+      expect(MapMatching::Provider.name).to eq('chibigeo')
+      expect(InstanceSetting.exists?(key: 'map_matching_api_key')).to be(false)
+      expect(InstanceSetting.find_by(key: 'map_matching_provider')&.value).to be_nil
+    end
+
+    it 'keeps matching on ChibiGeo when an admin configures an independent Photon server' do
+      patch '/admin/settings', params: { section: 'map_matching', instance_settings: {
+        map_matching_provider: 'chibigeo', map_matching_api_key: 'matching-only-secret', map_matching_enabled: 'true'
+      } }
+      get '/admin/settings', params: { section: 'photon' }
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css('#instance_settings_photon_api_host')['placeholder']).to eq('app.chibigeo.com/v1/photon')
+      expect(page.at_css('#instance_settings_photon_api_key')['placeholder']).to include('Map matching')
+      expect(response.body).not_to include('matching-only-secret')
+      patch '/admin/settings', params: { section: 'photon', instance_settings: {
+        photon_api_host: 'photon:2322', photon_api_key: '', photon_api_use_https: 'false'
+      } }
+      expect(Geocoding::Config.for).to have_attributes(host: 'photon:2322', api_key: nil, use_https: false)
+      expect(MapMatching::Provider.name).to eq('chibigeo')
+      expect(DawarichSettings.map_matching_api_key).to eq('matching-only-secret')
+      expect(MapMatching::Provider).to be_enabled
+    end
+
+    it 'lets an admin keep HTTPS on for a private Photon server on the first save' do
+      ENV['MAP_MATCHING_API_KEY'] = 'matching-key'
+      get '/admin/settings', params: { section: 'photon' }
+      page = Nokogiri::HTML(response.body)
+      toggle = page.at_css('#instance_settings_photon_api_use_https')
+      expect(toggle['disabled']).to be_nil
+      expect(toggle['checked']).to be_present
+
+      patch '/admin/settings', params: { section: 'photon', instance_settings: {
+        photon_api_host: 'secure.test', photon_api_key: 'private-key', photon_api_use_https: toggle['value']
+      } }
+      expect(Geocoding::Config.for).to have_attributes(host: 'secure.test', api_key: 'private-key', use_https: true)
+    end
+
+    it 'honors an explicit HTTPS URL even when replacing an HTTP Atlas connection' do
+      ENV['ATLAS_URL'] = 'http://atlas.test'
+      patch '/admin/settings', params: { section: 'photon', instance_settings: {
+        photon_api_host: 'https://secure.test', photon_api_key: 'private-key', photon_api_use_https: 'false'
+      } }
+      expect(Geocoding::Config.for).to have_attributes(host: 'secure.test', api_key: 'private-key', use_https: true)
+    end
+
+    [true, false].each do |pinned_https|
+      it "keeps the custom Photon HTTPS flag pinned to #{pinned_https} independently of Atlas" do
+        ENV['ATLAS_URL'] = pinned_https ? 'http://atlas.test' : 'https://atlas.test'
+        ENV['PHOTON_API_USE_HTTPS'] = pinned_https.to_s
+        expect(Geocoding::Config.for.use_https).to eq(!pinned_https)
+        get '/admin/settings', params: { section: 'photon' }
+        toggle = Nokogiri::HTML(response.body).at_css('#instance_settings_photon_api_use_https')
+        expect(toggle['disabled']).to be_present
+        expect(toggle['checked'].present?).to eq(pinned_https)
+        patch '/admin/settings', params: { section: 'photon', instance_settings: {
+          photon_api_host: 'private.test', photon_api_use_https: (!pinned_https).to_s
+        } }
+        expect(InstanceSetting.exists?(key: 'photon_api_use_https')).to be(false)
+        expect(Geocoding::Config.for).to have_attributes(host: 'private.test', use_https: pinned_https)
+      end
+    end
+
+    it 'can opt out of automatic geocoding without disabling the matching service' do
+      ENV['ATLAS_URL'] = 'http://atlas:4567'
+      ENV['MAP_MATCHING_ENABLED'] = 'true'
+      patch '/admin/settings', params: { section: 'photon', instance_settings: {
+        geocoding_use_map_matching: 'false', photon_api_host: ''
+      } }
+      expect(Geocoding::Config.for).not_to be_enabled
+      expect(MapMatching::Provider).to be_enabled
+    end
+
+    it 'lets the admin override an inferred Atlas URL, then restore it by clearing the override' do
+      configure_instance_geocoding(photon_api_host: 'atlas:4567/api/v1/photon')
+      get '/admin/settings', params: { section: 'map_matching' }
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css('#instance_settings_atlas_url')['placeholder']).to eq('http://atlas:4567')
+      patch '/admin/settings', params: { instance_settings: { atlas_url: 'https://other.test', map_matching_enabled: 'true' } }
+      expect(DawarichSettings.atlas_url).to eq('https://other.test')
+      patch '/admin/settings', params: { instance_settings: { atlas_url: '' } }
+      expect(DawarichSettings.atlas_url).to eq('http://atlas:4567')
+      expect(MapMatching::Provider).to be_enabled
+    end
+
+    it 'sends no previously saved ChibiGeo key to a replacement Photon host' do
+      configure_instance_geocoding(photon_api_host: 'app.chibigeo.com/v1/photon', photon_api_key: 'old-key')
+      patch '/admin/settings', params: { instance_settings: { photon_api_host: 'local:2322', photon_api_key: '' } }
+      expect(Geocoding::Config.for).to have_attributes(host: 'local:2322', api_key: nil)
+    end
+
     it 'saves unrelated settings when a pinned matching setup lacks its endpoint' do
       ENV['MAP_MATCHING_ENABLED'] = 'true'
       patch '/admin/settings', params: { section: 'imports', instance_settings: { kml_max_file_size_mb: '48' } }

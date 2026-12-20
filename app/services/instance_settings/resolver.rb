@@ -40,20 +40,14 @@ module InstanceSettings
 
     class << self
       def get(key)
-        definition = Registry.fetch(key)
-        env_raw = definition.env_var && ENV.fetch(definition.env_var, nil)
+        return direct(key) unless IntegrationDefaults::KEYS.include?(key.to_sym)
 
-        return build(definition, definition.coerce(env_raw), :env) if present?(env_raw)
+        integrations.get(key.to_sym)
+      end
 
-        return build(definition, definition.default, :default) unless DawarichSettings.self_hosted?
-
-        # Read the snapshot once. Calling `stored` twice lets the subscriber
-        # thread's reset!, or the TTL, swap it between the check and the fetch,
-        # raising KeyError on a key that was present a moment earlier.
-        snapshot = stored
-        return build(definition, snapshot.fetch(definition.key), :stored) if snapshot.key?(definition.key)
-
-        build(definition, definition.default, :default)
+      def integrations(overrides = {})
+        snapshot = nil
+        IntegrationDefaults.new(overrides) { |key| direct(key) { snapshot ||= stored } }
       end
 
       def value(key)
@@ -61,25 +55,24 @@ module InstanceSettings
       end
 
       def pinned?(key)
-        get(key).pinned?
+        direct(key).pinned?
       end
 
       # Writing a pinned key would accept input the environment overrides, which
       # is the behaviour this whole object exists to remove.
       def set(key, new_value)
-        definition = Registry.fetch(key)
-        if pinned?(definition.key)
-          raise PinnedSettingError,
-                "#{definition.key} is pinned by #{definition.env_var} and cannot be changed here"
-        end
+        set_many(key => new_value).first
+      end
 
-        record = InstanceSetting.find_or_initialize_by(key: definition.key.to_s)
-        record.discard_unreadable_value!
-        record.value = new_value
-        record.save!
+      # A host and its credentials must become visible together. Invalidate
+      # snapshots only after the entire form has been persisted.
+      def set_many(values)
+        records = InstanceSetting.transaction do
+          values.map { |key, value| persist(key, value) }
+        end
         reset!
-        Notifier.publish(definition.key)
-        record
+        records.each { |record| Notifier.publish(record.key.to_sym) }
+        records
       end
 
       def reset!
@@ -91,6 +84,37 @@ module InstanceSettings
       end
 
       private
+
+      def persist(key, new_value)
+        definition = Registry.fetch(key)
+        if pinned?(definition.key)
+          raise PinnedSettingError,
+                "#{definition.key} is pinned by #{definition.env_var} and cannot be changed here"
+        end
+
+        record = InstanceSetting.find_or_initialize_by(key: definition.key.to_s)
+        record.discard_unreadable_value!
+        record.value = new_value
+        record.save!
+        record
+      end
+
+      def direct(key)
+        definition = Registry.fetch(key)
+        env_raw = definition.env_var && ENV.fetch(definition.env_var, nil)
+
+        return build(definition, definition.coerce(env_raw), :env) if present?(env_raw)
+
+        return build(definition, definition.default, :default) unless DawarichSettings.self_hosted?
+
+        # Read the snapshot once. Calling `stored` twice lets the subscriber
+        # thread's reset!, or the TTL, swap it between the check and the fetch,
+        # raising KeyError on a key that was present a moment earlier.
+        snapshot = block_given? ? yield : stored
+        return build(definition, snapshot.fetch(definition.key), :stored) if snapshot.key?(definition.key)
+
+        build(definition, definition.default, :default)
+      end
 
       # One read fills the whole snapshot; per-key lookups never touch the
       # database. The snapshot is frozen and replaced wholesale rather than

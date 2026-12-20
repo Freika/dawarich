@@ -14,6 +14,7 @@ module InstanceSettings
       return unless values.keys.intersect?(KEYS)
 
       %i[atlas_url valhalla_url].each { |key| normalize_url(key) }
+      @settings = Resolver.integrations(@values)
       validate_provider
       validate_enabled_configuration
     end
@@ -40,7 +41,7 @@ module InstanceSettings
     end
 
     def setting(key)
-      values.fetch(key) { InstanceSettings::Resolver.value(key) }
+      @settings.value(key)
     end
 
     def validate_provider

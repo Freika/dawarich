@@ -61,8 +61,23 @@ module Admin
       InstanceSettings::Registry.fetch(Geocoding::Config::PROVIDER_KEYS.fetch(config.provider)).env_var
     end
 
+    MATCHING_PROVIDERS = { 'atlas' => 'Dawarich Atlas', 'chibigeo' => 'ChibiGeo', 'valhalla' => 'Valhalla' }.freeze
+
+    def matching_provider_options(automatic)
+      label = t('admin.settings.show.automatic_provider', provider: MATCHING_PROVIDERS.fetch(automatic))
+      [[label, 'auto']] + MATCHING_PROVIDERS.invert.to_a
+    end
+
+    def inherited_setting_label(key)
+      section = %i[map_matching_api_key atlas_url].include?(key) ? 'photon' : 'map_matching'
+      t('admin.settings.show.inherited_from', section: instance_section_title(section))
+    end
+
     def instance_setting_hint(setting, settings)
+      return inherited_setting_label(setting.key) if setting.inherited? && setting.key != :map_matching_provider
+
       case setting.key
+      when :geocoding_use_map_matching then t('admin.settings.show.fields.geocoding_use_map_matching_hint')
       when :photon_api_host, :nominatim_api_host then t('admin.settings.show.fields.host_hint')
       when :photon_api_language then t('admin.settings.show.fields.photon_api_language_hint')
       when :photon_api_use_https
@@ -88,7 +103,7 @@ module Admin
     # Some Photon hosts only answer over TLS, and the resolver forces HTTPS for
     # them whatever is stored, so the toggle must not claim otherwise.
     def https_locked?(setting, settings)
-      setting.key == :photon_api_use_https &&
+      setting.key == :photon_api_use_https && !settings.fetch(:photon_api_host).inherited? &&
         PHOTON_HTTPS_ONLY_HOSTS.include?(Geocoding::Providers.bare_host(settings.fetch(:photon_api_host).value))
     end
 
@@ -99,7 +114,9 @@ module Admin
     end
 
     def instance_setting_placeholder(setting)
-      return '' unless InstanceSettings::Registry.fetch(setting.key).secret? && setting.value.present?
+      secret = InstanceSettings::Registry.fetch(setting.key).secret?
+      return secret ? inherited_setting_label(setting.key) : setting.value if setting.inherited?
+      return '' unless secret && setting.value.present?
 
       setting.pinned? ? '••••••••' : t('admin.settings.show.secret_set')
     end

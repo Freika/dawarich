@@ -17,6 +17,16 @@ RSpec.describe MapMatching::Chibigeo::Client do
 
   before { stub_host_addresses('app.chibigeo.com', '93.184.216.34') }
 
+  it 'authenticates matching with the inherited ChibiGeo Photon key' do
+    ENV['PHOTON_API_HOST'] = 'app.chibigeo.com/v1/photon'
+    ENV['PHOTON_API_KEY'] = 'geocoding-key'
+    request = stub_request(:post, 'https://app.chibigeo.com/v1/map-match')
+              .with(headers: { 'X-Api-Key' => 'geocoding-key' }).to_return(status: 200, body: payload.to_json)
+
+    MapMatching::Provider.client.health
+    expect(request).to have_been_requested.once
+  end
+
   it 'posts recorded points to the public API with header authentication only' do
     request = stub_request(:post, 'https://app.chibigeo.com/v1/map-match')
               .with(headers: { 'X-Api-Key' => 'test-matching-key' },

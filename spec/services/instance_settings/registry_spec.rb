@@ -6,7 +6,7 @@ RSpec.describe InstanceSettings::Registry do
   describe '.keys' do
     it 'declares the supported instance settings' do
       expect(described_class.keys).to contain_exactly(
-        :photon_api_host, :photon_api_key, :photon_api_use_https, :photon_api_language,
+        :geocoding_use_map_matching, :photon_api_host, :photon_api_key, :photon_api_use_https, :photon_api_language,
         :nominatim_api_host, :nominatim_api_key, :nominatim_api_use_https,
         :geoapify_api_key, :locationiq_api_key,
         :reverse_geocoding_rps, :store_geodata,

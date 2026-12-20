@@ -6,6 +6,8 @@ es:
         intro: "Estos ajustes se aplican a toda la instancia. Un ajuste definido por una variable de entorno se muestra en modo de solo lectura: elimina la variable para editarlo aquí."
         save: "Guardar ajustes"
         saving: "Guardando…"
+        automatic_provider: "Automático (%{provider})"
+        inherited_from: "Se usa la configuración de %{section}"
         secret_set: "Hay un valor guardado"
         pinned_hint: "Fijado por %{variable}"
         clear_secret: "Borrar el valor guardado"
@@ -53,6 +55,8 @@ es:
         imports:
           title: "Importaciones"
         fields:
+          geocoding_use_map_matching: "Usar los ajustes de rutas si no hay geocodificador"
+          geocoding_use_map_matching_hint: "Usa Atlas o ChibiGeo para buscar direcciones y lugares. Un servidor Photon propio u otro geocodificador tiene prioridad."
           photon_api_host: "Host"
           photon_api_key: "Clave de API"
           photon_api_use_https: "Usar HTTPS"
@@ -74,7 +78,7 @@ es:
           photon_api_language_hint: "Código de idioma de dos letras para los nombres de lugares, o default para los nombres en el idioma local. Tu índice de Photon debe incluir ese idioma. El cambio solo afecta a las búsquedas nuevas, y una misma ciudad puede aparecer dos veces en las estadísticas."
           api_key_keep_hint: "Déjalo vacío para conservar la clave guardada."
           store_geodata_hint: "Busca la ciudad y el país al añadir puntos nuevos. Las consultas nocturnas continúan si hay un proveedor configurado, aunque esta opción esté desactivada."
-          map_matching_provider_hint: "Usa ChibiGeo o tu propio servidor Atlas o Valhalla."
+          map_matching_provider_hint: "El modo automático usa Atlas o ChibiGeo de Photon. Puedes elegir otro proveedor y desactivar el uso compartido para la geocodificación en Photon."
           map_matching_api_key_hint: "Déjalo en blanco para conservar la clave guardada."
           atlas_url_hint: "URL base HTTP o HTTPS completa de tu servicio privado Dawarich Atlas."
           valhalla_url_hint: "URL base HTTP o HTTPS completa de tu servicio privado Valhalla."

@@ -6,6 +6,8 @@ de:
         intro: "Diese Einstellungen gelten für die gesamte Instanz. Eine Einstellung, die über eine Umgebungsvariable gesetzt ist, wird schreibgeschützt angezeigt: Entferne die Variable, um sie hier zu bearbeiten."
         save: "Einstellungen speichern"
         saving: "Wird gespeichert…"
+        automatic_provider: "Automatisch (%{provider})"
+        inherited_from: "Einstellungen aus „%{section}“"
         secret_set: "Ein Wert ist hinterlegt"
         pinned_hint: "Festgelegt durch %{variable}"
         clear_secret: "Gespeicherten Wert löschen"
@@ -53,6 +55,8 @@ de:
         imports:
           title: "Importe"
         fields:
+          geocoding_use_map_matching: "Ohne eigenen Geocoder die Einstellungen der Routenanpassung verwenden"
+          geocoding_use_map_matching_hint: "Verwendet Atlas oder ChibiGeo für Adressen und die Ortssuche. Ein eigener Photon-Host oder ein anderer Geocoder hat Vorrang."
           photon_api_host: "Host"
           photon_api_key: "API-Schlüssel"
           photon_api_use_https: "HTTPS verwenden"
@@ -74,7 +78,7 @@ de:
           photon_api_language_hint: "Sprachcode aus zwei Buchstaben für Ortsnamen oder default für Namen in der Landessprache. Dein Photon-Index muss diese Sprache enthalten. Eine Änderung gilt nur für neue Abfragen, danach kann eine Stadt in der Statistik doppelt erscheinen."
           api_key_keep_hint: "Leer lassen, um den gespeicherten Schlüssel zu behalten."
           store_geodata_hint: "Ermittelt Stadt und Land beim Hinzufügen neuer Punkte. Nächtliche Abfragen laufen bei konfiguriertem Anbieter auch dann weiter, wenn diese Option ausgeschaltet ist."
-          map_matching_provider_hint: "Verwende ChibiGeo oder deinen eigenen Atlas- oder Valhalla-Server."
+          map_matching_provider_hint: "Automatisch übernimmt Atlas oder ChibiGeo von Photon. Sie können einen eigenen Anbieter wählen und die gemeinsame Nutzung für die Geokodierung unter Photon ausschalten."
           map_matching_api_key_hint: "Leer lassen, um den gespeicherten Schlüssel zu behalten."
           atlas_url_hint: "Vollständige HTTP- oder HTTPS-Basis-URL deines privaten Dawarich-Atlas-Dienstes."
           valhalla_url_hint: "Vollständige HTTP- oder HTTPS-Basis-URL deines privaten Valhalla-Dienstes."
