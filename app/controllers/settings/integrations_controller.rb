@@ -15,7 +15,7 @@ class Settings::IntegrationsController < ApplicationController
     return if @pro_required
 
     @services = Integrations::Status::SERVICES
-    @service = params[:service].presence_in(@services) || @services.first
+    @service = @services.find { |name| name == params[:service] } || @services.first
     @statuses = Integrations::Status.for(current_user)
     @integration_result ||= session.delete(:integration_feedback)
     @trek_sources = current_user.trip_sources.where(provider: 'trek').order(:created_at) if @service == 'trek'

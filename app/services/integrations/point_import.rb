@@ -6,26 +6,21 @@ module Integrations
   class PointImport
     attr_reader :quota_truncated
 
-    def initialize(user, recovering: false)
+    def initialize(user, recovering: false, insert_only: false)
       @user = user
+      @insert_only = insert_only
       @recovering_processing = recovering
     end
 
     def add(payloads, mode: :bulk)
       accepted = payloads_within_point_limit(payloads)
       rows = Points::Intake.call(
-        user_id: @user.id, payloads: accepted.sort_by { |payload| payload[:timestamp] }, mode:
+        user_id: @user.id, payloads: accepted.sort_by { |payload| payload[:timestamp] },
+        mode:, insert_only: @insert_only
       )
       consume_point_slots(rows)
-      record_imported_range(rows) if mode == :bulk
+      record_imported_range(rows, accepted) if mode == :bulk
       accepted.length
-    end
-
-    # Polling windows overlap to pick up late uploads. Avoid sending a
-    # previously seen position through live sharing and geofences again.
-    def unseen(payloads)
-      existing = existing_point_keys(payloads).to_set
-      payloads.reject { |payload| existing.include?(point_key(payload)) }
     end
 
     def point_limit_reached?
@@ -44,9 +39,12 @@ module Integrations
 
     private
 
-    def record_imported_range(rows)
-      relevant_rows = @recovering_processing ? rows : rows.select { |row| row['xmax'].to_i.zero? }
-      timestamps = relevant_rows.map { |row| row['timestamp'].to_i }
+    def record_imported_range(rows, accepted)
+      timestamps = if @recovering_processing && @insert_only
+                     accepted.pluck(:timestamp)
+                   else
+                     rows.filter_map { |row| row['timestamp'].to_i if @recovering_processing || row['xmax'].to_i.zero? }
+                   end
       return if timestamps.empty?
 
       imported_months = timestamps.map do |timestamp|

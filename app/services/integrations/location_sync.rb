@@ -6,7 +6,7 @@ class Integrations::LocationSync
     @service = service
     @settings = user.settings_hash
     @client = Integrations::LocationSource::CLIENTS.fetch(service).new(@settings)
-    @import = Integrations::PointImport.new(user, recovering:)
+    @import = Integrations::PointImport.new(user, recovering:, insert_only: true)
   end
 
   def recent
@@ -58,13 +58,12 @@ class Integrations::LocationSync
   end
 
   def import_range(from, to, live: false)
-    live_since = 15.minutes.ago.to_i
+    live_window = 15.minutes.ago.to_i..to
     @client.each_batch(from, to) do |rows|
       break unless current_source(history: !live).exists?
 
       points = rows.filter_map { |row| @client.point(row) }.sort_by { |payload| payload[:timestamp] }
-      points = @import.unseen(points) if live
-      recent, older = points.partition { |payload| live && payload[:timestamp] >= live_since }
+      recent, older = points.partition { |payload| live && live_window.cover?(payload[:timestamp]) }
       @import.add(older) if older.any?
       @import.add(recent, mode: :realtime) if recent.any?
       break if @import.quota_truncated

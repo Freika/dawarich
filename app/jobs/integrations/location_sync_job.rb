@@ -33,8 +33,10 @@ class Integrations::LocationSyncJob < ApplicationJob
       user = find_user_or_skip(user_id) || return
       return unless eligible?(user, service)
 
-      @sync = Integrations::LocationSync.new(user, service, recovering: executions > 1)
-      if !user.entitlements.unlimited_points? && user.points_count.to_i >= user.entitlements.points_limit
+      recovering = exception_executions.present?
+      @sync = Integrations::LocationSync.new(user, service, recovering:)
+      if !recovering && !user.entitlements.unlimited_points? &&
+         user.points_count.to_i >= user.entitlements.points_limit
         mark_failed('limit')
       elsif history_id
         @sync.history(months)

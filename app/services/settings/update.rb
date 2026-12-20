@@ -74,17 +74,14 @@ class Settings::Update
       return { success: true, notices: [], alerts: [], connection_results: @connection_results }
     end
 
-    # The connection tests above take seconds; re-read settings so a write that
-    # landed in the meantime is not reverted by this save.
-    current_settings = user.reload.settings
-    unless current_settings.is_a?(Hash)
-      return { success: false, notices: [], alerts: [I18n.t('services.settings.update.failed')] }
-    end
+    saved = user.with_lock do
+      current = user.settings
+      next false unless current.is_a?(Hash)
+      next false if config && !config.current?(current)
 
-    final_settings = current_settings.merge(params_hash).merge(statuses)
-    unless user.update(settings: final_settings)
-      return { success: false, notices: [], alerts: [I18n.t('services.settings.update.failed')] }
+      user.update(settings: current.merge(params_hash).merge(statuses))
     end
+    return { success: false, notices: [], alerts: [I18n.t('services.settings.update.failed')] } unless saved
 
     notices = [I18n.t('services.settings.update.updated')]
 

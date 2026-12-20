@@ -1,5 +1,7 @@
 <% saved = current_user.settings_hash %>
 <% fields = @location_draft || saved %>
+<% secret = service == 'owntracks_recorder' ? 'owntracks_recorder_password' : "#{service}_api_key" %>
+<% reenter_secret = @location_draft && @location_draft[secret].present? %>
 <% configured = @statuses.configured?(service) %>
 <div class="rounded-box border border-base-content/10 bg-base-200 max-w-3xl">
   <%= form_with scope: :settings, url: settings_integrations_path, method: :patch, data: { turbo: false } do |f| %>
@@ -40,10 +42,10 @@
             </div>
             <div>
               <%= f.label :owntracks_recorder_password, t('.password'), class: 'label label-text' %>
-              <%= f.password_field :owntracks_recorder_password, class: 'input input-bordered w-full', autocomplete: 'new-password' %>
+              <%= f.password_field :owntracks_recorder_password, required: reenter_secret, class: 'input input-bordered w-full', autocomplete: 'new-password' %>
             </div>
           </div>
-          <% if saved['owntracks_recorder_password'].present? %>
+          <% if saved[secret].present? && !reenter_secret %>
             <p class="mt-1 text-sm text-base-content/70"><%= t('.keep') %></p>
           <% end %>
         </fieldset>
@@ -51,8 +53,8 @@
         <div>
           <%= f.label "#{service}_api_key", t('.token'), class: 'label label-text font-medium' %>
           <%= f.password_field "#{service}_api_key", class: 'input input-bordered w-full',
-                               required: saved["#{service}_api_key"].blank?, autocomplete: 'new-password' %>
-          <% if saved["#{service}_api_key"].present? %>
+                               required: saved[secret].blank? || reenter_secret, autocomplete: 'new-password' %>
+          <% if saved[secret].present? && !reenter_secret %>
             <p class="mt-1 text-sm text-base-content/70"><%= t('.keep_token') %></p>
           <% end %>
         </div>

@@ -47,6 +47,11 @@ class Integrations::LocationSource
     false
   end
 
+  def current?(settings)
+    keys = fields + [key('source_id')]
+    @stored.slice(*keys) == settings.slice(*keys)
+  end
+
   def attributes
     return @values unless source_changed?
 
