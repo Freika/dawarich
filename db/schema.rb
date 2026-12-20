@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_201000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_202000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -555,6 +555,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_201000) do
     t.index ["claim_ticket"], name: "index_pending_imports_on_claim_ticket", unique: true
     t.index ["claimed_by_user_id"], name: "index_pending_imports_on_claimed_by_user_id"
     t.index ["expires_at"], name: "index_pending_imports_on_expires_at"
+  end
+
+  create_table "place_duplicate_dismissals", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "group_key", limit: 64, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "group_key"], name: "index_place_duplicate_dismissals_on_user_id_and_group_key", unique: true
   end
 
   create_table "place_visits", force: :cascade do |t|
@@ -1206,6 +1214,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_201000) do
   add_foreign_key "notes", "users"
   add_foreign_key "notifications", "users"
   add_foreign_key "pending_imports", "users", column: "claimed_by_user_id", on_delete: :nullify
+  add_foreign_key "place_duplicate_dismissals", "users", on_delete: :cascade
   add_foreign_key "place_visits", "places"
   add_foreign_key "place_visits", "visits"
   add_foreign_key "planned_accommodations", "trips"

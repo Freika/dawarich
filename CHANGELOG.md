@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Added
 
+- Hide a group of possible duplicate places without merging them. Restore it from Hidden groups, or review it again when its membership changes (#3973).
 - Self-hosted admins with password login enabled can give new users a one-time link to set their own password without configuring email (#3995).
 - Choose how many days away from home can count as a trip in Settings → Data processing. The default stays at 90 days (#4149).
 - Merge consecutive, untouched automatically detected trips into one trip that future detection runs preserve. Separate groups have their own confirmation forms, and pending calculations for the old dates cannot overwrite the merged route (#4049).

@@ -6,7 +6,23 @@
   <h1 class="text-2xl font-medium min-w-0 mb-3 tracking-tight"><%= t('places.management.duplicates') %></h1>
   <p class="mb-4"><%= t('places.management.duplicates_description') %></p>
   <%= link_to t('places.index.all_places'), places_path, class: 'btn btn-sm h-auto py-2 mb-4' %>
-  <% if clusters.empty? %><p class="p-6 bg-base-200 rounded-box"><%= t('places.management.no_duplicates') %></p><% end %>
+  <% if @hidden_clusters.any? %>
+    <details class="mb-4 text-sm" data-testid="hidden-duplicates">
+      <summary class="cursor-pointer font-medium"><%= t('places.management.hidden_groups') %> (<%= @hidden_clusters.size %>)</summary>
+      <ul class="mt-2 divide-y divide-base-300">
+        <% @hidden_clusters.each do |group| %>
+          <li class="flex items-center justify-between gap-3 py-2">
+            <span class="min-w-0 [overflow-wrap:anywhere]">
+              <%= safe_join(group.places.map { |place| link_to place.name, place_path(place), class: 'link' }, ' · ') %>
+            </span>
+            <%= button_to t('places.management.restore_group'), place_duplicate_dismissal_path(@dismissals.fetch(group.key)),
+                          method: :delete, class: 'btn btn-sm btn-outline', data: { testid: 'restore-duplicate-group' } %>
+          </li>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
+  <% if clusters.empty? && @hidden_clusters.empty? %><p class="p-6 bg-base-200 rounded-box"><%= t('places.management.no_duplicates') %></p><% end %>
   <div class="grid gap-4 lg:grid-cols-2 items-start">
   <% clusters.each_with_index do |cluster, index| %>
     <% form_id = "duplicate_merge_#{index}" %>
@@ -56,9 +72,14 @@
         <% end %>
       </div>
 
-      <%= form_with url: bulk_merge_places_path(view: 'duplicates', locale: params[:locale]), method: :post, id: form_id, class: 'flex justify-end mt-3', data: { turbo_confirm: t('places.management.merge_confirmation') } do |form| %>
-        <%= form.submit t('places.management.merge'), class: 'btn btn-primary btn-sm', data: { testid: 'merge-cluster', duplicate_group_target: 'submit' } %>
-      <% end %>
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <%= form_with url: bulk_merge_places_path(view: 'duplicates', locale: params[:locale]), method: :post, id: form_id, class: 'order-1', data: { turbo_confirm: t('places.management.merge_confirmation') } do |form| %>
+          <%= form.submit t('places.management.merge'), class: 'btn btn-primary btn-sm', data: { testid: 'merge-cluster', duplicate_group_target: 'submit' } %>
+        <% end %>
+        <%= button_to t('places.management.hide_group'), place_duplicate_dismissals_path,
+                      params: { group_key: cluster.key }, class: 'btn btn-ghost btn-sm',
+                      data: { testid: 'hide-duplicate-group' } %>
+      </div>
     </section>
   <% end %>
   </div>

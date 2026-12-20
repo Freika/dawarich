@@ -162,6 +162,7 @@ Rails.application.routes.draw do
     end
   end
   resources :areas, only: %i[create update]
+  resources :place_duplicate_dismissals, only: %i[create destroy], controller: 'places/duplicate_dismissals'
   resources :places, only: %i[index show new edit destroy create update] do
     member do
       patch :confirm
