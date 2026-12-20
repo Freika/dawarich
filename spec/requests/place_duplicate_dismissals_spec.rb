@@ -29,6 +29,7 @@ RSpec.describe 'Hiding possible duplicate places', type: :request do
     expect(page.css('[data-testid="duplicate-cluster"]')).to be_empty
     hidden = page.at_css('[data-testid="hidden-duplicates"]')
     expect(hidden.text).to include(*places.map(&:name))
+    expect(hidden.css('a').map { |link| link['href'] }).to match_array(places.map { |place| place_path(place) })
     expect(user.places.reload.ids).to match_array(places.map(&:id))
     expect(user.place_duplicate_dismissals.count).to eq(1)
 
@@ -40,11 +41,15 @@ RSpec.describe 'Hiding possible duplicate places', type: :request do
   it 'shows a changed group and ignores a stale hide request' do
     old = page.at_css('[data-testid="duplicate-cluster"]')
     hide(old)
-    create(:place, user:)
+    extra = create(:place, user:)
     hide(old)
 
     expect(page.css('[data-duplicate-card]').size).to eq(3)
     expect(page.at_css('[data-testid="hidden-duplicates"]')).to be_nil
+
+    extra.destroy!
+    expect(page.css('[data-testid="duplicate-cluster"]')).to be_empty
+    expect(page.at_css('[data-testid="hidden-duplicates"]')).to be_present
   end
 
   it 'can restore just one of two groups' do

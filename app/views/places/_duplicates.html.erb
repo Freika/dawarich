@@ -12,7 +12,9 @@
       <ul class="mt-2 divide-y divide-base-300">
         <% @hidden_clusters.each do |group| %>
           <li class="flex items-center justify-between gap-3 py-2">
-            <span class="min-w-0 [overflow-wrap:anywhere]"><%= group.places.map(&:name).join(' · ') %></span>
+            <span class="min-w-0 [overflow-wrap:anywhere]">
+              <%= safe_join(group.places.map { |place| link_to place.name, place_path(place), class: 'link' }, ' · ') %>
+            </span>
             <%= button_to t('places.management.restore_group'), place_duplicate_dismissal_path(@dismissals.fetch(group.key)),
                           method: :delete, class: 'btn btn-sm btn-outline', data: { testid: 'restore-duplicate-group' } %>
           </li>
