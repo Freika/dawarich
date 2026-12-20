@@ -28,6 +28,19 @@ class Trips::CalculationStepJob < ApplicationJob
     raise ActiveRecord::RecordNotFound.new("Trip #{trip_id} belongs to a deleted user", 'User', 'id', trip.user_id)
   end
 
+  # A merge may have changed the period while the calculation was running.
+  def save_for_current_period(trip, run_token)
+    saved = Trip.transaction do
+      period = Trip.where(id: trip.id).lock.pick(:started_at, :ended_at)
+      trip.save! if period == [trip.started_at, trip.ended_at]
+    end
+    return true if saved
+
+    # Count a deleted trip's step, but never unlock a newer calculation after a merge.
+    Trips::CalculateAllJob.tally_completion(trip.id, run_token) unless Trip.exists?(trip.id)
+    false
+  end
+
   def broadcast_section(trip, distance_unit, section)
     Turbo::StreamsChannel.broadcast_update_to(
       trip,

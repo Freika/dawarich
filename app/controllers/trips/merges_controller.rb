@@ -5,8 +5,12 @@ module Trips
     before_action :authenticate_user!, :authenticate_active_user!
 
     def new
-      @trips = Detection::Merge.eligible(current_user).order(started_at: :desc, id: :desc)
-                               .select(:id, :name, :started_at, :ended_at)
+      groups = Detection::Merge.groups(current_user)
+      return redirect_to(trips_path) if groups.empty?
+
+      trips = Detection::Merge.eligible(current_user).where(id: groups.flatten)
+                              .select(:id, :name, :started_at, :ended_at).index_by(&:id)
+      @trip_groups = groups.map { |ids| trips.values_at(*ids).compact }
     end
 
     def create

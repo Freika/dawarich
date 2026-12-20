@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Added
 
 - Choose how many days away from home can count as a trip in Settings → Data processing. The default stays at 90 days (#4149).
-- Merge consecutive, untouched automatically detected trips into one trip that future detection runs preserve (#4049).
+- Merge consecutive, untouched automatically detected trips into one trip that future detection runs preserve. Separate groups have their own confirmation forms, and pending calculations for the old dates cannot overwrite the merged route (#4049).
 
 ### Changed
 

@@ -28,6 +28,50 @@ RSpec.describe 'Merging detected trips', type: :request do
     expect(form.css('input[type=checkbox]').pluck('value')).to eq(ids.first(3).reverse.map(&:to_s))
   end
 
+  it 'does not offer a merge when a protected trip separates the only eligible pair' do
+    trips.second.update!(origin: :manual)
+    trips.last.update!(user_edited_at: Time.current)
+    get trips_path
+    expect(response.body).not_to include(merge_trips_path)
+    get merge_trips_path
+    expect(response).to redirect_to(trips_path)
+  end
+
+  it 'keeps separate runs in separate forms' do
+    create(:trip, user:, started_at: trips.second.ended_at + 1.hour, ended_at: trips.third.started_at - 1.hour)
+    get merge_trips_path
+    forms = Nokogiri::HTML(response.body).css('form[data-turbo-confirm]')
+    groups = forms.map { |form| form.css('input[type=checkbox]').pluck('value').map(&:to_i) }
+    expect(groups).to eq([ids.last(2).reverse, ids.first(2).reverse])
+  end
+
+  it 'excludes trips touching a protected trip at either boundary' do
+    create(:trip, user:, started_at: trips.second.ended_at, ended_at: trips.third.started_at)
+
+    get merge_trips_path
+    expect(response).to redirect_to(trips_path)
+    [ids.first(2), ids.last(2)].each do |pair|
+      expect { merge(pair) }.not_to change(Trip, :count)
+    end
+  end
+
+  it 'ignores a calculation that began before the merge and finished after it' do
+    old_trip = trips.first
+    allow(Trip).to receive(:find).and_call_original
+    allow(Trip).to receive(:find).with(old_trip.id).and_return(old_trip)
+    allow(old_trip).to receive(:calculate_distance) do
+      old_trip.distance = 101
+      merge
+      user.trips.where(id: old_trip.id).update_all(distance: 900)
+    end
+
+    token = SecureRandom.uuid
+    Rails.cache.write(Trips::CalculateAllJob.pending_key(old_trip.id, token), 1, raw: true)
+    Trips::CalculateDistanceJob.perform_now(old_trip.id, 'km', token)
+    expect(old_trip.reload.distance).to eq(900)
+    expect(old_trip.last_recalculated_at).to be_present
+  end
+
   it 'keeps one edited trip with the complete range and recalculates it, even after redetection' do
     periods = trips.map { |trip| Trips::Detection::Candidates::Candidate.new(trip.started_at, trip.ended_at) }
     first = trips.first

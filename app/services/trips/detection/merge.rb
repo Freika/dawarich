@@ -8,6 +8,21 @@ module Trips
         user.plan_restricted? ? trips.where(started_at: user.data_window_start..) : trips
       end
 
+      def self.groups(user)
+        candidates = eligible(user).pluck(:id).to_set
+        return [] if candidates.size < 2
+
+        periods = user.trips.order(:started_at, :id).pluck(:id, :started_at, :ended_at)
+        latest_end = nil
+        timeline = periods.each_with_index.map do |(id, start, finish), index|
+          following = periods[index + 1]
+          overlaps = (latest_end && start <= latest_end) || (following && finish >= following.second)
+          latest_end = [latest_end, finish].compact.max
+          id if !overlaps && candidates.include?(id)
+        end
+        timeline.reverse.slice_when { |a, b| a.nil? || b.nil? }.select { |group| group.size > 1 }
+      end
+
       def initialize(user, ids)
         @user = user
         @ids = ids
@@ -29,7 +44,7 @@ module Trips
       def merge
         trips = self.class.eligible(user).where(id: ids).order(:started_at, :id).lock.to_a
         return unless trips.size == ids.size
-        return if trips.each_cons(2).any? { |left, right| left.ended_at > right.started_at }
+        return if trips.each_cons(2).any? { |left, right| left.ended_at >= right.started_at }
 
         first = trips.first
         finish = trips.last.ended_at

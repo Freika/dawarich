@@ -8,7 +8,7 @@ class Trips::CalculatePathJob < Trips::CalculationStepJob
     placeholder_shown = trip.path.blank?
 
     trip.calculate_path
-    trip.save!
+    return unless save_for_current_period(trip, run_token)
 
     Turbo::StreamsChannel.broadcast_refresh_to(trip) if placeholder_shown && trip.path.present?
     Trips::CalculateAllJob.tally_completion(trip_id, run_token)

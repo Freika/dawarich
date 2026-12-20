@@ -17,7 +17,7 @@ class TripsController < ApplicationController
     trips_query = Trips::IndexQuery.new(current_user, params)
     @filters = trips_query.filters
     @has_trips = current_user.trips.exists?
-    @can_merge_trips = @has_trips && Trips::Detection::Merge.eligible(current_user).offset(1).exists?
+    @can_merge_trips = @has_trips && Trips::Detection::Merge.groups(current_user).any?
     @trip_years = @has_trips ? trips_query.years : []
     @trip_countries = @has_trips ? trips_query.countries : []
     @trips = trips_query.call.with_route_summary
