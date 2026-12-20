@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- Country achievement cards keep the mainland when a separate territory shares its country code (#3731).
 - When immediate geocoding is enabled, address lookups start as soon as an import finishes. Imports and nightly lookups now run in small batches and skip points without a time or coordinates.
 - Showing the API key and QR code no longer fails with a 422 error during password confirmation or provider sign-in (#4150).
 - Deleting an import refreshes the affected months even after their last points disappear, without scheduling duplicate monthly calculations during the same sweep.
