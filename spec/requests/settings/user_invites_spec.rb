@@ -53,6 +53,24 @@ RSpec.describe 'Administrator invitation links', type: :request do
     expect(invitee.reload.valid_password?('ChosenByInvitee123!')).to be(true)
   end
 
+  it 'hides password invitations and rejects direct requests on OIDC-only installations' do
+    allow(DawarichSettings).to receive(:oidc_enabled?).and_return(true)
+    stub_const('ALLOW_EMAIL_PASSWORD_LOGIN', false)
+    sign_in admin
+    get settings_users_path
+    expect(response.body).not_to include('invite_user', invite_settings_users_path)
+    expect { invite }.not_to change(User, :count)
+    expect(response).to have_http_status(:forbidden)
+  end
+
+  it 'allows invitations when OIDC and password login coexist' do
+    allow(DawarichSettings).to receive(:oidc_enabled?).and_return(true)
+    stub_const('ALLOW_EMAIL_PASSWORD_LOGIN', true)
+    sign_in admin
+    expect { invite }.to change(User, :count).by(1)
+    expect(invite_token).to be_present
+  end
+
   it 'expires at the normal password reset deadline' do
     sign_in admin
     invite

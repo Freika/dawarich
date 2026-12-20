@@ -61,6 +61,8 @@ class Settings::UsersController < ApplicationController
 
   # Only new accounts can receive a link. Never reset an existing user's password.
   def invite
+    return head :forbidden unless helpers.email_password_login_enabled?
+
     token, digest = Devise.token_generator.generate(User, :reset_password_token)
     @user = User.new(email: user_params[:email], password: Devise.friendly_token(32),
                      reset_password_token: digest, reset_password_sent_at: Time.current)
