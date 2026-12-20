@@ -6,6 +6,9 @@ module IntegrationsHelper
     'photoprism' => { name: 'photoprism', library: 'brands' },
     'airtrail' => { name: 'airtrail', library: 'brands' },
     'teslamate' => { name: 'car', library: 'lucide' },
+    'geopulse' => { name: 'activity', library: 'lucide' },
+    'reitti' => { name: 'route', library: 'lucide' },
+    'owntracks_recorder' => { name: 'radio', library: 'lucide' },
     'trek' => { name: 'map-pin-check', library: 'lucide' }
   }.freeze
 

@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [1.26.1] - Unreleased
 
+### Added
+
+- Connect OwnTracks Recorder, GeoPulse or Reitti in Settings → Integrations to import location history and sync new points every ten minutes. Existing points keep their original data.
+
 ### Changed
 
 - The map now loads H3 density as vector tiles. Hover a cell to see the full point count for the selected period, including histories beyond 100,000 points.

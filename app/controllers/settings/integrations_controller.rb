@@ -15,13 +15,17 @@ class Settings::IntegrationsController < ApplicationController
     return if @pro_required
 
     @services = Integrations::Status::SERVICES
-    @service = params[:service].presence_in(@services) || @services.first
+    @service = @services.find { |name| name == params[:service] } || @services.first
     @statuses = Integrations::Status.for(current_user)
     @integration_result ||= session.delete(:integration_feedback)
     @trek_sources = current_user.trip_sources.where(provider: 'trek').order(:created_at) if @service == 'trek'
   end
 
   def update
+    if Integrations::LocationSource::CLIENTS.key?(params[:service])
+      return import_location_history if params[:connection_action] == 'history'
+      return disconnect_location_source if params[:connection_action] == 'disconnect'
+    end
     return update_connection if params[:connection_action].present?
 
     result = Settings::Update.new(
@@ -39,20 +43,33 @@ class Settings::IntegrationsController < ApplicationController
   private
 
   CONNECTION_ACTIONS = %w[save test save_and_test].freeze
-  CONNECTION_FIELDS = {
-    'immich' => %w[immich_url immich_api_key immich_skip_ssl_verification],
-    'photoprism' => %w[photoprism_url photoprism_api_key photoprism_skip_ssl_verification],
-    'airtrail' => %w[airtrail_url airtrail_api_key airtrail_skip_ssl_verification],
-    'teslamate' => %w[teslamate_url teslamate_username teslamate_password teslamate_api_token
-                      teslamate_skip_ssl_verification]
-  }.freeze
+  CONNECTION_FIELDS = Settings::Update::CONNECTION_FIELDS.to_h do |name, keys|
+    keys += ["#{name}_enabled"] if Integrations::LocationSource::CLIENTS.key?(name)
+    [name, keys]
+  end.freeze
+
+  def disconnect_location_source
+    current_user.with_lock do
+      settings = current_user.settings_hash.reject { |key, _| key.start_with?("#{params[:service]}_") }
+      current_user.update!(settings:)
+    end
+    redirect_to settings_integrations_path(service: params[:service])
+  end
+
+  def import_location_history
+    job = Integrations::LocationSyncJob.start_history(current_user, params[:service], start_date: params[:start_date])
+    return head :unprocessable_content unless job
+
+    redirect_to settings_integrations_path(service: params[:service]),
+                notice: t('controllers.settings.background_jobs.job_was_successfully_created')
+  end
 
   def update_connection
     service = params[:service].to_s
     action = params[:connection_action].to_s
     return head :bad_request unless CONNECTION_ACTIONS.include?(action) && CONNECTION_FIELDS.key?(service)
 
-    draft = settings_params.slice(*CONNECTION_FIELDS.fetch(service)).to_h
+    draft = params.require(:settings).permit(*CONNECTION_FIELDS.fetch(service)).to_h
     result = Settings::Update.new(current_user, draft, connection_action: action, service: service).call
     connection = result.fetch(:connection_results, {}).fetch(service, {})
     outcome = if !result[:success]
@@ -67,7 +84,11 @@ class Settings::IntegrationsController < ApplicationController
     @integration_result = { 'service' => service, 'outcome' => outcome,
                             'reason' => connection.fetch(:reason, 'check_settings') }
     if action == 'test' || !result[:success]
-      current_user.settings = current_user.settings_hash.merge(draft)
+      if Integrations::LocationSource::CLIENTS.key?(service)
+        @location_draft = draft
+      else
+        current_user.settings = current_user.settings_hash.merge(draft)
+      end
       index
       render :index, status: result[:success] ? :ok : :unprocessable_entity
     else

@@ -1788,6 +1788,33 @@ en:
         trip_detection_feature: "Find trips automatically"
         trip_detection_feature_hint: "Finds trips in your location history and adds them to your trips. Turning it off stops the search and keeps the trips already found. Turning it back on searches again right away."
     integrations:
+      location_source:
+        owntracks_recorder_intro: "Keep sending locations to Recorder. Dawarich reads them from the device you select here."
+        url: "%{service} base URL"
+        geopulse_intro: "Use a read-only API token from GeoPulse to import GPS points from your account."
+        reitti_intro: "Use a Reitti API token linked to your device, or specify the device ID below."
+        token: "API token"
+        keep_token: "Leave blank to keep the saved token. Enter it again if you change the URL."
+        device_optional: "Device ID (optional)"
+        api_history_help: "Import location history from the saved connection. Existing points won’t be duplicated."
+        start_date: "Start date (UTC)"
+        username: "OwnTracks username"
+        device: "Device ID"
+        auth: "HTTP Basic authentication (optional)"
+        login: "HTTP username"
+        password: "HTTP password"
+        keep: "Leave the password blank to keep it. Enter it again if you change the URL or HTTP username."
+        automatic: "Sync new locations every 10 minutes"
+        history: "Location history"
+        history_help: "Import all available months from the saved device. Existing points won’t be duplicated."
+        import: "Import history"
+        restart: "Restart import"
+        running: "Import in progress. Refresh this page to check the status."
+        ok: "History import complete."
+        failed: "Sync failed. Test the saved connection and try again."
+        limit: "Point limit reached. Sync stopped."
+        disconnect: "Disconnect"
+        disconnect_confirm: "Remove the saved connection and stop syncing? Imported points will stay in Dawarich."
       index:
         services_nav: Integration services
         geocoding: "Geocoding"
@@ -1797,6 +1824,9 @@ en:
           immich: Immich
           photoprism: PhotoPrism
           airtrail: AirTrail
+          owntracks_recorder: OwnTracks Recorder
+          geopulse: GeoPulse
+          reitti: Reitti
           teslamate: TeslaMateApi
           trek: TREK
         status_connected: Connected

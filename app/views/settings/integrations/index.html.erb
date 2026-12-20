@@ -64,7 +64,11 @@
 
       <div class="flex-1 min-w-0 w-full">
         <%= render 'settings/integrations/connection_result' %>
-        <%= render "settings/integrations/#{@service}" %>
+        <% if Integrations::LocationSource::CLIENTS.key?(@service) %>
+          <%= render 'settings/integrations/location_source', service: @service %>
+        <% else %>
+          <%= render "settings/integrations/#{@service}" %>
+        <% end %>
       </div>
     </div>
 
