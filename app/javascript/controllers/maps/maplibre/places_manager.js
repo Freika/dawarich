@@ -124,6 +124,7 @@ export class PlacesManager extends PlacesTagFilters {
       "data-maps--maplibre-current-position-value",
     )
     this.layerManager.getLayer("points-mvt")?.refresh()
+    this.layerManager.getLayer("hexagons")?.refresh()
     this.layerManager.getLayer("tracks-mvt")?.refresh()
     await this.controller.loadMapData({ showLoading: false, fitBounds: false })
   }

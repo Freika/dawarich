@@ -1,0 +1,35 @@
+<span class="pp-compass" aria-hidden="true">
+  <svg viewBox="-80 -80 160 160" stroke="#193e4a" stroke-width=".8" fill="none">
+    <defs>
+      <%= render 'users/wrapped/passport_foil', name: :compass,
+                 colors: %w[8fdacb bba8da fee5a1 8bcbde 8fdacb bba8da fee5a1 8bcbde] %>
+    </defs>
+    <circle r="79" fill="url(#pp-compass-foil)"/>
+    <circle r="76" stroke="#fff4cc" stroke-width="2"/>
+    <circle r="71" stroke-width="6" stroke-dasharray=".65 2.448"/>
+    <circle r="67"/>
+    <circle r="64" stroke="#fffbd8" stroke-width="1.5"/>
+    <circle r="62"/>
+    <g opacity=".65" stroke-width=".65">
+      <% [20, 38, 53].each do |radius| %>
+        <ellipse rx="<%= radius %>" ry="62"/>
+        <ellipse ry="<%= radius %>" rx="62"/>
+      <% end %>
+      <circle r="44" stroke-dasharray="1 2"/>
+    </g>
+    <% 4.times do |index| %>
+      <g transform="rotate(<%= index * 90 %>)">
+        <path d="M0 0L-3 -13 33 -33 13 3Z" fill="#215661" fill-opacity=".72"/>
+        <path d="M0 0L-3 -13 33 -33Z" fill="#fcf1c4"/>
+      </g>
+    <% end %>
+    <% 4.times do |index| %>
+      <g transform="rotate(<%= index * 90 %>)">
+        <path d="M0 0L-10 -10 0 -65 10 -10Z" fill="#145365"/>
+        <path d="M0 0L-10 -10 0 -65Z" fill="#ffefae"/>
+      </g>
+    <% end %>
+    <circle r="4" fill="#f3ce78"/>
+    <path d="M64 -80l2 8 8 2-8 2-2 8-2-8-8-2 8-2z" fill="#d4aa60"/>
+  </svg>
+</span>

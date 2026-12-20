@@ -1822,7 +1822,7 @@ de:
         monthly_digest_emails: Monatliche Zusammenfassung per E-Mail
         summary_of_your_last_month_sent_on_the_2nd: Zusammenfassung des vergangenen Monats, die jeweils am 2. versendet wird.
         year_end_digest_emails: Jahreszusammenfassung per E-Mail
-        receive_an_annual_summary_on_january_2nd_with_your_year: Erhalte eine jährliche Zusammenfassung am 2. Januar mit einem Überblick über dein Jahr.
+        receive_an_annual_summary_on_january_2nd_with_your_year: Erhalte am 24. Dezember eine Benachrichtigung und eine E-Mail zu Wrapped und am 2. Januar deinen Jahresrückblick.
         news_updates: Nachrichten & Updates
         receive_occasional_emails_about_new_features_and_important_updates: Erhalte gelegentliche E-Mails zu neuen Funktionen und wichtigen Updates
         send_test_email: Test-E-Mail senden
@@ -1853,6 +1853,33 @@ de:
         trip_detection_feature: "Reisen automatisch finden"
         trip_detection_feature_hint: "Findet Reisen in deinem Standortverlauf und fügt sie zu deinen Reisen hinzu. Wenn du es ausschaltest, wird nicht mehr gesucht und bereits gefundene Reisen bleiben erhalten. Wenn du es wieder einschaltest, wird sofort erneut gesucht."
     integrations:
+      location_source:
+        owntracks_recorder_intro: "Sende Standorte weiter an Recorder. Dawarich ruft sie für das hier gewählte Gerät ab."
+        url: "Basis-URL von %{service}"
+        geopulse_intro: "Verwende ein schreibgeschütztes GeoPulse-API-Token, um GPS-Punkte deines Kontos zu importieren."
+        reitti_intro: "Verwende ein Reitti-API-Token für dein Gerät oder gib unten die Geräte-ID ein."
+        token: "API-Token"
+        keep_token: "Leer lassen, um das Token zu behalten. Bei einer URL-Änderung erneut eingeben."
+        device_optional: "Geräte-ID (optional)"
+        api_history_help: "Standortverlauf über die gespeicherte Verbindung importieren. Vorhandene Punkte werden nicht dupliziert."
+        start_date: "Startdatum (UTC)"
+        username: "OwnTracks-Benutzername"
+        device: "Geräte-ID"
+        auth: "HTTP-Basisauthentifizierung (optional)"
+        login: "HTTP-Benutzername"
+        password: "HTTP-Passwort"
+        keep: "Leer lassen, um das Passwort zu behalten. Bei Änderung der URL oder des HTTP-Benutzernamens erneut eingeben."
+        automatic: "Neue Standorte alle 10 Minuten synchronisieren"
+        history: "Standortverlauf"
+        history_help: "Alle verfügbaren Monate des gespeicherten Geräts importieren. Vorhandene Punkte werden nicht dupliziert."
+        import: "Verlauf importieren"
+        restart: "Import neu starten"
+        running: "Import läuft. Aktualisiere die Seite, um den Status zu prüfen."
+        ok: "Verlauf importiert."
+        failed: "Synchronisierung fehlgeschlagen. Teste die gespeicherte Verbindung und versuche es erneut."
+        limit: "Punktelimit erreicht. Synchronisierung angehalten."
+        disconnect: "Trennen"
+        disconnect_confirm: "Verbindung entfernen und Synchronisierung stoppen? Importierte Punkte bleiben erhalten."
       trek:
         title: "TREK-Integration"
         subtitle: "Importiere einen ausgewählten TREK-Reiseplan als Dawarich-Reise. TREK bleibt die Quelle des Plans."
@@ -1879,6 +1906,9 @@ de:
           immich: Immich
           photoprism: PhotoPrism
           airtrail: AirTrail
+          owntracks_recorder: OwnTracks Recorder
+          geopulse: GeoPulse
+          reitti: Reitti
           teslamate: TeslaMateApi
           trek: "TREK"
         status_connected: Verbunden
@@ -2376,6 +2406,7 @@ de:
       only_import: Nur Punkte aus %{name} im gewählten Zeitraum werden geteilt. Fotos sind ausgeschlossen.
       unavailable: Der gewählte Import ist nicht mehr verfügbar.
   stats:
+    logarithmic_scale: Logarithmische Skala
     locked_year_card:
       available_on_pro: Verfügbar auf Pro
       upgrade_to_pro: Auf Pro upgraden
@@ -2387,6 +2418,7 @@ de:
       distance_traveled: Gefahrene Strecke
       active_days: Aktive Tage
       countries_visited: Besuchte Länder
+      density_hint: Die Farbe zeigt die Dichte der aufgezeichneten Punkte. Beim Herauszoomen werden benachbarte Punkte gruppiert.
       map_summary: Kartenzusammenfassung
       heatmap: Heatmap
       points: Punkte
@@ -4276,6 +4308,8 @@ de:
       failed_to_load_areas: Gebiete konnten nicht geladen werden
       failed_to_load_tracks: Tracks konnten nicht geladen werden
       failed_to_load_track_details: Track-Details konnten nicht geladen werden
+      failed_to_load_visits: "Aufenthalte konnten nicht geladen werden"
+      failed_to_load_places: "Orte konnten nicht geladen werden"
       failed_to_load_flights: Flüge konnten nicht geladen werden
       failed_to_load_anomalies: Anomalien konnten nicht geladen werden
       cannot_update_recalculation_is_already_in_progress: 'Aktualisierung nicht möglich: Eine Neuberechnung läuft bereits.'
@@ -4991,6 +5025,7 @@ de:
         show_description: Beschreibung
         show_photos: Fotos
     import:
+      csv_batch_error: "Fehlgeschlagene Stapel: %{batches}. Ein Teil der CSV-Datei konnte nicht verarbeitet werden. Gespeicherte Punkte: %{saved}. Prüfe die Datei und lade sie erneut hoch. Vorhandene Punkte werden übersprungen."
       failed_reason_in_list: "Der Import konnte nicht abgeschlossen werden. Öffne ihn, um die Referenz und die nächsten Schritte zu sehen."
       technical_details: Technische Details
       failed: Import fehlgeschlagen

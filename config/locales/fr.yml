@@ -2559,8 +2559,7 @@ fr:
         summary_of_your_last_month_sent_on_the_2nd: Résumé de votre dernier mois,
           envoyé le 2.
         year_end_digest_emails: Courriers annuels
-        receive_an_annual_summary_on_january_2nd_with_your_year: Recevoir un récapitulatif
-          annuel le 2 janvier avec vos réalisations de l'année.
+        receive_an_annual_summary_on_january_2nd_with_your_year: Recevez une notification et un e-mail pour Wrapped le 24 décembre, puis votre bilan annuel le 2 janvier.
         news_updates: Nouvelles et mises à jour
         receive_occasional_emails_about_new_features_and_important_updates: Recevoir
           des emails occasionnels sur les nouvelles fonctionnalités et les mises à
@@ -2599,6 +2598,33 @@ fr:
         trip_detection_feature: "Trouver les voyages automatiquement"
         trip_detection_feature_hint: "Trouve des voyages dans votre historique de positions et les ajoute à vos voyages. Désactiver cette option arrête la recherche et conserve les voyages déjà trouvés. La réactiver relance la recherche immédiatement."
     integrations:
+      location_source:
+        owntracks_recorder_intro: "Continuez à envoyer vos positions à Recorder. Dawarich récupère celles de l’appareil choisi ici."
+        url: "URL de base de %{service}"
+        geopulse_intro: "Utilisez un jeton API GeoPulse en lecture seule pour importer les points GPS de votre compte."
+        reitti_intro: "Utilisez un jeton API Reitti lié à votre appareil ou indiquez son identifiant ci-dessous."
+        token: "Jeton API"
+        keep_token: "Laissez ce champ vide pour conserver le jeton. Saisissez-le à nouveau si l’URL change."
+        device_optional: "Identifiant de l’appareil (facultatif)"
+        api_history_help: "Importer l’historique des positions via la connexion enregistrée. Les points existants ne seront pas dupliqués."
+        start_date: "Date de début (UTC)"
+        username: "Nom d’utilisateur OwnTracks"
+        device: "Identifiant de l’appareil"
+        auth: "Authentification HTTP Basic (facultative)"
+        login: "Identifiant HTTP"
+        password: "Mot de passe HTTP"
+        keep: "Laissez le mot de passe vide pour le conserver. Saisissez-le à nouveau si l’URL ou l’identifiant HTTP change."
+        automatic: "Synchroniser les nouvelles positions toutes les 10 minutes"
+        history: "Historique des positions"
+        history_help: "Importer tous les mois disponibles pour l’appareil enregistré. Les points existants ne seront pas dupliqués."
+        import: "Importer l’historique"
+        restart: "Relancer l’importation"
+        running: "Importation en cours. Actualisez la page pour voir son état."
+        ok: "Historique importé."
+        failed: "Échec de la synchronisation. Testez la connexion enregistrée et réessayez."
+        limit: "Limite de points atteinte. Synchronisation arrêtée."
+        disconnect: "Déconnecter"
+        disconnect_confirm: "Supprimer la connexion et arrêter la synchronisation ? Les points importés seront conservés."
       trek:
         title: "Intégration TREK"
         subtitle: "Importez un itinéraire TREK sélectionné comme voyage Dawarich. TREK reste la source du plan."
@@ -2625,6 +2651,9 @@ fr:
           immich: Immich
           photoprism: PhotoPrism
           airtrail: AirTrail
+          owntracks_recorder: OwnTracks Recorder
+          geopulse: GeoPulse
+          reitti: Reitti
           teslamate: TeslaMateApi
           trek: "TREK"
         status_connected: Connecté
@@ -3198,6 +3227,7 @@ fr:
       only_import: Seuls les points de %{name} sur la période sélectionnée seront partagés. Les photos sont exclues.
       unavailable: L’importation sélectionnée n’est plus disponible.
   stats:
+    logarithmic_scale: Échelle logarithmique
     locked_year_card:
       available_on_pro: Disponible sur Pro
       upgrade_to_pro: Passez à Pro
@@ -3209,6 +3239,7 @@ fr:
       distance_traveled: Distance parcourue
       active_days: Jours actifs
       countries_visited: Pays visités
+      density_hint: La chaleur indique la densité des points enregistrés. Les marqueurs proches se regroupent lors du zoom arrière.
       map_summary: Résumé de la carte
       heatmap: carte de chaleur
       points: Points
@@ -5398,6 +5429,8 @@ fr:
       failed_to_load_areas: Échec du chargement des zones
       failed_to_load_tracks: Échec du chargement des trajets
       failed_to_load_track_details: Échec du chargement des détails du trajet
+      failed_to_load_visits: "Échec du chargement des visites"
+      failed_to_load_places: "Échec du chargement des lieux"
       failed_to_load_flights: Échec du chargement des vols
       failed_to_load_anomalies: Échec du chargement des anomalies
       cannot_update_recalculation_is_already_in_progress: 'Impossible de mettre à
@@ -6110,6 +6143,7 @@ fr:
       pm: PM
   ux_p2:
     import:
+      csv_batch_error: "Lots en échec : %{batches}. Le traitement du CSV est incomplet. Points enregistrés : %{saved}. Vérifiez le fichier et renvoyez-le. Les points existants seront ignorés."
       failed_reason_in_list: "L'import n'a pas pu se terminer. Ouvrez-le pour voir la référence et la marche à suivre."
       format_error: Le format du fichier n’a pas pu être lu. Vérifiez le fichier et les formats acceptés.
       failed_reason: L’importation n’a pas pu aboutir. Vous pouvez envoyer le fichier à nouveau.

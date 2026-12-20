@@ -20,6 +20,18 @@ RSpec.describe 'Api::V1::Imports', type: :request do
         expect(json.first).to include('id', 'name', 'source', 'status', 'created_at')
       end
 
+      it 'reports stored rows for legacy imports and after deletion without changing progress' do
+        file = imports.first
+        point = create(:point, user:, import: file)
+        file.update_columns(status: :completed, points_count: 0, processed: 1)
+        get api_v1_imports_url(api_key:)
+        expect(response.parsed_body.find { |row| row['id'] == file.id }['points_count']).to eq(1)
+
+        point.destroy!
+        get "/api/v1/imports/#{file.id}", params: { api_key: }
+        expect(response.parsed_body).to include('points_count' => 0, 'processed' => 1)
+      end
+
       it 'returns pagination headers' do
         get api_v1_imports_url(api_key: api_key, page: 1, per_page: 2)
 

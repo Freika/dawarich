@@ -24,6 +24,24 @@ RSpec.describe Users::Digests::Wrapped::Card do
     expect(svg).to include('dawarich.app')
   end
 
+  it 'uses first-entry ink on the map and stamps only when counts are shared', :aggregate_failures do
+    create(:country, name: 'Germany', iso_a2: 'DE', iso_a3: 'DEU')
+    digest.update!(first_time_visits: { 'countries' => ['Germany'] })
+
+    %i[story og].each do |format|
+      draw = lambda do |counts|
+        visibility = defaults.merge('counts' => counts)
+        Nokogiri::XML(described_class.new(digest, format:, distance_unit: 'km', visibility:).svg)
+      end
+      shown = draw.call(true)
+      hidden = draw.call(false)
+      expect(shown.at_css('path[data-code="DE"]')['fill']).to eq(described_class::FIRST_FILL)
+      expect(shown.at_xpath('//xmlns:text[text()="GERMANY"]')['fill']).to eq(described_class::FIRST_FILL)
+      expect(hidden.to_xml).not_to include(described_class::FIRST_FILL)
+      expect(hidden.at_css('path[data-code="DE"]')['fill']).to eq(described_class::VISITED_FILL)
+    end
+  end
+
   it 'still renders without a map when the map query fails' do
     summary_card = card
     allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
@@ -40,9 +58,38 @@ RSpec.describe Users::Digests::Wrapped::Card do
     expect(svg).to include('dawarich.app')
   end
 
+  it 'keeps passport-only dates and awards out of both image formats' do
+    digest.update!(travel_patterns: digest.travel_patterns.merge('first_entry_dates' => { 'Germany' => '2026-04-02' }))
+    progress = Achievements::Progress.exploration_for(digest.user)
+    progress.update!(state: { 'earned' => { 'JP' => '2026-05-01T18:00:00Z' } })
+    visible = defaults.merge('dates' => true, 'achievements' => true)
+
+    %i[story og email].each do |format|
+      draw = ->(visibility) { described_class.new(digest, format:, distance_unit: 'km', visibility:).svg }
+      expect(draw.call(visible)).to eq(draw.call(defaults))
+    end
+  end
+
+  it 'draws a single map across the email spread and leaves names out' do
+    svg = described_class.new(digest, format: :email, distance_unit: 'km', visibility: defaults).svg
+    doc = Nokogiri::XML(svg)
+    expect(doc.errors).to be_empty
+    expect(doc.css('path[data-code="DE"]').map { |path| path['fill'] }).to eq([described_class::VISITED_FILL])
+    expect(doc.text).to include('500 km', '2026')
+    expect(doc.text).not_to match(/Berlin|Germany/i)
+  end
+
   it 'never renders city names' do
     svg = card(visibility: defaults.merge('city_names' => true)).svg
     expect(svg).not_to include('Berlin')
+  end
+
+  it 'uses country codes for missing names only on cards with a public map' do
+    create(:country, name: 'France', iso_a2: 'FR', iso_a3: 'FRA')
+    digest.update!(toponyms: [])
+
+    expect(card.svg.upcase).to include('FRANCE')
+    expect(card(visibility: defaults.merge('map' => false)).svg.upcase).not_to include('FRANCE')
   end
 
   it 'shows the distance by default' do

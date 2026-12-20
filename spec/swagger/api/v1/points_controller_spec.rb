@@ -18,6 +18,8 @@ describe 'Points API', type: :request do
                 description: 'Start date (i.e. 2024-02-03T13:00:03Z or 2024-02-03)'
       parameter name: :end_at, in: :query, type: :string,
                 description: 'End date (i.e. 2024-02-03T13:00:03Z or 2024-02-03)'
+      parameter name: :cursor, in: :query, type: :string, required: false,
+                description: 'Use start, then X-Next-Cursor without page. Retry on 400 for history or filter changes.'
       parameter name: :page, in: :query, type: :integer, required: false, description: 'Page number'
       parameter name: :per_page, in: :query, type: :integer, required: false, description: 'Number of points per page'
       parameter name: :order, in: :query, type: :string, required: false,
@@ -62,6 +64,8 @@ describe 'Points API', type: :request do
                  }
                }
 
+        header 'X-Next-Cursor', schema: { type: :string }, required: false,
+                                description: 'Continuation token when another cursor page exists'
         header 'X-Current-Page', schema: { type: :integer }, description: 'Current page number'
         header 'X-Total-Pages', schema: { type: :integer }, description: 'Total number of pages'
 

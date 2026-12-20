@@ -1,6 +1,8 @@
 import BaseController from "controllers/base_controller"
 import { translate } from "i18n"
 import * as maplibregl from "maplibre-gl"
+import { isAbortedRequest } from "maps_maplibre/layers/base_layer"
+import { PointsMvtLayer } from "maps_maplibre/layers/points_mvt_layer"
 import { collapsedAttributionControl } from "maps_maplibre/utils/collapsed_attribution"
 import {
   finishMapLoadingOn,
@@ -10,7 +12,8 @@ import { getCurrentTheme } from "maps_maplibre/utils/popup_theme"
 import { getMapStyle } from "maps_maplibre/utils/style_manager"
 
 const HEATMAP_PAINT = {
-  "heatmap-weight": 0.5,
+  // Monthly density counts recordings, including markers merged at low zoom.
+  "heatmap-weight": ["*", 0.5, ["coalesce", ["get", "count"], 1]],
   "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 0, 1, 15, 1.5],
   "heatmap-color": [
     "interpolate",
@@ -47,34 +50,38 @@ export default class extends BaseController {
   static targets = ["map", "loading", "heatmapBtn", "pointsBtn"]
 
   connect() {
-    super.connect()
+    super.connect?.()
+    this.request = new AbortController()
 
     this.year = Number.parseInt(
       this.element.dataset.year || `${new Date().getFullYear()}`,
       10,
     )
+    this.heatmapBtnTarget.setAttribute("aria-pressed", "true")
+    this.pointsBtnTarget.setAttribute("aria-pressed", "false")
     this.month = Number.parseInt(
       this.element.dataset.month || `${new Date().getMonth() + 1}`,
       10,
     )
-    this.initializeMap()
+    this.initializeMap(this.request.signal)
   }
 
   disconnect() {
-    this.disconnected = true
+    this.request?.abort()
     if (this.map) {
       this.map.remove()
+      this.map = null
     }
   }
 
-  async initializeMap() {
+  async initializeMap(signal) {
     try {
       startMapLoading(this.mapTarget)
       const style = await getMapStyle(getCurrentTheme(), {
         vectorTilesUrl: this.element.dataset.tilesUrl || null,
         tilesFallback: this.element.dataset.tilesFallback === "true",
       })
-      if (this.disconnected) return
+      if (signal.aborted) return
 
       this.map = new maplibregl.Map({
         container: this.mapTarget,
@@ -93,103 +100,83 @@ export default class extends BaseController {
         new maplibregl.ScaleControl({ maxWidth: 100 }),
         "bottom-right",
       )
-      this.map.on("load", () => this.loadMonthData())
+      this.map.once("load", () => this.loadMonthData(signal))
     } catch (error) {
+      if (signal.aborted) return
       console.error("Error initializing map:", error)
       this.showError(translate("stats.map_initialization_failed"))
     }
   }
 
-  async loadMonthData() {
+  async loadMonthData(signal) {
+    if (signal.aborted) return
     this.messageShown = false
-
+    this.showLoading(true)
+    const month = `${this.year}-${String(this.month).padStart(2, "0")}`
+    const lastDay = new Date(Date.UTC(this.year, this.month, 0)).getUTCDate()
+    // Both endpoints parse offset-free times in the signed-in user's zone.
+    const startAt = `${month}-01T00:00:00`
+    const endAt = `${month}-${lastDay}T23:59:59`
+    const params = new URLSearchParams({
+      start_date: startAt,
+      end_date: endAt,
+      mask_privacy_zones: "true",
+    })
     try {
-      this.showLoading(true)
-
-      const startDate = `${this.year}-${this.month.toString().padStart(2, "0")}-01T00:00:00`
-      const lastDay = new Date(this.year, this.month, 0).getDate()
-      const endDate = `${this.year}-${this.month.toString().padStart(2, "0")}-${lastDay}T23:59:59`
-
-      const points = await this.fetchAllPoints(startDate, endDate)
-      if (this.disconnected) return
-
-      const coordinates = points
-        .map((point) => [
-          Number.parseFloat(point.longitude),
-          Number.parseFloat(point.latitude),
-        ])
-        .filter(
-          ([lng, lat]) =>
-            !Number.isNaN(lat) && !Number.isNaN(lng) && lat !== 0 && lng !== 0,
-        )
-
-      if (coordinates.length > 0) {
-        this.renderLayers(coordinates)
-      } else {
-        this.showNoData()
-      }
+      const response = await fetch(`/api/v1/maps/hexagons/bounds?${params}`, {
+        signal,
+      })
+      if (signal.aborted) return
+      if (response.status === 404) return this.showNoData()
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const bounds = await response.json()
+      if (signal.aborted) return
+      this.renderLayers(startAt, endAt, bounds)
     } catch (error) {
+      if (signal.aborted) return
       console.error("Error loading month data:", error)
       this.showError(translate("stats.location_data_load_failed"))
     } finally {
-      if (!this.disconnected && !this.messageShown) this.showLoading(false)
+      if (!signal.aborted && !this.messageShown) this.showLoading(false)
     }
   }
 
-  async fetchAllPoints(startDate, endDate) {
-    const allPoints = []
-    let page = 1
-
-    while (true) {
-      const response = await fetch(
-        `/api/v1/points?slim=true&start_at=${encodeURIComponent(startDate)}&end_at=${encodeURIComponent(endDate)}&per_page=1000&page=${page}&mask_privacy_zones=true`,
-        {
-          method: "GET",
-          headers: { Accept: "application/json" },
-        },
-      )
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
-      }
-
-      const data = await response.json()
-      if (!Array.isArray(data) || data.length === 0) break
-
-      allPoints.push(...data)
-
-      const totalPages = Number.parseInt(
-        response.headers.get("X-Total-Pages"),
-        10,
-      )
-      if (!totalPages || page >= totalPages) break
-
-      page++
-    }
-
-    return allPoints
-  }
-
-  renderLayers(coordinates) {
-    this.map.addSource("stat-points", {
-      type: "geojson",
-      data: {
-        type: "FeatureCollection",
-        features: coordinates.map((lngLat) => ({
-          type: "Feature",
-          geometry: { type: "Point", coordinates: lngLat },
-          properties: {},
-        })),
-      },
+  renderLayers(startAt, endAt, bounds) {
+    const { cacheScope, privacyFingerprint } = this.element.dataset
+    const points = new PointsMvtLayer(this.map, { cacheScope, startAt, endAt })
+    const source = points.getSourceConfig()
+    const mask = new URLSearchParams({
+      mask_privacy_zones: "true",
+      pz: privacyFingerprint || "",
     })
+    source.tiles = source.tiles.map((url) => `${url}&${mask}`)
+    this.map.on("error", (event) => {
+      if (
+        event.sourceId === "stat-points" &&
+        !isAbortedRequest(event.error) &&
+        !this.messageShown
+      ) {
+        this.showError(translate("stats.location_data_load_failed"))
+      }
+    })
+    this.map.fitBounds(
+      [
+        [bounds.min_lng, bounds.min_lat],
+        [bounds.max_lng, bounds.max_lat],
+      ],
+      { padding: 40, maxZoom: 14, duration: 0 },
+    )
+    this.map.addSource("stat-points", source)
     this.map.addLayer({
       id: "stat-heatmap",
+      "source-layer": "points",
       type: "heatmap",
       source: "stat-points",
       paint: HEATMAP_PAINT,
     })
     this.map.addLayer({
       id: "stat-circles",
+      "source-layer": "points",
       type: "circle",
       source: "stat-points",
       layout: { visibility: "none" },
@@ -203,51 +190,36 @@ export default class extends BaseController {
       },
     })
 
-    const bounds = coordinates.reduce(
-      (acc, lngLat) => acc.extend(lngLat),
-      new maplibregl.LngLatBounds(coordinates[0], coordinates[0]),
-    )
-    this.map.fitBounds(bounds, { padding: 40, maxZoom: 14, duration: 0 })
-
     this.heatmapBtnTarget.classList.add("btn-active")
     this.pointsBtnTarget.classList.remove("btn-active")
   }
 
-  layerVisible(id) {
-    return this.map.getLayoutProperty(id, "visibility") !== "none"
-  }
-
-  setLayerVisible(id, visible) {
-    this.map.setLayoutProperty(id, "visibility", visible ? "visible" : "none")
-  }
-
   toggleHeatmap() {
-    if (!this.map?.getLayer("stat-heatmap")) return
-
-    if (this.layerVisible("stat-heatmap")) {
-      this.setLayerVisible("stat-heatmap", false)
-      this.heatmapBtnTarget.classList.remove("btn-active")
-      this.setLayerVisible("stat-circles", true)
-      this.pointsBtnTarget.classList.add("btn-active")
-    } else {
-      this.setLayerVisible("stat-heatmap", true)
-      this.heatmapBtnTarget.classList.add("btn-active")
-      this.setLayerVisible("stat-circles", false)
-      this.pointsBtnTarget.classList.remove("btn-active")
-    }
+    this.selectMode(true)
   }
 
   togglePoints() {
-    if (!this.map?.getLayer("stat-circles")) return
+    this.selectMode(false)
+  }
 
-    if (this.layerVisible("stat-circles")) {
-      this.setLayerVisible("stat-circles", false)
-      this.pointsBtnTarget.classList.remove("btn-active")
-    } else {
-      this.setLayerVisible("stat-circles", true)
-      this.pointsBtnTarget.classList.add("btn-active")
-      this.setLayerVisible("stat-heatmap", false)
-      this.heatmapBtnTarget.classList.remove("btn-active")
+  selectMode(heatmap) {
+    if (
+      !this.map?.getLayer("stat-heatmap") ||
+      !this.map.getLayer("stat-circles")
+    )
+      return
+
+    for (const [layer, button, active] of [
+      ["stat-heatmap", this.heatmapBtnTarget, heatmap],
+      ["stat-circles", this.pointsBtnTarget, !heatmap],
+    ]) {
+      this.map.setLayoutProperty(
+        layer,
+        "visibility",
+        active ? "visible" : "none",
+      )
+      button.classList.toggle("btn-active", active)
+      button.setAttribute("aria-pressed", String(active))
     }
   }
 

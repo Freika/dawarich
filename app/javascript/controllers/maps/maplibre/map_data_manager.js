@@ -1,4 +1,6 @@
+import { DataLoader } from "controllers/maps/maplibre/data_loader"
 import { mapFit } from "controllers/maps/maplibre/map_fit"
+import { visitBounds } from "controllers/maps/maplibre/visit_bounds"
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
 import { UpgradeBanner } from "maps_maplibre/components/upgrade_banner"
@@ -33,6 +35,7 @@ export class MapDataManager {
    * @param {Object} options - Loading options
    */
   async loadMapData(startDate, endDate, options = {}) {
+    this.clearLayerErrors()
     const { showLoading = true, fitBounds = true } = options
     const loadGeneration = (this._loadGeneration || 0) + 1
     this._loadGeneration = loadGeneration
@@ -77,17 +80,9 @@ export class MapDataManager {
       // Visits load is windowed to the current map viewport. On first
       // load `getBounds()` may not have settled yet — fall back to an
       // unbounded fetch in that case so we don't drop visits silently.
-      const map = this.controller?.map
-      let viewportBounds
-      if (map?.getBounds) {
-        const b = map.getBounds()
-        viewportBounds = {
-          sw_lat: b.getSouth(),
-          sw_lng: b.getWest(),
-          ne_lat: b.getNorth(),
-          ne_lng: b.getEast(),
-        }
-      }
+      const viewportBounds = this.controller.map?.getBounds
+        ? visitBounds(this.controller.map)
+        : undefined
 
       data = await this.dataLoader.fetchMapData(startDate, endDate, {
         viewportBounds,
@@ -112,6 +107,10 @@ export class MapDataManager {
       this.filterManager.setAllVisits(data.visits)
 
       this.lastLoadedData = data
+      for (const source of data.failedSources ?? []) {
+        if (source !== "photos")
+          this.offerRetry(source, data, startDate, endDate)
+      }
       this.applyFlightMask()
 
       // Show upsell banner for Lite users when searching outside the 12-month window
@@ -134,20 +133,6 @@ export class MapDataManager {
       }
       if (!isCurrent()) return null
 
-      // Reload hexagons if currently visible — they own their own fetch
-      // pipeline (raw points + h3 aggregation), so they need a date-range
-      // reload separate from the main data flow.
-      const hexagonLayer = this.layerManager.getLayer("hexagons")
-      if (hexagonLayer?.visible) {
-        hexagonLayer
-          .reload({ start_at: startDate, end_at: endDate })
-          .catch((error) => {
-            console.error("[MapDataManager] Hexagon reload failed:", error)
-          })
-      }
-
-      // Reload fog hexagons if fog is visible — same reasoning: they own
-      // their own fetch pipeline.
       this.layerManager.getLayer("fog")?.reloadHexagons()
 
       // Dispatched as maps--maplibre:period-loaded; first_map_view listens.
@@ -177,6 +162,8 @@ export class MapDataManager {
       if (isCurrent() && data?.backgroundReady) {
         try {
           await data.backgroundReady
+          if (data.failedSources?.includes("photos"))
+            this.offerRetry("photos", data, startDate, endDate)
         } catch {
           /* allSettled never rejects but be defensive */
         }
@@ -189,6 +176,60 @@ export class MapDataManager {
         this.controller.loadingBadge.dismissIfIncomplete()
       }
     }
+  }
+
+  clearLayerErrors() {
+    for (const toast of this.layerErrors ?? []) toast?.remove()
+    this.layerErrors = new Set()
+  }
+
+  offerRetry(source, data, startDate, endDate) {
+    const current = () =>
+      this.lastLoadedData === data && !this.controller._disconnected
+    if (!current()) return
+    const toast = Toast.retry(
+      translate(`messages.failed_to_load_${source}`),
+      translate("messages.retry"),
+      async () => {
+        this.layerErrors.delete(toast)
+        const settings = this.dataLoader.settings
+        if (!current() || !settings[`${source}Enabled`]) return
+        const loader = new DataLoader(this.dataLoader.api, {
+          ...settings,
+          visitsEnabled: false,
+          placesEnabled: false,
+          flightsEnabled: false,
+          photosEnabled: false,
+          [`${source}Enabled`]: true,
+        })
+        const viewportBounds = visitBounds(this.controller.map)
+        const result = await loader.fetchMapData(startDate, endDate, {
+          viewportBounds,
+          onPhotosLoaded: () => {},
+        })
+        await result.backgroundReady
+        if (!current() || !this.dataLoader.settings[`${source}Enabled`]) return
+        if (
+          source === "visits" &&
+          JSON.stringify(viewportBounds) !==
+            JSON.stringify(visitBounds(this.controller.map))
+        )
+          return
+        if (result.failedSources.includes(source)) {
+          this.offerRetry(source, data, startDate, endDate)
+          return
+        }
+        data.failedSources = data.failedSources.filter(
+          (name) => name !== source,
+        )
+        if (source !== "flights") data[source] = result[source]
+        if (source === "visits") this.filterManager.setAllVisits(result.visits)
+        const key = `${source}GeoJSON`
+        data[key] = result[key]
+        this._updateLayerBySource(source, data[key])
+      },
+    )
+    this.layerErrors.add(toast)
   }
 
   /**

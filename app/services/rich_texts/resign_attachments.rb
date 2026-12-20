@@ -8,6 +8,22 @@ module RichTexts
   class ResignAttachments
     SGID = /sgid="([^"]+)"/
 
+    # Compose runs seeds on every boot. The storage volume may only become
+    # writable after db:migrate recorded the migration as complete.
+    def self.after_key_replacement
+      old_secret = Dawarich::SecretKeyBase.replaced
+      return unless old_secret
+
+      ApplicationRecord.transaction do
+        ApplicationRecord.connection.execute('SELECT pg_advisory_xact_lock(20261202100000)')
+        metadata = ApplicationRecord.connection_pool.internal_metadata
+        next if metadata['rich_text_attachments_resigned'] == 'true'
+
+        new(old_secret).call
+        metadata['rich_text_attachments_resigned'] = 'true'
+      end
+    end
+
     def initialize(old_secret)
       key = Rails.application.key_generator(old_secret).generate_key('signed_global_ids')
       @old_verifier = GlobalID::Verifier.new(key)

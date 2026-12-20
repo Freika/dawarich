@@ -4,6 +4,8 @@ class Users::OmniauthCallbacksController < Devise::OmniauthCallbacksController
   include OtpChallengeStaging
   include PendingImportClaimable
 
+  before_action :redirect_to_first_admin_setup, only: %i[github google_oauth2 openid_connect]
+
   def github
     handle_auth(I18n.t('oauth_providers.github'))
   end

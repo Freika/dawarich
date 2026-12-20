@@ -14,7 +14,11 @@ export class DataLoader {
       setTimeout(() => reject(new Error("Photo fetch timeout")), 15000),
     )
     return Promise.race([
-      this.api.fetchPhotos({ start_at: startDate, end_at: endDate }),
+      this.api.fetchPhotos({
+        start_at: startDate,
+        end_at: endDate,
+        notifyOnFailure: false,
+      }),
       timeout,
     ])
   }
@@ -59,7 +63,11 @@ export class DataLoader {
     endDate,
     { onUpdate, onLayerData, onPhotosLoaded, viewportBounds } = {},
   ) {
-    const data = {}
+    const data = { failedSources: [] }
+    const failed = (source, error) => {
+      if (error.name !== "AbortError") data.failedSources.push(source)
+      counter?.complete(source)
+    }
 
     const counter = onUpdate ? new LoadingCounter(onUpdate) : null
     // Register every source that will be fetched so the badge stays visible
@@ -86,13 +94,14 @@ export class DataLoader {
               counter.complete("visits")
             }
             if (onLayerData) {
-              onLayerData("visits", this.visitsToGeoJSON(result))
+              data.visitsGeoJSON = this.visitsToGeoJSON(result)
+              onLayerData("visits", data.visitsGeoJSON)
             }
             return result
           })
           .catch((error) => {
             console.warn("Failed to fetch visits:", error)
-            if (counter) counter.complete("visits")
+            failed("visits", error)
             return []
           })
       : Promise.resolve([])
@@ -118,13 +127,14 @@ export class DataLoader {
           counter.complete("places")
         }
         if (onLayerData) {
-          onLayerData("places", this.placesToGeoJSON(result))
+          data.placesGeoJSON = this.placesToGeoJSON(result)
+          onLayerData("places", data.placesGeoJSON)
         }
         return result
       })
       .catch((error) => {
         console.warn("Failed to fetch places:", error)
-        if (counter) counter.complete("places")
+        failed("places", error)
         return []
       })
 
@@ -147,7 +157,7 @@ export class DataLoader {
           })
           .catch((error) => {
             console.warn("Failed to fetch flights:", error)
-            if (counter) counter.complete("flights")
+            failed("flights", error)
             return { type: "FeatureCollection", features: [] }
           })
       : Promise.resolve({ type: "FeatureCollection", features: [] })
@@ -166,9 +176,9 @@ export class DataLoader {
     data.pointsGeoJSON = emptyGeoJSON
     data.totalPointsInRange = 0
     data.visits = visits
-    data.visitsGeoJSON = this.visitsToGeoJSON(data.visits)
+    data.visitsGeoJSON ??= this.visitsToGeoJSON(data.visits)
     data.places = places
-    data.placesGeoJSON = this.placesToGeoJSON(data.places)
+    data.placesGeoJSON ??= this.placesToGeoJSON(data.places)
     data.flightsGeoJSON = flights || {
       type: "FeatureCollection",
       features: [],
@@ -201,7 +211,7 @@ export class DataLoader {
         })
         .catch((error) => {
           console.warn("[Photos] Background fetch failed:", error.message)
-          if (counter) counter.complete("photos")
+          failed("photos", error)
         })
       backgroundPromises.push(photosTask)
     }

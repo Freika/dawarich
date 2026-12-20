@@ -7,8 +7,8 @@ module WrappedCardCache
 
   def wrapped_card_png(digest, format:, scene:, distance_unit:)
     visibility = digest.wrapped_visibility
-    cache_key = "wrapped/#{format}/v3/#{digest.cache_key_with_version}/#{I18n.locale}/#{distance_unit}/#{scene}/" \
-                "#{::Digest::SHA256.hexdigest(visibility.to_json)}"
+    cache_key = "wrapped/#{format}/v4/#{digest.cache_key_with_version}/#{I18n.locale}/#{distance_unit}/#{scene}/" \
+                "#{digest.wrapped_card_version}"
 
     Rails.cache.fetch(cache_key, expires_in: 1.hour) do
       Users::Digests::Wrapped::Card.new(digest, format:, scene:, distance_unit:, visibility:).call

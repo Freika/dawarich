@@ -1,5 +1,5 @@
-<div class="mb-6 space-y-3">
-  <div class="flex flex-wrap items-start justify-between gap-3">
+<div class="insights-header mb-6 flex flex-wrap items-center justify-between gap-3">
+  <div class="w-full flex flex-wrap items-start justify-between gap-3">
     <div class="min-w-0">
       <div class="flex items-center gap-2">
         <%= icon 'compass', class: 'w-6 h-6 text-base-content/60 shrink-0' %>
@@ -44,4 +44,5 @@
       <% end %>
     </nav>
   <% end %>
+  <%= render 'users/wrapped/invitation' %>
 </div>

@@ -5,6 +5,7 @@ import { InfoPanel } from "controllers/maps/maplibre/info_panel"
 import { LoadingBadge } from "controllers/maps/maplibre/loading_badge"
 import {
   buildMapFeatures,
+  listenToDateLinks,
   listenToDocument,
 } from "controllers/maps/maplibre/map_bootstrap"
 import { MapReplayActions } from "controllers/maps/maplibre/map_replay"
@@ -135,12 +136,14 @@ export default class MapController extends Controller {
     this.containerTarget.classList.remove("hidden")
     this.webglErrorTarget.classList.add("hidden")
 
+    this.cleanup = new CleanupHelper()
+    listenToDateLinks(this)
+
     if (!isWebGLSupported()) {
       showWebGLError(this)
       return
     }
 
-    this.cleanup = new CleanupHelper()
     setPrivacyZonesFingerprint(this.privacyZonesFingerprintValue)
 
     // Initialize API and settings
@@ -202,6 +205,7 @@ export default class MapController extends Controller {
 
   disconnect() {
     this._disconnected = true
+    this.mapDataManager?.clearLayerErrors?.()
     this.rangeStatistics?.destroy()
     this.familyManager?.disconnect()
     this.placePanel?.destroy()

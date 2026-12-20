@@ -73,6 +73,34 @@ RSpec.describe '/digests', type: :request do
         expect(response.status).to eq(200)
       end
 
+      it 'lets owners revoke a legacy link after upgrading from Lite' do
+        allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+        user.update!(plan: :lite, active_until: 1.month.from_now)
+        digest.update!(toponyms: { 'Germany' => [] }, travel_patterns: {})
+        patch sharing_users_digest_path(year: 2024), params: { enabled: '1', expiration: 'never' }, as: :turbo_stream
+        expect(digest.reload.public_accessible?).to be(true)
+
+        user.update!(plan: :pro)
+        get users_digest_path(year: 2024)
+        dialog = Nokogiri::HTML(response.body).at_css('#sharing_modal')
+        version = dialog.at_css('input[name="sharing_version"]')['value']
+        patch sharing_users_digest_path(year: 2024), params: { sharing_version: version }, as: :turbo_stream
+
+        expect(digest.reload.public_accessible?).to be(false)
+        get shared_users_digest_path(digest.sharing_uuid)
+        expect(response).to redirect_to(root_path)
+      end
+
+      it 'includes countries known only from points in the list and details' do
+        create(:country, name: 'France', iso_a2: 'FR', iso_a3: 'FRA')
+        digest.update!(toponyms: [{ 'country' => 'Germany', 'cities' => [] }],
+                       travel_patterns: { 'visited_country_codes' => %w[DE FR] })
+        [users_digests_path, users_digest_path(year: 2024)].each do |url|
+          get url
+          expect(Nokogiri::HTML(response.body).at_css('.stat-value.text-secondary').text.strip).to eq('2')
+        end
+      end
+
       describe 'share modal expiration' do
         def selected_expiration
           Nokogiri::HTML(response.body).at('select[name="expiration"] option[selected]')&.[]('value')
@@ -137,6 +165,11 @@ RSpec.describe '/digests', type: :request do
         end
 
         describe 'new cities' do
+          def set_new_cities(cities)
+            toponyms = [{ 'country' => 'Germany', 'cities' => cities.map { |city| { 'city' => city } } }]
+            digest.update!(toponyms:, first_time_visits: { 'countries' => [], 'cities' => cities })
+          end
+
           def new_cities_section
             Nokogiri::HTML(response.body).css('h3').find { |heading| heading.text == 'New Cities' }.parent
           end
@@ -148,7 +181,7 @@ RSpec.describe '/digests', type: :request do
           it 'lists every new city, with those past the tenth behind an expander' do
             long_name = "Testville#{'x' * 80}"
             cities = (1..299).map { |number| format('Testville %03d', number) } << long_name
-            digest.update!(first_time_visits: { 'countries' => [], 'cities' => cities })
+            set_new_cities(cities)
 
             get users_digest_url(year: 2024)
 
@@ -162,7 +195,7 @@ RSpec.describe '/digests', type: :request do
 
           it 'shows no expander when every new city already fits' do
             cities = (1..10).map { |number| format('Testville %03d', number) }
-            digest.update!(first_time_visits: { 'countries' => [], 'cities' => cities })
+            set_new_cities(cities)
 
             get users_digest_url(year: 2024)
 

@@ -40,7 +40,8 @@ module Analytics
     end
 
     def succeeded?
-      imports.any?(&:completed?) && Point.where(import_id: imports.map(&:id)).exists?
+      eligible = imports.select { |file| file.completed? || file.partial_import? }
+      eligible.any? && Point.where(import_id: eligible.map(&:id)).exists?
     end
 
     def result

@@ -21,6 +21,15 @@ RSpec.describe 'A failed import in the imports list', type: :request do
     expect(response.body).not_to include('undefined method')
   end
 
+  it 'includes batch failures and saved points in the projected CSV row' do
+    import.update!(source: :csv, error_message: Import::CSV_BATCH_ERROR, processed: 42,
+                   raw_data: { 'failed_batches' => 3 })
+    get imports_path
+
+    expect(response).to have_http_status(:ok)
+    expect(failure_link['aria-label']).to eq(I18n.t('ux_p2.import.csv_batch_error', saved: 42, batches: 3))
+  end
+
   it 'links to the import page, where the reference and next steps are' do
     get imports_path
 

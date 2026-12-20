@@ -263,6 +263,7 @@ export class AreaSelectionManager {
 
   refreshPointTiles() {
     this.controller.layerManager.getLayer("points-mvt")?.refresh()
+    this.controller.layerManager.getLayer("hexagons")?.refresh()
     this.controller.layerManager.getLayer("tracks-mvt")?.refresh()
   }
 

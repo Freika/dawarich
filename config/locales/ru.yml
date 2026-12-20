@@ -1845,7 +1845,7 @@ ru:
         monthly_digest_emails: Email с итогами месяца
         summary_of_your_last_month_sent_on_the_2nd: Сводка за прошлый месяц, отправляется 2-го числа.
         year_end_digest_emails: Email с итогами года
-        receive_an_annual_summary_on_january_2nd_with_your_year: Получать годовой обзор 2 января с вашими итогами года.
+        receive_an_annual_summary_on_january_2nd_with_your_year: Получать уведомление и письмо о Wrapped 24 декабря, а 2 января — годовой обзор.
         news_updates: Новости и обновления
         receive_occasional_emails_about_new_features_and_important_updates: Получать редкие письма о новых функциях и важных обновлениях
         send_test_email: Отправить тестовое письмо
@@ -1876,6 +1876,33 @@ ru:
         trip_detection_feature: Находить поездки автоматически
         trip_detection_feature_hint: Находит поездки в истории местоположений и добавляет их в ваши поездки. При выключении поиск останавливается, а уже найденные поездки сохраняются. После повторного включения поиск сразу запускается снова.
     integrations:
+      location_source:
+        owntracks_recorder_intro: "Продолжайте отправлять координаты в Recorder. Dawarich будет получать их для указанного здесь устройства."
+        url: "Базовый URL сервиса %{service}"
+        geopulse_intro: "Чтобы импортировать GPS-точки из своего аккаунта GeoPulse, укажите токен API с правом чтения."
+        reitti_intro: "Используйте токен API Reitti, привязанный к устройству, или укажите идентификатор устройства ниже."
+        token: "Токен API"
+        keep_token: "Оставьте поле пустым, чтобы сохранить текущий токен. При смене URL введите токен заново."
+        device_optional: "Идентификатор устройства (необязательно)"
+        api_history_help: "Загрузить историю местоположений из подключённого сервиса. Уже импортированные точки не будут дублироваться."
+        start_date: "Дата начала (UTC)"
+        username: "Имя пользователя OwnTracks"
+        device: "Идентификатор устройства"
+        auth: "Базовая аутентификация HTTP (необязательно)"
+        login: "Имя пользователя HTTP"
+        password: "Пароль HTTP"
+        keep: "Оставьте поле пустым, чтобы сохранить текущий пароль. При смене URL или имени пользователя HTTP введите пароль заново."
+        automatic: "Синхронизировать новые точки каждые 10 минут"
+        history: "История местоположений"
+        history_help: "Загрузить данные выбранного устройства за все доступные месяцы. Уже импортированные точки не будут дублироваться."
+        import: "Импортировать историю"
+        restart: "Начать импорт заново"
+        running: "Идёт импорт. Обновите страницу, чтобы проверить статус."
+        ok: "Импорт истории завершён."
+        failed: "Синхронизация не удалась. Проверьте подключение и повторите попытку."
+        limit: "Достигнут лимит точек. Синхронизация остановлена."
+        disconnect: "Отключить"
+        disconnect_confirm: "Удалить настройки подключения и остановить синхронизацию? Импортированные точки останутся в Dawarich."
       index:
         services_nav: Службы интеграции
         geocoding: Геокодирование
@@ -1885,6 +1912,9 @@ ru:
           immich: Immich
           photoprism: PhotoPrism
           airtrail: AirTrail
+          owntracks_recorder: OwnTracks Recorder
+          geopulse: GeoPulse
+          reitti: Reitti
           teslamate: TeslaMateApi
           trek: TREK
         status_connected: Подключено
@@ -2424,6 +2454,7 @@ ru:
       only_import: Будут показаны только точки из %{name} за выбранный период. Фотографии не включаются.
       unavailable: Выбранный импорт больше недоступен.
   stats:
+    logarithmic_scale: Логарифмическая шкала
     locked_year_card:
       available_on_pro: Доступно на Pro
       upgrade_to_pro: Перейти на Pro
@@ -2435,6 +2466,7 @@ ru:
       distance_traveled: Пройденное расстояние
       active_days: Активные дни
       countries_visited: Посещённые страны
+      density_hint: Цвет показывает плотность записанных точек. При уменьшении масштаба соседние точки объединяются.
       map_summary: Сводка по карте
       heatmap: Тепловая карта
       points: Точки
@@ -4434,6 +4466,8 @@ ru:
       failed_to_load_areas: Не удалось загрузить области
       failed_to_load_tracks: Не удалось загрузить треки
       failed_to_load_track_details: Не удалось загрузить детали трека
+      failed_to_load_visits: "Не удалось загрузить посещения"
+      failed_to_load_places: "Не удалось загрузить места"
       failed_to_load_flights: Не удалось загрузить полёты
       failed_to_load_anomalies: Не удалось загрузить аномалии
       cannot_update_recalculation_is_already_in_progress: 'Нельзя обновить: пересчёт уже выполняется'
@@ -5203,6 +5237,7 @@ ru:
         show_description: Описание
         show_photos: Фотографии
     import:
+      csv_batch_error: "Пакетов с ошибками — %{batches}. Часть CSV не удалось обработать. Сохранено точек — %{saved}. Проверьте файл и загрузите его ещё раз. Уже записанные точки будут пропущены."
       failed_reason_in_list: Импорт не удалось завершить. Откройте его, чтобы увидеть номер обращения и что делать дальше.
       technical_details: Технические подробности
       failed: Импорт не удался

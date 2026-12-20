@@ -16,6 +16,7 @@ class Api::V1::ImportsController < ApiController
               .page(params[:page])
               .per([params.fetch(:per_page, 25).to_i, 100].min)
 
+    Import.load_stored_counts(imports)
     set_pagination_headers(imports)
 
     render json: imports.map { |i| serialize_import(i) }
@@ -23,6 +24,7 @@ class Api::V1::ImportsController < ApiController
 
   def show
     import = current_api_user.imports.find(params[:id])
+    Import.load_stored_counts([import])
 
     render json: serialize_import(import)
   end
@@ -80,8 +82,9 @@ class Api::V1::ImportsController < ApiController
       name: import.name,
       source: import.source,
       status: import.status,
+      partial: import.partial_import?,
       created_at: import.created_at,
-      points_count: import.points_count,
+      points_count: import.completed? ? import.stored_count : import.points_count,
       processed: import.processed,
       error_message: import.error_message
     }

@@ -301,6 +301,8 @@ Rails.application.routes.draw do
   end
   get 'users/digests/:year/wrapped', to: 'users/wrapped#show', as: :users_digest_wrapped,
                                      constraints: { year: /\d{4}/ }
+  patch 'users/digests/:year/wrapped/dismiss', to: 'users/wrapped#dismiss', as: :dismiss_users_digest_wrapped,
+        constraints: { year: /\d{4}/ }
   get 'users/digests/:year/wrapped/:scene.png',
       to: 'users/wrapped#image', as: :users_digest_wrapped_image, format: false,
       constraints: { year: /\d{4}/, scene: /distance|countries|cities|busiest_month|transport|year_over_year|summary/ }
@@ -483,6 +485,7 @@ Rails.application.routes.draw do
       end
 
       namespace :tiles do
+        get 'hexagons/:z/:x/:y.mvt', to: 'hexagons#show', defaults: { format: :mvt }
         get 'points/:z/:x/:y.mvt', to: 'points#show', defaults: { format: :mvt }
         get 'tracks/:z/:x/:y.mvt', to: 'tracks#show', defaults: { format: :mvt }
         get 'trips/:trip_id/:z/:x/:y.mvt', to: 'trips#show', defaults: { format: :mvt }

@@ -1792,7 +1792,7 @@ zh:
         monthly_digest_emails: 每月摘要邮件
         summary_of_your_last_month_sent_on_the_2nd: 上个月的摘要，于 2 日发送。
         year_end_digest_emails: 年终摘要邮件
-        receive_an_annual_summary_on_january_2nd_with_your_year: 1 月 2 日接收年度摘要，内含您的年度回顾。
+        receive_an_annual_summary_on_january_2nd_with_your_year: 12 月 24 日接收 Wrapped 通知和邮件，1 月 2 日接收年度总结。
         news_updates: 新闻与更新
         receive_occasional_emails_about_new_features_and_important_updates: 偶尔接收关于新功能和重要更新的邮件
         send_test_email: 发送测试邮件
@@ -1823,6 +1823,33 @@ zh:
         trip_detection_feature: "自动查找旅行"
         trip_detection_feature_hint: "在你的位置历史中查找旅行并将其添加到你的旅行中。关闭后将停止查找，已找到的旅行会保留。重新开启后会立即重新查找。"
     integrations:
+      location_source:
+        owntracks_recorder_intro: "继续将位置发送到 Recorder。Dawarich 会读取此处所选设备的位置。"
+        url: "%{service} 基础网址"
+        geopulse_intro: "使用 GeoPulse 只读 API 令牌导入账户中的 GPS 轨迹点。"
+        reitti_intro: "使用与设备关联的 Reitti API 令牌，或在下方指定设备 ID。"
+        token: "API 令牌"
+        keep_token: "留空以保留原令牌。更改网址后请重新输入。"
+        device_optional: "设备 ID（可选）"
+        api_history_help: "通过已保存的连接导入位置历史记录。现有轨迹点不会重复导入。"
+        start_date: "开始日期（UTC）"
+        username: "OwnTracks 用户名"
+        device: "设备 ID"
+        auth: "HTTP 基本认证（可选）"
+        login: "HTTP 用户名"
+        password: "HTTP 密码"
+        keep: "留空以保留原密码。如果更改网址或 HTTP 用户名，请重新输入密码。"
+        automatic: "每 10 分钟同步新位置"
+        history: "位置历史记录"
+        history_help: "导入已保存设备所有可用月份的位置记录。现有轨迹点不会重复导入。"
+        import: "导入历史记录"
+        restart: "重新开始导入"
+        running: "正在导入。请刷新页面查看状态。"
+        ok: "历史记录导入完成。"
+        failed: "同步失败。请测试已保存的连接后重试。"
+        limit: "已达到轨迹点上限，同步已停止。"
+        disconnect: "断开连接"
+        disconnect_confirm: "要删除连接并停止同步吗？已导入的轨迹点将保留。"
       trek:
         title: "TREK 集成"
         subtitle: "将选定的 TREK 行程导入为 Dawarich 旅程。计划仍以 TREK 为准。"
@@ -1899,6 +1926,9 @@ zh:
           immich: Immich
           photoprism: PhotoPrism
           airtrail: AirTrail
+          owntracks_recorder: OwnTracks Recorder
+          geopulse: GeoPulse
+          reitti: Reitti
           teslamate: TeslaMateApi
           trek: "TREK"
         status_connected: 已连接
@@ -2395,6 +2425,7 @@ zh:
       only_import: 仅分享所选时间段内来自 %{name} 的点。不包含照片。
       unavailable: 所选导入已不可用。
   stats:
+    logarithmic_scale: 对数刻度
     locked_year_card:
       available_on_pro: 在 Pro 上可用
       upgrade_to_pro: 升级到 Pro
@@ -2406,6 +2437,7 @@ zh:
       distance_traveled: 行驶距离
       active_days: 活跃天数
       countries_visited: 到访过的国家
+      density_hint: 热度表示记录点的密度。缩小地图时，相邻的标记会合并。
       map_summary: 地图摘要
       heatmap: 热图
       points: 轨迹点
@@ -4288,6 +4320,8 @@ zh:
       some_photo_sources_unavailable: 部分照片来源不可用：%{sources}
       failed_to_load_areas: 无法加载区域
       failed_to_load_tracks: 无法加载轨迹
+      failed_to_load_visits: "无法加载到访记录"
+      failed_to_load_places: "无法加载地点"
       failed_to_load_flights: 无法加载航班
       failed_to_load_anomalies: 无法加载异常轨迹点
       cannot_update_recalculation_is_already_in_progress: 无法更新：重新计算已在进行中
@@ -5050,6 +5084,7 @@ zh:
         show_description: 描述
         show_photos: 照片
     import:
+      csv_batch_error: "失败批次：%{batches}。 部分 CSV 数据处理失败。已保存 %{saved} 个点。请检查文件并重新上传，已有的点将被跳过。"
       failed_reason_in_list: "导入未能完成。打开它查看参考编号和后续操作。"
       technical_details: 技术详情
       failed: 导入失败
