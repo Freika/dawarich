@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Added
 
+- Self-hosted admins with password login enabled can give new users a one-time link to set their own password without configuring email (#3995).
 - Choose how many days away from home can count as a trip in Settings → Data processing. The default stays at 90 days (#4149).
 
 ### Changed

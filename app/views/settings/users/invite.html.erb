@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>" data-theme="<%= app_theme %>">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="turbo-cache-control" content="no-cache">
+    <title><%= full_title(t('settings.users.index.invite_user')) %></title>
+    <%= stylesheet_link_tag 'tailwind', 'inter-font', 'application' %>
+  </head>
+  <body class="min-h-screen bg-base-200">
+    <main class="mx-auto max-w-xl px-4 py-10">
+      <div class="card bg-base-100">
+        <div class="card-body gap-4">
+          <h1 class="card-title break-all"><%= @user.email %></h1>
+          <label for="invitation-link"><%= t('settings.users.index.invite_instructions', hours: User.reset_password_within.in_hours.to_i) %></label>
+          <textarea id="invitation-link" readonly rows="4" class="textarea textarea-bordered w-full select-all" dir="ltr"><%= @invitation_link %></textarea>
+          <%= link_to t('settings.users.index.users_management'), settings_users_path, class: 'link' %>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

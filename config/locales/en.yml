@@ -1939,6 +1939,10 @@ en:
       index:
         user_registration: User registration
         allow_new_users_to_register_via_email_and_password: Allow new users to register via email and password
+        invite_user: "Invite user"
+        invite_hint: "Create a new account and share a link so the user can set their password. No email will be sent."
+        create_invite: "Create invitation link"
+        invite_instructions: "Copy this link now and share it privately with the new user. It works once and expires in %{hours} hours."
         add_new_user: Add new user
         search_by_email: Search by email...
         search: Search
