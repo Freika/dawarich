@@ -48,6 +48,8 @@ class SharedLink < ApplicationRecord
   validate :valid_family_audience, if: -> { new_record? || will_save_change_to_settings? }
   validate :allowed_live_freshness, if: -> { live? && (new_record? || will_save_change_to_settings?) }
 
+  before_create :lock_shared_track, if: :track?
+
   after_save -> { Trip.mark_touched_by_user(resource_id) },
              if: -> { trip? && (saved_change_to_resource_id? || saved_change_to_resource_type?) }
 
@@ -149,6 +151,10 @@ class SharedLink < ApplicationRecord
   end
 
   private
+
+  def lock_shared_track
+    Track.where(id: resource_id, user_id:).lock.pick(:id)
+  end
 
   def timeline_import_owned
     return unless timeline_import_scoped? && timeline_import.nil?

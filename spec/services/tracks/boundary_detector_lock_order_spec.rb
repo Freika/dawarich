@@ -54,7 +54,7 @@ RSpec.describe Tracks::BoundaryDetector, :non_transactional do
 
       detector = in_thread do |connection|
         detector_pid << backend_pid(connection)
-        described_class.new(user).resolve_cross_chunk_tracks
+        described_class.new(user, incoming_ids: batch.point_ids).resolve_cross_chunk_tracks
       end
 
       expect([builder.value, detector.value]).to eq([:committed, 1])

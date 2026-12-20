@@ -28,15 +28,16 @@ class Tracks::RealtimeGenerationJob < ApplicationJob
     ExceptionReporter.call(error, "Failed real-time track generation for user #{user_id} after retries")
   end
 
-  def perform(user_id)
-    # Always clear debounce key first so new triggers aren't blocked
-    Tracks::RealtimeDebouncer.new(user_id).clear
+  def perform(user_id, incoming_ids = nil)
+    incoming_ids ||= Tracks::RealtimeDebouncer.new(user_id).clear
+    self.arguments = [user_id, incoming_ids] if incoming_ids.any?
 
     user = find_user_or_skip(user_id) || return
     return unless user.active? || user.trial?
 
     # Generate tracks from recent untracked points
-    Tracks::IncrementalGenerator.new(user).call
+    Tracks::IncrementalGenerator.new(user).call(incoming_ids:)
+    keep_arrivals_without_track(user, incoming_ids)
 
     # Enqueue reverse geocoding for recent ungeocoded points
     enqueue_reverse_geocoding(user)
@@ -47,12 +48,22 @@ class Tracks::RealtimeGenerationJob < ApplicationJob
     # lock. Re-arm the debouncer so the points are retried once it releases,
     # instead of reporting routine contention to Sentry.
     Rails.logger.warn("Tracks::RealtimeGenerationJob lock_busy user_id=#{user_id}: #{e.message}")
-    Tracks::RealtimeDebouncer.new(user_id).trigger
+    Tracks::RealtimeDebouncer.new(user_id).trigger(incoming_ids:)
   rescue StandardError => e
     ExceptionReporter.call(e, "Failed real-time track generation for user #{user_id}")
   end
 
   private
+
+  # A lone new point cannot form a track. It stays an arrival until a later
+  # report pairs with it, so a shared track accepts both.
+  def keep_arrivals_without_track(user, incoming_ids)
+    return if incoming_ids.empty?
+
+    lookback = Tracks::IncrementalGenerator::LOOKBACK_HOURS.hours.ago.to_i
+    pending = user.points.where(id: incoming_ids, track_id: nil, timestamp: lookback..Time.current.to_i).ids
+    Tracks::RealtimeDebouncer.new(user.id).keep(pending)
+  end
 
   def enqueue_reverse_geocoding(user)
     config = Geocoding::Config.for(user.id)
