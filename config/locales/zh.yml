@@ -1913,6 +1913,10 @@ zh:
       index:
         user_registration: 用户注册
         allow_new_users_to_register_via_email_and_password: 允许新用户通过邮箱和密码注册
+        invite_user: "邀请用户"
+        invite_hint: "创建账号并分享链接，让用户自行设置密码。系统不会发送邮件。"
+        create_invite: "创建邀请链接"
+        invite_instructions: "请立即复制此链接并私下发送给新用户。链接只能使用一次，有效期为 %{hours} 小时。"
         add_new_user: 添加新用户
         search_by_email: 按邮箱搜索...
         search: 搜索

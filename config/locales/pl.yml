@@ -1971,6 +1971,10 @@ pl:
       index:
         user_registration: Rejestracja użytkowników
         allow_new_users_to_register_via_email_and_password: Zezwól nowym użytkownikom na rejestrację przez e-mail i hasło
+        invite_user: "Zaproś użytkownika"
+        invite_hint: "Utwórz konto i przekaż użytkownikowi link do ustawienia hasła. Wiadomość e-mail nie zostanie wysłana."
+        create_invite: "Utwórz link z zaproszeniem"
+        invite_instructions: "Skopiuj teraz link i przekaż go prywatnie nowemu użytkownikowi. Link jest jednorazowy i wygasa za %{hours} godz."
         add_new_user: Dodaj nowego użytkownika
         search_by_email: Szukaj po e-mailu...
         search: Szukaj

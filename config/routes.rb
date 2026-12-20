@@ -88,6 +88,7 @@ Rails.application.routes.draw do
       collection do
         get 'export'
         post 'import'
+        post 'invite'
         patch 'update_registration_settings'
       end
     end

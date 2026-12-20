@@ -2723,6 +2723,10 @@ fr:
         user_registration: Inscription de l'utilisateur
         allow_new_users_to_register_via_email_and_password: Autoriser les nouveaux
           utilisateurs à s'inscrire via email et mot de passe
+        invite_user: "Inviter un utilisateur"
+        invite_hint: "Créez un compte et partagez un lien pour que l’utilisateur choisisse son mot de passe. Aucun e-mail ne sera envoyé."
+        create_invite: "Créer un lien d’invitation"
+        invite_instructions: "Copiez ce lien maintenant et transmettez-le en privé au nouvel utilisateur. Il est à usage unique et expire dans %{hours} heures."
         add_new_user: Ajouter un nouvel utilisateur
         search_by_email: Rechercher par email...
         search: Rechercher

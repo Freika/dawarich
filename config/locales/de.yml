@@ -1942,6 +1942,10 @@ de:
       index:
         user_registration: Benutzerregistrierung
         allow_new_users_to_register_via_email_and_password: Erlaube neuen Benutzern, sich über E-Mail und Passwort zu registrieren
+        invite_user: "Benutzer einladen"
+        invite_hint: "Erstelle ein Konto und teile den Link, damit der Benutzer sein Passwort selbst festlegen kann. Es wird keine E-Mail verschickt."
+        create_invite: "Einladungslink erstellen"
+        invite_instructions: "Kopiere den Link jetzt und teile ihn vertraulich mit dem neuen Benutzer. Er gilt einmal und läuft nach %{hours} Stunden ab."
         add_new_user: Neuen Benutzer hinzufügen
         search_by_email: Nach E-Mail suchen...
         search: Suche

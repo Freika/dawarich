@@ -1939,6 +1939,10 @@ ca:
       index:
         user_registration: Registre d'usuaris
         allow_new_users_to_register_via_email_and_password: Permet que els usuaris nous es registrin amb correu electrònic i contrasenya
+        invite_user: "Convida un usuari"
+        invite_hint: "Crea un compte i comparteix un enllaç perquè l’usuari triï la contrasenya. No s’enviarà cap correu."
+        create_invite: "Crea un enllaç d’invitació"
+        invite_instructions: "Copia ara l’enllaç i comparteix-lo en privat amb el nou usuari. És d’un sol ús i caduca al cap de %{hours} hores."
         add_new_user: Afegeix un usuari nou
         search_by_email: Cerca per correu electrònic...
         search: Cerca
