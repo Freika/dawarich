@@ -46,7 +46,7 @@ es:
           original_label: "Ruta original"
           matched_label: "Ruta ajustada"
           example_caption: "La original conserva la forma registrada. La ajustada sigue la red transitable cercana y siempre puede volver a la original."
-          provider_privacy: "El servicio elegido recibe coordenadas GPS, marcas de tiempo y precisión."
+          provider_privacy: "El servicio elegido recibe las coordenadas GPS, las marcas de tiempo, la precisión y el modo de transporte, incluso para los puntos dentro de las zonas de privacidad."
           test_hint: "Una prueba correcta en ChibiGeo consume una solicitud."
           test: "Probar conexión"
           testing: "Probando…"

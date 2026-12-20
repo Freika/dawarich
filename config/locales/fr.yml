@@ -47,7 +47,7 @@ fr:
           original_label: "Tracé original"
           matched_label: "Tracé recalé"
           example_caption: "L'original conserve la forme enregistrée. Le tracé recalé suit le réseau praticable proche et peut toujours revenir à l'original."
-          provider_privacy: "Le service choisi reçoit les coordonnées GPS, les horodatages et la précision."
+          provider_privacy: "Le service choisi reçoit les coordonnées GPS, les horodatages, la précision et le mode de déplacement, y compris pour les points situés dans les zones de confidentialité."
           test_hint: "Un test réussi sur ChibiGeo consomme une requête."
           test: "Tester la connexion"
           testing: "Test en cours…"

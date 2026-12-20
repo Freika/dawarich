@@ -51,7 +51,8 @@ module MapMatching
       end
 
       def quota_exceeded?(body)
-        %w[limit_exceeded quota_exceeded].include?(JSON.parse(body.to_s)['error'])
+        payload = JSON.parse(body.to_s)
+        payload.is_a?(Hash) && %w[limit_exceeded quota_exceeded].include?(payload['error'])
       rescue JSON::ParserError, TypeError
         false
       end

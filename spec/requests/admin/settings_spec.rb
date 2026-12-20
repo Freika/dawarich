@@ -405,6 +405,15 @@ kml_max_file_size_mb: '128' } }
   describe 'map matching input' do
     before { sign_in admin }
 
+    it 'saves unrelated settings when a pinned matching setup lacks its endpoint' do
+      ENV['MAP_MATCHING_ENABLED'] = 'true'
+      patch '/admin/settings', params: { section: 'imports', instance_settings: { kml_max_file_size_mb: '48' } }
+      expect(InstanceSettings::Resolver.value(:kml_max_file_size_mb)).to eq(48)
+
+      patch '/admin/settings', params: { section: 'map_matching', instance_settings: { atlas_url: '' } }
+      expect(flash[:alert]).to include(I18n.t('admin.settings.update.atlas_url_required'))
+    end
+
     it 'selects standalone Valhalla and tests the saved server without Atlas or a key' do
       patch '/admin/settings', params: {
         section: 'map_matching',

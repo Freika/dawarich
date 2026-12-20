@@ -28,9 +28,8 @@ module Tracks
           @track = Track.lock.find_by(id: track.id)
           next if track.nil? || track.demo?
 
-          if backfill_provider && (track.map_matching_status || backfill_provider != ::MapMatching::Provider.destination)
-            next
-          end
+          @provider = ::MapMatching::Provider.current
+          next if backfill_provider && (track.map_matching_status || backfill_provider != provider.destination)
 
           prepare_claim(&reserve)
         end
@@ -40,12 +39,12 @@ module Tracks
 
       private
 
-      attr_reader :track, :backfill_provider
+      attr_reader :track, :backfill_provider, :provider
 
       def prepare_claim
-        input = ::MapMatching::Input.new(track)
+        input = ::MapMatching::Input.new(track, provider:)
         digest = ::MapMatching::Fingerprint.call(input)
-        unless ::MapMatching::Provider.enabled? && ::MapMatching::Provider.processing_allowed?(track.user)
+        unless provider.enabled? && ::MapMatching::Provider.processing_allowed?(track.user)
           if track.map_matching_input_digest? && track.map_matching_input_digest != digest
             track.write_map_matching!(Track.empty_map_matching)
           end
@@ -85,7 +84,7 @@ module Tracks
 
         Tracks::MapMatchJob.perform_later(track.id, digest)
       rescue StandardError => e
-        Tracks::MapMatchJob.publish_failure(track.id, digest, e, attempt: 0)
+        Tracks::MapMatchJob.publish_failure(track.id, digest, e, attempt: 0, provider_name: provider.name)
         ExceptionReporter.call(e, "Failed to enqueue map matching for track #{track.id}")
         false
       end

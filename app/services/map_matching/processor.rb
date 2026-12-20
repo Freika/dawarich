@@ -12,7 +12,7 @@ module MapMatching
 
     attr_reader :outcomes
 
-    def initialize(input, client: Provider.client, completed: [])
+    def initialize(input, client: input.provider.client, completed: [])
       @input = input
       @client = client
       @outcomes = completed.dup
@@ -115,7 +115,7 @@ module MapMatching
       {
         schema_version: SCHEMA_VERSION,
         policy_version: QualityPolicy::VERSION,
-        provider: { name: Provider.name, version: provider[:version], revision: provider[:revision] }.compact,
+        provider: { name: input.provider.name, version: provider[:version], revision: provider[:revision] }.compact,
         segments: outcomes.map { |outcome| outcome[:diagnostic] },
         error: nil
       }
@@ -128,7 +128,7 @@ module MapMatching
         data: {
           schema_version: SCHEMA_VERSION,
           policy_version: QualityPolicy::VERSION,
-          provider: { name: Provider.name },
+          provider: { name: input.provider.name },
           segments: input.portions.map do |portion|
             diagnostic(portion, result: 'unsupported')
           end,

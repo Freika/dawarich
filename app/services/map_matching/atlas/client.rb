@@ -101,7 +101,7 @@ module MapMatching
         raise Unavailable.new('Atlas DNS lookup failed', code: 'connection_failed') if e.cause.is_a?(SocketError)
 
         raise Error.new("Atlas URL was rejected: #{e.message}", code: 'invalid_url')
-      rescue *Photos::ConnectionErrors::RETRYABLE => e
+      rescue Net::WriteTimeout, *Photos::ConnectionErrors::RETRYABLE => e
         raise Unavailable.new("Atlas connection failed: #{e.class}", code: 'connection_failed')
       end
 

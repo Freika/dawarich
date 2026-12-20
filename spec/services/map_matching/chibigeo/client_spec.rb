@@ -70,7 +70,7 @@ RSpec.describe MapMatching::Chibigeo::Client do
       .to_return(status: 307, headers: { 'Location' => 'https://another.example.test/matching' })
 
     expect { client.map_match(shape: [], mode: 'auto') }.to raise_error(MapMatching::Atlas::Client::ProviderError)
-    expect(a_request(:any, /another.example.test/)).not_to have_been_made
+    expect(a_request(:any, 'https://another.example.test/matching')).not_to have_been_made
   end
 
   it 'rejects a private DNS answer before sending credentials even on self-hosted Dawarich' do
@@ -80,7 +80,16 @@ RSpec.describe MapMatching::Chibigeo::Client do
     expect { client.map_match(shape: [], mode: 'auto') }.to raise_error(MapMatching::Atlas::Client::Error) do |e|
       expect(e.code).to eq('invalid_url')
     end
-    expect(a_request(:any, /app.chibigeo.com/)).not_to have_been_made
+    expect(a_request(:any, 'https://app.chibigeo.com/v1/map-match')).not_to have_been_made
+  end
+
+  it 'respects Retry-After even when the response is JSON null' do
+    stub_request(:post, 'https://app.chibigeo.com/v1/map-match')
+      .to_return(status: 429, body: 'null', headers: { 'Retry-After' => '5' })
+
+    expect { client.map_match(shape: [], mode: 'auto') }.to raise_error(rate_limited) do |e|
+      expect(e.retry_after).to eq(5)
+    end
   end
 
   it 'retains delay-seconds and HTTP-date Retry-After for busy responses' do

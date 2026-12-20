@@ -10,9 +10,11 @@ class Tracks::MapMatchJob < ApplicationJob
   def perform(track_id, digest, backfill: false)
     track = Track.find_by(id: track_id)
     return unless current?(track, digest)
+
+    @provider = ::MapMatching::Provider.current
     return release_claim(track, digest) unless processing_allowed?(track)
 
-    input = ::MapMatching::Input.new(track)
+    input = ::MapMatching::Input.new(track, provider:)
     return release_claim(track, digest) unless ::MapMatching::Fingerprint.call(input) == digest
 
     # Each historical chunk has exactly one reserved request. Avoid a second
@@ -27,15 +29,15 @@ class Tracks::MapMatchJob < ApplicationJob
       checkpoint(track, digest, processor)
       retry_job(wait: e.retry_after.presence || polynomial_wait)
     else
-      self.class.publish_failure(track_id, digest, e, attempt: executions)
+      self.class.publish_failure(track_id, digest, e, attempt: executions, provider_name: provider.name)
     end
   rescue ::MapMatching::Atlas::Client::Error => e
     raise if e.transient?
 
-    self.class.publish_failure(track_id, digest, e, attempt: executions)
+    self.class.publish_failure(track_id, digest, e, attempt: executions, provider_name: provider.name)
   end
 
-  def self.publish_failure(track_id, digest, error, attempt:)
+  def self.publish_failure(track_id, digest, error, attempt:, provider_name:)
     track = Track.find_by(id: track_id)
     return unless track
 
@@ -53,7 +55,7 @@ class Tracks::MapMatchJob < ApplicationJob
           map_matching_data: {
             schema_version: ::MapMatching::Processor::SCHEMA_VERSION,
             policy_version: ::MapMatching::QualityPolicy::VERSION,
-            provider: { name: ::MapMatching::Provider.name },
+            provider: { name: provider_name },
             segments: [],
             error: { code:, status:, attempt:, message: code }.compact
           },
@@ -71,8 +73,10 @@ class Tracks::MapMatchJob < ApplicationJob
 
   private
 
+  attr_reader :provider
+
   def processing_allowed?(track)
-    ::MapMatching::Provider.enabled? && ::MapMatching::Provider.processing_allowed?(track.user)
+    provider.enabled? && ::MapMatching::Provider.processing_allowed?(track.user)
   end
 
   def release_claim(track, digest)
@@ -89,13 +93,13 @@ class Tracks::MapMatchJob < ApplicationJob
   # The pending claim binds these results to the input, provider and policy.
   # Publishing a result or replacing the claim discards the temporary geometry.
   def completed_portions(track)
-    return [] unless ::MapMatching::Provider.name == 'chibigeo'
+    return [] unless provider.name == 'chibigeo'
 
     Array(track.map_matching_data['completed_portions']).map(&:deep_symbolize_keys)
   end
 
   def checkpoint(track, digest, processor)
-    return unless ::MapMatching::Provider.name == 'chibigeo' && processor&.outcomes.present?
+    return unless provider.name == 'chibigeo' && processor&.outcomes.present?
 
     track.with_lock do
       next unless current?(track, digest)

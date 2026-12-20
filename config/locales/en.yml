@@ -46,7 +46,7 @@ en:
           original_label: "Original path"
           matched_label: "Matched path"
           example_caption: "Switch between the recorded path and the path along roads."
-          provider_privacy: "Sends GPS points, times and accuracy to your chosen service."
+          provider_privacy: "The selected service receives GPS coordinates, timestamps, accuracy and travel mode, including points inside privacy zones."
           test: "Test connection"
           testing: "Testing…"
           test_hint: "ChibiGeo: a successful test uses one request."
@@ -94,7 +94,7 @@ en:
         map_matching_provider_invalid: "Choose Atlas, ChibiGeo or Valhalla."
         map_matching_api_key_required: "Set a ChibiGeo API key before enabling map matching."
         atlas_url_required: "Set an Atlas URL before enabling map matching."
-        valhalla_url_required: "Set an Valhalla URL before enabling map matching."
+        valhalla_url_required: "Set a Valhalla URL before enabling map matching."
       test_geocoding:
         not_configured: "No geocoding provider is configured. Save a provider first."
         success: "Your provider resolved the test coordinates to %{place}."

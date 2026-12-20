@@ -46,7 +46,7 @@ pl:
           original_label: "Oryginalna ścieżka"
           matched_label: "Dopasowana ścieżka"
           example_caption: "Oryginał zachowuje zapisany kształt. Dopasowana ścieżka podąża pobliską siecią i zawsze może wrócić do oryginału."
-          provider_privacy: "Wybrana usługa otrzyma współrzędne GPS, czas i dokładność."
+          provider_privacy: "Wybrana usługa otrzyma współrzędne GPS, czas, dokładność i sposób przemieszczania się również dla punktów w strefach prywatności."
           test_hint: "Udany test ChibiGeo zużywa jedno zapytanie."
           test: "Testuj połączenie"
           testing: "Testowanie…"

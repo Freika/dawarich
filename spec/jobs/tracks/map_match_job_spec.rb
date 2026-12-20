@@ -44,6 +44,25 @@ RSpec.describe Tracks::MapMatchJob do
     expect(request).to have_been_requested.once
   end
 
+  it 'uses the verified destination even when settings change after the digest check' do
+    allow(DawarichSettings).to receive_messages(map_matching_provider: 'valhalla', valhalla_url: 'http://router.test')
+    stub_host_addresses('router.test', '10.0.0.5')
+    stub_request(:get, 'http://router.test/status').to_return(body: { version: '3.6.1' }.to_json)
+    request = stub_request(:post, 'http://router.test/trace_attributes').to_return(body: {
+      shape: '_ajccB_{zpX_pR_pR', matched_points: [{ type: 'matched' }, { type: 'matched' }]
+    }.to_json)
+    digest = MapMatching::Fingerprint.call(MapMatching::Input.new(track))
+    track.update!(map_matching_input_digest: digest)
+    allow(MapMatching::Fingerprint).to receive(:call).and_wrap_original do |original, input|
+      original.call(input).tap { allow(DawarichSettings).to receive(:map_matching_provider).and_return('atlas') }
+    end
+
+    described_class.perform_now(track.id, digest)
+
+    expect(request).to have_been_requested.once
+    expect(track.reload.map_matching_data.dig('provider', 'name')).to eq('valhalla')
+  end
+
   it 'runs ChibiGeo through the normal job with no Atlas URL and preserves recorded geometry' do
     allow(DawarichSettings).to receive_messages(map_matching_provider: 'chibigeo',
                                                 map_matching_api_key: 'job-matching-key', atlas_url: nil)

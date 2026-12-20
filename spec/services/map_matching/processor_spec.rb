@@ -3,6 +3,10 @@
 require 'rails_helper'
 
 RSpec.describe MapMatching::Processor do
+  def matching_input(portions)
+    instance_double(MapMatching::Input, provider: MapMatching::Provider.current, eligible?: true, portions:)
+  end
+
   let(:client) { instance_double(MapMatching::Atlas::Client) }
   let(:points) do
     [
@@ -29,7 +33,7 @@ RSpec.describe MapMatching::Processor do
   end
 
   it 'publishes a fully matched composite when every portion is accepted' do
-    input = instance_double(MapMatching::Input, eligible?: true, portions: [walking])
+    input = matching_input([walking])
     response = atlas_result(
       geometry: {
         'type' => 'LineString',
@@ -48,7 +52,7 @@ RSpec.describe MapMatching::Processor do
   end
 
   it 'preserves unsupported portions and reports a partial result' do
-    input = instance_double(MapMatching::Input, eligible?: true, portions: [walking, train])
+    input = matching_input([walking, train])
     response = atlas_result(
       geometry: {
         'type' => 'MultiLineString',
@@ -69,7 +73,7 @@ RSpec.describe MapMatching::Processor do
   end
 
   it 'falls back and rejects when Atlas returns a terminal input error' do
-    input = instance_double(MapMatching::Input, eligible?: true, portions: [walking])
+    input = matching_input([walking])
     allow(client).to receive(:map_match).and_raise(
       MapMatching::Atlas::Client::InvalidRequest.new('bad input', code: 'invalid_input', status: 422)
     )
@@ -84,8 +88,7 @@ RSpec.describe MapMatching::Processor do
   it 'splits a long portion with one shared point, preserving rejected chunks and resuming by chunk' do
     stub_const('MapMatching::Chunks::MAX_POINTS', 3)
     samples = 5.times.map { |i| points.first.with(id: i, lon: 13.4 + i * 0.001, timestamp: 100 + i) }
-    input = instance_double(MapMatching::Input, eligible?: true,
-                            portions: [walking.with(points: samples, end_index: 4)])
+    input = matching_input([walking.with(points: samples, end_index: 4)])
     first = atlas_result(geometry: { 'type' => 'LineString', 'coordinates' => samples.first(3).map(&:coordinates) },
                          stats: { 'matched' => 3 })
     second = atlas_result(geometry: { 'type' => 'LineString', 'coordinates' => samples.last(3).map(&:coordinates) },
@@ -105,8 +108,7 @@ RSpec.describe MapMatching::Processor do
 
   it 'splits long journeys by distance even when the point count is low' do
     samples = 4.times.map { |i| points.first.with(lon: 13.4 + i, timestamp: 100 + i * 300) }
-    input = instance_double(MapMatching::Input, eligible?: true,
-                            portions: [walking.with(points: samples, end_index: 3)])
+    input = matching_input([walking.with(points: samples, end_index: 3)])
     allow(client).to receive(:map_match) do |shape:, **|
       atlas_result(geometry: { 'type' => 'LineString', 'coordinates' => shape.map { |p| p.values_at(:lon, :lat) } },
                    stats: { 'matched' => shape.size })
@@ -118,7 +120,7 @@ RSpec.describe MapMatching::Processor do
   it 'keeps the original between two fixes too far apart for a single request' do
     samples = points + [points.last.with(lon: 18.0, timestamp: 120)]
     portion = walking.with(points: samples, end_index: 2)
-    input = instance_double(MapMatching::Input, eligible?: true, portions: [portion])
+    input = matching_input([portion])
     allow(client).to receive(:map_match).and_return(
       atlas_result(geometry: { 'type' => 'LineString', 'coordinates' => points.map(&:coordinates) },
                    stats: { 'matched' => 2 })
@@ -130,7 +132,7 @@ RSpec.describe MapMatching::Processor do
   end
 
   describe 'metrics' do
-    let(:input) { instance_double(MapMatching::Input, eligible?: true, portions: [walking]) }
+    let(:input) { matching_input([walking]) }
     let(:metrics) { Yabeda.dawarich_map_matching }
 
     before do

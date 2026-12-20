@@ -14,7 +14,7 @@ module Admin
       'locationiq' => %i[locationiq_api_key],
       'rate_limit' => %i[reverse_geocoding_rps],
       'points' => %i[store_geodata],
-      'map_matching' => %i[map_matching_provider map_matching_api_key atlas_url valhalla_url map_matching_enabled],
+      'map_matching' => InstanceSettings::MapMatchingInput::KEYS,
       'imports' => %i[import_max_file_size_mb kml_max_file_size_mb]
     }.freeze
 

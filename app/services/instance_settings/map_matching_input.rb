@@ -4,11 +4,14 @@ require 'uri'
 
 module InstanceSettings
   class MapMatchingInput
+    KEYS = %i[map_matching_provider map_matching_api_key atlas_url valhalla_url map_matching_enabled].freeze
+
     attr_reader :values, :errors
 
     def initialize(values)
       @values = values.dup
       @errors = []
+      return unless values.keys.intersect?(KEYS)
 
       %i[atlas_url valhalla_url].each { |key| normalize_url(key) }
       validate_provider

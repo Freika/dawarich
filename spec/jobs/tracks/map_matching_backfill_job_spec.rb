@@ -48,6 +48,15 @@ RSpec.describe Tracks::MapMatchingBackfillJob do
     expect(track.reload).to be_map_matching_status_failed
   end
 
+  it 'ends the history attempt when the trace upload times out' do
+    track = recorded
+    request = stub_request(:post, endpoint).to_raise(Net::WriteTimeout)
+    perform_enqueued_jobs { described_class.perform_now(user.id, 'chibigeo', 1) }
+    expect(request).to have_been_requested.once
+    expect(track.reload).to be_map_matching_status_failed
+    expect(track.map_matching_data.dig('error', 'code')).to eq('connection_failed')
+  end
+
   it 'does not allocate another track if a scan is redelivered' do
     recorded
     recorded(start: 300)

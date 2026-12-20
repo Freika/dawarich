@@ -46,7 +46,7 @@ ca:
           original_label: "Traçat original"
           matched_label: "Traçat ajustat"
           example_caption: "L'original conserva la forma enregistrada. L'ajustat segueix la xarxa propera i sempre pot tornar a l'original."
-          provider_privacy: "El servei triat rep les coordenades GPS, les marques de temps i la precisió."
+          provider_privacy: "El servei triat rep les coordenades GPS, les marques de temps, la precisió i el mode de transport, també per als punts dins de les zones de privadesa."
           test_hint: "Una prova correcta a ChibiGeo consumeix una sol·licitud."
           test: "Prova la connexió"
           testing: "S'està provant…"

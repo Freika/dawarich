@@ -32,9 +32,10 @@ module MapMatching
       include_directions: false
     }.freeze
 
-    attr_reader :track, :points, :portions, :segment_fingerprint
+    attr_reader :provider, :track, :points, :portions, :segment_fingerprint
 
-    def initialize(track)
+    def initialize(track, provider: Provider.current)
+      @provider = provider
       @track = track
       @points = load_points
       segments = ordered_segments
@@ -50,7 +51,7 @@ module MapMatching
       {
         points: points.map(&:atlas_shape),
         segments: segment_fingerprint,
-        provider: Provider.destination,
+        provider: provider.destination,
         policy_version: QualityPolicy::VERSION,
         request: REQUEST_PROFILE
       }

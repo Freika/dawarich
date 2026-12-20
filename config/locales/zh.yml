@@ -48,7 +48,7 @@ zh:
           original_label: "原始路径"
           matched_label: "匹配路径"
           example_caption: "原始路径保留记录形状。匹配路径沿附近的可通行网络绘制，并可随时回退到原始路径。"
-          provider_privacy: "会将 GPS 坐标、时间和精度发送给所选服务。"
+          provider_privacy: "所选服务会收到 GPS 坐标、时间戳、定位精度和出行方式，包括隐私区域内的定位点。"
           test_hint: "成功测试 ChibiGeo 会消耗一次请求。"
           test: "测试连接"
           testing: "正在测试…"
