@@ -77,6 +77,22 @@ RSpec.describe Achievements::RegionSilhouettes do
     end
   end
 
+  describe 'subdivision artwork' do
+    it 'draws a detailed Berlin without updating the geometry used to award visits' do
+      data = JSON.parse(File.read(Rails.root.join('lib/assets/admin1_world.geojson')))
+      berlin = data['features'].find { |f| f.dig('properties', 'iso_3166_2') == 'DE-BE' }
+      geom = ApplicationRecord.connection.quote(berlin.fetch('geometry').to_json)
+      polygon = ApplicationRecord.connection.select_value("SELECT ST_AsText(ST_Multi(ST_GeomFromGeoJSON(#{geom})))")
+      region = create(:region, code: 'DE-BE', geom: polygon)
+      original = region.geom.as_text
+
+      shape = described_class.new(level: :subdivision, codes: ['DE-BE']).call.fetch('DE-BE')
+
+      expect(shape[:path].scan(/-?\d+\.\d+/).size).to be > 150
+      expect(region.reload.geom.as_text).to eq(original)
+    end
+  end
+
   describe 'caching' do
     before { create(:region, code: 'DE-BY', geom: bavaria) }
 
