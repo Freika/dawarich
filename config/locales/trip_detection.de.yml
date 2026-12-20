@@ -1,5 +1,11 @@
 de:
   trip_detection:
+    merge:
+      title: "Reisen zusammenführen"
+      hint: "Wähle mindestens zwei aufeinanderfolgende Reisen. Hier stehen nur unbearbeitete, nicht geteilte automatische Reisen ohne Notizen. Der erste Name bleibt erhalten und die Zeit dazwischen zählt mit."
+      confirm: "Ausgewählte Reisen durch eine bearbeitete Reise ersetzen? Das lässt sich nicht rückgängig machen."
+      success: "Reisen zusammengeführt. Route und Entfernung werden neu berechnet."
+      invalid: "Zusammenführen fehlgeschlagen. Wähle aufeinanderfolgende Reisen ohne andere Reisen dazwischen und versuche es erneut."
     # A Detected Trip's name: places (a city or up to three countries), then the month.
     name: "%{places}, %{month}"
     list_separator: ", "

@@ -1,5 +1,11 @@
 fr:
   trip_detection:
+    merge:
+      title: "Fusionner les voyages"
+      hint: "Choisissez au moins deux voyages consécutifs. Seuls les voyages automatiques sans modification, note ni partage sont affichés. Le nom du premier voyage sera conservé et les intervalles seront inclus."
+      confirm: "Remplacer les voyages sélectionnés par un seul voyage modifié ? Cette action est irréversible."
+      success: "Voyages fusionnés. Le trajet et la distance sont en cours de recalcul."
+      invalid: "Fusion impossible. Choisissez des voyages consécutifs sans autre voyage entre eux et réessayez."
     # A Detected Trip's name: places (a city or up to three countries), then the month.
     name: "%{places}, %{month}"
     list_separator: ", "

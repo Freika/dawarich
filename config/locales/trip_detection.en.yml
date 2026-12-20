@@ -1,5 +1,11 @@
 en:
   trip_detection:
+    merge:
+      title: "Merge trips"
+      hint: "Choose two or more consecutive trips. Only unedited, unshared automatic trips without notes are listed. The merged trip keeps the earliest name and includes the time between trips."
+      confirm: "Replace the selected trips with one edited trip? This cannot be undone."
+      success: "Trips merged. Route and distance are being recalculated."
+      invalid: "Could not merge. Choose consecutive trips with no other trip in between and try again."
     # A Detected Trip's name: places (a city or up to three countries), then the month.
     name: "%{places}, %{month}"
     list_separator: ", "

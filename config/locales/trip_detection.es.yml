@@ -1,5 +1,11 @@
 es:
   trip_detection:
+    merge:
+      title: "Unir viajes"
+      hint: "Elige dos o más viajes consecutivos. Solo se muestran viajes automáticos sin cambios, notas ni enlaces compartidos. Se conservará el nombre del primero y se incluirán los intervalos."
+      confirm: "¿Sustituir los viajes seleccionados por un único viaje editado? No se puede deshacer."
+      success: "Viajes unidos. Se están recalculando la ruta y la distancia."
+      invalid: "No se pudieron unir. Elige viajes consecutivos sin otros viajes entre ellos e inténtalo de nuevo."
     # A Detected Trip's name: places (a city or up to three countries), then the month.
     name: "%{places}, %{month}"
     list_separator: ", "

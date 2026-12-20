@@ -1,5 +1,11 @@
 pl:
   trip_detection:
+    merge:
+      title: "Połącz podróże"
+      hint: "Wybierz co najmniej dwie kolejne podróże. Widać tylko automatyczne podróże bez zmian, notatek i udostępnień. Zachowana zostanie nazwa pierwszej podróży, a przerwy zostaną uwzględnione."
+      confirm: "Zastąpić wybrane podróże jedną edytowaną podróżą? Tej czynności nie można cofnąć."
+      success: "Połączono podróże. Trwa ponowne obliczanie trasy i odległości."
+      invalid: "Nie udało się połączyć. Wybierz kolejne podróże bez innych podróży pomiędzy nimi i spróbuj ponownie."
     # A Detected Trip's name: places (a city or up to three countries), then the month.
     name: "%{places}, %{month}"
     list_separator: ", "

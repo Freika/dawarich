@@ -1,5 +1,11 @@
 ca:
   trip_detection:
+    merge:
+      title: "Uneix viatges"
+      hint: "Tria dos o més viatges consecutius. Només es mostren viatges automàtics sense canvis, notes ni enllaços compartits. Es conservarà el nom del primer i s’inclouran els intervals."
+      confirm: "Vols substituir els viatges seleccionats per un sol viatge editat? No es pot desfer."
+      success: "Viatges units. Es recalculen la ruta i la distància."
+      invalid: "No s’han pogut unir. Tria viatges consecutius sense altres viatges entremig i torna-ho a provar."
     # A Detected Trip's name: places (a city or up to three countries), then the month.
     name: "%{places}, %{month}"
     list_separator: ", "
