@@ -77,7 +77,7 @@ class Tracks::TimeChunkProcessorJob < ApplicationJob
     user.points
         .not_anomaly
         .where('points.import_id IS NULL OR points.import_id NOT IN (?)', reserved.select(:id))
-        .select(:id, :timestamp, :lonlat, :source_id, :tracker_id, :track_id, :motion_data)
+        .select(:id, :timestamp, :lonlat, :source_id, :tracker_id, :track_id, :motion_data, :velocity)
         .where(timestamp: chunk_data[:buffer_start_timestamp]..chunk_data[:buffer_end_timestamp])
         .order(:timestamp)
         .preload(:source)

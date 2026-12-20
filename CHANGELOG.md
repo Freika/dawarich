@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 
 - When immediate geocoding is enabled, address lookups start as soon as an import finishes. Imports and nightly lookups now run in small batches and skip points without a time or coordinates.
+- Tracks keep slow walks recorded every three minutes and continuous walks through a small area when GPS speed and direction confirm movement. A background job recovers missing points from the past 12 months. For earlier dates, rebuild tracks in Settings → Data processing (#4003, #4034).
 - Showing the API key and QR code no longer fails with a 422 error during password confirmation or provider sign-in (#4150).
 - Deleting an import refreshes the affected months even after their last points disappear, without scheduling duplicate monthly calculations during the same sweep.
 
