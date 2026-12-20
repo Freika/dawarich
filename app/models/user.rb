@@ -45,6 +45,7 @@ class User < ApplicationRecord
   has_many :service_settings, dependent: :destroy
   has_many :trips, dependent: :destroy
   has_many :trip_sources, dependent: :destroy
+  has_many :place_duplicate_dismissals, dependent: :delete_all
   has_many :trip_detection_dismissals, dependent: :delete_all
   has_many :tracks, dependent: :destroy
   has_many :flights, dependent: :destroy

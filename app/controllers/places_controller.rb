@@ -15,7 +15,9 @@ class PlacesController < ApplicationController
   def index
     @tags = current_user.tags.ordered
     if params[:view] == 'duplicates'
-      @clusters = Places::PossibleDuplicates.new(user: current_user).call
+      groups = Places::PossibleDuplicates.new(user: current_user).call
+      @dismissals = current_user.place_duplicate_dismissals.pluck(:group_key, :id).to_h
+      @hidden_clusters, @clusters = groups.partition { |group| @dismissals.key?(group.key) }
     else
       @places = Places::ListQuery.new(user: current_user, params:).call
                                  .includes(:tags).page(params[:page]).per(20).load
