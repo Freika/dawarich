@@ -6,8 +6,9 @@ class Tracks::BackfillScheduler
 
   POP_RANGE_SCRIPT = <<~LUA
     local bounds = redis.call('ZRANGE', KEYS[1], 0, -1)
-    redis.call('DEL', KEYS[1], KEYS[2])
-    return bounds
+    local ids = redis.call('SMEMBERS', KEYS[3])
+    redis.call('DEL', KEYS[1], KEYS[2], KEYS[3])
+    return {bounds, ids}
   LUA
 
   def initialize(user_id, timestamps)
@@ -15,7 +16,7 @@ class Tracks::BackfillScheduler
     @timestamps = timestamps.compact
   end
 
-  def call
+  def call(incoming_ids: [])
     return if @timestamps.empty?
 
     earliest = @timestamps.min
@@ -23,26 +24,28 @@ class Tracks::BackfillScheduler
 
     redis_pool.with do |redis|
       latest = @timestamps.max
-      redis.zadd(range_key, earliest, earliest.to_s, latest, latest.to_s)
-      redis.expire(range_key, REDIS_KEY_TTL.to_i)
-
-      if redis.set(schedule_key, 1, nx: true, ex: REDIS_KEY_TTL.to_i)
-        Tracks::BackfillGenerationJob.set(wait: DEBOUNCE_DELAY).perform_later(@user_id)
-      else
-        redis.expire(schedule_key, REDIS_KEY_TTL.to_i)
-      end
+      scheduled = redis.multi do |batch|
+        batch.set(schedule_key, 1, nx: true, ex: REDIS_KEY_TTL.to_i)
+        batch.expire(schedule_key, REDIS_KEY_TTL.to_i)
+        batch.zadd(range_key, earliest, earliest.to_s, latest, latest.to_s)
+        batch.expire(range_key, REDIS_KEY_TTL.to_i)
+        incoming_ids.each_slice(1000) { |ids| batch.sadd(arrivals_key, *ids) }
+        batch.expire(arrivals_key, REDIS_KEY_TTL.to_i)
+      end.first
+      Tracks::BackfillGenerationJob.set(wait: DEBOUNCE_DELAY).perform_later(@user_id) if scheduled
     end
   end
 
-  def self.pop_range(user_id)
-    new(user_id, []).pop_range
+  def self.pop_range(user_id, &)
+    new(user_id, []).pop_range(&)
   end
 
   def pop_range
     redis_pool.with do |redis|
-      bounds = redis.call('EVAL', POP_RANGE_SCRIPT, 2, range_key, schedule_key)
+      bounds, ids = redis.call('EVAL', POP_RANGE_SCRIPT, 3, range_key, schedule_key, arrivals_key)
       return nil if bounds.blank?
 
+      yield ids.map!(&:to_i) if block_given?
       [bounds.first.to_i, bounds.last.to_i]
     end
   end
@@ -51,6 +54,10 @@ class Tracks::BackfillScheduler
 
   def realtime_window_start
     Tracks::IncrementalGenerator::LOOKBACK_HOURS.hours.ago.to_i
+  end
+
+  def arrivals_key
+    "#{range_key}:arrivals"
   end
 
   def range_key

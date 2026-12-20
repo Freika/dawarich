@@ -29,8 +29,9 @@ class Tracks::IncrementalGenerator
     @user = user
   end
 
-  def call
+  def call(incoming_ids: [])
     Tracks::PerUserLock.with_user_lock(user.id) do
+      protected_ids = user.shared_links.active.track.pluck(:resource_id).to_set
       segments = fetch_untracked_segments
 
       segments.each do |segment|
@@ -42,11 +43,11 @@ class Tracks::IncrementalGenerator
           tracker_id: segment[:tracker_id]
         )
 
-        merge_with_recent_track(track) if track
+        merge_with_recent_track(track, protected_ids) if track
       end
 
-      Tracks::HandoffSplitter.new(user).call
-      Tracks::BoundaryDetector.new(user).resolve_cross_chunk_tracks
+      Tracks::HandoffSplitter.new(user).call(protected_ids:)
+      Tracks::BoundaryDetector.new(user, incoming_ids:).resolve_cross_chunk_tracks
     end
   end
 
@@ -81,9 +82,9 @@ class Tracks::IncrementalGenerator
     @stop_radius_meters ||= Tracks::StationaryStops.radius_for(user)
   end
 
-  def merge_with_recent_track(new_track)
+  def merge_with_recent_track(new_track, protected_ids)
     if Tracks::StationaryStops.departure?(new_track, stop_thresholds, stop_radius_meters)
-      return end_preceding_track_at_arrival(new_track)
+      return end_preceding_track_at_arrival(new_track, protected_ids)
     end
 
     # Find a track that ended shortly before this one started
@@ -97,19 +98,21 @@ class Tracks::IncrementalGenerator
                     .first
 
     return unless preceding
+    return if protected_ids.include?(preceding.id)
     return if Tracks::HandoffSplitter.handoff_between?(user, new_track.tracker_id, preceding.end_at,
                                                        new_track.start_at)
 
     Tracks::Merger.new(preceding, new_track).call
   end
 
-  def end_preceding_track_at_arrival(departure_track)
+  def end_preceding_track_at_arrival(departure_track, protected_ids)
     arrival_track = user.tracks
                         .where(tracker_id: departure_track.tracker_id)
                         .where('end_at < ?', departure_track.start_at)
                         .order(end_at: :desc)
                         .first
     return unless arrival_track
+    return if protected_ids.include?(arrival_track.id)
 
     dwell_ids = Tracks::StationaryStops.dwell_tail_point_ids(arrival_track, stop_thresholds,
                                                              stop_radius_meters)

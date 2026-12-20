@@ -8,7 +8,7 @@ RSpec.describe Tracks::ThrottledBackfillJob, type: :job do
   let(:user) { create(:user) }
 
   before do
-    Sidekiq.redis { |redis| redis.del(described_class.redis_key(user.id)) }
+    Sidekiq.redis { |redis| redis.del(described_class.redis_key(user.id), "track_walking_repair:user:#{user.id}") }
     ActiveJob::Base.queue_adapter.enqueued_jobs.clear
   end
 
@@ -119,6 +119,13 @@ RSpec.describe Tracks::ThrottledBackfillJob, type: :job do
       let!(:newest_point) { create(:point, user: user, timestamp: 1.day.ago.to_i) }
       let!(:below_floor_point) { create(:point, user: user, timestamp: 20.days.ago.to_i) }
       let(:floor) { 10.days.ago.to_i }
+
+      it 'starts one bounded repair when two migrations have queued the same user' do
+        described_class.perform_now(user.id, nil, floor)
+        described_class.perform_now(user.id, nil, floor + 1)
+
+        expect(described_class).to have_been_enqueued.once
+      end
 
       it 'generates no further back than the floor' do
         described_class.perform_now(user.id, nil, floor)

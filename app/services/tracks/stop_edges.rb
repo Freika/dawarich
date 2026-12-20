@@ -18,6 +18,7 @@ class Tracks::StopEdges
   # position noise around one place cancels out.
   WINDOW_SECONDS = 5 * 60
   MIN_WINDOW_SAMPLES = 3
+  WALKING_SPEED_MPS = (0.5..3.0)
   TRAVEL_METERS = 50
 
   def initialize(samples, breaks, radius_meters:, minimum_seconds:, route_gap_seconds:)
@@ -55,7 +56,13 @@ class Tracks::StopEdges
 
   def travel_stretches(first, last)
     earlier, later = window_means(first, last)
-    known = earlier.zip(later).map { |from, to| meters(from, to) > TRAVEL_METERS if from && to }
+    known = earlier.each_index.map do |offset|
+      next false if sparse_rest?(first + offset, first, last)
+
+      from = earlier[offset]
+      to = later[offset]
+      meters(from, to) > TRAVEL_METERS if from && to
+    end
     moving = known_nearby(known, first)
     moving.each_index.chunk_while { |offset, following| moving[offset] == moving[following] }
           .select { |offsets| moving[offsets.first] && travels?(offsets, earlier, later) }
@@ -94,15 +101,19 @@ class Tracks::StopEdges
     (first..last).map do |index|
       from += 1 while timestamp(index) - timestamp(from) > WINDOW_SECONDS
       to += 1 while to < last && timestamp(to + 1) - timestamp(index) <= WINDOW_SECONDS
-      [mean(from, index, MIN_WINDOW_SAMPLES), mean(index, to, MIN_WINDOW_SAMPLES)]
+      [mean(from, index), mean(index, to)]
     end.transpose
   end
 
   def untracked(stay, before, after)
     return (stay.first..stay.last) unless stay.center
 
-    arrival = journey?(stay, before, -1) ? arrival_index(stay) : stay.first - 1
-    departure = journey?(stay, after, 1) ? departure_index(stay) : stay.last
+    arriving = journey?(stay, before, -1)
+    leaving = journey?(stay, after, 1)
+    return [] if arriving && leaving && continuous_walk?(stay)
+
+    arrival = arriving ? arrival_index(stay) : stay.first - 1
+    departure = leaving ? departure_index(stay) : stay.last
 
     # On the timeline a minute is either travel or a visit, so a short stay keeps all its time
     # when the tracks would take half of it or leave less than a visit needs.
@@ -111,6 +122,35 @@ class Tracks::StopEdges
     return (stay.first..stay.last) if left < minimum_seconds || left * 2 <= total
 
     (arrival + 1..departure)
+  end
+
+  # A walk can loop inside the radius between two legs of a journey. Require
+  # both reported and observed walking pace throughout the stay. Alternating
+  # fixes on either side of a stationary phone also accumulate distance, but
+  # their two-step displacement collapses on each reversal.
+  def continuous_walk?(stay)
+    return false unless (stay.first..stay.last).all? { |i| WALKING_SPEED_MPS.cover?(samples[i][3].to_f) }
+
+    distance = 0.0
+    previous = nil
+    (stay.first...stay.last).each do |index|
+      seconds = timestamp(index + 1) - timestamp(index)
+      return false unless seconds.between?(1, 60)
+
+      step = distance_between(index, index + 1)
+      return false unless step && WALKING_SPEED_MPS.cover?(step / seconds)
+      return false if previous && distance_between(index - 1, index + 1) <= [previous, step].max
+
+      distance += step
+      previous = step
+    end
+    distance > radius_meters
+  end
+
+  def distance_between(first, last)
+    return unless samples[first][1] && samples[first][2]
+
+    meters(samples[first][1..], samples[last][1..])
   end
 
   # Whether the samples between the stay and the next one on that side lead away from it.
@@ -191,9 +231,20 @@ class Tracks::StopEdges
       meters(samples[other][1..], samples[index][1..]).to_f <= radius_meters
   end
 
-  def mean(first, last, minimum)
+  def sparse_rest?(index, first, last)
+    [index - 1, index + 1].any? do |other|
+      other.between?(first, last) &&
+        (timestamp(index) - timestamp(other)).abs.between?(WINDOW_SECONDS / 2, WINDOW_SECONDS) &&
+        distance_between(index, other)&.<=(TRAVEL_METERS)
+    end
+  end
+
+  def mean(first, last)
     count, lon, lat = sums[last + 1].zip(sums[first]).map { |upto, before| upto - before }
-    [lon / count, lat / count] if count >= minimum
+    # Two widely spaced reports can cover most of a window. The opposite window
+    # and the full-radius travel check still have to corroborate movement.
+    sparse = count == 2 && last == first + 1 && timestamp(last) - timestamp(first) >= WINDOW_SECONDS / 2
+    [lon / count, lat / count] if count >= MIN_WINDOW_SAMPLES || sparse
   end
 
   def sums
