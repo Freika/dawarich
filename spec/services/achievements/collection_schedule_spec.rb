@@ -41,4 +41,14 @@ RSpec.describe Achievements::CollectionSchedule do
 
     expect { described_class.call(user) }.to have_enqueued_job(Achievements::CollectionCheckJob)
   end
+
+  it 'logs the user id and the failure message when enqueueing fails' do
+    allow(Achievements::CollectionState).to receive(:for_user!).and_raise(StandardError, 'boom')
+    allow(Rails.logger).to receive(:error)
+
+    described_class.call(user)
+
+    expect(Rails.logger).to have_received(:error)
+      .with("Achievement collection enqueue failed for user_id=#{user.id}: StandardError: boom")
+  end
 end

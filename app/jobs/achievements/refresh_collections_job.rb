@@ -10,6 +10,10 @@ module Achievements
                                      'OR timezone_version IS DISTINCT FROM ?',
                                     Exploration::Geography.current&.id, LocationTimezone.version)
       dirty.includes(:user).find_each do |state|
+        # Soft-deleted users are hidden by User's default scope, so the
+        # association is nil until Users::DestroyJob removes the rows.
+        next if state.user.nil?
+
         CollectionSchedule.call(state.user)
       end
     end
