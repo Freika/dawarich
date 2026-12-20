@@ -46,6 +46,7 @@ class Import < ApplicationRecord
     unsupported: 5
   }, prefix: :additional_data_extraction
 
+  after_update_commit :enqueue_reverse_geocoding, if: -> { saved_change_to_status? && completed? }
   after_commit :enqueue_additional_data_extraction, on: :update,
                if: :should_enqueue_additional_data_extraction?
 
@@ -255,6 +256,15 @@ class Import < ApplicationRecord
 
       self.additional_data_extraction_status = :unsupported
     end
+  end
+
+  def enqueue_reverse_geocoding
+    return if skip_background_processing || user_data_archive?
+
+    Points::BackfillReverseGeocodingJob.perform_later(import_id: id)
+  rescue StandardError => e
+    # The nightly sweep will pick these points up even if Redis is unavailable.
+    ExceptionReporter.call(e, 'Could not schedule reverse geocoding for a completed import')
   end
 
   def should_enqueue_additional_data_extraction?

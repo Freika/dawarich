@@ -128,7 +128,7 @@ class Points::ResumeReverseGeocodingJob < ApplicationJob
   def queue_next_batch(config, after_id)
     rows = backlog.where('id > ?', after_id).order(:id).limit(BATCH_SIZE).pluck(:id, :user_id)
 
-    queue_lookups(rows.map(&:first))
+    ReverseGeocodingJob.enqueue_points(rows.map(&:first))
     rows.map(&:last).uniq.each { |user_id| Cache::InvalidateUserCaches.new(user_id).call }
 
     if rows.size == BATCH_SIZE
@@ -191,18 +191,6 @@ class Points::ResumeReverseGeocodingJob < ApplicationJob
 
   def forced_runs?
     Sidekiq.redis { |redis| redis.call('ZCARD', FORCED_RUNS_KEY) }.positive?
-  end
-
-  def queue_lookups(point_ids)
-    claimed = Point.claim_geocode_ids(point_ids)
-    return if claimed.empty?
-
-    begin
-      ActiveJob.perform_all_later(claimed.map { |id| ReverseGeocodingJob.new('Point', id, force: false) })
-    rescue StandardError
-      claimed.each { |id| ReverseGeocodingJob.release_geocode_claim('Point', id) }
-      raise
-    end
   end
 
   def backlog

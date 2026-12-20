@@ -15,6 +15,19 @@ class ReverseGeocodingJob < ApplicationJob
     release_geocode_claim(klass, id, force: options&.fetch('force', false))
   end
 
+  def self.enqueue_points(point_ids)
+    claimed = Point.claim_geocode_ids(point_ids)
+    return claimed if claimed.empty?
+
+    begin
+      ActiveJob.perform_all_later(claimed.map { |id| new('Point', id, force: false) })
+    rescue StandardError
+      claimed.each { |id| release_geocode_claim('Point', id) }
+      raise
+    end
+    claimed
+  end
+
   def perform(klass, id, force: false)
     model, fetcher = self.class.record_type(klass).map(&:constantize)
     record = model.find_by(id: id)
