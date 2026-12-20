@@ -10,11 +10,14 @@ class Points::BackfillReverseGeocodingJob < ApplicationJob
   BATCH_SIZE = 1_000
   RETRY_DELAY = 30.seconds
   LOCK_KEY = 'geocoding:backfill:dispatch'
+  LOCK_TTL = 60
   RELEASE_LOCK = <<~LUA
     if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end
   LUA
 
   def perform(import_id: nil, after_id: 0)
+    return if import_id && !DawarichSettings.store_geodata?
+
     config = Geocoding::Config.resolved_config
     return unless config.enabled?
     return Points::ResumeReverseGeocodingJob.schedule(config) if Geocoding::Cooldown.active?(config)
@@ -30,18 +33,23 @@ class Points::BackfillReverseGeocodingJob < ApplicationJob
   private
 
   def dispatch(config, import_id, after_id)
-    token = SecureRandom.uuid
-    acquired = Sidekiq.redis { |redis| redis.set(LOCK_KEY, token, nx: true, ex: 60) }
-    return after_id unless acquired
-
     limit = capacity(config)
     return after_id unless limit.positive?
 
     pending = Point.not_reverse_geocoded.complete.where('id > ?', after_id)
     pending = pending.where(import_id:) if import_id
-    users_by_point = pending.order(:id).limit(limit).pluck(:id, :user_id).to_h
-    return if users_by_point.empty?
+    rows = pending.order(:id).limit(limit).pluck(:id, :user_id)
+    return if rows.empty?
 
+    # Keep the query outside the lease. Other batches can fill the queue while it runs.
+    token = SecureRandom.uuid
+    acquired = Sidekiq.redis { |redis| redis.set(LOCK_KEY, token, nx: true, ex: LOCK_TTL) }
+    return after_id unless acquired
+
+    limit = [limit, capacity(config)].min
+    return after_id unless limit.positive?
+
+    users_by_point = rows.first(limit).to_h
     ids = users_by_point.keys
     claimed = ReverseGeocodingJob.enqueue_points(ids)
     users_by_point.values_at(*claimed).uniq.each { |user_id| Cache::InvalidateUserCaches.new(user_id).call }

@@ -87,6 +87,49 @@ RSpec.describe Points::BackfillReverseGeocodingJob, type: :job do
     Sidekiq.redis { |redis| redis.del(key) }
   end
 
+  it 'retries without claiming points if another dispatcher takes over during the scan' do
+    key = "test:geocode:#{SecureRandom.uuid}"
+    stub_const('Points::BackfillReverseGeocodingJob::LOCK_KEY', key)
+    allow(Point).to receive(:not_reverse_geocoded).and_wrap_original do |query|
+      Sidekiq.redis { |redis| redis.set(key, 'replacement', ex: 60) }
+      query.call
+    end
+
+    described_class.perform_now(import_id: import.id)
+
+    expect(ReverseGeocodingJob).not_to have_been_enqueued
+    expect(described_class).to have_been_enqueued.with(import_id: import.id, after_id: 0)
+    expect(Sidekiq.redis { |redis| redis.get(key) }).to eq('replacement')
+  ensure
+    Sidekiq.redis { |redis| redis.del(key) }
+  end
+
+  it 'uses the remaining capacity if a scan outlasts the lock TTL' do
+    key = "test:geocode:#{SecureRandom.uuid}"
+    stub_const('Points::BackfillReverseGeocodingJob::LOCK_KEY', key)
+    queue = double(size: 0)
+    allow(Sidekiq::Queue).to receive(:new).with('reverse_geocoding').and_return(queue)
+    allow(Point).to receive(:not_reverse_geocoded).and_wrap_original do |query|
+      Sidekiq.redis { |redis| redis.del(key) }
+      allow(queue).to receive(:size).and_return(999)
+      query.call
+    end
+
+    described_class.perform_now(import_id: import.id)
+
+    expect(ReverseGeocodingJob).to have_been_enqueued.once.with('Point', points.first.id, force: false)
+    expect(described_class).to have_been_enqueued.with(import_id: import.id, after_id: points.first.id)
+  end
+
+  it 'continues beyond a fully claimed batch' do
+    stub_const('Points::BackfillReverseGeocodingJob::BATCH_SIZE', 2)
+    Point.claim_geocode_ids(points.first(2).map(&:id))
+
+    perform_enqueued_jobs(only: described_class) { described_class.perform_later(import_id: import.id) }
+
+    expect(ReverseGeocodingJob).to have_been_enqueued.once.with('Point', points.last.id, force: false)
+  end
+
   it 'leaves a smaller queue on a rate-limited provider' do
     configure_instance_geocoding(reverse_geocoding_rps: 1)
     allow(Sidekiq::Queue).to receive(:new).with('reverse_geocoding').and_return(double(size: 29))

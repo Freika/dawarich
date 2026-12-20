@@ -260,6 +260,7 @@ class Import < ApplicationRecord
 
   def enqueue_reverse_geocoding
     return if skip_background_processing || user_data_archive?
+    return unless DawarichSettings.store_geodata?
 
     Points::BackfillReverseGeocodingJob.perform_later(import_id: id)
   rescue StandardError => e
