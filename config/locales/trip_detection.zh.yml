@@ -1,5 +1,11 @@
 zh:
   trip_detection:
+    merge:
+      title: "合并行程"
+      hint: "请选择至少两段连续行程。这里只列出未经编辑、没有笔记且未分享的自动行程。合并后将保留最早行程的名称，并包含行程之间的时间。"
+      confirm: "要将所选行程替换为一段已编辑的行程吗？此操作无法撤销。"
+      success: "行程已合并。正在重新计算路线和距离。"
+      invalid: "合并失败。请选择中间没有其他行程的连续行程，然后重试。"
     # A Detected Trip's name: places (a city or up to three countries), then the month.
     name: "%{places}，%{month}"
     list_separator: "、"

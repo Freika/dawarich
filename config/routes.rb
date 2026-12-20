@@ -180,6 +180,10 @@ Rails.application.routes.draw do
   resources :route_videos, only: %i[create destroy]
   resources :notes, only: %i[index new create edit update destroy]
   resources :trips do
+    collection do
+      get :merge, to: 'trips/merges#new'
+      post :merge, to: 'trips/merges#create'
+    end
     member do
       post :recalculate
       post :export
