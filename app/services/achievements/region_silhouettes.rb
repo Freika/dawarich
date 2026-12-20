@@ -10,7 +10,7 @@ module Achievements
     FRAGMENT_SHARE = 0.01
     FRAGMENT_REACH = 0.03
 
-    CACHE_VERSION = 7
+    CACHE_VERSION = 8
     CACHE_TTL = 1.week
 
     SOURCES = {
@@ -23,6 +23,7 @@ module Achievements
     # Do not use a generic "largest polygon" rule: it destroys archipelagos.
     # Country and subdivision codes never collide, so both levels share it.
     FRAMES = {
+      'GB' => [-9, 49, 2, 61],
       'FR' => [-6, 41, 10, 52],
       'PT' => [-10, 36, -6, 43],
       'NO' => [3, 57, 34, 72],
@@ -126,7 +127,16 @@ module Achievements
     end
 
     def sql(codes)
-      shapes_sql(source_sql(codes), "SELECT code, #{framed_geometry_sql} AS g0 FROM src")
+      # Older installs can store a territory and its mainland under one ISO code.
+      # Frame their combined outline once, before the result is keyed by code.
+      source = source_sql(codes)
+      if @level == :country
+        source = <<~SQL.squish
+          SELECT code, ST_CollectionExtract(ST_Collect(g0), 3) AS g0
+          FROM (#{source}) boundaries GROUP BY code
+        SQL
+      end
+      shapes_sql(source, "SELECT code, #{framed_geometry_sql} AS g0 FROM src")
     end
 
     def collection_sql(key)

@@ -130,6 +130,25 @@ RSpec.describe Achievements::RegionSilhouettes do
       end
     end
 
+    it 'frames the mainland even when an overseas territory has its own row with the same code' do
+      create(:country, iso_a2: 'FR', geom: multipolygon([-5, 43, 8, 51]))
+      create(:country, iso_a2: 'FR', geom: multipolygon([-54, 2, -51, 6]))
+
+      shape = described_class.new(level: :country, codes: ['FR']).call.fetch('FR')
+
+      expect(shape[:viewbox].split.map(&:to_f)).to eq([-5, -51, 13, 8])
+    end
+
+    it 'keeps Northern Ireland and Great Britain in frame without the bases on Cyprus' do
+      create(:country, iso_a2: 'GB', geom: multipolygon([-8, 54, -6, 55], [-5, 50, 1, 59]))
+      create(:country, iso_a2: 'GB', geom: multipolygon([32, 34, 33, 35]))
+
+      shape = described_class.new(level: :country, codes: ['GB']).call.fetch('GB')
+
+      expect(shape[:viewbox].split.map(&:to_f)).to eq([-8, -59, 9, 9])
+      expect(shape[:path].scan(/M/).size).to eq(2)
+    end
+
     it 'keeps both sides of an antimeridian country together without a world-wide bounding box' do
       create(:country, iso_a2: 'RU', geom: multipolygon([30, 50, 179, 70], [-180, 60, -170, 70]))
 
