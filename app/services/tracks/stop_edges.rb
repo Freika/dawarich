@@ -56,7 +56,13 @@ class Tracks::StopEdges
 
   def travel_stretches(first, last)
     earlier, later = window_means(first, last)
-    known = earlier.zip(later).map { |from, to| meters(from, to) > TRAVEL_METERS if from && to }
+    known = earlier.each_index.map do |offset|
+      next false if sparse_rest?(first + offset, first, last)
+
+      from = earlier[offset]
+      to = later[offset]
+      meters(from, to) > TRAVEL_METERS if from && to
+    end
     moving = known_nearby(known, first)
     moving.each_index.chunk_while { |offset, following| moving[offset] == moving[following] }
           .select { |offsets| moving[offsets.first] && travels?(offsets, earlier, later) }
@@ -225,11 +231,19 @@ class Tracks::StopEdges
       meters(samples[other][1..], samples[index][1..]).to_f <= radius_meters
   end
 
+  def sparse_rest?(index, first, last)
+    [index - 1, index + 1].any? do |other|
+      other.between?(first, last) &&
+        (timestamp(index) - timestamp(other)).abs.between?(WINDOW_SECONDS / 2, WINDOW_SECONDS) &&
+        distance_between(index, other)&.<=(TRAVEL_METERS)
+    end
+  end
+
   def mean(first, last)
     count, lon, lat = sums[last + 1].zip(sums[first]).map { |upto, before| upto - before }
     # Two widely spaced reports can cover most of a window. The opposite window
     # and the full-radius travel check still have to corroborate movement.
-    sparse = count == 2 && timestamp(last) - timestamp(first) >= WINDOW_SECONDS / 2
+    sparse = count == 2 && last == first + 1 && timestamp(last) - timestamp(first) >= WINDOW_SECONDS / 2
     [lon / count, lat / count] if count >= MIN_WINDOW_SAMPLES || sparse
   end
 

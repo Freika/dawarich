@@ -23,30 +23,49 @@
 class Tracks::RealtimeDebouncer
   DEBOUNCE_DELAY = 45.seconds
   REDIS_KEY_TTL = 2.minutes
+  # A busy queue can start the job after the debounce key is gone.
+  ARRIVALS_TTL = Tracks::IncrementalGenerator::LOOKBACK_HOURS.hours
 
   def initialize(user_id)
     @user_id = user_id
   end
 
-  def trigger
+  def trigger(incoming_ids: [])
     redis_pool.with do |redis|
       key = redis_key
-      # NX = only set if not exists, EX = expiry in seconds
-      if redis.set(key, 1, nx: true, ex: REDIS_KEY_TTL.to_i)
-        # First trigger - schedule the job
-        Tracks::RealtimeGenerationJob.set(wait: DEBOUNCE_DELAY).perform_later(@user_id)
-      else
-        # Subsequent trigger - extend TTL (sliding window)
-        redis.expire(key, REDIS_KEY_TTL.to_i)
-      end
+      scheduled = redis.multi do |batch|
+        batch.set(key, 1, nx: true, ex: REDIS_KEY_TTL.to_i)
+        batch.expire(key, REDIS_KEY_TTL.to_i)
+        hold(batch, incoming_ids)
+      end.first
+      Tracks::RealtimeGenerationJob.set(wait: DEBOUNCE_DELAY).perform_later(@user_id) if scheduled
     end
   end
 
+  # Arrivals that got no track yet wait here for the next run.
+  def keep(incoming_ids)
+    redis_pool.with { |redis| redis.multi { |batch| hold(batch, incoming_ids) } } if incoming_ids.any?
+  end
+
   def clear
-    redis_pool.with { |redis| redis.del(redis_key) }
+    redis_pool.with do |redis|
+      redis.multi do |batch|
+        batch.smembers(arrivals_key)
+        batch.del(redis_key, arrivals_key)
+      end.first.map!(&:to_i)
+    end
   end
 
   private
+
+  def hold(batch, incoming_ids)
+    incoming_ids.each_slice(1000) { |ids| batch.sadd(arrivals_key, *ids) }
+    batch.expire(arrivals_key, ARRIVALS_TTL.to_i)
+  end
+
+  def arrivals_key
+    "#{redis_key}:arrivals"
+  end
 
   def redis_key
     "track_realtime:user:#{@user_id}"

@@ -55,12 +55,23 @@ module Points
 
     def register_arrival(upserted)
       Points::AnomalyFilterJob.perform_later(user_id, timestamps.min, timestamps.max) if timestamps.any?
-      Tracks::RealtimeDebouncer.new(user_id).trigger
-      Tracks::BackfillScheduler.new(user_id, timestamps).call
+      recent, historical = track_arrivals(upserted)
+      Tracks::RealtimeDebouncer.new(user_id).trigger(incoming_ids: recent)
+      Tracks::BackfillScheduler.new(user_id, timestamps).call(incoming_ids: historical)
       Visits::RealtimeDebouncer.new(user_id).trigger
       Visits::BackfillScheduler.new(user_id, timestamps).call
       Points::LiveBroadcaster.new(user_id, upserted, usable_payloads).call
       GeofenceEvents::Evaluator.call(user_id:, rows: upserted, payloads: usable_payloads)
+    end
+
+    def track_arrivals(upserted)
+      return [[], []] unless SharedLink.active.track.exists?(user_id:)
+
+      cutoff = Tracks::IncrementalGenerator::LOOKBACK_HOURS.hours.ago.to_i
+      inserted = upserted.select { |row| row['xmax'].to_s == '0' }
+      inserted.partition { |row| row.fetch('timestamp').to_i >= cutoff }.map do |rows|
+        rows.pluck('id')
+      end
     end
 
     def bump_points_count(upserted)

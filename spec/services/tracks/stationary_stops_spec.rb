@@ -47,6 +47,15 @@ RSpec.describe Tracks::StationaryStops do
   describe '.break_indexes' do
     let(:threshold_seconds) { 10 * 60 }
 
+    it 'preserves a nine-minute rest between sparse walking legs even with position noise' do
+      [[0, 0, 0, 0], [-20, 20, -20, 20], [0, 30, 0, 30]].each do |rest|
+        meters = [-720, -600, -480, -360, -240, -120, *rest, 120, 240, 360, 480, 600, 720]
+        samples = meters.each_with_index.map { |east, index| sample(index * 3, east) }
+
+        expect(described_class.break_indexes(samples, [1800, 300], 300)).to include(7, 8)
+      end
+    end
+
     it 'keeps a short walk that leaves the radius between two stays out of the stop' do
       walk = [65, 130, 190, 130, 65]
       samples = (0..29).map { |minute| sample(minute, 0) } +

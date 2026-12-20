@@ -51,10 +51,13 @@ RSpec.describe Tracks::BackfillGenerationJob do
   end
 
   it 'reschedules the range for retry when enqueueing fails' do
-    Tracks::BackfillScheduler.new(user.id, [old_time.to_i]).call
+    Tracks::BackfillScheduler.new(user.id, [old_time.to_i]).call(incoming_ids: [42])
     allow(Tracks::ParallelGeneratorJob).to receive(:perform_later).and_raise(StandardError, 'boom')
 
     expect { described_class.perform_now(user.id) }.not_to raise_error
-    expect(Tracks::BackfillScheduler.pop_range(user.id)).to eq([old_time.to_i, old_time.to_i])
+    received = nil
+    range = Tracks::BackfillScheduler.pop_range(user.id) { |ids| received = ids }
+    expect(range).to eq([old_time.to_i, old_time.to_i])
+    expect(received).to eq([42])
   end
 end

@@ -37,6 +37,15 @@ lonlat: 'POINT(-74.009 40.7158)')
 
       let(:merger) { described_class.new(older_track, newer_track) }
 
+      it 'rejects a merge when a share became active after the tracks were selected' do
+        pending = merger
+        create(:shared_link, user:, resource_type: :track, resource_id: older_track.id)
+
+        expect(pending.call).to be(false)
+        expect(older_track.reload.point_ids).to match_array(older_points.map(&:id))
+        expect(newer_track.reload.point_ids).to match_array(newer_points.map(&:id))
+      end
+
       it 'returns true on success' do
         expect(merger.call).to be true
       end

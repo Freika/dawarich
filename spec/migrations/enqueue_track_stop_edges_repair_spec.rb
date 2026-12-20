@@ -28,19 +28,28 @@ RSpec.describe EnqueueTrackStopEdgesRepair do
   before { allow(DawarichSettings).to receive(:self_hosted?).and_return(true) }
 
   it 'gives the points next to a stop back to the tracks, also when rolled back and replayed' do
-    link = create(:shared_link, user:, resource_type: :track, resource_id: arrival.id)
-
     perform_enqueued_jobs do
       migration.migrate(:up)
       migration.migrate(:down)
       migration.migrate(:up)
     end
 
-    expect(feed[0..30].map { |point| point.reload.track_id }.uniq).to eq([arrival.id])
-    expect(feed[40..].map { |point| point.reload.track_id }.uniq.size).to eq(1)
-    expect(feed.last.track_id).not_to eq(arrival.id)
-    expect(link.reload.resource_id).to eq(arrival.id)
+    expect(feed[0..30].map { |point| point.reload.track_id }.uniq).to eq([feed.first.track_id])
+    expect(feed[40..].map { |point| point.reload.track_id }.uniq).to eq([feed.last.track_id])
+    expect([feed.first.track_id, feed.last.track_id]).to match_array(user.tracks.ids)
     expect(user.tracks.count).to eq(2)
+  end
+
+  it 'retains a shared route without extending the published section on an upgrade' do
+    link = create(:shared_link, user:, resource_type: :track, resource_id: arrival.id)
+    original = arrival.points.ids
+
+    perform_enqueued_jobs { migration.migrate(:up) }
+
+    expect(link.reload.resource_id).to eq(arrival.id)
+    expect(arrival.reload.points.ids).to match_array(original)
+    expect(feed[29].reload.track_id).to be_present
+    expect(feed[30].reload.track_id).not_to eq(arrival.id)
   end
 
   it 'joins the points given back even when a busy queue resolves the boundaries hours later' do

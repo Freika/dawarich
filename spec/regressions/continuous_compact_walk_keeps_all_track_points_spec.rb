@@ -2,14 +2,15 @@
 
 require 'rails_helper'
 
-RSpec.describe 'Continuous walking in a compact area keeps all track points' do
+RSpec.describe 'Continuous walking in a compact area keeps all track points', type: :request do
   include ActiveSupport::Testing::TimeHelpers
+  include ActiveJob::TestHelper
 
   let(:user) do
     create(:user, settings: { 'timezone' => 'UTC', 'minutes_between_routes' => 60,
                               'visit_min_duration_minutes' => 5, 'visit_radius_meters' => 100 })
   end
-  let(:start_timestamp) { Time.utc(2026, 11, 15, 12).to_i }
+  let(:start_timestamp) { 10.days.ago.beginning_of_day.to_i }
   let(:points) do
     # Made-up coordinates in the South Pacific. Every step is 30 m in 30 s:
     # five minutes approaching, twelve minutes walking around a 60 m square,
@@ -25,7 +26,7 @@ RSpec.describe 'Continuous walking in a compact area keeps all track points' do
       lat = -40 + north / 111_320.0
       create(:point, user: user, tracker_id: 'synthetic-compact-walk',
                      timestamp: start_timestamp + index * 30, lonlat: "POINT(#{lon} #{lat})",
-                     velocity: 1, accuracy: 5, anomaly: false)
+                     velocity: 1, accuracy: 5, anomaly: false, created_at: 10.days.ago)
     end
   end
 
@@ -73,5 +74,47 @@ RSpec.describe 'Continuous walking in a compact area keeps all track points' do
 
     expect(feed.first.reload.track_id).to be_present
     expect(feed.map { |point| point.reload.track_id }.uniq).to eq([feed.first.track_id])
+  end
+
+  it 'recovers the missing walk without publishing the private leg on the shared arrival' do
+    feed = points
+    arrival = track_over(feed[0..17])
+    arrival.update_columns(created_at: 9.days.ago)
+    user.points.where(id: feed[18..].map(&:id)).update_all(created_at: 6.days.ago)
+    track_over(feed[33..])
+    link = create(:shared_link, user:, resource_type: :track, resource_id: arrival.id, created_at: 8.days.ago)
+    get "/api/v1/shared/#{link.id}/points"
+    original = response.parsed_body
+    expect(original.size).to eq(18)
+    clear_enqueued_jobs
+
+    perform_enqueued_jobs { DataMigrations::ReattachUntrackedPointsJob.perform_now(include_trackless: true) }
+
+    expect(user.points.where(track_id: nil)).to be_empty
+    get "/api/v1/shared/#{link.id}/points"
+    expect(response.parsed_body).to eq(original)
+    expect(link.reload.resource_id).to eq(arrival.id)
+
+    Tracks::IncrementalGenerator.new(user).call
+    get "/api/v1/shared/#{link.id}/points"
+    expect(response.parsed_body).to eq(original)
+
+    perform_enqueued_jobs do
+      Points::Intake.call(user_id: user.id, payloads: [
+                            { timestamp: 3.days.ago.to_i, lonlat: 'POINT(-141 -40)', tracker_id: 'other' },
+                            { timestamp: 3.days.ago.to_i + 60, lonlat: 'POINT(-141.01 -40)', tracker_id: 'other' }
+                          ])
+    end
+    get "/api/v1/shared/#{link.id}/points"
+    expect(response.parsed_body).to eq(original)
+  end
+
+  def track_over(part)
+    coordinates = part.map { |point| "#{point.lon} #{point.lat}" }.join(', ')
+    track = create(:track, user:, tracker_id: part.first.tracker_id, original_path: "LINESTRING(#{coordinates})",
+                           start_at: Time.zone.at(part.first.timestamp), end_at: Time.zone.at(part.last.timestamp),
+                           created_at: 5.days.ago)
+    user.points.where(id: part.map(&:id)).update_all(track_id: track.id)
+    track
   end
 end
