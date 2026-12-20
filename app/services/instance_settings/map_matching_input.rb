@@ -11,7 +11,7 @@ module InstanceSettings
     def initialize(values)
       @values = values.dup
       @errors = []
-      return unless values.keys.intersect?(KEYS)
+      return unless values.keys.intersect?(KEYS) || editing_shared_connection?
 
       %i[atlas_url valhalla_url].each { |key| normalize_url(key) }
       @settings = Resolver.integrations(@values)
@@ -24,6 +24,11 @@ module InstanceSettings
     end
 
     private
+
+    def editing_shared_connection?
+      values.keys.intersect?(%i[photon_api_host photon_api_key photon_api_use_https]) &&
+        MapMatching::Provider.enabled?
+    end
 
     def normalize_url(key)
       return unless values.key?(key)

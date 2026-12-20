@@ -94,6 +94,7 @@ zh:
         pinned: "已拒绝：由 %{variables} 固定。"
         host_invalid: "主机必须是单纯的主机名，可附带端口或路径，不能包含空格。"
         language_invalid: "语言必须是两字母代码（如 en 或 nl）或 default。"
+        photon_key_needs_host: "请先填写 Photon 主机，再保存单独的 API 密钥。"
         chibigeo_key_required: "ChibiGeo 需要 API 密钥。免费的 Hobby 套餐每天包含 2,500 次查询——请在 chibigeo.com 获取密钥。"
         atlas_url_invalid: "Atlas URL 必须是完整的 HTTP 或 HTTPS URL，且不能包含凭据、查询参数或片段。"
         valhalla_url_invalid: "Valhalla URL 必须是完整的 HTTP 或 HTTPS URL，且不能包含凭据、查询参数或片段。"

@@ -85,10 +85,8 @@ class Tracks::GeojsonSerializer
     props[:mode_timeline] = mode_timeline_for(track)
 
     # Only include full segments when explicitly requested (lazy-loading optimization)
-    if include_segments
-      props[:segments] = segments_for(track)
-      props.merge!(map_matching_properties(track))
-    end
+    props[:segments] = segments_for(track) if include_segments
+    props.merge!(map_matching_properties(track)) if include_segments || geometry_variant == 'compare'
 
     props
   end

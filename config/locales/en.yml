@@ -92,6 +92,7 @@ en:
         pinned: "Refused: pinned by %{variables}."
         host_invalid: "The host must be a bare hostname with an optional port or path, with no spaces."
         language_invalid: "The language must be a two-letter code such as en or nl, or default."
+        photon_key_needs_host: "Enter the Photon host before saving a separate API key."
         chibigeo_key_required: "ChibiGeo needs an API key. The free Hobby plan includes 2,500 lookups per day — get your key at chibigeo.com."
         atlas_url_invalid: "Atlas URL must be a full HTTP or HTTPS URL without credentials, a query, or a fragment."
         valhalla_url_invalid: "Valhalla URL must be a full HTTP or HTTPS URL without credentials, a query, or a fragment."

@@ -18,7 +18,7 @@ module InstanceSettings
       normalize_language
       validate_language
       drop_previous_key
-      validate_chibigeo_key
+      validate_photon_credentials
     end
 
     def valid?
@@ -82,12 +82,21 @@ module InstanceSettings
       values[:photon_api_key] = nil
     end
 
-    def validate_chibigeo_key
-      return unless values.key?(:photon_api_host) || values.key?(:photon_api_key)
-      return unless Geocoding::Providers.chibigeo?('photon', photon_host)
+    def validate_photon_credentials
+      return unless values.keys.intersect?(%i[photon_api_host photon_api_key]) || clearing_shared_key?
 
-      key = Resolver.integrations(values).value(:photon_api_key)
-      errors << I18n.t('admin.settings.update.chibigeo_key_required') if key.blank?
+      settings = Resolver.integrations(values)
+      host = settings.value(:photon_api_host)
+      if host.blank? && values[:photon_api_key].present? && !Resolver.pinned?(:photon_api_key)
+        errors << I18n.t('admin.settings.update.photon_key_needs_host')
+      elsif Geocoding::Providers.chibigeo?('photon', host) && settings.value(:photon_api_key).blank?
+        errors << I18n.t('admin.settings.update.chibigeo_key_required')
+      end
+    end
+
+    def clearing_shared_key?
+      values.key?(:map_matching_api_key) && values[:map_matching_api_key].blank? &&
+        Resolver.get(:photon_api_key).inherited?
     end
 
     def photon_host

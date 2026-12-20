@@ -92,6 +92,7 @@ ru:
         pinned: 'Отклонено: закреплено через %{variables}.'
         host_invalid: Хост должен быть именем хоста без схемы, опционально с портом или путём, без пробелов.
         language_invalid: Язык должен быть двухбуквенным кодом, например en или nl, или default.
+        photon_key_needs_host: "Чтобы сохранить отдельный API-ключ, укажите хост Photon."
         chibigeo_key_required: ChibiGeo требует API-ключ. Бесплатный тариф Hobby включает 2 500 запросов в день — получите ключ на chibigeo.com.
         atlas_url_invalid: "Укажите полный HTTP- или HTTPS-адрес Atlas без учётных данных, параметров и фрагмента."
         valhalla_url_invalid: "Укажите полный HTTP- или HTTPS-адрес Valhalla без учётных данных, параметров и фрагмента."

@@ -230,13 +230,15 @@ RSpec.describe 'Privacy zone masking on map read endpoints', type: :request do
       allow(DawarichSettings).to receive(:map_matching_enabled?).and_return(true)
       allow(Flipper).to receive(:enabled?).with(:map_matching_shadow_mode).and_return(false)
 
-      get "/api/v1/tracks/#{track.id}", params: masked(geometry: 'compare'), headers: headers
-
-      properties = json['features'].first['properties']
-      %w[original_geometry matched_geometry].each do |key|
-        geometry = properties.fetch(key)
-        expect(geometry['coordinates'].size).to eq(2)
-        expect(vertices(geometry).map { |lon, lat| distance_to_zone(lon, lat) }.min).to be >= zone_radius
+      ['/api/v1/tracks', "/api/v1/tracks/#{track.id}"].each do |url|
+        get url, params: masked(geometry: 'compare'), headers: headers
+        properties = json['features'].first['properties']
+        expect(properties).not_to have_key('segments') if url == '/api/v1/tracks'
+        %w[original_geometry matched_geometry].each do |key|
+          geometry = properties.fetch(key)
+          expect(geometry['coordinates'].size).to eq(2)
+          expect(vertices(geometry).map { |lon, lat| distance_to_zone(lon, lat) }.min).to be >= zone_radius
+        end
       end
     end
 

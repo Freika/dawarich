@@ -92,6 +92,7 @@ ca:
         pinned: "Rebutjat: fixat per %{variables}."
         host_invalid: "L'amfitrió ha de ser un nom simple, amb un port o un camí opcionals i sense espais."
         language_invalid: "L'idioma ha de ser un codi de dues lletres, com ara en o nl, o bé default."
+        photon_key_needs_host: "Indica el servidor Photon abans de desar una clau d’API independent."
         chibigeo_key_required: "ChibiGeo necessita una clau d'API. El pla gratuït Hobby inclou 2.500 cerques al dia; obtén la teva clau a chibigeo.com."
         atlas_url_invalid: "La URL d'Atlas ha de ser una URL HTTP o HTTPS completa, sense credencials, consulta ni fragment."
         valhalla_url_invalid: "La URL de Valhalla ha de ser una URL HTTP o HTTPS completa, sense credencials, consulta ni fragment."

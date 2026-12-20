@@ -92,6 +92,7 @@ es:
         pinned: "Rechazado: fijado por %{variables}."
         host_invalid: "El host debe ser un nombre de host sin más, con un puerto o una ruta opcionales y sin espacios."
         language_invalid: "El idioma debe ser un código de dos letras, como en o nl, o default."
+        photon_key_needs_host: "Indica el servidor Photon antes de guardar una clave de API independiente."
         chibigeo_key_required: "ChibiGeo necesita una clave de API. El plan gratuito Hobby incluye 2.500 consultas al día; obtén tu clave en chibigeo.com."
         atlas_url_invalid: "La URL de Atlas debe ser una URL HTTP o HTTPS completa, sin credenciales, consulta ni fragmento."
         valhalla_url_invalid: "La URL de Valhalla debe ser una URL HTTP o HTTPS completa, sin credenciales, consulta ni fragmento."

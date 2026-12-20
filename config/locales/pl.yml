@@ -92,6 +92,7 @@ pl:
         pinned: "Odrzucono: ustalone przez %{variables}."
         host_invalid: "Host musi być samą nazwą hosta z opcjonalnym portem lub ścieżką, bez spacji."
         language_invalid: "Język musi być dwuliterowym kodem, np. en lub nl, albo default."
+        photon_key_needs_host: "Podaj host Photon, aby zapisać osobny klucz API."
         chibigeo_key_required: "ChibiGeo wymaga klucza API. Darmowy plan Hobby obejmuje 2500 zapytań dziennie — odbierz swój klucz na chibigeo.com."
         atlas_url_invalid: "Adres URL Atlas musi być pełnym adresem HTTP lub HTTPS bez danych logowania, zapytania ani fragmentu."
         valhalla_url_invalid: "Adres URL Valhalla musi być pełnym adresem HTTP lub HTTPS bez danych logowania, zapytania ani fragmentu."

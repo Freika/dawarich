@@ -93,6 +93,7 @@ fr:
         pinned: "Refusé : fixé par %{variables}."
         host_invalid: "L'hôte doit être un simple nom d'hôte, avec un port ou un chemin facultatif, sans espaces."
         language_invalid: "La langue doit être un code à deux lettres, comme en ou nl, ou default."
+        photon_key_needs_host: "Indiquez l’hôte Photon avant d’enregistrer une clé API distincte."
         chibigeo_key_required: "ChibiGeo nécessite une clé d'API. Le forfait gratuit Hobby inclut 2 500 requêtes par jour : obtenez votre clé sur chibigeo.com."
         atlas_url_invalid: "L'URL d'Atlas doit être une URL HTTP ou HTTPS complète, sans identifiants, requête ni fragment."
         valhalla_url_invalid: "L'URL de Valhalla doit être une URL HTTP ou HTTPS complète, sans identifiants, requête ni fragment."
