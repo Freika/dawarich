@@ -1559,6 +1559,9 @@ es:
       select_place: "Seleccionar %{name}"
       no_results: "Ningún lugar coincide con estos filtros."
       duplicates_description: "Los lugares cuyos radios de visita se solapan se agrupan aquí. Revisa cada grupo y elige el lugar que deseas conservar. No se fusiona nada automáticamente."
+      hide_group: "Ocultar grupo"
+      hidden_groups: "Grupos ocultos"
+      restore_group: "Restaurar"
       no_duplicates: "No se encontraron posibles duplicados."
       cluster: "Grupo %{number}"
       distance_reference: "Distancias desde el lugar recomendado: %{name}"
@@ -1727,6 +1730,9 @@ es:
         rebuild_year: "Año"
         all_years: "Todos los años"
         find_trips: "Buscar viajes en mi historial"
+        trip_detection: "Detección de viajes"
+        trip_detection_max_days: "Tiempo máximo fuera de casa (días)"
+        trip_duration_hint: "Se omiten las ausencias más largas. El límite predeterminado es de %{default_days} días. Si la detección está activa, cambiar el límite puede modificar o eliminar viajes detectados que no hayas editado."
         find_trips_hint: "Busca en todo tu historial viajes con noche fuera de casa. También se ejecuta cada noche y después de cada importación."
         find_trips_off: "Activa primero «Encontrar viajes automáticamente» en General."
         these_settings_control_how_the_app_groups_your_gps_points: Estos ajustes controlan cómo el app agrupa tus puntos GPS en visitas a lugares.
@@ -2027,6 +2033,10 @@ es:
       index:
         user_registration: Registro de usuario
         allow_new_users_to_register_via_email_and_password: Permitir a los nuevos usuarios registrarse con correo electrónico y contraseña
+        invite_user: "Invitar a un usuario"
+        invite_hint: "Crea una cuenta y comparte un enlace para que el usuario elija su contraseña. No se enviará ningún correo."
+        create_invite: "Crear enlace de invitación"
+        invite_instructions: "Copia ahora el enlace y compártelo en privado con el nuevo usuario. Es de un solo uso y caduca en %{hours} horas."
         add_new_user: Agregar nuevo usuario
         search_by_email: Buscar por correo electrónico...
         search: Buscar

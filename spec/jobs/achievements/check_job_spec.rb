@@ -58,10 +58,12 @@ RSpec.describe Achievements::CheckJob do
   end
 
   it 'skips users who turned achievements off and releases the debounce lock' do
+    described_class.schedule(user.id, oldest_timestamp: 123)
+    expect(Sidekiq.redis { |redis| redis.exists(described_class.lock_key(user.id)) }).to eq(1)
+    expect(described_class.pending_timestamps(user.id)).to eq([123])
+
     user.update!(settings: { 'achievements_enabled' => false })
     allow(Achievements::RegionSetChecker).to receive(:new)
-    described_class.schedule(user.id, oldest_timestamp: 123)
-
     described_class.perform_now(user.id)
 
     expect(Achievements::RegionSetChecker).not_to have_received(:new)

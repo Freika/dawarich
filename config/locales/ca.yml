@@ -1509,6 +1509,9 @@ ca:
       select_place: "Seleccionar %{name}"
       no_results: "Cap lloc coincideix amb aquests filtres."
       duplicates_description: "Els llocs amb radis de visita que se superposen s’agrupen aquí. Revisa cada grup i tria el lloc que vols conservar. No es fusiona res automàticament."
+      hide_group: "Amaga el grup"
+      hidden_groups: "Grups amagats"
+      restore_group: "Restaura"
       no_duplicates: "No s’han trobat possibles duplicats."
       cluster: "Grup %{number}"
       distance_reference: "Distàncies des del lloc recomanat: %{name}"
@@ -1724,6 +1727,9 @@ ca:
         rebuild_year: "Any"
         all_years: "Tots els anys"
         find_trips: "Cerca viatges al meu historial"
+        trip_detection: "Detecció de viatges"
+        trip_detection_max_days: "Temps màxim fora de casa (dies)"
+        trip_duration_hint: "S’ometen les absències més llargues. El límit per defecte és de %{default_days} dies. Si la detecció està activa, canviar el límit pot modificar o eliminar viatges detectats que no hagis editat."
         find_trips_hint: "Cerca a tot el teu historial viatges amb nit fora de casa. També s'executa cada nit i després de cada importació."
         find_trips_off: "Activa primer «Troba viatges automàticament» a General."
         these_settings_control_how_the_app_groups_your_gps_points: Aquesta configuració controla com l'app agrupa els teus punts GPS en visites a llocs.
@@ -2024,6 +2030,10 @@ ca:
       index:
         user_registration: Registre d'usuaris
         allow_new_users_to_register_via_email_and_password: Permet que els usuaris nous es registrin amb correu electrònic i contrasenya
+        invite_user: "Convida un usuari"
+        invite_hint: "Crea un compte i comparteix un enllaç perquè l’usuari triï la contrasenya. No s’enviarà cap correu."
+        create_invite: "Crea un enllaç d’invitació"
+        invite_instructions: "Copia ara l’enllaç i comparteix-lo en privat amb el nou usuari. És d’un sol ús i caduca al cap de %{hours} hores."
         add_new_user: Afegeix un usuari nou
         search_by_email: Cerca per correu electrònic...
         search: Cerca

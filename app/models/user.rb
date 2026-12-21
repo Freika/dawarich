@@ -45,6 +45,7 @@ class User < ApplicationRecord
   has_many :service_settings, dependent: :destroy
   has_many :trips, dependent: :destroy
   has_many :trip_sources, dependent: :destroy
+  has_many :place_duplicate_dismissals, dependent: :delete_all
   has_many :trip_detection_dismissals, dependent: :delete_all
   has_many :tracks, dependent: :destroy
   has_many :flights, dependent: :destroy
@@ -85,6 +86,12 @@ class User < ApplicationRecord
   attribute :points_count, :integer, default: 0
 
   scope :active_or_trial, -> { where(status: %i[active trial]) }
+
+  # Mirror SafeSettings.feature_enabled? before bulk jobs load users or scan their data.
+  scope :with_feature, lambda { |feature|
+    where("COALESCE(users.settings ->> ?, '') NOT IN (?)", "#{feature}_enabled",
+          ActiveModel::Type::Boolean::FALSE_VALUES.map(&:to_s).uniq)
+  }
 
   enum :status, { inactive: 0, active: 1, trial: 2, pending_payment: 3 }
   # prefix: :sub_source — the `none` value would otherwise generate a

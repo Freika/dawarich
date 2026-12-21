@@ -17,11 +17,12 @@ class Tracks::BoundaryDetector
 
   ADJACENCY_QUERY_BATCH_SIZE = 25
 
-  attr_reader :user, :orphan_range, :created_since
+  attr_reader :user, :orphan_range, :created_since, :incoming_ids
 
   # created_since: a generation on a busy queue can have built its first tracks hours ago.
-  def initialize(user, orphan_range: nil, created_since: 1.hour.ago)
+  def initialize(user, orphan_range: nil, created_since: 1.hour.ago, incoming_ids: [])
     @user = user
+    @incoming_ids = incoming_ids.to_set
     @orphan_range = orphan_range
     @created_since = created_since
   end
@@ -38,7 +39,10 @@ class Tracks::BoundaryDetector
   end
 
   def reabsorb_orphan_points
-    recent = untracked_points_in_lookback? ? user.tracks.where('end_at >= ?', ORPHAN_REABSORPTION_LOOKBACK.ago) : []
+    recent = []
+    if incoming_ids.any? || untracked_points_in_lookback?
+      recent = user.tracks.where('end_at >= ?', ORPHAN_REABSORPTION_LOOKBACK.ago)
+    end
 
     (recent.to_a + tracks_spanning_orphans_in_range).uniq(&:id).sum { |track| absorb_orphans_into(track) }
   end
@@ -80,6 +84,7 @@ class Tracks::BoundaryDetector
 
     track.with_lock(requires_new: true) do
       points = user.points.where(id: orphan_ids, track_id: nil).order(:id).lock.to_a
+      points.select! { |point| incoming_ids.include?(point.id) } if track.shared_links.active.exists?
       next 0 if points.empty?
 
       Tracks::TrackExtender.new(user, track).extend_with(points)
@@ -110,12 +115,13 @@ class Tracks::BoundaryDetector
   end
 
   def orphan_point_ids_for(track)
+    cutoff = ORPHAN_REABSORPTION_FRESHNESS_BUFFER.ago
     Point.where(user_id: user.id)
          .where('COALESCE(tracker_id, ?) = COALESCE(?, ?)', '', track.tracker_id, '')
          .where(track_id: nil)
          .where('anomaly IS NOT TRUE')
          .where(timestamp: track.start_at.to_i..track.end_at.to_i)
-         .where(created_at: ...ORPHAN_REABSORPTION_FRESHNESS_BUFFER.ago)
+         .where('points.created_at < ? OR points.id IN (?)', cutoff, incoming_ids.to_a)
          .where('ST_DWithin(points.lonlat::geography, (SELECT original_path FROM tracks WHERE id = ?)::geography, ?)',
                 track.id, SAME_TRACKER_MAX_GAP_METERS)
          .pluck(:id)
@@ -368,6 +374,17 @@ class Tracks::BoundaryDetector
     false
   end
 
+  def includes_private_history?(keeper, others, points)
+    shared_ids = user.shared_links.active.track.where(resource_id: [keeper, *others].map(&:id)).pluck(:resource_id).uniq
+    return false if shared_ids.empty?
+    return true if shared_ids.size > 1
+
+    shared_id = shared_ids.first
+    return true if points.any? { |point| point.track_id != shared_id && !incoming_ids.include?(point.id) }
+
+    keeper.id != shared_id && keeper.points.where.not(id: incoming_ids.to_a).exists?
+  end
+
   def track_to_keep(track_group)
     track_group.select { |track| track.shared_links.exists? }
                .max_by { |track| track.end_at - track.start_at }
@@ -380,16 +397,19 @@ class Tracks::BoundaryDetector
   # are, so the keeper cannot collide with an other's range on the unique index.
   # update_all bumps lock_version, so the keeper is locked and reloaded after.
   def extend_kept_track(keeper, others)
-    keeper.transaction(requires_new: true) do
+    merged = keeper.transaction(requires_new: true) do
       Track.where(id: [keeper, *others].map(&:id)).update_all(updated_at: Time.current)
       keeper.lock!
       points = Point.where(track_id: others.map(&:id)).order(:id).lock.to_a
+      raise ActiveRecord::Rollback if includes_private_history?(keeper, others, points)
+
       SharedLink.where(resource_type: SharedLink.resource_types[:track], resource_id: others.map(&:id))
                 .update_all(resource_id: keeper.id)
       others.each { |track| track.reload.destroy }
       Tracks::TrackExtender.new(user, keeper).extend_with(points)
+      true
     end
-    true
+    !!merged
   rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid, ActiveRecord::StaleObjectError,
          ActiveRecord::RecordNotFound => e
     Rails.logger.warn(

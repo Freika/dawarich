@@ -1,5 +1,11 @@
 de:
   trip_detection:
+    merge:
+      title: "Reisen zusammenführen"
+      hint: "Wähle mindestens zwei aufeinanderfolgende Reisen. Hier stehen nur unbearbeitete, nicht geteilte automatische Reisen ohne Notizen. Der erste Name bleibt erhalten und die Zeit dazwischen zählt mit."
+      confirm: "Ausgewählte Reisen durch eine bearbeitete Reise ersetzen? Das lässt sich nicht rückgängig machen."
+      success: "Reisen zusammengeführt. Route und Entfernung werden neu berechnet."
+      invalid: "Zusammenführen fehlgeschlagen. Wähle aufeinanderfolgende Reisen ohne andere Reisen dazwischen und versuche es erneut."
     # A Detected Trip's name: places (a city or up to three countries), then the month.
     name: "%{places}, %{month}"
     list_separator: ", "
@@ -60,7 +66,7 @@ de:
       # A Place carries a tag named Home, which does not make it a Home.
       tagged_home: "„%{place}“ hat den Tag „%{tag}“, aber ein Tag legt dein Zuhause nicht fest. Klicke daneben auf „Hier wohne ich“."
       tagged_home_link: "Orte mit dem Tag „%{tag}“ anzeigen"
-      long_absence: "Dawarich hat eine Zeit von mehr als %{days} Tagen außerhalb deines Zuhauses übersprungen. Wenn du damals woanders gewohnt hast, füge dieses frühere Zuhause hinzu."
+      long_absence: "Dawarich hat eine Abwesenheit übersprungen, die länger als %{duration} dauerte. Wenn du damals woanders gewohnt hast, füge dieses frühere Zuhause hinzu."
       add_home: "Zuhause auf der Seite „Orte“ hinzufügen"
       # On the Places list while there is no Home; the second is a link to the new Place form.
       pick_home: "Klicke in der Liste neben deinem Zuhause auf „Hier wohne ich“."

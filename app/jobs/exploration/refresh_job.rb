@@ -6,7 +6,7 @@ class Exploration::RefreshJob < ApplicationJob
   def perform
     Exploration::State.activated.where('revision <> published_revision OR snapshot_id IS NULL').find_each do |state|
       user = User.find_by(id: state.user_id)
-      Exploration::Schedule.call(user) if user
+      Exploration::Schedule.call(user) if user && Exploration::Schedule.background_refresh?(user)
     end
     dataset = Exploration::Geography.current
     return unless dataset
@@ -15,7 +15,7 @@ class Exploration::RefreshJob < ApplicationJob
                          .where(id: Exploration::State.activated.select(:snapshot_id))
                          .find_each do |snapshot|
                            user = User.find_by(id: snapshot.user_id)
-                           Exploration::Schedule.call(user) if user
+                           Exploration::Schedule.call(user) if user && Exploration::Schedule.background_refresh?(user)
                          end
   end
 end

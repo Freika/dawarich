@@ -15,20 +15,28 @@ module Achievements
     PENDING_TTL = 3.days
 
     def self.schedule(user_id, oldest_timestamp: nil)
-      defer(user_id, oldest_timestamp: oldest_timestamp)
+      return unless User.with_feature(:achievements).exists?(user_id)
+
+      oldest_timestamp = yield if block_given?
+      remember(user_id, oldest_timestamp) if oldest_timestamp
       newly_scheduled = Sidekiq.redis { |redis| redis.set(lock_key(user_id), 1, nx: true, ex: LOCK_TTL.to_i) }
 
       set(wait: DEBOUNCE_DELAY).perform_later(user_id) if newly_scheduled
     end
 
     def self.defer(user_id, oldest_timestamp:)
-      return unless oldest_timestamp
+      return unless oldest_timestamp && User.with_feature(:achievements).exists?(user_id)
 
+      remember(user_id, oldest_timestamp)
+    end
+
+    def self.remember(user_id, oldest_timestamp)
       Sidekiq.redis do |redis|
         redis.zadd(pending_key(user_id), oldest_timestamp.to_i, "#{oldest_timestamp.to_i}:#{SecureRandom.hex(4)}")
         redis.expire(pending_key(user_id), PENDING_TTL.to_i)
       end
     end
+    private_class_method :remember
 
     def self.pending_members(user_id)
       Sidekiq.redis { |redis| redis.zrange(pending_key(user_id), 0, -1) }

@@ -25,8 +25,13 @@
 
   <div class="flex flex-col lg:flex-row w-full my-10 space-x-4">
     <div class="overflow-x-auto w-10/12 mx-auto">
-      <div class="flex items-center justify-between mb-4">
-        <button class="btn" onclick="create_user.showModal()"><%= t('.add_new_user') %></button>
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex flex-wrap gap-2">
+          <button class="btn" onclick="create_user.showModal()"><%= t('.add_new_user') %></button>
+          <% if email_password_login_enabled? %>
+            <button class="btn btn-primary" onclick="invite_user.showModal()"><%= t('.invite_user') %></button>
+          <% end %>
+        </div>
         <%= form_with url: settings_users_path, method: :get, data: { turbo: false }, class: 'flex gap-2' do %>
           <input type="text" name="search" value="<%= params[:search] %>" placeholder="<%= t('.search_by_email') %>" class="input input-bordered input-sm w-64" />
           <button type="submit" class="btn btn-sm btn-ghost"><%= t('.search') %></button>
@@ -102,6 +107,23 @@
     </div>
   </div>
 </div>
+
+<% if email_password_login_enabled? %>
+  <dialog id="invite_user" class="modal" aria-labelledby="invite-title">
+    <div class="modal-box">
+      <h3 id="invite-title" class="text-lg font-medium"><%= t('.invite_user') %></h3>
+      <p class="my-3 text-sm"><%= t('.invite_hint') %></p>
+      <%= form_with scope: :user, url: invite_settings_users_path, data: { turbo: false } do |f| %>
+        <%= f.label :email, t('.email'), for: 'invite-email' %>
+        <%= f.email_field :email, id: 'invite-email', required: true, autocomplete: 'off', class: 'input input-bordered w-full' %>
+        <div class="modal-action">
+          <button type="button" class="btn" onclick="invite_user.close()"><%= t('.cancel') %></button>
+          <%= f.submit t('.create_invite'), class: 'btn btn-primary' %>
+        </div>
+      <% end %>
+    </div>
+  </dialog>
+<% end %>
 
 <dialog id="create_user" class="modal">
   <div class="modal-box">

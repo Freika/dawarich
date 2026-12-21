@@ -191,6 +191,7 @@ class Users::Destroy
 
   def cleanup_user_cache(user_id)
     cache_keys = [
+      Cache::UserKeys.achievement_observations(user_id),
       Cache::UserKeys.countries_visited(user_id),
       Cache::UserKeys.cities_visited(user_id),
       Cache::UserKeys.years_tracked(user_id),

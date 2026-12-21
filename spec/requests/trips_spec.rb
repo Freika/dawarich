@@ -97,7 +97,7 @@ RSpec.describe '/trips', type: :request do
 
     describe 'Trip Detection hints' do
       def long_absence_hint(days = 90)
-        I18n.t('trip_detection.hints.long_absence', days:)
+        I18n.t('trip_detection.hints.long_absence', duration: I18n.t('trips.trip.day_count', count: days))
       end
 
       it 'asks for a Home when detection is on and there is none' do
@@ -175,9 +175,17 @@ RSpec.describe '/trips', type: :request do
         expect(response.body).to include(long_absence_hint)
       end
 
-      it 'names the longest trip from the detection policy in the long-absence hint' do
-        stub_const('Trips::Detection::Policy::MAX_TRIP_DURATION', 60.days)
-        user.update!(settings: user.settings.merge('trip_detection_long_absence' => true))
+      it 'uses the singular unit when the limit is one day' do
+        user.update!(settings: user.settings.merge('trip_detection_max_days' => 1,
+                                                   'trip_detection_long_absence' => true))
+        get trips_path
+        hint = Nokogiri::HTML(response.body).css('[data-testid="trip-detection-hint"]').text
+        expect(hint).to match(/1 day\b/)
+      end
+
+      it 'shows the personal limit in the long-absence hint' do
+        user.update!(settings: user.settings.merge('trip_detection_max_days' => 60,
+                                                   'trip_detection_long_absence' => true))
         get trips_path
         expect(response.body).to include(long_absence_hint(60))
         expect(long_absence_hint(60)).to include('60')

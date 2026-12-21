@@ -90,6 +90,7 @@ Rails.application.routes.draw do
       collection do
         get 'export'
         post 'import'
+        post 'invite'
         patch 'update_registration_settings'
       end
     end
@@ -163,6 +164,7 @@ Rails.application.routes.draw do
     end
   end
   resources :areas, only: %i[create update]
+  resources :place_duplicate_dismissals, only: %i[create destroy], controller: 'places/duplicate_dismissals'
   resources :places, only: %i[index show new edit destroy create update] do
     member do
       patch :confirm
@@ -182,6 +184,10 @@ Rails.application.routes.draw do
   resources :route_videos, only: %i[create destroy]
   resources :notes, only: %i[index new create edit update destroy]
   resources :trips do
+    collection do
+      get :merge, to: 'trips/merges#new'
+      post :merge, to: 'trips/merges#create'
+    end
     member do
       post :recalculate
       post :export

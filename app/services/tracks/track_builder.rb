@@ -162,6 +162,9 @@ module Tracks::TrackBuilder
       raise original_error
     end
 
+    existing.lock!
+    return if existing.shared_links.active.exists?
+
     # Constrain reassignment to the winner's time window so we don't attach
     # points outside the existing track's start_at..end_at — the winner's
     # path/distance were computed from its own point set, and stretching it

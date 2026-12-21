@@ -46,6 +46,8 @@ class Tracks::ThrottledBackfillJob < ApplicationJob
     user = User.find_by(id: user_id)
     return release_key(user_id) unless user
 
+    return if floor_timestamp && !cursor_timestamp && !claim_repair(user_id)
+
     cursor = cursor_timestamp || Time.current.to_i
     slice_end = user.points.where(timestamp: floor_timestamp...cursor).maximum(:timestamp)
     return complete(user_id) if slice_end.nil?
@@ -66,6 +68,13 @@ class Tracks::ThrottledBackfillJob < ApplicationJob
   end
 
   private
+
+  def claim_repair(user_id)
+    key = "track_walking_repair:user:#{user_id}"
+    Sidekiq.redis do |redis|
+      redis.set(key, job_id, nx: true, ex: DEDUP_KEY_TTL.to_i) || redis.get(key) == job_id
+    end
+  end
 
   def complete(user_id)
     Rails.logger.info("Tracks::ThrottledBackfillJob: backfill complete for user #{user_id}")

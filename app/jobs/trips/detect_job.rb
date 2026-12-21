@@ -22,6 +22,8 @@ class Trips::DetectJob < ApplicationJob
   LOCK_TTL = 1.hour
 
   def self.schedule(user_id)
+    return unless User.with_feature(:trip_detection).exists?(user_id)
+
     newly_scheduled = Sidekiq.redis { |redis| redis.set(schedule_key(user_id), 1, nx: true, ex: LOCK_TTL.to_i) }
     return unless newly_scheduled
 

@@ -77,6 +77,22 @@ RSpec.describe Achievements::RegionSilhouettes do
     end
   end
 
+  describe 'subdivision artwork' do
+    it 'draws a detailed Berlin without updating the geometry used to award visits' do
+      data = JSON.parse(File.read(Rails.root.join('lib/assets/admin1_world.geojson')))
+      berlin = data['features'].find { |f| f.dig('properties', 'iso_3166_2') == 'DE-BE' }
+      geom = ApplicationRecord.connection.quote(berlin.fetch('geometry').to_json)
+      polygon = ApplicationRecord.connection.select_value("SELECT ST_AsText(ST_Multi(ST_GeomFromGeoJSON(#{geom})))")
+      region = create(:region, code: 'DE-BE', geom: polygon)
+      original = region.geom.as_text
+
+      shape = described_class.new(level: :subdivision, codes: ['DE-BE']).call.fetch('DE-BE')
+
+      expect(shape[:path].scan(/-?\d+\.\d+/).size).to be > 150
+      expect(region.reload.geom.as_text).to eq(original)
+    end
+  end
+
   describe 'caching' do
     before { create(:region, code: 'DE-BY', geom: bavaria) }
 
@@ -128,6 +144,25 @@ RSpec.describe Achievements::RegionSilhouettes do
           expect(record.reload.geom.as_text).to eq(original)
         end
       end
+    end
+
+    it 'frames the mainland even when an overseas territory has its own row with the same code' do
+      create(:country, iso_a2: 'FR', geom: multipolygon([-5, 43, 8, 51]))
+      create(:country, iso_a2: 'FR', geom: multipolygon([-54, 2, -51, 6]))
+
+      shape = described_class.new(level: :country, codes: ['FR']).call.fetch('FR')
+
+      expect(shape[:viewbox].split.map(&:to_f)).to eq([-5, -51, 13, 8])
+    end
+
+    it 'keeps Northern Ireland and Great Britain in frame without the bases on Cyprus' do
+      create(:country, iso_a2: 'GB', geom: multipolygon([-8, 54, -6, 55], [-5, 50, 1, 59]))
+      create(:country, iso_a2: 'GB', geom: multipolygon([32, 34, 33, 35]))
+
+      shape = described_class.new(level: :country, codes: ['GB']).call.fetch('GB')
+
+      expect(shape[:viewbox].split.map(&:to_f)).to eq([-8, -59, 9, 9])
+      expect(shape[:path].scan(/M/).size).to eq(2)
     end
 
     it 'keeps both sides of an antimeridian country together without a world-wide bounding box' do

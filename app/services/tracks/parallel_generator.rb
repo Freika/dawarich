@@ -12,7 +12,7 @@ class Tracks::ParallelGenerator
   # compete with Tracks::RealtimeGenerationJob. Housekeeping callers that are
   # rebuilding whole histories pass :low_priority so live tracking stays ahead.
   def initialize(user, start_at: nil, end_at: nil, mode: :bulk, chunk_size: 1.day, untracked_only: false,
-                 job_queue: nil)
+                 job_queue: nil, incoming_ids: [])
     @user = user
     @start_at = start_at
     @end_at = end_at
@@ -20,6 +20,7 @@ class Tracks::ParallelGenerator
     @chunk_size = chunk_size
     @untracked_only = untracked_only
     @job_queue = job_queue
+    @incoming_ids = incoming_ids
   end
 
   def call
@@ -61,6 +62,7 @@ class Tracks::ParallelGenerator
   def create_generation_session(total_chunks)
     metadata = {
       mode: mode.to_s,
+      incoming_ids: @incoming_ids,
       chunk_size: humanize_duration(chunk_size),
       start_at: start_at&.iso8601,
       end_at: end_at&.iso8601,

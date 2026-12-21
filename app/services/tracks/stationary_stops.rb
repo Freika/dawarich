@@ -38,7 +38,7 @@ class Tracks::StationaryStops
     [route_gap_seconds, [route_gap_seconds, visit_seconds].min].uniq
   end
 
-  # samples: [[timestamp, lon, lat], ...] ordered by timestamp; lon and lat may be nil.
+  # samples: [[timestamp, lon, lat, optional velocity in m/s], ...] ordered by time. Coordinates may be nil.
   def self.break_indexes(samples, threshold_seconds, radius_meters = DEFAULT_RADIUS_METERS)
     thresholds = Array(threshold_seconds)
     stops = thresholds.map { |threshold| new(samples, threshold, radius_meters).break_indexes }.reduce(:|)

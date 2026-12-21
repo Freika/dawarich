@@ -8,13 +8,13 @@ RSpec.describe Tracks::RealtimeGenerationJob, type: :job do
 
     before do
       allow(Tracks::RealtimeDebouncer).to receive(:new).and_return(
-        instance_double(Tracks::RealtimeDebouncer, clear: true)
+        instance_double(Tracks::RealtimeDebouncer, clear: [])
       )
     end
 
     context 'when user exists and is active' do
       it 'clears the debounce key' do
-        debouncer = instance_double(Tracks::RealtimeDebouncer, clear: true)
+        debouncer = instance_double(Tracks::RealtimeDebouncer, clear: [])
         allow(Tracks::RealtimeDebouncer).to receive(:new).with(user.id).and_return(debouncer)
 
         described_class.perform_now(user.id)
@@ -61,7 +61,7 @@ RSpec.describe Tracks::RealtimeGenerationJob, type: :job do
       end
 
       it 'still clears the debounce key' do
-        debouncer = instance_double(Tracks::RealtimeDebouncer, clear: true)
+        debouncer = instance_double(Tracks::RealtimeDebouncer, clear: [])
         allow(Tracks::RealtimeDebouncer).to receive(:new).with(inactive_user.id).and_return(debouncer)
 
         described_class.perform_now(inactive_user.id)
@@ -84,7 +84,7 @@ RSpec.describe Tracks::RealtimeGenerationJob, type: :job do
       end
 
       it 'still clears the debounce key' do
-        debouncer = instance_double(Tracks::RealtimeDebouncer, clear: true)
+        debouncer = instance_double(Tracks::RealtimeDebouncer, clear: [])
         allow(Tracks::RealtimeDebouncer).to receive(:new).with(-1).and_return(debouncer)
 
         described_class.perform_now(-1)
@@ -130,6 +130,11 @@ RSpec.describe Tracks::RealtimeGenerationJob, type: :job do
         expect(ExceptionReporter).not_to have_received(:call)
       end
 
+      it 'retries with the same API arrivals' do
+        expect { described_class.perform_now(user.id, [42]) }
+          .to have_enqueued_job(described_class).with(user.id, [42])
+      end
+
       it 'reports the failure once after three attempts' do
         allow(Rails.logger).to receive(:error)
 
@@ -162,7 +167,7 @@ RSpec.describe Tracks::RealtimeGenerationJob, type: :job do
     end
 
     context 'when the per-user lock is held by a concurrent job' do
-      let(:debouncer) { instance_double(Tracks::RealtimeDebouncer, clear: true, trigger: true) }
+      let(:debouncer) { instance_double(Tracks::RealtimeDebouncer, clear: [], trigger: true) }
       let(:timeout_error) do
         Tracks::PerUserLock::AcquisitionTimeout.new(
           "Tracks::PerUserLock: could not acquire lock for user_id=#{user.id} within 30.0s"
@@ -250,6 +255,23 @@ RSpec.describe Tracks::RealtimeGenerationJob, type: :job do
             .not_to have_enqueued_job(ReverseGeocodingJob)
         end
       end
+    end
+  end
+
+  describe 'API arrivals that got no track' do
+    let(:user) { create(:user) }
+    let(:debouncer) { Tracks::RealtimeDebouncer.new(user.id) }
+
+    after { debouncer.clear }
+
+    it 'wait for the next run unless they are outside the generation lookback' do
+      lone = create(:point, user:, timestamp: 5.minutes.ago.to_i)
+      old = create(:point, user:, timestamp: 7.hours.ago.to_i)
+      clock_ahead = create(:point, user:, timestamp: 3.days.from_now.to_i)
+
+      described_class.perform_now(user.id, [lone.id, old.id, clock_ahead.id])
+
+      expect(debouncer.clear).to eq([lone.id])
     end
   end
 end

@@ -2244,6 +2244,9 @@ fr:
       select_place: "Sélectionner %{name}"
       no_results: "Aucun lieu ne correspond à ces filtres."
       duplicates_description: "Les lieux dont les rayons de visite se chevauchent sont regroupés ici. Vérifiez chaque groupe et choisissez le lieu à conserver. Rien ne sera fusionné automatiquement."
+      hide_group: "Masquer le groupe"
+      hidden_groups: "Groupes masqués"
+      restore_group: "Rétablir"
       no_duplicates: "Aucun doublon possible trouvé."
       cluster: "Groupe %{number}"
       distance_reference: "Distances depuis le lieu recommandé : %{name}"
@@ -2423,6 +2426,9 @@ fr:
         rebuild_year: "Année"
         all_years: "Toutes les années"
         find_trips: "Trouver les voyages de mon historique"
+        trip_detection: "Détection des voyages"
+        trip_detection_max_days: "Durée maximale d’absence du domicile (jours)"
+        trip_duration_hint: "Les absences plus longues sont ignorées. La limite par défaut est de %{default_days} jours. Si la détection est activée, changer la limite peut modifier ou supprimer les voyages détectés que vous n’avez pas retouchés."
         find_trips_hint: "Cherche dans tout votre historique les voyages avec une nuit hors de chez vous. S’exécute aussi chaque nuit et après chaque import."
         find_trips_off: "Activez d’abord « Trouver les voyages automatiquement » dans Général."
         these_settings_control_how_the_app_groups_your_gps_points: Ces paramètres
@@ -2808,6 +2814,10 @@ fr:
         user_registration: Inscription de l'utilisateur
         allow_new_users_to_register_via_email_and_password: Autoriser les nouveaux
           utilisateurs à s'inscrire via email et mot de passe
+        invite_user: "Inviter un utilisateur"
+        invite_hint: "Créez un compte et partagez un lien pour que l’utilisateur choisisse son mot de passe. Aucun e-mail ne sera envoyé."
+        create_invite: "Créer un lien d’invitation"
+        invite_instructions: "Copiez ce lien maintenant et transmettez-le en privé au nouvel utilisateur. Il est à usage unique et expire dans %{hours} heures."
         add_new_user: Ajouter un nouvel utilisateur
         search_by_email: Rechercher par email...
         search: Rechercher

@@ -319,6 +319,15 @@ RSpec.describe Imports::Create do
           end.to have_enqueued_job(Trips::DetectJob).with(user.id).exactly(:once)
         end
 
+        it 'uses the current achievement setting when the importer holds a stale user' do
+          user.update_column(:settings, user.settings.merge('achievements_enabled' => false))
+          User.find(user.id).update_column(:settings, user.settings.merge('achievements_enabled' => true))
+          clear_achievement_checks(user.id)
+
+          expect { service.call }.to have_enqueued_job(Achievements::CheckJob).with(user.id)
+          expect(Achievements::CheckJob.pending_timestamps(user.id)).to eq([import.points.minimum(:timestamp)])
+        end
+
         it 'schedules an achievements check from the oldest imported point' do
           clear_achievement_checks(user.id)
 

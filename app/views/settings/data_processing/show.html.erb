@@ -86,6 +86,18 @@
 
         <section class="card bg-base-200 lg:col-span-2">
           <div class="card-body gap-3 p-5">
+            <h2 class="card-title text-base"><%= icon 'compass', class: 'h-5 w-5 opacity-70' %> <%= t('.trip_detection') %></h2>
+            <% range = Trips::Detection::Policy::MAX_DAYS_RANGE %>
+            <div class="grid gap-3 sm:grid-cols-2 sm:items-end">
+              <%= render 'number_field', form: sf, key: :trip_detection_max_days, value: safe.trip_detection_max_days,
+                                         min: range.min, max: range.max, label: t('.trip_detection_max_days') %>
+              <p class="text-sm text-base-content/70"><%= t('.trip_duration_hint', default_days: Trips::Detection::Policy::DEFAULT_MAX_DAYS) %></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card bg-base-200 lg:col-span-2">
+          <div class="card-body gap-3 p-5">
             <h2 class="card-title text-base"><%= icon 'car', class: 'h-5 w-5 opacity-70' %> <%= t("#{panel}.transportation_mode_detection") %></h2>
             <% if @reclassifying %>
               <p role="status" class="text-sm text-info bg-info/10 rounded p-2"><%= t("#{panel}.settings_are_locked_while_recalculation_is_in_progress") %></p>

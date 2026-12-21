@@ -1559,6 +1559,9 @@ de:
       select_place: "%{name} auswählen"
       no_results: "Keine Orte entsprechen diesen Filtern."
       duplicates_description: "Orte mit überlappenden Besuchsradien werden hier gruppiert. Prüfe jede Gruppe und wähle den Ort, der erhalten bleiben soll. Es wird nichts automatisch zusammengeführt."
+      hide_group: "Gruppe ausblenden"
+      hidden_groups: "Ausgeblendete Gruppen"
+      restore_group: "Einblenden"
       no_duplicates: "Keine möglichen Duplikate gefunden."
       cluster: "Gruppe %{number}"
       distance_reference: "Entfernungen vom empfohlenen Ort: %{name}"
@@ -1727,6 +1730,9 @@ de:
         rebuild_year: "Jahr"
         all_years: "Alle Jahre"
         find_trips: "Reisen in meinem Verlauf finden"
+        trip_detection: "Reiseerkennung"
+        trip_detection_max_days: "Maximale Abwesenheit von zu Hause (Tage)"
+        trip_duration_hint: "Längere Abwesenheiten werden übersprungen. Der Standardwert beträgt %{default_days} Tage. Bei aktiver Erkennung kann ein neuer Grenzwert unbearbeitete, automatisch erkannte Reisen ändern oder entfernen."
         find_trips_hint: "Sucht im gesamten Verlauf nach Reisen mit Übernachtung fern von zu Hause. Läuft außerdem jede Nacht und nach Importen."
         find_trips_off: "Schalte zuerst „Reisen automatisch finden“ unter Allgemein ein."
         these_settings_control_how_the_app_groups_your_gps_points: Diese Einstellungen steuern, wie die App deine GPS-Punkte in Aufenthalte zu Orten gruppieren wird.
@@ -2027,6 +2033,10 @@ de:
       index:
         user_registration: Benutzerregistrierung
         allow_new_users_to_register_via_email_and_password: Erlaube neuen Benutzern, sich über E-Mail und Passwort zu registrieren
+        invite_user: "Benutzer einladen"
+        invite_hint: "Erstelle ein Konto und teile den Link, damit der Benutzer sein Passwort selbst festlegen kann. Es wird keine E-Mail verschickt."
+        create_invite: "Einladungslink erstellen"
+        invite_instructions: "Kopiere den Link jetzt und teile ihn vertraulich mit dem neuen Benutzer. Er gilt einmal und läuft nach %{hours} Stunden ab."
         add_new_user: Neuen Benutzer hinzufügen
         search_by_email: Nach E-Mail suchen...
         search: Suche

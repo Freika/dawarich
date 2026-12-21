@@ -2,7 +2,12 @@
 
 module Places
   class PossibleDuplicates
-    Cluster = Struct.new(:places, :survivor, :distances, keyword_init: true)
+    Cluster = Struct.new(:places, :survivor, :distances, keyword_init: true) do
+      # A rename or a different survivor leaves the group intact. Adding or removing a place does not.
+      def key
+        Digest::SHA256.hexdigest(places.map(&:id).sort.join(','))
+      end
+    end
 
     def initialize(user:)
       @user = user

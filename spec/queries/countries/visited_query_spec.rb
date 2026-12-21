@@ -44,4 +44,23 @@ RSpec.describe Countries::VisitedQuery do
 
     expect(result).to be_empty
   end
+
+  it 'excludes flyovers unless the selected import also contains a visit' do
+    import = create(:import, user:)
+    create(:point, user:, country:, timestamp: 1_000, import:, velocity: 150)
+    create(:point, user:, country:, timestamp: 1_010, velocity: 2)
+    query = described_class.new(user:, start_at: 900, end_at: 1_200, import_id: import.id)
+
+    expect(query.call).to be_empty
+
+    create(:point, user:, country:, timestamp: 1_020, import:, velocity: 2)
+    expect(query.call).to eq([{ iso_a3: 'DEU', name: 'Germany' }])
+  end
+
+  it 'keeps points without recorded speed' do
+    create(:point, user:, country:, timestamp: 1_000, velocity: nil)
+
+    expect(described_class.new(user:, start_at: 900, end_at: 1_200).call)
+      .to eq([{ iso_a3: 'DEU', name: 'Germany' }])
+  end
 end

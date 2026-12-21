@@ -1524,6 +1524,9 @@ zh:
       select_place: "选择%{name}"
       no_results: "没有符合这些筛选条件的地点。"
       duplicates_description: "访问半径范围重叠的地点将在此分组显示。请检查每组并选择要保留的地点。系统不会自动合并。"
+      hide_group: "隐藏此组"
+      hidden_groups: "已隐藏的组"
+      restore_group: "恢复"
       no_duplicates: "未发现可能重复的地点。"
       cluster: "第%{number}组"
       distance_reference: "距推荐保留地点的距离：%{name}"
@@ -1692,6 +1695,9 @@ zh:
         rebuild_year: "年份"
         all_years: "所有年份"
         find_trips: "在我的历史中查找旅行"
+        trip_detection: "旅行检测"
+        trip_detection_max_days: "最长离家天数"
+        trip_duration_hint: "离家时间超过此上限的行程将被跳过，默认为 %{default_days} 天。启用自动检测后，更改上限可能会修改或删除自动检测到且未经手动编辑的旅行。"
         find_trips_hint: "在全部历史中查找离家过夜的旅行。它也会在每晚和每次导入后运行。"
         find_trips_off: "请先在“常规”中开启“自动查找旅行”。"
         these_settings_control_how_the_app_groups_your_gps_points: 这些设置控制应用如何将 GPS 轨迹点分组为到访记录。
@@ -1998,6 +2004,10 @@ zh:
       index:
         user_registration: 用户注册
         allow_new_users_to_register_via_email_and_password: 允许新用户通过邮箱和密码注册
+        invite_user: "邀请用户"
+        invite_hint: "创建账号并分享链接，让用户自行设置密码。系统不会发送邮件。"
+        create_invite: "创建邀请链接"
+        invite_instructions: "请立即复制此链接并私下发送给新用户。链接只能使用一次，有效期为 %{hours} 小时。"
         add_new_user: 添加新用户
         search_by_email: 按邮箱搜索...
         search: 搜索

@@ -47,6 +47,15 @@ RSpec.describe Tracks::StationaryStops do
   describe '.break_indexes' do
     let(:threshold_seconds) { 10 * 60 }
 
+    it 'preserves a nine-minute rest between sparse walking legs even with position noise' do
+      [[0, 0, 0, 0], [-20, 20, -20, 20], [0, 30, 0, 30]].each do |rest|
+        meters = [-720, -600, -480, -360, -240, -120, *rest, 120, 240, 360, 480, 600, 720]
+        samples = meters.each_with_index.map { |east, index| sample(index * 3, east) }
+
+        expect(described_class.break_indexes(samples, [1800, 300], 300)).to include(7, 8)
+      end
+    end
+
     it 'keeps a short walk that leaves the radius between two stays out of the stop' do
       walk = [65, 130, 190, 130, 65]
       samples = (0..29).map { |minute| sample(minute, 0) } +
@@ -130,6 +139,21 @@ RSpec.describe Tracks::StationaryStops do
       breaks = described_class.break_indexes(stay, [1800, 300])
 
       expect((20..240).to_a - breaks.to_a).to all(be_between(120, 121))
+    end
+
+    it 'retains a sparse stop with drifting fixes three minutes apart' do
+      samples = (0..40).map { |step| sample(step * 3, step.even? ? -75 : 75) }
+
+      expect(described_class.break_indexes(samples, [1800, 300], 200)).to include(10, 20, 30)
+    end
+
+    it 'does not promote alternating noise to a walk even at a reported walking speed' do
+      offsets = (-10..-1).map { |step| step * 30 } +
+                Array.new(25) { |step| step.even? ? -15 : 15 } +
+                (1..10).map { |step| step * 30 }
+      samples = offsets.each_with_index.map { |offset, i| sample(i / 2.0, offset) + [1] }
+
+      expect(described_class.break_indexes(samples, [3600, 300], 100)).to include(20)
     end
 
     it 'takes a normal walk for movement when the stop radius is large' do

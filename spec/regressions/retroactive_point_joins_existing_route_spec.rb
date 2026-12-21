@@ -32,6 +32,101 @@ RSpec.describe 'A retroactive API point joins the existing historical route', ty
     end
   end
 
+  context 'with a shared route from two hours ago' do
+    let(:anchor) { 2.hours.ago.change(usec: 0) }
+    let(:payload) { { timestamp: anchor.to_i + 300, lonlat: 'POINT(-140.010 -39.990)', tracker_id: } }
+
+    before do
+      Points::Intake.call(user_id: user.id, mode: :bulk, payloads: [
+                            { timestamp: anchor.to_i, lonlat: 'POINT(-140.020 -40.000)', tracker_id: },
+                            { timestamp: anchor.to_i + 600, lonlat: 'POINT(-140.000 -40.000)', tracker_id: }
+                          ])
+      Tracks::IncrementalGenerator.new(user).call
+      @route = user.tracks.sole
+      @link = create(:shared_link, user:, resource_type: :track, resource_id: @route.id)
+    end
+
+    it 'allows a new API point after the debounce delay' do
+      post_point(-140.010, -39.990, anchor + 5.minutes)
+      travel 45.seconds do
+        Tracks::RealtimeGenerationJob.perform_now(user.id)
+        get "/api/v1/shared/#{@link.id}/points"
+
+        expect(response.parsed_body.size).to eq(3)
+      end
+    end
+
+    it 'keeps a previously stored point private even if the API sends it again' do
+      Points::Intake.call(user_id: user.id, mode: :bulk, payloads: [payload])
+      Points::Intake.call(user_id: user.id, payloads: [payload])
+      travel 2.minutes do
+        Tracks::RealtimeGenerationJob.perform_now(user.id)
+        get "/api/v1/shared/#{@link.id}/points"
+
+        expect(response.parsed_body.size).to eq(2)
+        expect(@route.reload.points.count).to eq(2)
+      end
+    end
+  end
+
+  context 'with a route shared while it is still being recorded' do
+    let(:anchor) { 30.minutes.ago.change(usec: 0) }
+
+    def lon_at(minute)
+      -140.0 + (minute * 0.002)
+    end
+
+    before do
+      Points::Intake.call(user_id: user.id, mode: :bulk, payloads: (0..10).map do |minute|
+        { timestamp: anchor.to_i + (minute * 60), lonlat: "POINT(#{lon_at(minute)} -40.0)", tracker_id: }
+      end)
+      Tracks::IncrementalGenerator.new(user).call
+      @route = user.tracks.sole
+      @link = create(:shared_link, user:, resource_type: :track, resource_id: @route.id)
+    end
+
+    after { travel_back }
+
+    it 'keeps growing when the tracker reports one point at a time' do
+      (11..14).each do |minute|
+        post_point(lon_at(minute), -40.0, anchor + minute.minutes)
+        travel 45.seconds
+        Tracks::RealtimeGenerationJob.perform_now(user.id)
+      end
+      get "/api/v1/shared/#{@link.id}/points"
+
+      aggregate_failures do
+        expect(user.tracks.pluck(:id)).to eq([@route.id])
+        expect(response.parsed_body.size).to eq(15)
+      end
+    end
+  end
+
+  it 'cannot use a duplicate to reclaim an arrival that crossed the six-hour cutoff' do
+    time = 6.hours.ago.change(usec: 0) + 15.seconds
+    route = create(:track, user:, tracker_id:, start_at: time - 5.minutes, end_at: time + 5.minutes,
+                           original_path: 'LINESTRING(-140.02 -40,-140 -40)')
+    [-300, 300].each do |offset|
+      create(:point, user:, tracker_id:, timestamp: time.to_i + offset, track: route,
+                     lonlat: "POINT(#{-140.01 + (offset / 30_000.0)} -40)")
+    end
+    create(:shared_link, user:, resource_type: :track, resource_id: create(:track, user:).id)
+    post_point(-140.010, -39.990, time)
+    travel 45.seconds
+    Tracks::RealtimeGenerationJob.perform_now(user.id)
+    link = create(:shared_link, user:, resource_type: :track, resource_id: route.id)
+    get "/api/v1/shared/#{link.id}/points"
+    original = response.parsed_body
+
+    travel 2.minutes
+    post_point(-140.010, -39.990, time)
+    run_generation_jobs
+    get "/api/v1/shared/#{link.id}/points"
+    expect(response.parsed_body).to eq(original)
+  ensure
+    travel_back
+  end
+
   it 'adds the late point to the existing route and keeps the route' do
     Points::Intake.call(user_id: user.id, mode: :bulk, payloads: [
                           { timestamp: anchor.to_i, lonlat: 'POINT(-140.020 -40.000)', tracker_id: tracker_id },

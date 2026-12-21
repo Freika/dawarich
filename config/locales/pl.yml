@@ -1539,6 +1539,9 @@ pl:
       select_place: "Wybierz %{name}"
       no_results: "Żadne miejsca nie pasują do tych filtrów."
       duplicates_description: "Miejsca o nakładających się promieniach wizyt są tutaj grupowane. Sprawdź każdą grupę i wybierz miejsce do zachowania. Nic nie jest scalane automatycznie."
+      hide_group: "Ukryj grupę"
+      hidden_groups: "Ukryte grupy"
+      restore_group: "Przywróć"
       no_duplicates: "Nie znaleziono możliwych duplikatów."
       cluster: "Grupa %{number}"
       distance_reference: "Odległości od zalecanego miejsca: %{name}"
@@ -1756,6 +1759,9 @@ pl:
         rebuild_year: "Rok"
         all_years: "Wszystkie lata"
         find_trips: "Znajdź podróże w mojej historii"
+        trip_detection: "Wykrywanie podróży"
+        trip_detection_max_days: "Maksymalny czas poza domem (dni)"
+        trip_duration_hint: "Dłuższe pobyty poza domem są pomijane. Domyślny limit to %{default_days} dni. Gdy wykrywanie jest włączone, zmiana limitu może zmienić lub usunąć automatycznie wykryte podróże bez ręcznych zmian."
         find_trips_hint: "Przeszukuje całą historię w poszukiwaniu podróży z noclegiem poza domem. Działa też co noc i po każdym imporcie."
         find_trips_off: "Najpierw włącz „Automatycznie znajduj podróże” w zakładce Ogólne."
         these_settings_control_how_the_app_groups_your_gps_points: Te ustawienia kontrolują, jak aplikacja grupuje punkty GPS w wizyty w miejscach.
@@ -2056,6 +2062,10 @@ pl:
       index:
         user_registration: Rejestracja użytkowników
         allow_new_users_to_register_via_email_and_password: Zezwól nowym użytkownikom na rejestrację przez e-mail i hasło
+        invite_user: "Zaproś użytkownika"
+        invite_hint: "Utwórz konto i przekaż użytkownikowi link do ustawienia hasła. Wiadomość e-mail nie zostanie wysłana."
+        create_invite: "Utwórz link z zaproszeniem"
+        invite_instructions: "Skopiuj teraz link i przekaż go prywatnie nowemu użytkownikowi. Link jest jednorazowy i wygasa za %{hours} godz."
         add_new_user: Dodaj nowego użytkownika
         search_by_email: Szukaj po e-mailu...
         search: Szukaj

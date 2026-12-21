@@ -9,9 +9,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Added
 
 - Compare recorded tracks with routes along roads and paths. Map matching is off by default. When enabled, the worker sends coordinates, timestamps, GPS accuracy and travel mode to the configured Atlas, ChibiGeo or Valhalla service. Custom Sidekiq deployments must consume the `map_matching` queue. Recorded points and distances stay unchanged.
-
 - Set up Atlas or ChibiGeo once for both map matching and reverse geocoding. Instance settings shows which connection is shared. Choose a separate geocoder or turn off sharing under Photon before saving a matching connection to keep lookups local.
-
+- Hide a group of possible duplicate places without merging them. Restore it from Hidden groups, or review it again when its membership changes (#3973).
+- Self-hosted admins with password login enabled can give new users a one-time link to set their own password without configuring email (#3995).
+- Choose how many days away from home can count as a trip in Settings → Data processing. The default stays at 90 days (#4149).
+- Merge consecutive, untouched automatically detected trips into one trip that future detection runs preserve. Separate groups have their own confirmation forms, and pending calculations for the old dates cannot overwrite the merged route (#4049).
 - Connect OwnTracks Recorder, GeoPulse or Reitti in Settings → Integrations to import location history and sync new points every ten minutes. Existing points keep their original data.
 
 ### Changed
@@ -21,10 +23,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 
 - Instance settings now warns before a change would leave Photon or enabled map matching without a required connection. Track lists now return both privacy-masked paths when requested with `geometry=compare` (#3680).
-
 - You can save other instance settings even when map matching is missing a server URL or API key. Queued tracks keep their selected destination, and interrupted uploads no longer leave tracks pending.
-
+- Achievement refreshes reuse completed months of geographic progress, so a new GPS point no longer requires scanning years of unchanged history every hour. Turning off achievements or automatic trip detection also skips their background checks. Hexagonal fog of war still works independently (#3986).
+- Country achievement cards keep the mainland when a separate territory shares its country code (#3731).
+- When immediate geocoding is enabled, address lookups start as soon as an import finishes. Imports and nightly lookups now run in small batches and skip points without a time or coordinates.
+- Tracks keep slow walks recorded every three minutes and continuous walks through a small area when GPS speed and direction confirm movement. After the upgrade, a background job gradually recovers missing points from the past 12 months. A track with a share link only grows by newly reported points, so its link never starts showing recovered ones. Rebuilding earlier years in Settings → Data processing replaces those tracks and removes their share links and manual corrections (#4003, #4034).
+- Showing the API key and QR code no longer fails with a 422 error during password confirmation or provider sign-in (#4150).
 - Deleting an import refreshes the affected months even after their last points disappear, without scheduling duplicate monthly calculations during the same sweep.
+- Closing the Get started guide opened from the account menu now completes onboarding, so the dot next to it goes away. The dot also no longer covers the end of the "Get started" label.
 
 ## [1.26.0] - 2026-12-17, Berlin
 

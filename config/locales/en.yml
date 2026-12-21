@@ -1509,6 +1509,9 @@ en:
       select_place: "Select %{name}"
       no_results: "No places match these filters."
       duplicates_description: "Places whose visit-radius circles overlap are grouped below. Review each group and choose the place to keep. Nothing is merged automatically."
+      hide_group: "Hide group"
+      hidden_groups: "Hidden groups"
+      restore_group: "Restore"
       no_duplicates: "No possible duplicates found."
       cluster: "Group %{number}"
       distance_reference: "Distances from the recommended place: %{name}"
@@ -1724,6 +1727,9 @@ en:
         rebuild_year: "Year"
         all_years: "All years"
         find_trips: "Find trips in my history"
+        trip_detection: "Trip detection"
+        trip_detection_max_days: "Maximum time away from home (days)"
+        trip_duration_hint: "Dawarich skips longer stays away from home. The default is %{default_days} days. If detection is on, saving a new limit can change or remove unedited automatic trips."
         find_trips_hint: "Looks through your whole history for overnight trips away from home. It also runs every night and after imports."
         find_trips_off: "Turn on “Find trips automatically” in General first."
         these_settings_control_how_the_app_groups_your_gps_points: These settings control how the app groups your GPS points into visits to places.
@@ -2024,6 +2030,10 @@ en:
       index:
         user_registration: User registration
         allow_new_users_to_register_via_email_and_password: Allow new users to register via email and password
+        invite_user: "Invite user"
+        invite_hint: "Create a new account and share a link so the user can set their password. No email will be sent."
+        create_invite: "Create invitation link"
+        invite_instructions: "Copy this link now and share it privately with the new user. It works once and expires in %{hours} hours."
         add_new_user: Add new user
         search_by_email: Search by email...
         search: Search

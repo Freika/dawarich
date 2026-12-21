@@ -5,15 +5,27 @@ class DataMigrations::ReattachUntrackedPointsJob < ApplicationJob
 
   REPAIR_WINDOW = 12.months
   STAGGER_WINDOW_SECONDS = 3600
+  WALKING_REPAIR_KEY = 'walking_track_repair_enqueued'
 
-  def perform
+  def perform(include_trackless: false)
+    return if !include_trackless && superseded?
+
     floor = REPAIR_WINDOW.ago.to_i
-    user_ids = Point.where(user_id: Track.select(:user_id), track_id: nil, timestamp: floor..)
-                    .where('anomaly IS NOT TRUE').distinct.pluck(:user_id)
+    orphans = Point.where(track_id: nil, timestamp: floor..).where('anomaly IS NOT TRUE')
+    orphans = orphans.where(user_id: Track.select(:user_id)) unless include_trackless
 
-    User.active_or_trial.where(id: user_ids).find_each do |user|
+    User.active_or_trial.where(id: orphans.select(:user_id)).find_each do |user|
       Tracks::ThrottledBackfillJob.schedule(user, floor_timestamp: floor, force: true,
-                                                  wait: rand(1..STAGGER_WINDOW_SECONDS).seconds)
+                                           wait: rand(1..STAGGER_WINDOW_SECONDS).seconds)
     end
+  end
+
+  private
+
+  def superseded?
+    return false unless enqueued_at
+
+    newer = ActiveRecord::Base.connection_pool.internal_metadata[WALKING_REPAIR_KEY]
+    newer.present? && enqueued_at <= Time.iso8601(newer)
   end
 end

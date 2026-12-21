@@ -31,8 +31,8 @@ class Tracks::HandoffSplitter
     @user = user
   end
 
-  def call(since: RECENT_WINDOW.ago)
-    split_tracks(outer_track_ids(since))
+  def call(since: RECENT_WINDOW.ago, protected_ids: Set.new)
+    split_tracks(outer_track_ids(since).reject { |id| protected_ids.include?(id) })
   end
 
   def repair(from:)

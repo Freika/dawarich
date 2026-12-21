@@ -302,6 +302,17 @@ class Users::SafeSettings
     feature_enabled?('trip_detection')
   end
 
+  def self.parse_trip_detection_max_days(value)
+    return unless /\A[0-9]{1,3}\z/.match?(value.to_s)
+
+    value.to_i.presence_in(Trips::Detection::Policy::MAX_DAYS_RANGE)
+  end
+
+  def trip_detection_max_days
+    self.class.parse_trip_detection_max_days(settings['trip_detection_max_days']) ||
+      Trips::Detection::Policy::DEFAULT_MAX_DAYS
+  end
+
   def trip_detection_long_absence?
     ActiveModel::Type::Boolean.new.cast(settings['trip_detection_long_absence']) == true
   end

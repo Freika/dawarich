@@ -248,7 +248,7 @@
                   <li><%= link_to t('.subscription'), trial_upgrade_path, data: { turbo: false } %></li>
                 <% end %>
                 <li>
-                  <button type="button" onclick="getting_started.showModal()" class="relative whitespace-nowrap">
+                  <button type="button" onclick="getting_started.showModal()" class="relative whitespace-nowrap<%= ' pr-8' if onboarding_modal_showable?(current_user) %>">
                     <%= t('.get_started') %>
                     <% if onboarding_modal_showable?(current_user) %>
                       <span class="badge badge-secondary badge-xs absolute right-2 top-1/2 -translate-y-1/2"></span>

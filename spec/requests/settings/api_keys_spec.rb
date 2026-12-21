@@ -6,6 +6,55 @@ RSpec.describe 'Settings API key access', type: :request do
   let(:user) { create(:user) }
   let(:other) { create(:user) }
 
+  context 'with CSRF protection enabled' do
+    around do |example|
+      previous = ActionController::Base.allow_forgery_protection
+      ActionController::Base.allow_forgery_protection = true
+      example.run
+    ensure
+      ActionController::Base.allow_forgery_protection = previous
+    end
+
+    def form_token
+      expect(response.headers['Referrer-Policy']).to eq('same-origin')
+      Nokogiri::HTML(response.body).at_css('form input[name="authenticity_token"]')['value']
+    end
+
+    it 'allows a password retry and restricts referrers once the key is shown' do
+      sign_in user
+      get settings_api_key_path
+      headers = { 'Origin' => request.base_url }
+
+      post(settings_api_key_path, params: { authenticity_token: form_token, current_password: 'wrong' }, headers:)
+      expect(response).to have_http_status(:unprocessable_content)
+      post(settings_api_key_path, params: { authenticity_token: form_token, current_password: user.password }, headers:)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.headers['Referrer-Policy']).to eq('no-referrer')
+      expect(response.body).to include(user.api_key)
+    end
+
+    it 'allows a provider account to submit the reauthentication form' do
+      user.update!(provider: 'github', uid: '12345')
+      sign_in user
+      get settings_api_key_path
+      post reauthenticate_settings_api_key_path, params: { authenticity_token: form_token },
+                                                 headers: { 'Origin' => request.base_url }
+      expect(response).to redirect_to(new_user_session_path)
+    end
+
+    %w[null https://other.example].each do |origin|
+      it "rejects a valid token from #{origin}" do
+        sign_in user
+        get settings_api_key_path
+        post settings_api_key_path, params: { authenticity_token: form_token, current_password: user.password },
+                                    headers: { 'Origin' => origin }
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).not_to include(user.api_key)
+      end
+    end
+  end
+
   it 'requires authentication' do
     get settings_api_key_path
     expect(response).to redirect_to(new_user_session_path)
