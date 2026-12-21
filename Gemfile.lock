@@ -156,7 +156,7 @@ GEM
     crack (1.0.1)
       bigdecimal
       rexml
-    crass (1.0.9)
+    crass (1.0.10)
     cronex (0.15.0)
       tzinfo
       unicode (>= 0.4.4.5)
@@ -365,7 +365,7 @@ GEM
       version_gem (~> 1.1, >= 1.1.17)
     oj (3.17.8)
       bigdecimal (>= 3.0)
-    omniauth (2.4.2)
+    omniauth (2.4.3)
       hashie (>= 3.5.2)
       logger
       rack (>= 2.2.8)
