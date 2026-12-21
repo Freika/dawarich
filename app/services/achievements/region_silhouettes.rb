@@ -10,13 +10,9 @@ module Achievements
     FRAGMENT_SHARE = 0.01
     FRAGMENT_REACH = 0.03
 
-    CACHE_VERSION = 8
+    ARTWORK_PATH = 'lib/assets/subdivision_artwork.json.gz'
+    CACHE_VERSION = 9
     CACHE_TTL = 1.week
-
-    SOURCES = {
-      subdivision: { table: 'regions', column: 'code' },
-      country: { table: 'countries', column: 'iso_a2' }
-    }.freeze
 
     # Artwork framing only: never change the boundaries used to award visits.
     # Select whole polygons, preserving nearby islands (e.g. Corsica/Balearics).
@@ -44,6 +40,14 @@ module Achievements
       'thematic_balkans_v1' => [13, 34.5, 30, 47]
     }.freeze
 
+    # Illustrations are optional per code. A changed/custom boundary must
+    # never silently acquire the illustration of an older geometry.
+    def self.subdivision_artwork
+      @subdivision_artwork ||= Zlib::GzipReader.open(Rails.root.join(ARTWORK_PATH)) do |file|
+        JSON.parse(file.read, freeze: true)
+      end
+    end
+
     def self.collection(codes:, key: nil)
       new(level: :country, codes: codes).collection(key: key)
     end
@@ -59,12 +63,11 @@ module Achievements
 
     def initialize(level:, codes:)
       @level = level
-      @source = SOURCES[level]
       @codes = codes
     end
 
     def call
-      return {} if @source.nil? || @codes.empty?
+      return {} if @codes.empty? || !%i[country subdivision].include?(@level)
 
       cached = Rails.cache.read_multi(*@codes.map { |code| cache_key(code) })
       missing = @codes.reject { |code| cached.key?(cache_key(code)) }
@@ -102,9 +105,26 @@ module Achievements
       end
     end
 
-    def source_sql(codes)
-      quoted = codes.map { |code| ApplicationRecord.connection.quote(code) }.join(', ')
+    # Substitute only matching artwork before the normal dispute mask,
+    # framing and longitude handling. The regions table is never modified.
+    def boundaries_sql(codes)
+      connection = ApplicationRecord.connection
+      quoted = codes.map { |code| connection.quote(code) }.join(', ')
+      if @level == :country
+        return "SELECT iso_a2 AS code, geom::geometry AS g FROM countries WHERE iso_a2 IN (#{quoted})"
+      end
 
+      artwork = self.class.subdivision_artwork.slice(*codes)
+      <<~SQL.squish
+        SELECT r.code, COALESCE(ST_GeomFromText(a.value->>1, 4326), r.geom) AS g
+        FROM regions r
+        LEFT JOIN jsonb_each(#{connection.quote(artwork.to_json)}::jsonb) a
+          ON a.key = r.code AND a.value->>0 = md5(ST_AsBinary(r.geom, 'XDR'))
+        WHERE r.code IN (#{quoted})
+      SQL
+    end
+
+    def source_sql(codes)
       <<~SQL.squish
         SELECT code,
                CASE WHEN mask IS NULL THEN g ELSE (
@@ -117,11 +137,7 @@ module Achievements
           SELECT code, g, (
             SELECT ST_Buffer(ST_Union(d.geom), #{DISPUTED_EDGE}) FROM disputed_areas d WHERE ST_Intersects(d.geom, g)
           ) AS mask
-          FROM (
-            SELECT #{@source[:column]} AS code, geom::geometry AS g
-            FROM #{@source[:table]}
-            WHERE #{@source[:column]} IN (#{quoted})
-          ) source
+          FROM (#{boundaries_sql(codes)}) source
         ) masked
       SQL
     end
@@ -136,7 +152,7 @@ module Achievements
           FROM (#{source}) boundaries GROUP BY code
         SQL
       end
-      shapes_sql(source, "SELECT code, #{framed_geometry_sql} AS g0 FROM src")
+      shapes_sql(source, "SELECT code, #{framed_geometry_sql} AS g0 FROM src", resolution: 500)
     end
 
     def collection_sql(key)
@@ -166,7 +182,9 @@ module Achievements
       "ST_MakeEnvelope(#{frame.join(', ')}, 4326)"
     end
 
-    def shapes_sql(source, framed)
+    def shapes_sql(source, framed, resolution: 80)
+      # Single cards need sub-pixel detail at 300px. Collections use a coarser
+      # tolerance to keep continent payloads bounded.
       # Tolerance adapts to the geometry's extent so small countries keep a
       # recognizable outline instead of collapsing into a blob.
       # Materialize expensive stages once; inlining duplicates their subqueries.
@@ -190,7 +208,7 @@ module Achievements
                  ST_SimplifyPreserveTopology(
                    g0,
                    LEAST(#{TOLERANCE},
-                         GREATEST(ST_XMax(g0) - ST_XMin(g0), ST_YMax(g0) - ST_YMin(g0)) / 80.0)
+                         GREATEST(ST_XMax(g0) - ST_XMin(g0), ST_YMax(g0) - ST_YMin(g0)) / #{resolution}.0)
                  ) AS g
           FROM unwrapped
         )

@@ -12,8 +12,9 @@ module TeslaMate
       @user = user
       @settings = user.safe_settings
       @source_url = @settings.teslamate_url
-      @recovering_processing = @settings.settings['teslamate_processing_pending'] &&
-                               @settings.settings['teslamate_processing_pending_url'] == @source_url
+      recovering = @settings.settings['teslamate_processing_pending'] &&
+                   @settings.settings['teslamate_processing_pending_url'] == @source_url
+      @import = Integrations::PointImport.new(user, recovering:)
     end
 
     def call
@@ -27,7 +28,7 @@ module TeslaMate
 
       begin
         client.cars.each do |car|
-          if point_limit_reached?
+          if @import.point_limit_reached?
             @quota_truncated = true
             break
           end
@@ -38,13 +39,13 @@ module TeslaMate
         end
         import_completed = true
       ensure
-        finalize_historical_import
+        @import.finish
         clear_processing_pending if import_completed
       end
 
       raise IncompleteError, incomplete_message(failures) if failures.any?
 
-      record_synced_at(cutoff) unless @quota_truncated
+      record_synced_at(cutoff) unless @quota_truncated || @import.quota_truncated
       counts
     end
 
@@ -67,7 +68,7 @@ module TeslaMate
         result = client.drives(car_id, page: page, show: PAGE_SIZE,
                                start_date: sync_start, end_date: cutoff)
         result[:drives].each do |drive|
-          if point_limit_reached?
+          if @import.point_limit_reached?
             @quota_truncated = true
             break
           end
@@ -77,7 +78,7 @@ module TeslaMate
           stop_if_failure_budget_spent(failures)
         end
 
-        if point_limit_reached?
+        if @import.point_limit_reached?
           @quota_truncated = true if result[:drives].length == PAGE_SIZE
           break
         end
@@ -106,17 +107,10 @@ module TeslaMate
       valid_payloads = Array(details).filter_map do |detail|
         point_payload(detail, car_id, drive_id, result[:units].presence || list_units)
       end
-      payloads = payloads_within_point_limit(valid_payloads)
-      counts[:skipped_points] += Array(details).length - payloads.length
-      rows = Points::Intake.call(
-        user_id: @user.id,
-        payloads: payloads.sort_by { |payload| payload[:timestamp] },
-        mode: :bulk
-      )
-      consume_point_slots(rows)
-      record_imported_range(rows)
+      accepted = @import.add(valid_payloads)
+      counts[:skipped_points] += Array(details).length - accepted
       counts[:drives] += 1
-      counts[:points] += payloads.length
+      counts[:points] += accepted
       true
     rescue TeslaMate::Client::Error => e
       failures << "car #{car_id}, drive #{drive_id}: #{e.message}"
@@ -196,93 +190,6 @@ module TeslaMate
               cutoff.iso8601, @source_url, Time.current
             ]
           )
-    end
-
-    def record_imported_range(rows)
-      relevant_rows = @recovering_processing ? rows : rows.select { |row| row['xmax'].to_i.zero? }
-      timestamps = relevant_rows.map { |row| row['timestamp'].to_i }
-      return if timestamps.empty?
-
-      imported_months = timestamps.map do |timestamp|
-        time = Time.zone.at(timestamp).in_time_zone(@user.timezone_iana)
-        [time.year, time.month]
-      end
-      @imported_months = Array(@imported_months) | imported_months
-
-      bounds = timestamps.minmax
-      @imported_range ||= bounds
-      @imported_range = [[@imported_range.first, bounds.first].min, [@imported_range.last, bounds.last].max]
-    end
-
-    def finalize_historical_import
-      return unless @imported_range
-
-      Points::AnomalyFilterJob.perform_later(@user.id, *@imported_range)
-      Tracks::RealtimeDebouncer.new(@user.id).trigger
-      Tracks::BackfillScheduler.new(@user.id, @imported_range).call
-      @imported_months.each { |year, month| Stats::CalculatingJob.perform_later(@user.id, year, month) }
-      schedule_visit_suggesting
-    end
-
-    def schedule_visit_suggesting
-      return unless @settings.visits_suggestions_enabled?
-
-      start_at, end_at = @imported_range.map { |timestamp| Time.zone.at(timestamp) }
-      Visits::TimeChunks.new(start_at:, end_at:).call.each do |chunk|
-        VisitSuggestingJob.perform_later(user_id: @user.id, start_at: chunk.first, end_at: chunk.last)
-      end
-    end
-
-    def payloads_within_point_limit(payloads)
-      return payloads if @user.entitlements.unlimited_points?
-
-      existing_keys = existing_point_keys(payloads).index_with(true)
-      slots = point_slots_remaining
-
-      payloads.select do |payload|
-        key = point_key(payload)
-        next true if existing_keys[key]
-
-        if slots.positive?
-          existing_keys[key] = true
-          slots -= 1
-          true
-        else
-          @quota_truncated = true
-          false
-        end
-      end
-    end
-
-    def existing_point_keys(payloads)
-      timestamps = payloads.map { |payload| payload[:timestamp] }.uniq
-      return [] if timestamps.empty?
-
-      Point.where(user_id: @user.id, timestamp: timestamps)
-           .pluck(:timestamp, Arel.sql('ST_X(lonlat::geometry)'), Arel.sql('ST_Y(lonlat::geometry)'))
-           .map { |timestamp, lon, lat| [lon.to_f, lat.to_f, timestamp.to_i, @user.id] }
-    end
-
-    def point_key(payload)
-      Point.dedup_key(payload.merge(user_id: @user.id))
-    end
-
-    def consume_point_slots(rows)
-      return if @user.entitlements.unlimited_points?
-
-      inserted = rows.count { |row| row['xmax'].to_i.zero? }
-      @point_slots_remaining = [point_slots_remaining - inserted, 0].max
-    end
-
-    def point_limit_reached?
-      !@user.entitlements.unlimited_points? && point_slots_remaining.zero?
-    end
-
-    def point_slots_remaining
-      @point_slots_remaining ||= begin
-        points_count = User.where(id: @user.id).pick(:points_count).to_i
-        [@user.entitlements.points_limit - points_count, 0].max
-      end
     end
 
     def mark_processing_pending

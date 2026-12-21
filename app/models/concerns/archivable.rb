@@ -26,27 +26,18 @@ module Archivable
     # callback, which raw SQL upserts bypass: on conflict, archival flags are
     # reset only when the incoming raw_data actually differs from the stored
     # one, so a stale archive is never left pointing at diverged data.
-    def archival_safe_upsert_all(rows, returning:)
+    def archival_safe_upsert_all(rows, returning:, insert_only: false)
       return [] if rows.empty?
 
       rows = rows.sort_by { |row| dedup_key(row).map { |value| value.nil? ? Float::INFINITY : value } }
-      update_columns = rows.first.keys.map(&:to_sym) - UPSERT_CONFLICT_KEYS - %i[created_at]
-
-      set_clauses = update_columns.map do |column|
-        quoted = connection.quote_column_name(column)
-        "#{quoted} = excluded.#{quoted}"
-      end
-      set_clauses << '"updated_at" = CURRENT_TIMESTAMP' unless update_columns.include?(:updated_at)
-      set_clauses.concat(archival_reset_clauses) if update_columns.include?(:raw_data)
-
       result = with_write_contention_retry do
-        upsert_all(
-          rows,
-          unique_by: UPSERT_CONFLICT_KEYS,
-          on_duplicate: Arel.sql(set_clauses.join(', ')),
-          returning: returning
-        )
+        if insert_only
+          insert_all(rows, unique_by: UPSERT_CONFLICT_KEYS, returning:)
+        else
+          upsert_all(rows, unique_by: UPSERT_CONFLICT_KEYS, on_duplicate: archival_updates(rows.first), returning:)
+        end
       end
+      return result if insert_only && returning && result.empty?
 
       # Choke point for tile-cache invalidation: every bulk point creator
       # (API, OwnTracks, Overland, Traccar) funnels through here, and raw
@@ -80,6 +71,18 @@ module Archivable
     end
 
     private
+
+    def archival_updates(row)
+      update_columns = row.keys.map(&:to_sym) - UPSERT_CONFLICT_KEYS - %i[created_at]
+
+      set_clauses = update_columns.map do |column|
+        quoted = connection.quote_column_name(column)
+        "#{quoted} = excluded.#{quoted}"
+      end
+      set_clauses << '"updated_at" = CURRENT_TIMESTAMP' unless update_columns.include?(:updated_at)
+      set_clauses.concat(archival_reset_clauses) if update_columns.include?(:raw_data)
+      Arel.sql(set_clauses.join(', '))
+    end
 
     def archival_reset_clauses
       table = connection.quote_table_name(table_name)

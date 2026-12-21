@@ -1788,6 +1788,33 @@ zh:
         trip_detection_feature: "自动查找旅行"
         trip_detection_feature_hint: "在你的位置历史中查找旅行并将其添加到你的旅行中。关闭后将停止查找，已找到的旅行会保留。重新开启后会立即重新查找。"
     integrations:
+      location_source:
+        owntracks_recorder_intro: "继续将位置发送到 Recorder。Dawarich 会读取此处所选设备的位置。"
+        url: "%{service} 基础网址"
+        geopulse_intro: "使用 GeoPulse 只读 API 令牌导入账户中的 GPS 轨迹点。"
+        reitti_intro: "使用与设备关联的 Reitti API 令牌，或在下方指定设备 ID。"
+        token: "API 令牌"
+        keep_token: "留空以保留原令牌。更改网址后请重新输入。"
+        device_optional: "设备 ID（可选）"
+        api_history_help: "通过已保存的连接导入位置历史记录。现有轨迹点不会重复导入。"
+        start_date: "开始日期（UTC）"
+        username: "OwnTracks 用户名"
+        device: "设备 ID"
+        auth: "HTTP 基本认证（可选）"
+        login: "HTTP 用户名"
+        password: "HTTP 密码"
+        keep: "留空以保留原密码。如果更改网址或 HTTP 用户名，请重新输入密码。"
+        automatic: "每 10 分钟同步新位置"
+        history: "位置历史记录"
+        history_help: "导入已保存设备所有可用月份的位置记录。现有轨迹点不会重复导入。"
+        import: "导入历史记录"
+        restart: "重新开始导入"
+        running: "正在导入。请刷新页面查看状态。"
+        ok: "历史记录导入完成。"
+        failed: "同步失败。请测试已保存的连接后重试。"
+        limit: "已达到轨迹点上限，同步已停止。"
+        disconnect: "断开连接"
+        disconnect_confirm: "要删除连接并停止同步吗？已导入的轨迹点将保留。"
       trek:
         title: "TREK 集成"
         subtitle: "将选定的 TREK 行程导入为 Dawarich 旅程。计划仍以 TREK 为准。"
@@ -1864,6 +1891,9 @@ zh:
           immich: Immich
           photoprism: PhotoPrism
           airtrail: AirTrail
+          owntracks_recorder: OwnTracks Recorder
+          geopulse: GeoPulse
+          reitti: Reitti
           teslamate: TeslaMateApi
           trek: "TREK"
         status_connected: 已连接

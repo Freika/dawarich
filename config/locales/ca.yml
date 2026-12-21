@@ -1815,6 +1815,33 @@ ca:
         trip_detection_feature: "Troba viatges automàticament"
         trip_detection_feature_hint: "Troba viatges al teu historial d'ubicacions i els afegeix als teus viatges. Si el desactives, es deixa de cercar i es conserven els viatges ja trobats. Si el tornes a activar, es torna a cercar de seguida."
     integrations:
+      location_source:
+        owntracks_recorder_intro: "Continua enviant ubicacions a Recorder. Dawarich les obté del dispositiu que triïs aquí."
+        url: "URL base de %{service}"
+        geopulse_intro: "Utilitza un testimoni d’API de només lectura de GeoPulse per importar els punts GPS del teu compte."
+        reitti_intro: "Utilitza un testimoni d’API de Reitti vinculat al dispositiu o indica’n l’ID a sota."
+        token: "Testimoni d’API"
+        keep_token: "Deixa el camp buit per conservar el testimoni. Torna a introduir-lo si canvies l’URL."
+        device_optional: "ID del dispositiu (opcional)"
+        api_history_help: "Importa l’historial d’ubicacions de la connexió desada. No es duplicaran els punts existents."
+        start_date: "Data d’inici (UTC)"
+        username: "Usuari d’OwnTracks"
+        device: "ID del dispositiu"
+        auth: "Autenticació HTTP bàsica (opcional)"
+        login: "Usuari HTTP"
+        password: "Contrasenya HTTP"
+        keep: "Deixa la contrasenya en blanc per conservar-la. Torna a introduir-la si canvies l’URL o l’usuari HTTP."
+        automatic: "Sincronitza les ubicacions noves cada 10 minuts"
+        history: "Historial d’ubicacions"
+        history_help: "Importa tots els mesos disponibles del dispositiu desat. No es duplicaran els punts existents."
+        import: "Importa l’historial"
+        restart: "Reinicia la importació"
+        running: "Importació en curs. Actualitza la pàgina per veure’n l’estat."
+        ok: "Historial importat."
+        failed: "Ha fallat la sincronització. Prova la connexió desada i torna-ho a intentar."
+        limit: "Límit de punts assolit. Sincronització aturada."
+        disconnect: "Desconnecta"
+        disconnect_confirm: "Vols eliminar la connexió i aturar la sincronització? Es conservaran els punts importats."
       trek:
         title: "Integració amb TREK"
         subtitle: "Importa un itinerari de TREK seleccionat com a viatge de Dawarich. TREK continua sent la font del pla."
@@ -1890,6 +1917,9 @@ ca:
           immich: "Immich"
           photoprism: "PhotoPrism"
           airtrail: "AirTrail"
+          owntracks_recorder: OwnTracks Recorder
+          geopulse: GeoPulse
+          reitti: Reitti
           teslamate: "TeslaMateApi"
           trek: "TREK"
         status_connected: "Connectat"
