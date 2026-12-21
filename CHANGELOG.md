@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- Achievement refreshes reuse completed months of geographic progress, so a new GPS point no longer requires scanning years of unchanged history every hour. Turning off achievements or automatic trip detection also skips their background checks. Hexagonal fog of war still works independently (#3986).
 - Country achievement cards keep the mainland when a separate territory shares its country code (#3731).
 - When immediate geocoding is enabled, address lookups start as soon as an import finishes. Imports and nightly lookups now run in small batches and skip points without a time or coordinates.
 - Tracks keep slow walks recorded every three minutes and continuous walks through a small area when GPS speed and direction confirm movement. After the upgrade, a background job gradually recovers missing points from the past 12 months. A track with a share link only grows by newly reported points, so its link never starts showing recovered ones. Rebuilding earlier years in Settings → Data processing replaces those tracks and removes their share links and manual corrections (#4003, #4034).

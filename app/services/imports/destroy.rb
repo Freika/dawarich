@@ -12,7 +12,7 @@ class Imports::Destroy
 
   def call
     track_ids = affected_track_ids
-    oldest_timestamp = @import.points.minimum(:timestamp)
+    oldest_timestamp = @import.points.minimum(:timestamp) if user.feature_enabled?(:achievements)
 
     EnhancedImport::Destroy.new(@import).call
 
@@ -20,7 +20,7 @@ class Imports::Destroy
     total_deleted = delete_points_in_batches
     User.update_counters(@user.id, points_count: -total_deleted) if total_deleted.positive?
     months.each { |year, month| Stats::CalculatingJob.perform_later(user.id, year, month) }
-    enqueue_achievement_recalculation(oldest_timestamp) if total_deleted.positive?
+    enqueue_achievement_recalculation(oldest_timestamp) if oldest_timestamp && total_deleted.positive?
 
     refresh_affected_tracks(track_ids)
     @import.destroy!

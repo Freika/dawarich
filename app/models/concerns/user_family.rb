@@ -26,7 +26,7 @@ module UserFamily
   end
 
   def family_map_sharing_active?
-    return false unless in_family?
+    return false unless feature_enabled?(:family) && in_family?
 
     family.members.any?(&:family_sharing_enabled?)
   end
