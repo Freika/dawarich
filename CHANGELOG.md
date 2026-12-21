@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 
 - Deleting an import refreshes the affected months even after their last points disappear, without scheduling duplicate monthly calculations during the same sweep.
+- Closing the Get started guide opened from the account menu now completes onboarding, so the dot next to it goes away.
 
 ## [1.26.0] - 2026-12-17, Berlin
 
