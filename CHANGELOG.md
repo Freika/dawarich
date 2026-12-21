@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- The Family map now shows each member's latest location outside their Privacy Zones. If all their locations are private, the map omits their marker.
 - Slow walks recorded every three minutes and continuous walks in a small area now stay in tracks when GPS data confirms movement (#4003, #4034).
 - The Scratch Map excludes countries you only flew over (#4145).
 - Achievement cards keep the mainland when a territory shares its country code and show more detailed region outlines (#3731, #4134). The region catalog now includes Tobago, Mayaro–Rio Claro and Al Shahaniya and corrects the Al Rayyan boundary (#4130, #4102).
