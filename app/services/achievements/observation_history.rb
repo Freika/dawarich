@@ -13,6 +13,7 @@ module Achievements
     end
 
     def call
+      @pending_checkpoint = nil
       now = Time.current.utc
       boundary = checkpoint_boundary(now.beginning_of_month)
       checkpoint = Rails.cache.read(cache_key)
@@ -22,11 +23,12 @@ module Achievements
 
       history = checkpoint&.fetch(:history)
 
-      # Monthly revisions let us validate the entire prefix without reading its points.
       if from < boundary.to_i
         history = scan(from, boundary.to_i - 1, history, checkpoint: true)
-        Rails.cache.write(cache_key, { before: boundary.to_i, signature: signature(boundary), history: },
-                          expires_in: 90.days)
+        inputs = checkpoint ? checkpoint[:inputs].dup : {}
+        inputs.merge!(fingerprints(from...boundary.to_i))
+        @pending_checkpoint = { before: boundary.to_i, signature: signature(boundary), history:,
+                                revisions: revisions(boundary), inputs: }
         from = boundary.to_i
       end
 
@@ -34,17 +36,46 @@ module Achievements
       [private_facts, public_facts || private_facts]
     end
 
+    def save_checkpoint
+      Rails.cache.write(cache_key, @pending_checkpoint, expires_in: 90.days) if @pending_checkpoint
+    end
+
     private
 
     def cache_key
-      "achievements/observations/v1/#{@user.id}"
+      Cache::UserKeys.achievement_observations(@user.id)
     end
 
     def reusable?(checkpoint, boundary)
       return false unless checkpoint && checkpoint[:before] <= boundary.to_i
 
       before = Time.at(checkpoint[:before]).utc
-      checkpoint[:signature] == signature(before)
+      return false unless checkpoint[:signature] == signature(before)
+
+      current = revisions(before)
+      previous = checkpoint.fetch(:revisions)
+      return true if previous == current
+
+      months = (previous.keys | current.keys).reject { |month| previous[month] == current[month] }
+      ranges = months.map { |month| month.to_time(:utc).to_i...month.next_month.to_time(:utc).to_i }
+      return false unless checkpoint[:inputs].slice(*months) == fingerprints(ranges)
+
+      @pending_checkpoint = checkpoint.merge(revisions: current)
+      true
+    end
+
+    def revisions(boundary)
+      Points::Revision.where(user_id: @user.id, month: ...boundary.to_date).pluck(:month, :revision).to_h
+    end
+
+    def fingerprints(timestamps)
+      altitude = Point.altitude_decimal_supported? ? 'COALESCE(altitude_decimal, altitude)' : 'altitude'
+      month = Arel.sql("date_trunc('month', to_timestamp(timestamp) AT TIME ZONE 'UTC')::date")
+      checksum = Arel.sql(<<~SQL.squish)
+        SUM(hashtextextended(ROW(id, timestamp, lonlat, anomaly, tracker_id, source_id,
+          track_id, accuracy, velocity, #{altitude}, motion_data)::text, 0))::text
+      SQL
+      @user.points.where(timestamp: timestamps).group(month).pluck(month, checksum).to_h
     end
 
     # Never split a track whose later points can change earlier flight evidence.
@@ -63,7 +94,6 @@ module Achievements
                                 .where(tracks: { user_id: @user.id, start_at: ...boundary })
                                 .order(:id).pluck(:id, :track_id, :start_at, :end_at, :transportation_mode)
       [@dataset&.id, LocationTimezone.version, @privacy_fingerprint,
-       Points::Revision.for_user(@user.id, end_at: boundary.to_i - 1),
        Tracks::Revision.for_user(@user.id, end_at: boundary.to_i - 1),
        Digest::SHA256.hexdigest(corrections.to_json)]
     end
@@ -72,7 +102,7 @@ module Achievements
       @maskers.each_with_index.map do |masker, index|
         observer = ObservedTime.new(@user, dataset: @dataset, privacy_zone_masker: masker,
                                     prepare_flights: index.zero?, from:, to: through)
-        observer.resume(history.fetch(index)) if history
+        observer.resume(history.fetch(index).deep_dup) if history
         facts = observer.call
         checkpoint ? observer.checkpoint(facts) : facts
       end

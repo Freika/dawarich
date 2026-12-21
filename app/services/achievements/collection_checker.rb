@@ -67,9 +67,10 @@ module Achievements
     end
 
     def geographic_results
-      observations, public_observations = ObservationHistory.new(
+      @observation_history = ObservationHistory.new(
         @user, dataset: @dataset, masker: Maps::PrivacyZoneMasker.new(@user), privacy_fingerprint: @privacy_fingerprint
-      ).call
+      )
+      observations, public_observations = @observation_history.call
       public_results = GeographicResults.call(@dataset, public_observations)
       GeographicResults.call(@dataset, observations).each do |result|
         public_result = public_results.find do |item|
@@ -143,6 +144,7 @@ city_selection_id: nil)
                        timezone_version: LocationTimezone.version,
                        completed_at: Time.current, failed_at: nil)
         notify_cards
+        @observation_history.save_checkpoint
       end
     end
 

@@ -20,7 +20,7 @@ class Imports::Destroy
     total_deleted = delete_points_in_batches
     User.update_counters(@user.id, points_count: -total_deleted) if total_deleted.positive?
     months.each { |year, month| Stats::CalculatingJob.perform_later(user.id, year, month) }
-    enqueue_achievement_recalculation(oldest_timestamp) if oldest_timestamp && total_deleted.positive?
+    enqueue_achievement_recalculation(oldest_timestamp || 0) if total_deleted.positive?
 
     refresh_affected_tracks(track_ids)
     @import.destroy!

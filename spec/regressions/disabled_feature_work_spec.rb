@@ -23,6 +23,7 @@ RSpec.describe 'Background work for disabled features' do
     clear_achievement_checks(user.id)
     clear_trip_detection_schedule(user.id)
     clear_enqueued_jobs
+    expect { |probe| Achievements::CheckJob.schedule(user.id, &probe) }.not_to yield_control
     Achievements::CheckJob.schedule(user.id, oldest_timestamp: 10)
     Achievements::CheckJob.defer(user.id, oldest_timestamp: 20)
     Trips::DetectJob.schedule(user.id)
@@ -30,6 +31,22 @@ RSpec.describe 'Background work for disabled features' do
     expect(Achievements::CheckJob.pending_timestamps(user.id)).to be_empty
     expect(Achievements::CheckJob).not_to have_been_enqueued
     expect(Trips::DetectJob).not_to have_been_enqueued
+  end
+
+  it 'rechecks progress if achievements are enabled between import deletion batches' do
+    import = create(:import, user:)
+    2.times { |i| create(:point, user:, import:, timestamp: 1.year.ago.to_i + i) }
+    stub_const('Imports::Destroy::BATCH_SIZE', 1)
+    allow(Points::TileEpoch).to receive(:bump).and_wrap_original do |original, *args, **kwargs|
+      original.call(*args, **kwargs)
+      if import.points.count == 1
+        User.find(user.id).update_column(:settings, user.settings.merge('achievements_enabled' => true))
+        clear_achievement_checks(user.id)
+      end
+    end
+
+    expect { Imports::Destroy.new(user, import).call }.to have_enqueued_job(Achievements::CheckJob).with(user.id)
+    expect(Achievements::CheckJob.pending_timestamps(user.id)).to eq([0])
   end
 
   it 'skips dirty states before checking geography, privacy or selections' do

@@ -22,7 +22,8 @@ RSpec.describe Achievements::ObservationHistory do
   end
 
   def history(mask: masker)
-    described_class.new(user, dataset: nil, masker: mask, privacy_fingerprint: mask.fingerprint).call
+    observer = described_class.new(user, dataset: nil, masker: mask, privacy_fingerprint: mask.fingerprint)
+    observer.call.tap { observer.save_checkpoint }
   end
 
   def full(mask: masker)
@@ -62,6 +63,19 @@ RSpec.describe Achievements::ObservationHistory do
     record(boundary, 6)
     expect(history.first).to eq(full)
     expect(history.first.fetch('north')['at']).to eq((boundary + 5.minutes).iso8601)
+  end
+
+  it 'reuses history after geocoding but detects a subsequent edit in the same month' do
+    record(boundary - 1.year, 12)
+    history
+    user.points.update_all(city: 'Berlin', reverse_geocoded_at: Time.current)
+    record(boundary + 1.hour, 3)
+    expected = full
+    allow(Exploration::FlightEvidence).to receive(:prepare!).and_call_original
+    expect(history.first).to eq(expected)
+    expect(Exploration::FlightEvidence).to have_received(:prepare!).once
+    user.points.where(timestamp: ...boundary.to_i).update_all(anomaly: true)
+    expect(history.first.fetch('north')['seconds']).to eq(180)
   end
 
   it 'recomputes old days under new timezone rules' do

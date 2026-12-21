@@ -17,6 +17,7 @@ module Achievements
     def self.schedule(user_id, oldest_timestamp: nil)
       return unless User.with_feature(:achievements).exists?(user_id)
 
+      oldest_timestamp = yield if block_given?
       remember(user_id, oldest_timestamp) if oldest_timestamp
       newly_scheduled = Sidekiq.redis { |redis| redis.set(lock_key(user_id), 1, nx: true, ex: LOCK_TTL.to_i) }
 
