@@ -32,9 +32,7 @@ module Achievements
     end
 
     def eligible_user_ids
-      statuses = User.statuses.values_at('active', 'trial')
-
-      User.where(status: statuses)
+      User.active_or_trial.with_feature(:achievements)
           .where(id: Point.not_anomaly.where.not(lonlat: nil).select(:user_id))
           .pluck(:id)
     end

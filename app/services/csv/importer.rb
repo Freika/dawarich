@@ -56,12 +56,17 @@ module Csv
         inserted_count += bulk_insert_points(points_data)
         broadcast_import_progress(import, inserted_count)
       end
-      import.update(raw_data: (import.raw_data || {}).merge('skipped_rows' => skipped))
+      metadata = (import.raw_data || {}).merge('skipped_rows' => skipped, 'failed_batches' => @failed_batches.to_i)
+      import.update!(raw_data: metadata)
     ensure
       cleanup_temp_file
     end
 
     private
+
+    def on_bulk_insert_error(_exception)
+      @failed_batches = @failed_batches.to_i + 1
+    end
 
     def importer_name
       'CSV'

@@ -38,6 +38,16 @@ RSpec.describe 'planet achievement data' do
     expect(countries.fetch('ES')['subdivisions'].size).to eq(19)
   end
 
+  it 'includes all 15 subdivisions of Trinidad and Tobago and all eight Qatari municipalities' do
+    trinidad_and_tobago = countries.fetch('TT')['subdivisions']
+    expect(trinidad_and_tobago.keys).to match_array(
+      %w[TT-ARI TT-CHA TT-CTT TT-DMN TT-MRC TT-PED TT-POS TT-PRT TT-PTF TT-SFO TT-SGE TT-SIP TT-SJL TT-TOB TT-TUP]
+    )
+    expect(trinidad_and_tobago).to include('TT-TOB' => 'Tobago', 'TT-MRC' => 'Mayaro–Rio Claro')
+    expect(countries.fetch('QA')['subdivisions'].keys)
+      .to match_array(%w[QA-DA QA-KH QA-MS QA-RA QA-SH QA-US QA-WA QA-ZA])
+  end
+
   it 'leaves poorly covered countries flat' do
     %w[MK MC PL LU].each do |code|
       expect(countries.fetch(code)['subdivisions']).to be_empty, "expected #{code} to be flat"

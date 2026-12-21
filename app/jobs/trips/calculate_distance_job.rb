@@ -7,7 +7,7 @@ class Trips::CalculateDistanceJob < Trips::CalculationStepJob
     trip = find_trip_with_owner(trip_id)
 
     trip.calculate_distance
-    trip.save!
+    return unless save_for_current_period(trip, run_token)
 
     broadcast_section(trip, distance_unit, 'distance')
     Trips::CalculateAllJob.tally_completion(trip_id, run_token)

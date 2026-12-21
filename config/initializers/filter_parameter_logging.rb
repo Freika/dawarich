@@ -14,6 +14,7 @@ Rails.application.config.filter_parameters += %i[
 # here: initializers run before the app's constants can be autoloaded safely).
 SENSITIVE_SETTINGS_KEYS = %w[
   immich_api_key photoprism_api_key airtrail_api_key teslamate_password teslamate_api_token
+  owntracks_recorder_password geopulse_api_key reitti_api_key
 ].freeze
 
 Rails.application.config.filter_parameters += [

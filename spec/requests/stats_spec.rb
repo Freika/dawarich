@@ -76,6 +76,9 @@ RSpec.describe '/stats', type: :request do
         get month_stats_path(year: 2024, month: 6)
 
         expect(response.body).to include('data-testid="share-privacy-zones-note"')
+        map = Nokogiri::HTML(response.body).at_css('[data-controller="stat-page"]')
+        expect(map['data-cache-scope']).to eq(user.client_cache_scope)
+        expect(map['data-privacy-fingerprint']).to be_present
       end
 
       it 'leaves the privacy zone note out for a user without privacy zones' do

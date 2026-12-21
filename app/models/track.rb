@@ -31,7 +31,7 @@ class Track < ApplicationRecord
   validates :distance, :avg_speed, :duration, numericality: { greater_than_or_equal_to: 0 }
 
   after_update :recalculate_path_and_distance!, if: lambda {
-    points.exists? && (saved_change_to_start_at? || saved_change_to_end_at?)
+    !@saving_snapshot && (saved_change_to_start_at? || saved_change_to_end_at?) && points.exists?
   }
   after_create_commit :broadcast_track_created
   after_update_commit :broadcast_track_updated
@@ -53,6 +53,14 @@ class Track < ApplicationRecord
     where('NOT (dominant_mode = ? AND distance < ?)',
           dominant_modes[:stationary], distance_threshold_m)
   }
+
+  # The snapshot already contains the new path and metrics for these bounds.
+  def save_recalculated_snapshot!
+    @saving_snapshot = true
+    save!
+  ensure
+    @saving_snapshot = false
+  end
 
   # Convert raw distance + duration into a stored avg_speed (km/h),
   # capped to the column's precision limit.
@@ -240,12 +248,12 @@ class Track < ApplicationRecord
          .where(user_id: user_id, timestamp: history_start..end_timestamp)
          .order(:tracker_id, :timestamp)
          .pluck(:tracker_id, :id, :timestamp, Arel.sql('ST_X(lonlat::geometry)'), Arel.sql('ST_Y(lonlat::geometry)'),
-                Arel.sql("(#{Point::ROUTE_OBSERVATION_SQL})"))
+                :velocity, Arel.sql("(#{Point::ROUTE_OBSERVATION_SQL})"))
          .chunk_while { |previous, row| previous[0] == row[0] }
          .flat_map do |rows|
            route_ids = rows.reverse.each_with_object([]) { |row, ids| ids << (row.last ? row[1] : ids.last) }.reverse
 
-           Tracks::StationaryStops.break_indexes(rows.map { |row| row[2..4] }, threshold_seconds, radius_meters)
+           Tracks::StationaryStops.break_indexes(rows.map { |row| row[2..5] }, threshold_seconds, radius_meters)
                                   .map { |index| [rows[index][0], rows[index][2], route_ids[index]] }
          end
   end

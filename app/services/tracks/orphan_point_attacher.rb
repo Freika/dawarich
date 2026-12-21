@@ -4,8 +4,9 @@ module Tracks
   class OrphanPointAttacher
     DEADLOCK_ATTEMPTS = 3
 
-    def initialize(user, points, segment_points)
+    def initialize(user, points, segment_points, incoming_ids: Set.new)
       @user = user
+      @incoming_ids = incoming_ids
       @points = Array(points)
       @segment_ids = segment_points.map(&:id)
     end
@@ -46,6 +47,7 @@ module Tracks
         attachable = group.filter_map do |point, neighbor|
           locked[point.id] if attachable?(locked[point.id], locked[neighbor.id], track)
         end
+        attachable.select! { |point| @incoming_ids.include?(point.id) } if track.shared_links.active.exists?
         next if attachable.empty?
 
         Tracks::TrackExtender.new(user, track).extend_with(attachable)

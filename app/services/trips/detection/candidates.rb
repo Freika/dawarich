@@ -9,9 +9,10 @@ module Trips
       Candidate = Data.define(:started_at, :ended_at)
       Result = Data.define(:periods, :long_absence)
 
-      def initialize(away_periods, time_zone:)
+      def initialize(away_periods, time_zone:, max_days: Policy::DEFAULT_MAX_DAYS)
         @away_periods = away_periods
         @time_zone = time_zone
+        @max_seconds = max_days.days.to_i
       end
 
       def call
@@ -40,7 +41,7 @@ module Trips
       attr_reader :away_periods, :time_zone
 
       def far_span(run) = run.first_far_at..run.last_far_at
-      def too_long?(far) = far.end - far.begin > Policy::MAX_TRIP_DURATION.to_i
+      def too_long?(far) = far.end - far.begin > @max_seconds
 
       # A short run inside a long one is the same absence seen by a second device, unless
       # its own device was at home meanwhile: then the long run is only a sparse source.

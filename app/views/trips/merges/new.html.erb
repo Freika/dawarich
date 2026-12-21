@@ -1,0 +1,27 @@
+<% content_for :title, t('trip_detection.merge.title') %>
+
+<div class="mx-auto my-5 max-w-2xl">
+  <%= render 'shared/page_header', title: t('trip_detection.merge.title') %>
+  <% @trip_groups.each do |trips| %>
+    <%= form_with url: merge_trips_path, data: { turbo_confirm: t('trip_detection.merge.confirm') } do %>
+      <fieldset>
+        <legend class="mb-4 text-sm text-base-content/80"><%= t('trip_detection.merge.hint') %></legend>
+        <div class="divide-y divide-base-300">
+          <% trips.each do |trip| %>
+            <label class="flex cursor-pointer items-center gap-3 py-3">
+              <%= check_box_tag 'trip_ids[]', trip.id, false, id: dom_id(trip, :merge), class: 'checkbox checkbox-primary' %>
+              <span class="min-w-0">
+                <span class="block break-words font-medium"><%= trip.name %></span>
+                <span class="text-sm text-base-content/70"><%= human_date(trip.started_at) %> – <%= human_date(trip.ended_at) %></span>
+              </span>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+      <div class="sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-base-300 bg-base-100 py-4">
+        <%= link_to t('trips.index.trips'), trips_path, class: 'link' %>
+        <%= submit_tag t('trip_detection.merge.title'), class: 'btn btn-primary', disabled: trips.size < 2 %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

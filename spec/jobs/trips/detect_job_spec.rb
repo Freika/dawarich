@@ -160,11 +160,12 @@ RSpec.describe Trips::DetectJob do
     end
 
     it 'schedules again after a run that found detection switched off' do
-      user.update!(settings: user.settings.merge('trip_detection_enabled' => 'false'))
       described_class.schedule(user.id)
+      user.update!(settings: user.settings.merge('trip_detection_enabled' => 'false'))
       described_class.perform_now(user.id)
 
-      expect { described_class.schedule(user.id) }.to have_enqueued_job(described_class).with(user.id)
+      expect { user.update!(settings: user.settings.merge('trip_detection_enabled' => true)) }
+        .to have_enqueued_job(described_class).with(user.id)
     end
   end
 

@@ -23,24 +23,45 @@ module Achievements
       @parks = dataset ? Exploration::Territory.where(dataset_id: dataset.id, kind: 'park').index_by(&:code) : {}
     end
 
+    # Retain the winning day per region plus days still open in any local
+    # timezone. The last MAX_GAP seconds are reread to recover device pairs,
+    # so no device identifiers or coordinates have to go in the cache.
+    def checkpoint(facts)
+      buckets = @buckets.select do |(key, zone, day), intervals|
+        best = facts.fetch(key)
+        (best['day'] == day && best['timezone'] == zone) || intervals.last[1] >= @through - 2.days.to_i
+      end
+      { buckets:, qualified: @qualified }
+    end
+
+    def resume(history)
+      @buckets = history.fetch(:buckets)
+      @qualified = history.fetch(:qualified)
+      @resume_at = @from
+      @from -= MAX_GAP
+    end
+
     def call
       ApplicationRecord.transaction do
         if @prepare_flights
-          Exploration::FlightEvidence.prepare!(@user, from: Time.zone.at(@from),
-to: Time.zone.at(@through))
+          Exploration::FlightEvidence.prepare!(@user, from: Time.zone.at(@from), to: Time.zone.at(@through))
         end
         each_point do |point|
           current = memberships(point)
           previous = @previous[point['device']]
-          if previous && point['timestamp'] > previous[:point]['timestamp'] &&
-             point['timestamp'] - previous[:point]['timestamp'] <= MAX_GAP
-            (previous[:regions].keys & current.keys).each do |key|
-              next unless previous[:regions][key] == current[key]
-
-              add_pair(key, current[key], previous[:point], point)
-            end
-          end
           @previous[point['device']] = { point: point, regions: current }
+          next if @resume_at && point['timestamp'] < @resume_at
+
+          next unless previous
+
+          gap = point['timestamp'] - previous[:point]['timestamp']
+          next unless gap.between?(1, MAX_GAP)
+
+          (previous[:regions].keys & current.keys).each do |key|
+            next unless previous[:regions][key] == current[key]
+
+            add_pair(key, current[key], previous[:point], point)
+          end
         end
       end
       results

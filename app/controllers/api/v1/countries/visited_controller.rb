@@ -31,7 +31,7 @@ class Api::V1::Countries::VisitedController < ApiController
                   else
                     current_api_user.effective_plan
                   end
-    [current_api_user.id, start_at, end_at, params[:import_id], plan_window,
+    ['visited-countries-v2', current_api_user.id, start_at, end_at, params[:import_id], plan_window,
      Points::TileEpoch.etag_component(current_api_user.id, start_at, end_at)]
   end
 end

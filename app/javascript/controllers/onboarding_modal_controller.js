@@ -50,6 +50,12 @@ export default class extends Controller {
       // "shown" once the dialog actually opens, so turbo:load can still retry.
       setTimeout(() => this.checkAndShowModal(), 0)
     }
+    // Closing the dialog completes onboarding however it was opened, so the
+    // navbar's "Get started" trigger can clear its dot too.
+    if (this.showableValue && this.hasModalTarget) {
+      this._handleDialogClose = () => this.completeOnboarding()
+      this.modalTarget.addEventListener("close", this._handleDialogClose)
+    }
     this.updateDemoButton()
   }
 
@@ -80,9 +86,6 @@ export default class extends Controller {
       if (!this.modalTarget.open) return
 
       localStorage.setItem(storageKey, "true")
-
-      this._handleDialogClose = () => this.completeOnboarding()
-      this.modalTarget.addEventListener("close", this._handleDialogClose)
     }
   }
 

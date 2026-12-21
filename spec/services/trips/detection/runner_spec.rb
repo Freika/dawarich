@@ -61,6 +61,39 @@ RSpec.describe Trips::Detection::Runner do
     expect(described_class.new(create(:user)).call).to be_empty
   end
 
+  it 'recognizes a previously skipped stay after this user increases the limit' do
+    in_lisbon(Time.utc(2026, 3, 1, 12))
+    in_lisbon(Time.utc(2026, 6, 29, 12))
+    at_home(Time.utc(2026, 6, 30, 12))
+
+    expect(run).to be_empty
+    user.reload.update!(settings: user.settings.merge('trip_detection_max_days' => 120))
+    expect(described_class.new(user).call.size).to eq(1)
+    expect(user.reload.safe_settings.trip_detection_long_absence?).to be(false)
+  end
+
+  it 'discards a scan if the limit was lowered before reconciliation' do
+    user.update!(settings: user.settings.merge('trip_detection_max_days' => 180))
+    in_lisbon(Time.utc(2026, 3, 1, 12))
+    in_lisbon(Time.utc(2026, 6, 29, 12))
+    at_home(Time.utc(2026, 6, 30, 12))
+    User.find(user.id).update!(settings: user.settings.merge('trip_detection_max_days' => 90))
+
+    expect { run }.not_to change(user.trips, :count)
+    expect(run).to be_empty
+  end
+
+  it 'does not restore a stale hint after a concurrent limit change' do
+    in_lisbon(Time.utc(2026, 3, 1, 12))
+    in_lisbon(Time.utc(2026, 6, 29, 12))
+    at_home(Time.utc(2026, 6, 30, 12))
+    User.find(user.id).update!(settings: user.settings.merge('trip_detection_max_days' => 180))
+
+    expect(run).to be_empty
+    expect(user.reload.safe_settings.trip_detection_long_absence?).to be(false)
+    expect(user.safe_settings.trip_detection_max_days).to eq(180)
+  end
+
   it 'records a skipped long absence and clears it again' do
     in_lisbon(Time.utc(2026, 3, 1, 12))
     in_lisbon(Time.utc(2026, 6, 29, 12))

@@ -41,4 +41,17 @@ RSpec.describe Achievements::CollectionSchedule do
 
     expect { described_class.call(user) }.to have_enqueued_job(Achievements::CollectionCheckJob)
   end
+
+  it 'identifies the affected user and reason when enqueueing fails' do
+    allow(Achievements::CollectionCheckJob).to receive(:perform_later).and_raise(IOError, 'queue unavailable')
+    allow(Rails.logger).to receive(:error)
+
+    described_class.call(user, throttle: false)
+
+    expect(Rails.logger).to have_received(:error).with(
+      "Achievement collection enqueue failed for user_id=#{user.id}: IOError: queue unavailable"
+    )
+    expect(state.reload.requested_at).to be_nil
+    expect(state.failed_at).to be_present
+  end
 end

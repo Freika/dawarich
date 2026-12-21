@@ -3,6 +3,8 @@
 require 'rails_helper'
 
 RSpec.describe 'Observed nature and geographic achievements' do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:user) { create(:user) }
   let(:dataset) { Exploration::Dataset.create!(version: 'observed-test', completed_at: Time.current) }
   let(:base) { Time.utc(2026, 6, 1, 10).to_i }
@@ -88,6 +90,36 @@ RSpec.describe 'Observed nature and geographic achievements' do
     expect(rows.find { |r| r[:subject_key] == 'north_south' }[:data]['levels']).to have_key('1')
     expect(rows.find { |r| r[:subject_key] == 'east_west' }[:data]['levels']).to have_key('1')
     expect(rows.find { |r| r[:subject_key] == 'four_quarters' }[:data]['levels']).to be_empty
+  end
+
+  it 'resumes a park visit across a UTC month boundary without exposing masked minutes' do
+    boundary = Time.utc(2026, 6, 1)
+    travel_to(boundary + 1.day)
+    place = create(:place, user:, latitude: 52.51, longitude: 13.35)
+    place.tags << create(:tag, user:, privacy_radius_meters: 1000)
+    record(minutes: 19, at: (boundary - 20.minutes).to_i)
+    Achievements::CollectionChecker.new(user).call
+    record(minutes: 10, at: boundary.to_i, lon: 13.38)
+    Achievements::CollectionChecker.new(user).call
+
+    card = user.achievement_collectibles.find_by!(series: 'park')
+    expect(card.level).to eq(1)
+    expect(card.data['progress']).to eq(observe.fetch('park_test')['seconds'])
+    masked = observe(privacy_zone_masker: Maps::PrivacyZoneMasker.new(user))
+    expect(card.data['public']['progress']).to eq(masked.fetch('park_test')['seconds']).and eq(600)
+  end
+
+  it 'writes private history only when publishing and clears it on account deletion' do
+    record(minutes: 30, at: 1.year.ago.to_i)
+    key = Cache::UserKeys.achievement_observations(user.id)
+    allow(Exploration::SourceSnapshot).to receive(:call).and_wrap_original do |original, &block|
+      original.call(&block)
+      expect(Rails.cache.read(key)).to be_nil
+    end
+    Achievements::CollectionChecker.new(user).call
+    expect(Rails.cache.read(key)).to be_present
+    Users::Destroy.new(user).call
+    expect(Rails.cache.read(key)).to be_nil
   end
 
   it 'revokes new awards after bulk deletion and keeps a separate masked public projection' do

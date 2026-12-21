@@ -1,5 +1,11 @@
 ca:
   trip_detection:
+    merge:
+      title: "Uneix viatges"
+      hint: "Tria dos o més viatges consecutius. Només es mostren viatges automàtics sense canvis, notes ni enllaços compartits. Es conservarà el nom del primer i s’inclouran els intervals."
+      confirm: "Vols substituir els viatges seleccionats per un sol viatge editat? No es pot desfer."
+      success: "Viatges units. Es recalculen la ruta i la distància."
+      invalid: "No s’han pogut unir. Tria viatges consecutius sense altres viatges entremig i torna-ho a provar."
     # A Detected Trip's name: places (a city or up to three countries), then the month.
     name: "%{places}, %{month}"
     list_separator: ", "
@@ -60,7 +66,7 @@ ca:
       # A Place carries a tag named Home, which does not make it a Home.
       tagged_home: "«%{place}» té l’etiqueta «%{tag}», però una etiqueta no defineix la teva llar. Fes clic a «Aquí visc» al costat."
       tagged_home_link: "Mostra els llocs amb l’etiqueta «%{tag}»"
-      long_absence: "Dawarich ha omès un període de més de %{days} dies fora de casa. Si aleshores vivies en un altre lloc, afegeix aquella llar anterior."
+      long_absence: "Dawarich ha omès un període de més de %{duration} fora de casa. Si aleshores vivies en un altre lloc, afegeix aquella llar anterior."
       add_home: "Afegeix una llar a la pàgina Llocs"
       # On the Places list while there is no Home; the second is a link to the new Place form.
       pick_home: "Fes clic a «Aquí visc» al costat de la teva llar a la llista."

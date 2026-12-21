@@ -1451,6 +1451,9 @@ ca:
       select_place: "Seleccionar %{name}"
       no_results: "Cap lloc coincideix amb aquests filtres."
       duplicates_description: "Els llocs amb radis de visita que se superposen s’agrupen aquí. Revisa cada grup i tria el lloc que vols conservar. No es fusiona res automàticament."
+      hide_group: "Amaga el grup"
+      hidden_groups: "Grups amagats"
+      restore_group: "Restaura"
       no_duplicates: "No s’han trobat possibles duplicats."
       cluster: "Grup %{number}"
       distance_reference: "Distàncies des del lloc recomanat: %{name}"
@@ -1666,6 +1669,9 @@ ca:
         rebuild_year: "Any"
         all_years: "Tots els anys"
         find_trips: "Cerca viatges al meu historial"
+        trip_detection: "Detecció de viatges"
+        trip_detection_max_days: "Temps màxim fora de casa (dies)"
+        trip_duration_hint: "S’ometen les absències més llargues. El límit per defecte és de %{default_days} dies. Si la detecció està activa, canviar el límit pot modificar o eliminar viatges detectats que no hagis editat."
         find_trips_hint: "Cerca a tot el teu historial viatges amb nit fora de casa. També s'executa cada nit i després de cada importació."
         find_trips_off: "Activa primer «Troba viatges automàticament» a General."
         these_settings_control_how_the_app_groups_your_gps_points: Aquesta configuració controla com l'app agrupa els teus punts GPS en visites a llocs.
@@ -1809,6 +1815,33 @@ ca:
         trip_detection_feature: "Troba viatges automàticament"
         trip_detection_feature_hint: "Troba viatges al teu historial d'ubicacions i els afegeix als teus viatges. Si el desactives, es deixa de cercar i es conserven els viatges ja trobats. Si el tornes a activar, es torna a cercar de seguida."
     integrations:
+      location_source:
+        owntracks_recorder_intro: "Continua enviant ubicacions a Recorder. Dawarich les obté del dispositiu que triïs aquí."
+        url: "URL base de %{service}"
+        geopulse_intro: "Utilitza un testimoni d’API de només lectura de GeoPulse per importar els punts GPS del teu compte."
+        reitti_intro: "Utilitza un testimoni d’API de Reitti vinculat al dispositiu o indica’n l’ID a sota."
+        token: "Testimoni d’API"
+        keep_token: "Deixa el camp buit per conservar el testimoni. Torna a introduir-lo si canvies l’URL."
+        device_optional: "ID del dispositiu (opcional)"
+        api_history_help: "Importa l’historial d’ubicacions de la connexió desada. No es duplicaran els punts existents."
+        start_date: "Data d’inici (UTC)"
+        username: "Usuari d’OwnTracks"
+        device: "ID del dispositiu"
+        auth: "Autenticació HTTP bàsica (opcional)"
+        login: "Usuari HTTP"
+        password: "Contrasenya HTTP"
+        keep: "Deixa la contrasenya en blanc per conservar-la. Torna a introduir-la si canvies l’URL o l’usuari HTTP."
+        automatic: "Sincronitza les ubicacions noves cada 10 minuts"
+        history: "Historial d’ubicacions"
+        history_help: "Importa tots els mesos disponibles del dispositiu desat. No es duplicaran els punts existents."
+        import: "Importa l’historial"
+        restart: "Reinicia la importació"
+        running: "Importació en curs. Actualitza la pàgina per veure’n l’estat."
+        ok: "Historial importat."
+        failed: "Ha fallat la sincronització. Prova la connexió desada i torna-ho a intentar."
+        limit: "Límit de punts assolit. Sincronització aturada."
+        disconnect: "Desconnecta"
+        disconnect_confirm: "Vols eliminar la connexió i aturar la sincronització? Es conservaran els punts importats."
       trek:
         title: "Integració amb TREK"
         subtitle: "Importa un itinerari de TREK seleccionat com a viatge de Dawarich. TREK continua sent la font del pla."
@@ -1884,6 +1917,9 @@ ca:
           immich: "Immich"
           photoprism: "PhotoPrism"
           airtrail: "AirTrail"
+          owntracks_recorder: OwnTracks Recorder
+          geopulse: GeoPulse
+          reitti: Reitti
           teslamate: "TeslaMateApi"
           trek: "TREK"
         status_connected: "Connectat"
@@ -1936,6 +1972,10 @@ ca:
       index:
         user_registration: Registre d'usuaris
         allow_new_users_to_register_via_email_and_password: Permet que els usuaris nous es registrin amb correu electrònic i contrasenya
+        invite_user: "Convida un usuari"
+        invite_hint: "Crea un compte i comparteix un enllaç perquè l’usuari triï la contrasenya. No s’enviarà cap correu."
+        create_invite: "Crea un enllaç d’invitació"
+        invite_instructions: "Copia ara l’enllaç i comparteix-lo en privat amb el nou usuari. És d’un sol ús i caduca al cap de %{hours} hores."
         add_new_user: Afegeix un usuari nou
         search_by_email: Cerca per correu electrònic...
         search: Cerca
@@ -2342,6 +2382,7 @@ ca:
       distance_traveled: Distància recorreguda
       active_days: Dies actius
       countries_visited: Països visitats
+      density_hint: La calor indica la densitat de registres. En allunyar el mapa, els punts s’agrupen.
       map_summary: Resum del mapa
       heatmap: Mapa de calor
       points: Punts
@@ -4183,6 +4224,8 @@ ca:
       some_photo_sources_unavailable: "Algunes fonts de fotos no estan disponibles: %{sources}"
       failed_to_load_areas: No s'han pogut carregar les àrees
       failed_to_load_tracks: No s'han pogut carregar els trajectes
+      failed_to_load_visits: "No s’han pogut carregar les visites"
+      failed_to_load_places: "No s’han pogut carregar els llocs"
       failed_to_load_flights: No s'han pogut carregar els vols
       failed_to_load_anomalies: No s'han pogut carregar les anomalies
       cannot_update_recalculation_is_already_in_progress: 'No es pot actualitzar: ja hi ha un recàlcul en curs'
@@ -4917,6 +4960,7 @@ ca:
         show_description: Descripció
         show_photos: Fotos
     import:
+      csv_batch_error: "Lots fallits: %{batches}. No s’ha pogut processar tot el CSV. Punts desats: %{saved}. Revisa el fitxer i torna a pujar-lo. S’ometran els punts existents."
       failed_reason_in_list: "La importació no s'ha pogut completar. Obre-la per veure la referència i què fer a continuació."
       technical_details: Detalls tècnics
       failed: La importació ha fallat

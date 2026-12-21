@@ -2559,6 +2559,9 @@ paths:
                     created_at:
                       type: string
                       format: date-time
+                    partial:
+                      type: boolean
+                      description: CSV batch failure with saved points
                     points_count:
                       type: integer
                       description: Number of points imported
@@ -2610,6 +2613,9 @@ paths:
                   created_at:
                     type: string
                     format: date-time
+                  partial:
+                    type: boolean
+                    description: CSV batch failure with saved points
                   points_count:
                     type: integer
                     description: Number of points imported
@@ -2675,6 +2681,9 @@ paths:
                   created_at:
                     type: string
                     format: date-time
+                  partial:
+                    type: boolean
+                    description: CSV batch failure with saved points
                   points_count:
                     type: integer
                     description: Number of points imported
@@ -4786,6 +4795,13 @@ paths:
         description: End date (i.e. 2024-02-03T13:00:03Z or 2024-02-03)
         schema:
           type: string
+      - name: cursor
+        in: query
+        required: false
+        description: Use start, then X-Next-Cursor without page. Retry on 400 for
+          history or filter changes.
+        schema:
+          type: string
       - name: page
         in: query
         required: false
@@ -4814,6 +4830,11 @@ paths:
         '200':
           description: points found
           headers:
+            X-Next-Cursor:
+              schema:
+                type: string
+              required: false
+              description: Continuation token when another cursor page exists
             X-Current-Page:
               schema:
                 type: integer

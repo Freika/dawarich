@@ -50,7 +50,11 @@ class Imports::Create
     File.unlink(inner_file_path) if inner_file_path && File.exist?(inner_file_path)
 
     if !import.destroyed? && import.processing?
-      import.update!(status: :completed)
+      if csv_batch_failure?
+        import.update!(status: :failed, error_message: Import::CSV_BATCH_ERROR)
+      else
+        import.update!(status: :completed)
+      end
       broadcast_status_update
     end
 
@@ -72,6 +76,10 @@ class Imports::Create
 
   private
 
+  def csv_batch_failure?
+    import.csv? && import.raw_data.is_a?(Hash) && import.raw_data['failed_batches'].to_i.positive?
+  end
+
   def route_user_data_archive
     import.update!(source: :user_data_archive)
     import.process_user_data_archive!
@@ -85,7 +93,7 @@ class Imports::Create
     run_post_import_step('schedule_visit_suggesting') { schedule_visit_suggesting(user.id, import) }
     run_post_import_step('schedule_trip_detection') { Trips::DetectJob.schedule(user.id) }
     run_post_import_step('update_points_count') { update_import_points_count(import) }
-    run_post_import_step('notify_if_all_skipped') { notify_if_all_skipped(import) }
+    run_post_import_step('notify_if_all_skipped') { notify_if_all_skipped(import) unless csv_batch_failure? }
 
     # Persist the handoff with the completion update, before the after-commit
     # callback queues extraction. Manual re-extractions do not set this flag.
@@ -157,7 +165,7 @@ class Imports::Create
   # Progress broadcasts are throttled, so the last batches may not have been
   # reported: write the real count before the import is marked completed.
   def update_import_points_count(import)
-    import.update_column(:processed, import.points.count)
+    import.refresh_points_count!
   end
 
   def notify_if_all_skipped(import)
@@ -242,7 +250,7 @@ class Imports::Create
       Stats::CalculatingJob.perform_later(user_id, year, month)
     end
 
-    Achievements::CheckJob.schedule(user_id, oldest_timestamp: import.points.minimum(:timestamp))
+    Achievements::CheckJob.schedule(user_id) { import.points.minimum(:timestamp) }
   end
 
   def schedule_visit_suggesting(user_id, import)

@@ -26,7 +26,7 @@ module UserFamily
   end
 
   def family_map_sharing_active?
-    return false unless in_family?
+    return false unless feature_enabled?(:family) && in_family?
 
     family.members.any?(&:family_sharing_enabled?)
   end
@@ -180,13 +180,8 @@ module UserFamily
   def latest_location_for_family
     return nil unless family_sharing_enabled?
 
-    latest_point =
-      points.complete
-            .not_anomaly
-            .select(:lonlat, :timestamp)
-            .order(timestamp: :desc)
-            .limit(1)
-            .first
+    visible_points = Maps::PrivacyZoneMasker.new(self).mask_points(points.complete.not_anomaly)
+    latest_point = visible_points.select(:lonlat, :timestamp).order(timestamp: :desc).first
 
     return nil unless latest_point
 

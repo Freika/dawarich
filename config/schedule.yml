@@ -24,6 +24,12 @@ airtrail_flight_import_job:
   queue: imports
   active_job: true
 
+location_sync_job:
+  cron: "*/10 * * * *"
+  class: "Integrations::LocationSyncSchedulingJob"
+  queue: imports
+  active_job: true
+
 teslamate_sync_job:
   cron: "30 2 * * *" # every day at 02:30
   class: "TeslaMate::SyncSchedulingJob"

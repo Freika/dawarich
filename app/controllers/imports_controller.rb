@@ -21,14 +21,18 @@ class ImportsController < ApplicationController
 
   def index
     scope = policy_scope(Import)
-            .select(:id, :name, :source, :created_at, :updated_at, :processed, :doubles, :status, :error_message, :demo,
-                    :additional_data_extraction_status)
+            .select(:id, :name, :source, :created_at, :updated_at, :processed, :doubles, :status, :demo,
+                    :points_count, :error_message, :additional_data_extraction_status)
             .with_attached_file
+            .select("imports.raw_data->>'failed_batches' AS failed_batches")
 
     @imports = sorted(scope).page(params[:page])
+    Import.load_stored_counts(@imports)
   end
 
-  def show; end
+  def show
+    Import.load_stored_counts([@import])
+  end
 
   def download
     @download = Imports::Download.new(@import)

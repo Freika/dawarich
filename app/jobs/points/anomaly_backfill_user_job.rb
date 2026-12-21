@@ -120,6 +120,8 @@ class Points::AnomalyBackfillUserJob < ApplicationJob
   end
 
   def rebuild_achievements(user, notify:)
+    return unless User.with_feature(:achievements).exists?(user.id)
+
     oldest_timestamp = user.points.minimum(:timestamp)
     return if oldest_timestamp.nil?
 
