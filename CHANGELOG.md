@@ -4,29 +4,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
-## [1.26.1] - Unreleased
+## [1.26.1] - 2026-12-21, Berlin
+
+### ⚠️ Upgrade notes
+
+- Self-hosted installations should back up PostgreSQL and uploads, then run all three migrations before restarting workers. The migrations load updated region boundaries, queue a repair for walking tracks and create a table for hidden duplicate groups.
+- The repair checks the last 12 months in the background. The repair does not add recovered points to existing shared tracks. Rebuilding older years manually in Settings → Data processing replaces those tracks and removes their share links and manual corrections.
+- Achievements recalculate in the background for Trinidad and Tobago and Qatar. If the upgrade log shows `job=BulkCheckJob enqueued=false` for this migration, run `Achievements::BulkCheckJob.perform_later(notify: false, rebuild: true)` in the Rails console.
 
 ### Added
 
+- Connect OwnTracks Recorder, GeoPulse or Reitti in Settings → Integrations to import location history and sync new points every ten minutes. Existing points keep their original data (#4152).
+- Merge consecutive, unedited trips that Dawarich detected automatically. Future scans preserve the merged trip (#4049).
+- Set the maximum trip length in Settings → Data processing. The default is still 90 days (#4149).
 - Hide a group of possible duplicate places without merging them. Restore it from Hidden groups, or review it again when its membership changes (#3973).
-- Self-hosted admins with password login enabled can give new users a one-time link to set their own password without configuring email (#3995).
-- Choose how many days away from home can count as a trip in Settings → Data processing. The default stays at 90 days (#4149).
-- Merge consecutive, untouched automatically detected trips into one trip that future detection runs preserve. Separate groups have their own confirmation forms, and pending calculations for the old dates cannot overwrite the merged route (#4049).
-- Connect OwnTracks Recorder, GeoPulse or Reitti in Settings → Integrations to import location history and sync new points every ten minutes. Existing points keep their original data.
+- Self-hosted admins with password sign-in enabled can invite a user with a one-time link, even without email delivery (#3995).
+- The points API supports cursor pagination. Start with `cursor=start`, then pass the value of `X-Next-Cursor` as the next cursor. Page numbers still work separately.
 
 ### Changed
 
-- The map now loads H3 density as vector tiles. Hover a cell to see the full point count for the selected period, including histories beyond 100,000 points.
+- The H3 density layer uses vector tiles. Hover over a cell to see its full point count, even for histories with more than 100,000 points.
+- Achievement checks reuse completed months of geographic progress. Adding a point no longer triggers an hourly scan of the entire history. Turning off achievements or automatic trip detection skips the corresponding background checks. Hexagonal fog of war still works independently (#3986).
+- With immediate geocoding enabled, address lookups start when an import finishes. Import and nightly lookups run in small batches and skip points without a time or coordinates.
+- Updated crass to 1.0.10 and OmniAuth to 2.4.3 to address two security advisories.
 
 ### Fixed
 
-- Achievement refreshes reuse completed months of geographic progress, so a new GPS point no longer requires scanning years of unchanged history every hour. Turning off achievements or automatic trip detection also skips their background checks. Hexagonal fog of war still works independently (#3986).
-- Country achievement cards keep the mainland when a separate territory shares its country code (#3731).
-- When immediate geocoding is enabled, address lookups start as soon as an import finishes. Imports and nightly lookups now run in small batches and skip points without a time or coordinates.
-- Tracks keep slow walks recorded every three minutes and continuous walks through a small area when GPS speed and direction confirm movement. After the upgrade, a background job gradually recovers missing points from the past 12 months. A track with a share link only grows by newly reported points, so its link never starts showing recovered ones. Rebuilding earlier years in Settings → Data processing replaces those tracks and removes their share links and manual corrections (#4003, #4034).
-- Showing the API key and QR code no longer fails with a 422 error during password confirmation or provider sign-in (#4150).
-- Deleting an import refreshes the affected months even after their last points disappear, without scheduling duplicate monthly calculations during the same sweep.
-- Closing the Get started guide opened from the account menu now completes onboarding, so the dot next to it goes away. The dot also no longer covers the end of the "Get started" label.
+- Slow walks recorded every three minutes and continuous walks in a small area now stay in tracks when GPS data confirms movement (#4003, #4034).
+- The Scratch Map excludes countries you only flew over (#4145).
+- Achievement cards keep the mainland when a territory shares its country code and show more detailed region outlines (#3731, #4134). The region catalog now includes Tobago, Mayaro–Rio Claro and Al Shahaniya and corrects the Al Rayyan boundary (#4130, #4102).
+- Achievement refreshes skip deleted users, preventing recurring background errors (#4151).
+- Viewing your API key and QR code no longer fails with a 422 error during password confirmation or provider sign-in (#4150).
+- Closing Get started from the account menu saves completion. The indicator clears on the next page load and no longer overlaps the label. Thanks @aabounegm! (#4155, #4156)
+- Import totals agree across the list, detail page and API. CSV imports report partial failures. Removing an import refreshes affected months and rebuilds tracks that also contain points from other sources.
+- Moving a point refreshes the map, statistics, achievements and address. Track recalculation retries temporary failures.
+- A failed map layer can retry independently. The monthly statistics map keeps one display mode selected.
 
 ## [1.26.0] - 2026-12-17, Berlin
 
