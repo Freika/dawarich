@@ -87,6 +87,12 @@ class User < ApplicationRecord
 
   scope :active_or_trial, -> { where(status: %i[active trial]) }
 
+  # Mirror SafeSettings.feature_enabled? before bulk jobs load users or scan their data.
+  scope :with_feature, lambda { |feature|
+    where("COALESCE(users.settings ->> ?, '') NOT IN (?)", "#{feature}_enabled",
+          ActiveModel::Type::Boolean::FALSE_VALUES.map(&:to_s).uniq)
+  }
+
   enum :status, { inactive: 0, active: 1, trial: 2, pending_payment: 3 }
   # prefix: :sub_source — the `none` value would otherwise generate a
   # `User#none?` predicate that collides with NilClass semantics in

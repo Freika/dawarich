@@ -42,6 +42,18 @@ RSpec.describe Points::AnomalyBackfillUserJob, type: :job do
         .with(user.id, notify: true, oldest_timestamp: user.points.minimum(:timestamp))
     end
 
+    it 'rechecks achievements enabled during a reset' do
+      user.update_column(:settings, user.settings.merge('achievements_enabled' => false))
+      allow(Users::RecalculateDataJob).to receive(:perform_later).and_wrap_original do |original, *args, **kwargs|
+        user.update_column(:settings, user.settings.merge('achievements_enabled' => true))
+        original.call(*args, **kwargs)
+      end
+
+      expect { described_class.new.perform(user.id, reset: true) }
+        .to have_enqueued_job(Achievements::CheckJob)
+        .with(user.id, notify: true, oldest_timestamp: user.points.minimum(:timestamp))
+    end
+
     it 'notifies the user by default' do
       described_class.new.perform(user.id, reset: true)
 

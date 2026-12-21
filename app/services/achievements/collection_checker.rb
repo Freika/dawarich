@@ -8,6 +8,8 @@ module Achievements
     end
 
     def call
+      return unless @user.feature_enabled?(:achievements)
+
       CollectionState.with_advisory_lock("achievement-collections-#{@user.id}", timeout_seconds: 0) do
         @state = CollectionState.for_user!(@user.id)
         Selection.where(user: @user).includes(:place).order(:id).each { |selection| resolve_timezone(selection) }
@@ -65,14 +67,10 @@ module Achievements
     end
 
     def geographic_results
-      masker = Maps::PrivacyZoneMasker.new(@user)
-      observations = @user.points.exists? ? ObservedTime.new(@user, dataset: @dataset, privacy_zone_masker: Maps::PrivacyZoneMasker.none).call : {}
-      public_observations = if masker.any? && @user.points.exists?
-                              ObservedTime.new(@user, dataset: @dataset, privacy_zone_masker: masker,
-                                                      prepare_flights: false).call
-                            else
-                              observations
-                            end
+      @observation_history = ObservationHistory.new(
+        @user, dataset: @dataset, masker: Maps::PrivacyZoneMasker.new(@user), privacy_fingerprint: @privacy_fingerprint
+      )
+      observations, public_observations = @observation_history.call
       public_results = GeographicResults.call(@dataset, public_observations)
       GeographicResults.call(@dataset, observations).each do |result|
         public_result = public_results.find do |item|
@@ -146,6 +144,7 @@ city_selection_id: nil)
                        timezone_version: LocationTimezone.version,
                        completed_at: Time.current, failed_at: nil)
         notify_cards
+        @observation_history.save_checkpoint
       end
     end
 

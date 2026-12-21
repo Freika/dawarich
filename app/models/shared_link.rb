@@ -59,8 +59,10 @@ class SharedLink < ApplicationRecord
   }
 
   def self.family_trips_for(viewer)
-    family = viewer&.family
-    return none unless family&.access_live? && viewer.feature_enabled?(:family)
+    return none unless viewer&.feature_enabled?(:family)
+
+    family = viewer.family
+    return none unless family&.access_live?
 
     owner_ids = family.members.select { |member| member.feature_enabled?(:family) }.map(&:id)
     active.where(resource_type: :trip, user_id: owner_ids)

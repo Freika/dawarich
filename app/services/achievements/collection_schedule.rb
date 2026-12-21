@@ -3,8 +3,10 @@
 module Achievements
   class CollectionSchedule
     def self.call(user, notify: true, throttle: true)
+      return unless user&.feature_enabled?(:achievements)
+
       state = CollectionState.for_user!(user.id)
-      return state if (throttle ? state.settled? : state.current?) || !user.feature_enabled?(:achievements)
+      return state if throttle ? state.settled? : state.current?
 
       now = Time.current
       claimed = CollectionState.where(id: state.id).where('requested_at IS NULL OR requested_at < ?', 1.hour.ago)
