@@ -1115,9 +1115,17 @@ en:
         white: White
         black: Black
         grayscale: Grayscale
+        satellite: Satellite
+        aerial_world: Worldwide aerial
         custom: Custom
         color_themes: Color themes
         customize_colors: Customize colors
+        view_3d_buildings: Buildings
+        view_3d_terrain: Terrain and buildings
+        map_view: Map view
+        map_imagery_privacy: Satellite, aerial and terrain providers can see your IP address and the area you view.
+        view_3d_help: Switching between 2D and 3D keeps your map style. Zoom in to see buildings where available.
+        view_3d_error: The 3D source could not load. The base map is still available.
         globe_view: Globe View
         render_map_as_a_3d_globe_requires_page_reload: Render map as a 3D globe (requires page reload)
         route_opacity: Route Opacity

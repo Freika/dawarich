@@ -9,6 +9,7 @@ import {
   composeVectorFallback,
 } from "maps_maplibre/utils/basemap_fallback"
 import { classifyBasemapUrl } from "maps_maplibre/utils/basemap_url"
+import { addSatelliteImagery } from "maps_maplibre/utils/satellite"
 import { resolveTheme } from "poster_studio/data/theme_loader"
 import { buildBasemapStyle } from "poster_studio/render/style_builder"
 
@@ -29,6 +30,8 @@ export const MAP_STYLES = {
   white: "white",
   black: "black",
   grayscale: "grayscale",
+  satellite: "satellite",
+  aerial_world: "aerial_world",
 }
 
 /**
@@ -54,34 +57,38 @@ async function loadStyleFile(styleName) {
 }
 
 /**
- * Build a raster basemap style from an XYZ tile URL.
+ * Build a raster basemap style without requesting vector tiles.
  * Reuses the light style's glyphs/sprite so re-added app label layers render.
- * @param {string} url - Raster XYZ tile URL
- * @returns {Promise<Object>} MapLibre style object
  */
 async function buildRasterStyle(url) {
   const base = await loadStyleFile("light")
-  return {
+  const style = {
     version: 8,
     glyphs: base.glyphs,
     sprite: base.sprite,
-    sources: {
-      protomaps: {
-        type: "raster",
-        tiles: [url],
-        tileSize: 256,
-        attribution: "",
-      },
-    },
+    sources: {},
     layers: [
       {
         id: "background",
         type: "background",
         paint: { "background-color": "#e0e0e0" },
       },
-      { id: "basemap-raster", type: "raster", source: "protomaps" },
     ],
   }
+  if (url) {
+    style.sources.protomaps = {
+      type: "raster",
+      tiles: [url],
+      tileSize: 256,
+      attribution: "",
+    }
+    style.layers.push({
+      id: "basemap-raster",
+      type: "raster",
+      source: "protomaps",
+    })
+  }
+  return style
 }
 
 /**
@@ -356,7 +363,7 @@ function hiddenLayerIds(hiddenCategories) {
 
 /**
  * Get a map style with configured tile source
- * @param {string} styleName - Name of the style (dark, light, white, black, grayscale)
+ * @param {string} styleName - Name of the selected map style
  * @param {Object} options
  * @param {string[]} [options.hiddenTileCategories] - Category keys whose layers should be hidden
  * @param {string[]} [options.disabledPoiGroups] - POI group keys to exclude from the POI filter
@@ -366,6 +373,19 @@ export async function getMapStyle(styleName = "light", options = {}) {
   try {
     const customUrl = options.vectorTilesUrl
     const basemapType = customUrl ? classifyBasemapUrl(customUrl) : null
+    const satellite =
+      styleName === MAP_STYLES.satellite ||
+      styleName === MAP_STYLES.aerial_world
+
+    // Choosing Satellite temporarily replaces a foreign basemap. Don't
+    // silently send its viewport to the default vector server for labels.
+    if (
+      satellite &&
+      (basemapType === "style" ||
+        (basemapType === "raster" && !options.tilesFallback))
+    ) {
+      return addSatelliteImagery(await buildRasterStyle(), styleName)
+    }
 
     // A full MapLibre style URL replaces the whole document. Hand it to
     // setStyle/new Map, which fetch it; app layers are re-added on style.load.
@@ -410,7 +430,7 @@ export async function getMapStyle(styleName = "light", options = {}) {
     }
 
     // Load the style file
-    const style = await loadStyleFile(styleName)
+    const style = await loadStyleFile(satellite ? "dark" : styleName)
 
     // Clone the style to avoid mutating the cached object
     const clonedStyle = JSON.parse(JSON.stringify(style))
@@ -446,6 +466,13 @@ export async function getMapStyle(styleName = "light", options = {}) {
       applyPoiFilter(clonedStyle, kinds)
     }
 
+    if (satellite) {
+      // Only vector sources can supply additional labels and footprints.
+      return addSatelliteImagery(
+        basemapType === "vector" ? composeFallback(clonedStyle) : clonedStyle,
+        styleName,
+      )
+    }
     return composeFallback(clonedStyle)
   } catch (error) {
     console.error(`Error loading style '${styleName}':`, error)

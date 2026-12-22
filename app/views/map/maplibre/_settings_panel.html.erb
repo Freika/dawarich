@@ -244,14 +244,19 @@
               <% if current_user.plan_restricted? %>
                 <p class="text-xs text-warning"><%= t('.custom_map_colors_layer_colors_and_vector_tiles_are_pro') %></p>
               <% end %>
+              <% external_layers = DawarichSettings.external_map_layers? %>
               <div data-controller="map-theme-editor">
                 <!-- Map Style -->
                 <div class="form-control w-full">
-                  <label class="label">
+                  <label class="label" for="map-style">
                     <span class="label-text font-medium"><%= t('.map_style') %></span>
                   </label>
+                  <% if external_layers %>
+                    <p id="map-imagery-privacy" class="mb-2 text-sm text-base-content/70"><%= t('.map_imagery_privacy') %></p>
+                  <% end %>
                   <select class="select select-bordered w-full"
-                          name="mapStyle"
+                          <% if external_layers %>aria-describedby="map-imagery-privacy"<% end %>
+                          id="map-style" name="mapStyle"
                           data-map-theme-editor-target="styleSelect"
                           data-action="change->maps--maplibre#updateMapStyle change->map-theme-editor#styleChanged">
                     <option value="light" selected><%= t('.light') %></option>
@@ -259,6 +264,10 @@
                     <option value="white"><%= t('.white') %></option>
                     <option value="black"><%= t('.black') %></option>
                     <option value="grayscale"><%= t('.grayscale') %></option>
+                    <% if external_layers %>
+                      <option value="satellite"><%= t('.satellite') %> · Mapterhorn</option>
+                      <option value="aerial_world"><%= t('.aerial_world') %></option>
+                    <% end %>
                     <option value="custom"><%= t('.custom') %></option>
                   </select>
                 </div>
@@ -308,6 +317,23 @@
                   </details>
                 </div>
               </div>
+
+          <div class="form-control" data-map-3d
+               data-label="<%= t('.map_view') %>"
+               data-load-error="<%= t('.view_3d_error') %>">
+            <label class="label" for="map-3d-view">
+              <span class="label-text font-medium"><%= t('.map_view') %></span>
+            </label>
+            <select id="map-3d-view" class="select select-bordered w-full"
+                    aria-describedby="map-3d-help<%= ' map-imagery-privacy' if external_layers %>" data-testid="map-3d-view">
+              <option value="off">2D</option>
+              <option value="buildings">3D · <%= t('.view_3d_buildings') %></option>
+              <% if external_layers %>
+                <option value="terrain">3D · <%= t('.view_3d_terrain') %> · Mapterhorn</option>
+              <% end %>
+            </select>
+            <p id="map-3d-help" class="text-sm text-base-content/60 mt-1"><%= t('.view_3d_help') %></p>
+          </div>
 
           <!-- Globe Projection -->
           <div class="form-control">

@@ -114,6 +114,9 @@ class Users::SafeSettings
     @plan = plan
     @settings = DEFAULT_VALUES.deep_dup.deep_merge(settings)
     @settings = Users::PlanSettingsGate.visible(@settings) if lite?
+    if %w[satellite aerial_world].include?(@settings['maps_maplibre_style']) && !DawarichSettings.external_map_layers?
+      @settings['maps_maplibre_style'] = DEFAULT_VALUES['maps_maplibre_style']
+    end
   end
 
   def config

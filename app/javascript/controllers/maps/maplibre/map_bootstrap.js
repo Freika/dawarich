@@ -9,6 +9,7 @@ import { MapDataManager } from "controllers/maps/maplibre/map_data_manager"
 import { NotesManager } from "controllers/maps/maplibre/notes_manager"
 import { PlacesManager } from "controllers/maps/maplibre/places_manager"
 import { VisitsManager } from "controllers/maps/maplibre/visits_manager"
+import { Map3DControl } from "maps_maplibre/components/map_3d_control"
 import { RangeStatistics } from "maps_maplibre/components/range_statistics"
 import { PlacePanelBridge } from "maps_maplibre/editing/place_panel_bridge"
 import { TimelineSegmentHover } from "maps_maplibre/managers/timeline_segment_hover"
@@ -45,6 +46,14 @@ export function listenToDateLinks(controller) {
  * read it.
  */
 export function buildMapFeatures(controller) {
+  const view3D = controller.element.querySelector("[data-map-3d]")
+  if (view3D) {
+    controller.map.addControl(
+      new Map3DControl(view3D, controller.cacheScopeValue),
+      "top-right",
+    )
+  }
+
   controller.api = new ApiClient(controller.importIdValue || null)
   const statistics = controller.element.querySelector(
     '[data-testid="map-range-statistics"]',
