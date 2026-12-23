@@ -55,7 +55,7 @@ ar:
       card_status: حالة البطاقة
       apply: تطبيق
       clear: مسح عوامل التصفية
-      page_range: '%{first}–%{last} من %{total} بطاقة'
+      page_range: 'البطاقات %{first}–%{last} من %{total}'
       no_results: لا توجد بطاقات مطابقة
       no_results_hint: جرّب اسمًا آخر أو امسح عوامل التصفية لعرض المجموعة كاملة.
       about_boundaries: حول بيانات الحدود

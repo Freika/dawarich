@@ -14,7 +14,7 @@ RSpec.describe 'Wrapped locale parity' do
     leaf_keys(YAML.load_file(Rails.root.join("config/locales/wrapped.#{locale}.yml")).fetch(locale))
   end
 
-  %w[de es fr pl ca zh ru].each do |locale|
+  %w[de es fr pl ca zh ru ar].each do |locale|
     it "#{locale} has every Wrapped key" do
       expect(wrapped_keys('en') - wrapped_keys(locale)).to be_empty
     end

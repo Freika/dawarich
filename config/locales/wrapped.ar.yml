@@ -75,8 +75,12 @@ ar:
     panel:
       title: مشاركة Wrapped الخاص بك
       enabled: الرابط العام
+      active_digest: لملخصك السنوي رابط عام. التغييرات هنا مرئية لكل من لديه هذا الرابط.
+      unconfirmed: تعذّر تأكيد التغيير. قد يظل الرابط عامًا. أعد التحميل للتحقق من إعدادات المشاركة.
+      reload: إعادة تحميل
       enabled_hint: يمكن لأي شخص لديه الرابط رؤية النسخة العامة من عامك.
       visibility_heading: الإظهار على البطاقة والصفحة العامتين
+      passport_heading: جواز سفر الرحلات العام فقط
       visibility:
         map: خريطة الدول التي زرتها
         distance: المسافة
@@ -84,8 +88,10 @@ ar:
         transport: كيف تنقّلت
         year_over_year: المقارنة مع العام السابق
         city_names: أسماء المدن
-        time_by_country: الوقت الذي قضيته في كل دولة
+        time_by_country: الوقت الذي قضيته في كل دولة (يتطلب الخريطة)
         monthly: الرسم البياني الشهري
+        dates: التواريخ على الأختام والإنجازات
+        achievements: الإنجازات المحققة هذا العام
       never_shared: لا تتم مشاركة النقاط والمسارات أبدًا.
       link_label: الرابط
       copy_link: نسخ الرابط
@@ -108,12 +114,13 @@ ar:
       cta_body: يحوّل Dawarich سجل مواقعك إلى عام يمكنك استرجاعه ومشاركته.
       cta_button: ابدأ من dawarich.app
     nudge:
-      subject: Wrapped %{year} الخاص بك جاهز
-      title: Wrapped %{year} الخاص بك جاهز
+      reminder: تذكير Wrapped السنوي
+      subject: Dawarich Wrapped · جواز سفر رحلاتك لعام %{year} جاهز
+      title: جواز سفر رحلاتك لعام %{year} جاهز
       content: ألقِ نظرة على عامك في السفر.
-      body: عامك %{year} في السفر جاهز. إليك عامك في لمحة.
-      cta: فتح Wrapped الخاص بي
-      alt: بطاقة ملخّص Wrapped %{year} الخاصة بك
+      dismiss: إغلاق دعوة هذا العام
+      cta: فتح جواز سفر رحلاتي
+      alt: جواز سفر رحلاتك لعام %{year}
       footer: تصلك هذه الرسالة لأن رسائل الملخص السنوي مفعّلة.
       manage: إدارة تفضيلات البريد الإلكتروني
     email:
@@ -149,8 +156,11 @@ ar:
         body: تغطي خطتك آخر 12 شهرًا من سجلك. مع السجل الكامل، يمكنك استرجاع كل عام تتبعته.
         cta: عرض الخطط
     passport:
+      achievements: الإنجازات
+      collection: المجموعة
+      earned: المكتسب في عام %{year}
       cover_title: جواز سفر الرحلات
-      open: فتح جواز السفر
+      open: فتح جواز سفر الرحلات
       mrz_name: Musafir
       map_spread: العالم في عام %{year}
       fields:
@@ -169,7 +179,7 @@ ar:
         few: '%{count} أيام'
         many: '%{count} يومًا'
         other: '%{count} يوم'
-      places_hidden: الأماكن في جواز السفر هذا خاصة.
+      places_hidden: لا تُعرض خريطة في جواز سفر الرحلات هذا.
       log: سجل الرحلات
       by_month: حسب الشهر
       peak: ذروة

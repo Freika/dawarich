@@ -119,7 +119,7 @@ ar:
       reset_password_instructions:
         hello: مرحبًا
         we_received_a_request_to_reset_your_password: تلقينا طلبًا لإعادة تعيين كلمة المرور لحسابك على Dawarich. استخدم الرابط أدناه لاختيار كلمة مرور جديدة.
-        link_expires_in: تنتهي صلاحية هذا الرابط خلال %{hours} ساعة.
+        link_expires_in: 'مدة صلاحية هذا الرابط (بالساعات): %{hours}.'
         if_you_didn_t_request_this_please_ignore_this_email: إذا لم تطلب ذلك، يرجى تجاهل هذه الرسالة.
         your_password_won_t_change_until_you_access_the_link: لن تتغير كلمة المرور الخاصة بك حتى تفتح الرابط أعلاه وتنشئ كلمة مرور جديدة.
         change_my_password: تغيير كلمة المرور
@@ -142,6 +142,8 @@ ar:
         send_me_reset_password_instructions: إرسال تعليمات إعادة تعيين كلمة المرور
     registrations:
       api_key:
+        reveal: عرض مفتاح API ورمز QR
+        sign_in_again: سجّل الخروج ثم سجّل الدخول مرة أخرى لعرض المفتاح
         current_api_key: مفتاح API الحالي
         docs: 'المستندات:'
         scan_with_dawarich_app: امسح الرمز بتطبيق Dawarich
@@ -1529,6 +1531,9 @@ ar:
       select_place: تحديد %{name}
       no_results: لا توجد أماكن تطابق هذه المرشحات.
       duplicates_description: تُجمَّع أدناه الأماكن التي تتداخل دوائر نطاق زيارتها. راجع كل مجموعة واختر المكان الذي تريد الإبقاء عليه. لا يتم دمج أي شيء تلقائيًا.
+      hide_group: إخفاء المجموعة
+      hidden_groups: المجموعات المخفية
+      restore_group: استعادة
       no_duplicates: لم يتم العثور على تكرارات محتملة.
       cluster: المجموعة %{number}
       distance_reference: 'المسافات من المكان الموصى به: %{name}'
@@ -1547,6 +1552,10 @@ ar:
     cancel_edit: إلغاء
     place_details: تفاصيل المكان
     close_panel: إغلاق تفاصيل المكان
+    visit_conflicts:
+      intro: لا يمكن دمج هذه الأماكن لأن زيارات كلٍّ من المكانين تبدأ في الوقت نفسه. افتح كل زوج، ثم ادمج الزيارتين أو احذف إحداهما، ثم ادمج الأماكن مرة أخرى.
+      visit: 'الزيارة #%{id}'
+      unlisted: 'أزواج أخرى غير معروضة هنا: %{number}'
     drawer:
       delete_consequences: 'هل تريد حذف هذا المكان؟
 
@@ -1752,6 +1761,9 @@ ar:
         rebuild_year: السنة
         all_years: كل السنوات
         find_trips: البحث عن رحلات في سجلي
+        trip_detection: اكتشاف الرحلات
+        trip_detection_max_days: أقصى مدة للغياب عن المنزل (بالأيام)
+        trip_duration_hint: 'يتخطى Dawarich فترات الغياب عن المنزل الأطول من هذا الحد. القيمة الافتراضية (بالأيام): %{default_days}. إذا كان الاكتشاف مفعّلًا، فقد يؤدي حفظ حد جديد إلى تغيير الرحلات التلقائية غير المعدّلة أو إزالتها.'
         find_trips_hint: يبحث في سجلك بالكامل عن رحلات المبيت بعيدًا عن المنزل. ويعمل أيضًا كل ليلة وبعد عمليات الاستيراد.
         find_trips_off: فعّل «البحث عن الرحلات تلقائيًا» في «عام» أولًا.
         these_settings_control_how_the_app_groups_your_gps_points: تتحكم هذه الإعدادات في كيفية تجميع التطبيق لنقاط GPS الخاصة بك ضمن زيارات إلى الأماكن.
@@ -1843,7 +1855,7 @@ ar:
         monthly_digest_emails: رسائل الملخص الشهري
         summary_of_your_last_month_sent_on_the_2nd: ملخص لشهرك الماضي، يُرسل في اليوم الثاني من الشهر.
         year_end_digest_emails: رسائل الملخص السنوي
-        receive_an_annual_summary_on_january_2nd_with_your_year: احصل على ملخص سنوي في 2 يناير يستعرض عامك.
+        receive_an_annual_summary_on_january_2nd_with_your_year: احصل على إشعار Wrapped ورسالة بريد إلكتروني في 24 ديسمبر، وعلى ملخصك السنوي في 2 يناير.
         news_updates: الأخبار والتحديثات
         receive_occasional_emails_about_new_features_and_important_updates: احصل على رسائل إلكترونية من حين لآخر حول الميزات الجديدة والتحديثات المهمة
         send_test_email: إرسال رسالة اختبار
@@ -1874,6 +1886,33 @@ ar:
         trip_detection_feature: البحث عن الرحلات تلقائيًا
         trip_detection_feature_hint: يبحث عن الرحلات في سجل مواقعك ويضيفها إلى رحلاتك. يؤدي إيقافه إلى إيقاف البحث مع الإبقاء على الرحلات التي عُثر عليها بالفعل. وعند تشغيله مجددًا يبدأ البحث من جديد فورًا.
     integrations:
+      location_source:
+        owntracks_recorder_intro: واصل إرسال المواقع إلى Recorder. يقرؤها Dawarich من الجهاز الذي تحدده هنا.
+        url: عنوان URL الأساسي لـ %{service}
+        geopulse_intro: استخدم رمز API للقراءة فقط من GeoPulse لاستيراد نقاط GPS من حسابك.
+        reitti_intro: استخدم رمز API من Reitti مرتبطًا بجهازك، أو حدّد معرّف الجهاز أدناه.
+        token: رمز API
+        keep_token: اتركه فارغًا للإبقاء على الرمز المحفوظ. أدخله مرة أخرى إذا غيّرت عنوان URL.
+        device_optional: معرّف الجهاز (اختياري)
+        api_history_help: استورد سجل المواقع من الاتصال المحفوظ. لن تتكرر النقاط الموجودة.
+        start_date: تاريخ البدء (UTC)
+        username: اسم مستخدم OwnTracks
+        device: معرّف الجهاز
+        auth: مصادقة HTTP Basic (اختيارية)
+        login: اسم مستخدم HTTP
+        password: كلمة مرور HTTP
+        keep: اترك كلمة المرور فارغة للإبقاء عليها. أدخلها مرة أخرى إذا غيّرت عنوان URL أو اسم مستخدم HTTP.
+        automatic: مزامنة المواقع الجديدة كل 10 دقائق
+        history: سجل المواقع
+        history_help: استورد كل الأشهر المتاحة من الجهاز المحفوظ. لن تتكرر النقاط الموجودة.
+        import: استيراد السجل
+        restart: إعادة بدء الاستيراد
+        running: الاستيراد جارٍ. حدّث هذه الصفحة للتحقق من الحالة.
+        ok: اكتمل استيراد السجل.
+        failed: تعذّرت المزامنة. اختبر الاتصال المحفوظ ثم حاول مرة أخرى.
+        limit: تم بلوغ حد النقاط. توقفت المزامنة.
+        disconnect: قطع الاتصال
+        disconnect_confirm: هل تريد إزالة الاتصال المحفوظ وإيقاف المزامنة؟ ستبقى النقاط المستوردة في Dawarich.
       index:
         services_nav: خدمات التكامل
         geocoding: الترميز الجغرافي
@@ -1883,6 +1922,9 @@ ar:
           immich: Immich
           photoprism: PhotoPrism
           airtrail: AirTrail
+          owntracks_recorder: OwnTracks Recorder
+          geopulse: GeoPulse
+          reitti: Reitti
           teslamate: TeslaMateApi
           trek: TREK
         status_connected: متصل
@@ -1984,17 +2026,17 @@ ar:
         subscriptions: الاشتراكات
     two_factor:
       backup_codes:
-        save_your_backup_codes: احفظ رموز النسخ الاحتياطي
+        save_your_backup_codes: احفظ الرموز الاحتياطية
         store_these_codes_in_a_safe_place_each_code_can: احتفظ بهذه الرموز في مكان آمن. يمكن استخدام كل رمز مرة واحدة فقط. إذا فقدت الوصول إلى تطبيق المصادقة، يمكنك استخدام هذه الرموز لتسجيل الدخول.
         two_factor_authentication_enabled: تم تفعيل المصادقة الثنائية
         done: تم
-        backup_codes: رموز النسخ الاحتياطي
+        backup_codes: الرموز الاحتياطية
       show:
         fa_is_enabled: المصادقة الثنائية مفعّلة
         your_account_is_protected_with_two_factor_authentication: حسابك محمي بالمصادقة الثنائية.
-        to_disable_2fa_enter_your_password_and_a_current_authenticator: لتعطيل المصادقة الثنائية، أدخل كلمة المرور ورمزًا حاليًا من تطبيق المصادقة (أو رمز نسخ احتياطي).
+        to_disable_2fa_enter_your_password_and_a_current_authenticator: لتعطيل المصادقة الثنائية، أدخل كلمة المرور ورمزًا حاليًا من تطبيق المصادقة (أو رمزًا احتياطيًا).
         current_password: كلمة المرور الحالية
-        authenticator_code_or_backup_code: رمز المصادقة أو رمز النسخ الاحتياطي
+        authenticator_code_or_backup_code: رمز المصادقة أو الرمز الاحتياطي
         fa_is_not_enabled: المصادقة الثنائية غير مفعّلة
         add_an_extra_layer_of_security_to_your_account: أضف طبقة حماية إضافية إلى حسابك.
         two_factor_authentication_adds_an_extra_layer_of_security_by: تضيف المصادقة الثنائية طبقة حماية إضافية إذ تتطلب رمزًا من تطبيق المصادقة (Google Authenticator أو Authy وغيرهما) عند تسجيل الدخول.
@@ -2022,6 +2064,10 @@ ar:
       index:
         user_registration: تسجيل المستخدمين
         allow_new_users_to_register_via_email_and_password: السماح للمستخدمين الجدد بإنشاء حساب عبر البريد الإلكتروني وكلمة المرور
+        invite_user: دعوة مستخدم
+        invite_hint: أنشئ حسابًا جديدًا وشارك رابطًا ليتمكن المستخدم من تعيين كلمة مروره. لن يُرسَل أي بريد إلكتروني.
+        create_invite: إنشاء رابط الدعوة
+        invite_instructions: 'انسخ هذا الرابط الآن وشاركه مع المستخدم الجديد بشكل خاص. يعمل مرة واحدة فقط. مدة صلاحيته (بالساعات): %{hours}.'
         add_new_user: إضافة مستخدم جديد
         search_by_email: بحث بالبريد الإلكتروني...
         search: بحث
@@ -2428,6 +2474,7 @@ ar:
       only_import: ستتم مشاركة النقاط من %{name} في الفترة المحددة فقط. الصور مستبعدة.
       unavailable: الاستيراد المحدد لم يعد متاحًا.
   stats:
+    logarithmic_scale: مقياس لوغاريتمي
     locked_year_card:
       available_on_pro: متاح في Pro
       upgrade_to_pro: الترقية إلى Pro
@@ -2439,6 +2486,7 @@ ar:
       distance_traveled: المسافة المقطوعة
       active_days: الأيام النشطة
       countries_visited: البلدان التي تمت زيارتها
+      density_hint: تُظهر الخريطة الحرارية كثافة النقاط المسجلة. يؤدي التصغير إلى تجميع العلامات المتجاورة.
       map_summary: ملخص الخريطة
       heatmap: الخريطة الحرارية
       points: النقاط
@@ -2899,7 +2947,7 @@ ar:
       monthly_digest:
         flights: يشمل الرحلات الجوية
         your: ملخص
-        in_review: مراجعة
+        in_review: في سطور
         here_s_what_your_location_history_looked_like_last_month: إليك كيف بدا سجل مواقعك الشهر الماضي.
         overview: نظرة عامة
         distance: المسافة
@@ -3059,10 +3107,10 @@ ar:
       export_your_data_in_various_formats: تصدير بياناتك بصيغ متنوعة
       start_exploring_dawarich: ابدأ استكشاف Dawarich
       if_you_have_any_questions_feel_free_to_drop_me: إذا كانت لديك أي أسئلة، فراسلني على hi@dawarich.app أو ردّ على هذه الرسالة.
-      happy_tracking: تتبّع سعيد!
+      happy_tracking: تتبّعًا ممتعًا!
       evgenii_from_dawarich: Evgenii من Dawarich
       welcome_to_dawarich_hi: مرحبًا بك في Dawarich! مرحبًا
-      this_is_evgenii_from_dawarich_welcome_to_dawarich_i_m: '، معك Evgenii من Dawarich. مرحبًا بك في Dawarich! يسعدني انضمامك. بدأت فترتك التجريبية المجانية لمدة 7 أيام. خلال هذه الفترة، يمكنك: - تتبّع بيانات موقعك - عرض أنماط حركتك على خرائط جميلة - تحليل إحصائيات سفرك - تصدير بياناتك بصيغ متنوعة ابدأ استكشاف Dawarich: https://my.dawarich.app إذا كانت لديك أي أسئلة، فراسلني على hi@dawarich.app أو ردّ على هذه الرسالة. تتبّع سعيد! Evgenii من Dawarich'
+      this_is_evgenii_from_dawarich_welcome_to_dawarich_i_m: '، معك Evgenii من Dawarich. مرحبًا بك في Dawarich! يسعدني انضمامك. بدأت فترتك التجريبية المجانية لمدة 7 أيام. خلال هذه الفترة، يمكنك: - تتبّع بيانات موقعك - عرض أنماط حركتك على خرائط جميلة - تحليل إحصائيات سفرك - تصدير بياناتك بصيغ متنوعة ابدأ استكشاف Dawarich: https://my.dawarich.app إذا كانت لديك أي أسئلة، فراسلني على hi@dawarich.app أو ردّ على هذه الرسالة. تتبّعًا ممتعًا! Evgenii من Dawarich'
       track_your_location_data_2: '- تتبّع بيانات موقعك'
       view_your_movement_patterns_on_beautiful_maps_2: '- عرض أنماط حركتك على خرائط جميلة'
       analyze_your_travel_statistics_2: '- تحليل إحصائيات سفرك'
@@ -3685,7 +3733,7 @@ ar:
       import_was_successfully_updated: تم تحديث الاستيراد بنجاح.
       no_files_were_selected_for_upload: لم يتم تحديد أي ملفات للرفع
       no_valid_file_references_were_found_please_upload_files_using: لم يتم العثور على مراجع ملفات صالحة. يرجى رفع الملفات باستخدام أداة اختيار الملفات.
-      size_files_are_queued_to_be_imported_in_background: ملفات بحجم %{size} في قائمة الانتظار للاستيراد في الخلفية
+      size_files_are_queued_to_be_imported_in_background: 'عدد الملفات في قائمة الانتظار للاستيراد في الخلفية: %{size}'
       import_is_being_deleted: جارٍ حذف الاستيراد.
       points_limit_exceeded: تم تجاوز حد النقاط
     insights:
@@ -3700,7 +3748,6 @@ ar:
       created: تم إنشاء المكان بنجاح.
       updated: تم تحديث المكان بنجاح.
       merged: تم دمج «%{duplicate}» في «%{survivor}».
-      merge_visit_conflict: 'تعذّر دمج هذين المكانين لأن الزيارة #%{first_id} والزيارة #%{second_id} تبدآن معًا في %{started_at}. عالج هاتين الزيارتين أولًا.'
     points:
       no_points_selected: لم يتم تحديد أي نقاط.
       points_were_successfully_destroyed: تم حذف النقاط.
@@ -3800,7 +3847,7 @@ ar:
         re_classification_started_your_tracks_will_update_over_the_next: بدأت إعادة التصنيف — ستتحدث مساراتك خلال الدقائق القليلة القادمة
       segments:
         segment_updated: تم تحديث المقطع
-        mode_not_enabled: هذا النمط غير مفعّل في إعداداتك
+        mode_not_enabled: هذه الوسيلة غير مفعّلة في إعداداتك
         update_failed: تعذّر تحديث المقطع
         reprocess_failed: تعذّرت إعادة الاكتشاف — تم الاحتفاظ بتصحيحك
       share_links:
@@ -4127,7 +4174,7 @@ ar:
           few: تم تأكيد حفظ مواقع %{count} صور.
           many: تم تأكيد حفظ مواقع %{count} صورةً.
           other: تم تأكيد حفظ مواقع %{count} صورة.
-        unconfirmed: 'تحديثات الموقع غير المؤكدة حتى الآن: %{count}. قد يكون Immich لا يزال يعالج التحديثات. تحقق من مهام البيانات الوصفية فيه ومن صلاحية asset.read لمفتاح API الخاص بك. بالنسبة للمكتبات الخارجية، تحقق من قدرة Immich على كتابة ملفات XMP الجانبية: قد تمنع عمليات التركيب للقراءة فقط أو أذونات الملفات الحفظ.'
+        unconfirmed: 'تحديثات الموقع غير المؤكدة حتى الآن: %{count}. قد يكون Immich لا يزال يعالج التحديثات. تحقق من مهام البيانات الوصفية فيه ومن صلاحية asset.read لمفتاح API الخاص بك. بالنسبة للمكتبات الخارجية، تحقق من قدرة Immich على كتابة ملفات XMP الجانبية: قد تمنع عمليات التركيب للقراءة فقط أو أذونات الملفات الحفظ. بعد حل المشكلة، أعد الفحص قبل إعادة المحاولة.'
         http_code_message: 'HTTP %{code}: %{message}'
       enrich_scan:
         failed_to_fetch_photos_from_immich: تعذّر جلب الصور من Immich
@@ -4268,8 +4315,8 @@ ar:
         v2_handler:
           manifest_missing: 'ملف البيان غير موجود في الأرشيف: manifest.json'
       settings_updater:
-        enable_at_least_one_transportation_mode: فعّل نمط تنقل واحدًا على الأقل
-        recalculation_in_progress: إعادة حساب أنماط التنقل جارية. يرجى الانتظار حتى تكتمل.
+        enable_at_least_one_transportation_mode: فعّل وسيلة تنقل واحدة على الأقل
+        recalculation_in_progress: إعادة حساب وسائل التنقل جارية. يرجى الانتظار حتى تكتمل.
     visits:
       suggest:
         error_suggesting_visits_message: 'خطأ في اقتراح الزيارات: %{message}'
@@ -4525,11 +4572,13 @@ ar:
       failed_to_load_areas: تعذّر تحميل المناطق
       failed_to_load_tracks: تعذّر تحميل المسارات
       failed_to_load_track_details: تعذّر تحميل تفاصيل المسار
+      failed_to_load_visits: تعذّر تحميل الزيارات
+      failed_to_load_places: تعذّر تحميل الأماكن
       failed_to_load_flights: تعذّر تحميل الرحلات الجوية
       failed_to_load_anomalies: تعذّر تحميل النقاط الشاذة
       cannot_update_recalculation_is_already_in_progress: 'تعذّر التحديث: إعادة الحساب قيد التنفيذ بالفعل'
       reloading_map_data_with_new_settings: جارٍ إعادة تحميل بيانات الخريطة بالإعدادات الجديدة...
-      api_key_not_available_please_reload_the_page: مفتاح API غير متاح؛ يرجى إعادة تحميل الصفحة.
+      session_ended_please_reload_the_page: انتهت جلستك. أعد تحميل الصفحة لتسجيل الدخول مرة أخرى.
       click_on_the_map_to_place_a_visit_esc_to: انقر على الخريطة لتحديد موضع الزيارة (اضغط Esc للإلغاء)
       visit_creation_modal_not_available: نافذة إنشاء الزيارة غير متاحة
       visit_creation_controller_not_available: وحدة التحكم في إنشاء الزيارة غير متاحة
@@ -4617,6 +4666,7 @@ ar:
       services_civic: الخدمات والمرافق العامة
       urban_amenities: المرافق الحضرية
     common:
+      reload: إعادة تحميل
       add_row: إضافة صف
       and: و
       cancel: إلغاء
@@ -4856,7 +4906,7 @@ ar:
       visits_load_failed: تعذّر تحميل الزيارات لهذا الموقع
       locations_failed: تعذّر البحث عن المواقع. يرجى المحاولة مرة أخرى.
     settings:
-      transportation_recalculation_completed: تم الانتهاء من إعادة حساب أنماط التنقل.
+      transportation_recalculation_completed: تم الانتهاء من إعادة حساب وسائل التنقل.
       confirm_reset: هل تريد إعادة تعيين مظهر الخريطة إلى الإعدادات الافتراضية؟ ستبقى إعدادات التنقل والتصفية كما هي. ستتم إعادة تحميل الصفحة.
       load_failed: تعذّر تحميل إعدادات الخريطة. لن يتم حفظ التغييرات حتى تعيد تحميل الصفحة.
       reset_failed: تعذّر إعادة تعيين مظهر الخريطة. يرجى المحاولة مرة أخرى.
@@ -4885,7 +4935,7 @@ ar:
 
 
         هل تريد المتابعة؟'
-      confirm_transportation_recalculation: 'سيؤدي تطبيق هذه التغييرات إلى إعادة حساب أنماط التنقل لجميع مساراتك.
+      confirm_transportation_recalculation: 'سيؤدي تطبيق هذه التغييرات إلى إعادة حساب وسائل التنقل لجميع مساراتك.
 
 
         قد تستغرق هذه العملية بعض الوقت حسب عدد مساراتك، وسيتم قفل الإعدادات حتى تكتمل.
@@ -4901,8 +4951,8 @@ ar:
       re_evaluation_queued: تمت جدولة إعادة التقييم. ستتحدث الخريطة عند انتهاء المهمة.
       recalculation_queued: تمت جدولة إعادة الحساب. ستتلقى إشعارًا عند انتهائها.
       transportation_recalculation_failed: 'تعذّرت إعادة الحساب: %{error}'
-      transportation_recalculation_progress: جارٍ إعادة حساب أنماط التنقل... (%{processed}/%{total} من المسارات، %{progress}%)
-      transportation_recalculation_started: تم حفظ الإعدادات. جارٍ إعادة حساب أنماط التنقل لجميع المسارات...
+      transportation_recalculation_progress: جارٍ إعادة حساب وسائل التنقل... (%{processed}/%{total} من المسارات، %{progress}%)
+      transportation_recalculation_started: تم حفظ الإعدادات. جارٍ إعادة حساب وسائل التنقل لجميع المسارات...
       unsaved_count:
         zero: 'غير المحفوظ: %{count}'
         one: 'غير المحفوظ: %{count}'
@@ -4979,7 +5029,7 @@ ar:
       photos_without_gps:
         zero: '%{count} صورة بدون GPS'
         one: صورة واحدة بدون GPS
-        two: صورتين بدون GPS
+        two: صورتان بدون GPS
         few: '%{count} صور بدون GPS'
         many: '%{count} صورةً بدون GPS'
         other: '%{count} صورة بدون GPS'
@@ -5029,7 +5079,7 @@ ar:
       points:
         zero: '%{count} نقطة'
         one: نقطة واحدة
-        two: نقطتين
+        two: نقطتان
         few: '%{count} نقاط'
         many: '%{count} نقطةً'
         other: '%{count} نقطة'
@@ -5047,7 +5097,7 @@ ar:
       visits:
         zero: '%{count} زيارة'
         one: زيارة واحدة
-        two: زيارتين
+        two: زيارتان
         few: '%{count} زيارات'
         many: '%{count} زيارةً'
         other: '%{count} زيارة'
@@ -5107,7 +5157,7 @@ ar:
       tracks: المسارات
       video: الفيديو
       area_number: منطقة %{id}
-      place_name_locked: 🔒 لقد سمّيت هذا المكان، لذا لن يغيّره الترميز الجغرافي التلقائي. أعد تسميته إلى «Suggested place» لإعادته إلى التسمية التلقائية.
+      place_name_locked: 🔒 لقد سمّيت هذا المكان، لذا لن تغيّره التسمية التلقائية. أعد تسميته إلى «Suggested place» لإعادته إلى التسمية التلقائية.
     map_controls:
       add_visit: إضافة زيارة
       create_place: إنشاء مكان
@@ -5128,7 +5178,7 @@ ar:
       sharing_since:
         zero: مشاركة منذ %{date} (سجل مدته %{count} يوم)
         one: مشاركة منذ %{date} (سجل مدته يوم واحد)
-        two: مشاركة منذ %{date} (سجل مدته يومين)
+        two: مشاركة منذ %{date} (سجل مدته يومان)
         few: مشاركة منذ %{date} (سجل مدته %{count} أيام)
         many: مشاركة منذ %{date} (سجل مدته %{count} يومًا)
         other: مشاركة منذ %{date} (سجل مدته %{count} يوم)
@@ -5137,7 +5187,7 @@ ar:
       locations_updated:
         zero: تم تحديث مواقع العائلة (%{count} فرد)
         one: تم تحديث مواقع العائلة (فرد واحد)
-        two: تم تحديث مواقع العائلة (فردين)
+        two: تم تحديث مواقع العائلة (فردان)
         few: تم تحديث مواقع العائلة (%{count} أفراد)
         many: تم تحديث مواقع العائلة (%{count} فردًا)
         other: تم تحديث مواقع العائلة (%{count} فرد)
@@ -5149,7 +5199,7 @@ ar:
     layer_preview:
       ended: انتهت معاينة %{layer}.
       remaining: معاينة %{layer}، المتبقي %{seconds} ث.
-      started: معاينة %{layer} لمدة %{seconds} ثانية.
+      started: معاينة %{layer} لمدة %{seconds} ث.
     video:
       open_failed: 'تعذّر فتح استوديو الفيديو: %{error}'
       save_failed: 'تعذّر حفظ الفيديو: %{error}'
@@ -5295,11 +5345,11 @@ ar:
       minutes_short: '%{count} د'
     ux_p3:
       timeline:
-        filtered_count: عرض %{count} من %{total} زيارة
+        filtered_count: 'الزيارات المعروضة: %{count} من %{total}'
         visit_count:
           zero: '%{count} زيارة'
           one: زيارة واحدة
-          two: زيارتين
+          two: زيارتان
           few: '%{count} زيارات'
           many: '%{count} زيارةً'
           other: '%{count} زيارة'
@@ -5360,6 +5410,7 @@ ar:
         show_description: الوصف
         show_photos: الصور
     import:
+      csv_batch_error: 'الدفعات الفاشلة: %{batches}. تعذّرت معالجة بعض دفعات CSV. النقاط المحفوظة: %{saved}. تحقق من الملف ثم ارفعه مرة أخرى. ستُتخطى النقاط الموجودة.'
       failed_reason_in_list: تعذّر إكمال الاستيراد. افتحه لعرض المرجع والخطوات التالية.
       technical_details: التفاصيل التقنية
       failed: فشل الاستيراد

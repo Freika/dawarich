@@ -7,12 +7,12 @@ ar:
             url:
               https_required: يجب أن يستخدم https
             base:
-              too_many: يمكنك امتلاك ما يصل إلى %{count} من خطافات الويب.
+              too_many: يمكنك امتلاك ما يصل إلى %{count} من Webhooks.
   webhooks:
     notifications:
       deactivated:
-        title: تم إيقاف خطاف الويب
-        content: فشل خطاف الويب «%{name}» في خمس عمليات تسليم متتالية وتم إيقافه. تحقق من عنوان URL المستقبِل، ثم أعد تشغيله من الإعدادات ← السياج الجغرافي.
+        title: تم إيقاف Webhook
+        content: فشل Webhook «%{name}» في خمس عمليات تسليم متتالية وتم إيقافه. تحقق من عنوان URL المستقبِل، ثم أعد تشغيله من الإعدادات ← السياج الجغرافي.
   settings:
     navigation:
       geofencing: السياج الجغرافي
@@ -20,11 +20,11 @@ ar:
       show:
         title: السياج الجغرافي
         intro: يسجّل Dawarich دخولك إلى مكان أو مغادرتك له عند تفعيل «إشعار عند الدخول والمغادرة»، سواء أبلغ عنه هاتفك أو استُنتج من النقاط التي يستقبلها، ويمكنه إرسال كل حدث إلى خدماتك الخاصة.
-        webhooks: خطافات الويب
+        webhooks: Webhooks
         webhooks_intro: يُرسَل كل حدث بصيغة JSON POST موقَّعة. قارن ترويسة X-Dawarich-Signature مع HMAC-SHA256 لمحتوى الطلب المنشأ بسرّك.
-        no_webhooks: لا توجد خطافات ويب بعد.
-        new_webhook: خطاف ويب جديد
-        upgrade_title: خطافات الويب جزء من Pro
+        no_webhooks: لا توجد Webhooks بعد.
+        new_webhook: Webhook جديد
+        upgrade_title: Webhooks جزء من Pro
         upgrade_text: أرسل أحداث الدخول والمغادرة إلى Home Assistant أو Node-RED أو n8n أو خدمتك الخاصة.
         upgrade: الترقية إلى Pro
         events: الأحداث
@@ -59,11 +59,11 @@ ar:
         events: الأحداث
         places: الأماكن
         places_hint: اترك كل الخيارات غير محددة لتلقي أحداث كل مكان يرسل إشعارات.
-        home_assistant_hint: 'يردّ Home Assistant على كل طلب بالرمز 200 حتى عندما يكون معرّف خطاف الويب خاطئًا، لذا فإن «تم التسليم» هنا لا يثبت تشغيل أتمتتك: تحقق من سجل التتبع في Home Assistant. لا يستطيع Home Assistant التحقق من التوقيع؛ ومعرّف خطاف الويب في عنوان URL هو ما يبقيه خاصًا.'
-        home_assistant_cloud_hint: افتراضيًا، يقبل Home Assistant خطافات الويب من شبكته المحلية فقط. استخدم عنوان URL لخطاف ويب من Nabu Casa، أو أوقف local_only في إعدادات خطاف الويب للمشغِّل.
+        home_assistant_hint: 'يردّ Home Assistant على كل طلب بالرمز 200 حتى عندما يكون معرّف Webhook خاطئًا، لذا فإن «تم التسليم» هنا لا يثبت تشغيل أتمتتك: تحقق من سجل التتبع في Home Assistant. لا يستطيع Home Assistant التحقق من التوقيع؛ ومعرّف Webhook في عنوان URL هو ما يبقيه خاصًا.'
+        home_assistant_cloud_hint: افتراضيًا، يقبل Home Assistant طلبات Webhook من شبكته المحلية فقط. استخدم عنوان URL لـ Webhook من Nabu Casa، أو أوقف local_only في إعدادات Webhook للمشغِّل.
         active: نشط
         save: حفظ
-        create: إضافة خطاف ويب
+        create: إضافة Webhook
       webhook:
         active: نشط
         inactive: متوقف
@@ -91,7 +91,7 @@ ar:
         delete: حذف
         edit: تعديل
         confirm_regenerate: هل تريد إنشاء سر جديد؟ سيتوقف القديم عن العمل فورًا.
-        confirm_delete: هل تريد حذف خطاف الويب هذا؟
+        confirm_delete: هل تريد حذف هذا Webhook؟
       secret:
         title: سر التوقيع لـ %{name}
         text: انسخه الآن — لن يُعرض مرة أخرى.
@@ -113,11 +113,11 @@ ar:
           failure: فشل
           retrying: جارٍ إعادة المحاولة
       create:
-        created: تمت إضافة خطاف الويب.
+        created: تمت إضافة Webhook.
       update:
-        updated: تم حفظ خطاف الويب.
+        updated: تم حفظ Webhook.
       destroy:
-        deleted: تم حذف خطاف الويب.
+        deleted: تم حذف Webhook.
       test:
         sent: تم إرسال حدث الاختبار.
         no_place: فعّل «إشعار عند الدخول والمغادرة» لمكان أولًا لإرسال حدث اختبار.
@@ -128,4 +128,4 @@ ar:
     drawer:
       geofence: إشعار عند الدخول والمغادرة
       geofence_hint: يستخدم نصف قطر الزيارة (%{radius} m).
-      geofence_link: الأحداث وخطافات الويب
+      geofence_link: الأحداث و Webhooks
