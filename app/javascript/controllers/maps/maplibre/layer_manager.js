@@ -1,3 +1,4 @@
+import { layerEvents } from "controllers/maps/maplibre/layer_events"
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
 import { AnomaliesLayer } from "maps_maplibre/layers/anomalies_layer"
@@ -16,7 +17,6 @@ import { VisitsLayer } from "maps_maplibre/layers/visits_layer"
 import { lazyLoader } from "maps_maplibre/utils/lazy_loader"
 import { performanceMonitor } from "maps_maplibre/utils/performance_monitor"
 import { SettingsManager } from "maps_maplibre/utils/settings_manager"
-import { layerEvents } from "./layer_events"
 
 const EMPTY_GEOJSON = { type: "FeatureCollection", features: [] }
 
@@ -29,7 +29,7 @@ export class LayerManager {
     this.settings = settings
     this.api = api
     this.controller = controller
-    this.apiKey = controller?.apiKeyValue || null
+    this.cacheScope = controller?.cacheScopeValue || null
     this.layers = {}
     this.eventHandlersSetup = false
     this.eventHandlerCleanups = []
@@ -104,7 +104,7 @@ export class LayerManager {
   updatePointTileRange(startAt, endAt) {
     this.pointTileRange = { startAt, endAt }
 
-    for (const layerName of ["points-mvt", "tracks-mvt"]) {
+    for (const layerName of ["points-mvt", "tracks-mvt", "hexagons"]) {
       const layer = this.getLayer(layerName)
       if (layer) layer.update(this.pointTileRange)
     }
@@ -230,10 +230,17 @@ export class LayerManager {
     if (this.layers.hexagonsLayer) return this.layers.hexagonsLayer
     this.layers.hexagonsLayer = new HexagonLayer(this.map, {
       visible: this.settings.hexagonsEnabled || false,
-      api: this.api,
-      loadingBadge: this.controller?.loadingBadge,
+      ...this.pointTileRange,
+      cacheScope: this.cacheScope,
+      importId: this.controller?.importIdValue || null,
+      onTileError: () =>
+        Toast.retry(
+          translate("messages.failed_to_load_map_tiles"),
+          translate("messages.retry"),
+          () => this.layers.hexagonsLayer?.retry(),
+        ),
     })
-    this.layers.hexagonsLayer.add({ type: "FeatureCollection", features: [] })
+    this.layers.hexagonsLayer.add(this.pointTileRange)
     return this.layers.hexagonsLayer
   }
 
@@ -284,6 +291,10 @@ export class LayerManager {
       }
     } else {
       this.layers.placesLayer.update(placesGeoJSON)
+      // A place created while the layer was off had made it visible.
+      if (!SettingsManager.getSetting("placesEnabled")) {
+        this.layers.placesLayer.hide()
+      }
     }
   }
 
@@ -331,7 +342,7 @@ export class LayerManager {
         speedColoring:
           SettingsManager.getSetting("speedColoredRoutes") === true,
         speedColorScale: SettingsManager.getSetting("speedColorScale"),
-        apiKey: this.apiKey,
+        cacheScope: this.cacheScope,
         importId: this.controller?.importIdValue || null,
         onTileError: () =>
           Toast.retry(
@@ -356,7 +367,7 @@ export class LayerManager {
       this.layers.pointsMvtLayer = new PointsMvtLayer(this.map, {
         heatmapVisible: Boolean(this.settings.heatmapEnabled),
         visible: this.settings.pointsVisible !== false,
-        apiKey: this.apiKey,
+        cacheScope: this.cacheScope,
         importId: this.controller?.importIdValue || null,
         styleName: this.settings.mapStyle,
         onTileError: () =>

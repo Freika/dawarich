@@ -1,4 +1,7 @@
 <% content_for :title, t('.year_year_in_review', year: @digest.year) %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
 <%= render 'shared/chartkick_scripts' %>
 
 <div class="w-full min-w-0 max-w-xl mx-auto my-5">
@@ -52,7 +55,7 @@
       <div class="stat-title flex items-center gap-1">
         <%= icon 'globe' %> <%= t('.countries') %>
       </div>
-      <div class="stat-value text-secondary"><%= @digest.countries_count %></div>
+      <div class="stat-value text-secondary"><%= @digest.wrapped_countries_count %></div>
       <div class="stat-desc font-medium flex items-center gap-1 <%= @digest.first_time_countries.any? ? 'text-success' : 'invisible' %>">
         <%= icon 'star' %> <%= t('.first_time_count', count: @digest.first_time_countries.count) %>
       </div>
@@ -90,16 +93,27 @@
           <% end %>
 
           <% if @digest.first_time_cities.any? %>
+            <% hidden_cities = @digest.first_time_cities.drop(10) %>
             <div>
               <h3 class="font-semibold mb-2"><%= t('.new_cities') %></h3>
-              <div class="flex flex-wrap gap-2 justify-center">
-                <% @digest.first_time_cities.take(10).each do |city| %>
-                  <span class="badge badge-outline"><%= city %></span>
+              <ul class="flex flex-wrap gap-2 justify-center">
+                <% @digest.first_time_cities.first(10).each do |city| %>
+                  <li class="badge badge-outline h-auto max-w-full [overflow-wrap:anywhere]"><%= city %></li>
                 <% end %>
-                <% if @digest.first_time_cities.count > 10 %>
-                  <span class="badge badge-ghost">+<%= @digest.first_time_cities.count - 10 %> <%= t('.more') %></span>
-                <% end %>
-              </div>
+              </ul>
+              <% if hidden_cities.any? %>
+                <details class="group mt-2">
+                  <summary class="btn btn-sm list-none [&::-webkit-details-marker]:hidden">
+                    +<%= hidden_cities.size %> <%= t('.more') %>
+                    <%= icon 'chevron-down', class: 'w-4 h-4 transition-transform duration-200 group-open:rotate-180', 'aria-hidden': true %>
+                  </summary>
+                  <ul class="flex flex-wrap gap-2 justify-center mt-2">
+                    <% hidden_cities.each do |city| %>
+                      <li class="badge badge-outline h-auto max-w-full [overflow-wrap:anywhere]"><%= city %></li>
+                    <% end %>
+                  </ul>
+                </details>
+              <% end %>
             </div>
           <% end %>
         </div>
@@ -182,8 +196,10 @@
           <%= icon 'earth' %> <%= t('.countries_cities') %>
         </h2>
         <div class="space-y-4 w-full">
-          <% if @digest.toponyms.present? %>
-            <% @digest.toponyms.each_with_index do |country, index| %>
+          <% countries = @digest.wrapped_stamp_entries %>
+          <% if countries.any? %>
+            <% max_cities = max_cities_count(countries) %>
+            <% countries.each_with_index do |country, index| %>
               <div class="space-y-2">
                 <div class="flex justify-between items-center">
                   <span class="font-semibold">
@@ -194,7 +210,7 @@
                     <%= t('.city_count', count: country['cities']&.length || 0) %>
                   </span>
                 </div>
-                <progress class="progress <%= progress_color_for_index(index) %> w-full" value="<%= city_progress_value(country['cities']&.length || 0, max_cities_count(@digest.toponyms)) %>" max="100"></progress>
+                <progress class="progress <%= progress_color_for_index(index) %> w-full" value="<%= city_progress_value(country['cities']&.length || 0, max_cities) %>" max="100"></progress>
               </div>
             <% end %>
           <% else %>
@@ -211,10 +227,12 @@
           <%= icon 'trophy' %> <%= t('.all_time_stats') %>
         </h2>
         <div class="grid grid-cols-2 gap-4 mt-4">
-          <div class="stat place-items-center">
-            <div class="stat-title text-gray-400"><%= t('.countries_visited') %></div>
-            <div class="stat-value text-white"><%= @digest.total_countries_all_time %></div>
-          </div>
+          <% if @digest.wrapped_total_countries_all_time.positive? %>
+            <div class="stat place-items-center">
+              <div class="stat-title text-gray-400"><%= t('.countries_visited') %></div>
+              <div class="stat-value text-white"><%= @digest.wrapped_total_countries_all_time %></div>
+            </div>
+          <% end %>
           <div class="stat place-items-center">
             <div class="stat-title text-gray-400"><%= t('.cities_explored') %></div>
             <div class="stat-value text-white"><%= @digest.total_cities_all_time %></div>
@@ -272,9 +290,13 @@
       <%= icon 'link' %> <%= t('.sharing_settings') %>
     </h3>
 
-    <div data-controller="sharing-modal">
-      <%= form_with(url: sharing_users_digest_path(year: @digest.year), method: :patch,
-                    data: { sharing_modal_target: "form" }) do %>
+    <div data-controller="sharing-modal wrapped" data-wrapped-year-value="<%= @digest.year %>"
+         data-action="pageshow@window->wrapped#restore">
+      <%= render 'users/wrapped/save_error' %>
+      <%= form_with(url: sharing_users_digest_path(year: @digest.year), method: :patch, autocomplete: 'off',
+                    data: { sharing_modal_target: 'form', wrapped_target: 'form',
+                            action: 'turbo:submit-end->wrapped#invalidate' }) do %>
+        <%= hidden_field_tag :sharing_version, @digest.sharing_version, id: nil %>
 
         <%# Enable/Disable Sharing Toggle %>
         <div class="form-control mb-4">
@@ -283,9 +305,10 @@
             <input type="checkbox"
                    name="enabled"
                    value="1"
-                   <%= 'checked' if @digest.sharing_enabled? %>
+                   <%= 'checked' if @digest.public_accessible? %>
                    class="toggle toggle-primary"
-                   data-action="change->sharing-modal#toggleSharing"
+                   data-action="change->sharing-modal#toggleSettings change->wrapped#save"
+                   data-wrapped-target="enabled"
                    data-sharing-modal-target="enableToggle" />
           </label>
           <div class="label">
@@ -295,7 +318,7 @@
 
         <%# Expiration Settings (shown when enabled) %>
         <div data-sharing-modal-target="expirationSettings"
-             class="<%= 'hidden' unless @digest.sharing_enabled? %>">
+             class="<%= 'hidden' unless @digest.public_accessible? %>">
 
           <div class="form-control mb-4">
             <label class="label">
@@ -304,7 +327,7 @@
             <select name="expiration"
                     class="select select-bordered w-full"
                     data-sharing-modal-target="expirationSelect"
-                    data-action="change->sharing-modal#expirationChanged">
+                    data-action="change->wrapped#save">
               <%= options_for_select([
                     ['1 hour', '1h'],
                     ['12 hours', '12h'],
@@ -318,7 +341,7 @@
 
           <%# Sharing Link Display %>
           <%= render 'shared/sharing_link',
-              sharing_url: @digest.sharing_enabled? ? shared_users_digest_url(@digest.sharing_uuid) : '' %>
+              sharing_url: @digest.public_accessible? ? shared_users_digest_url(@digest.sharing_uuid) : '' %>
         </div>
 
       <% end %>

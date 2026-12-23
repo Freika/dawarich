@@ -49,7 +49,7 @@ const source = (
   )
   .replace('from "services/zip_file"', `from "${zipUrl}"`)
   .replace(
-    'import Flash from "./flash_controller"',
+    'import Flash from "controllers/flash_controller"',
     "const Flash = { show: (...args) => globalThis.uploadFlashes.push(args) }",
   )
 const { default: UploadController } = await import(moduleUrl(source))

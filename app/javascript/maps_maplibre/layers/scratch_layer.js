@@ -1,6 +1,6 @@
 import * as maplibregl from "maplibre-gl"
+import { VectorTileLayer } from "maps_maplibre/layers/base_layer"
 import { Protocol } from "pmtiles"
-import { VectorTileLayer } from "./base_layer"
 
 let protocolRegistered = false
 

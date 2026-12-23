@@ -1,7 +1,10 @@
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
-import { clone, snapshotCoordinates } from "../editable_track_data"
-import { MOUSE_DRAG_THRESHOLD_PX } from "../point_drag_gesture"
+import {
+  clone,
+  snapshotCoordinates,
+} from "maps_maplibre/editing/editable_track_data"
+import { MOUSE_DRAG_THRESHOLD_PX } from "maps_maplibre/editing/point_drag_gesture"
 
 /**
  * Dragging a point: mouse threshold, live preview and saving the move.
@@ -170,6 +173,7 @@ export const editorDrag = {
     if (isCurrentSession) this.applyCanonical(response, { rejectStale: true })
     else this._syncSelectedTrack(response.track)
     this.layerManager.getLayer("points-mvt")?.refresh()
+    this.layerManager.getLayer("hexagons")?.refresh()
     this.layerManager.getLayer("tracks-mvt")?.refresh()
     this.reapplyTileFilters()
     if (isCurrentSession) this.indicator.show(pointId)

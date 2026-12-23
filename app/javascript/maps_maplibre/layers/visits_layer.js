@@ -1,6 +1,6 @@
-import { HtmlLabelManager } from "../utils/html_label_manager"
-import { getVisitMarkerColor } from "../utils/marker_theme"
-import { BaseLayer } from "./base_layer"
+import { BaseLayer } from "maps_maplibre/layers/base_layer"
+import { HtmlLabelManager } from "maps_maplibre/utils/html_label_manager"
+import { getVisitMarkerColor } from "maps_maplibre/utils/marker_theme"
 
 /**
  * Visits layer. Every visit draws in one colour — the same colour the

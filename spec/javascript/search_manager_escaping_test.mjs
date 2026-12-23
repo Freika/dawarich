@@ -57,7 +57,7 @@ function installFakeDocument(t) {
 
 test("create-visit modal keeps quoted place names inside the name input value", (t) => {
   const appended = installFakeDocument(t)
-  const manager = new SearchManager(null, "key")
+  const manager = new SearchManager(null)
 
   manager.openCreateVisitModal({
     name: 'Gaststätte "Zur Linde" onmouseover="alert(1)',
@@ -79,7 +79,7 @@ test("create-visit modal keeps quoted place names inside the name input value", 
 })
 
 test("escapeHtml escapes quotes and markup without a DOM", () => {
-  const manager = new SearchManager(null, "key")
+  const manager = new SearchManager(null)
 
   assert.equal(
     manager.escapeHtml(`<b>"Tom's" & co</b>`),

@@ -6,6 +6,36 @@ RSpec.describe '/api/v1/trips', type: :request do
   let(:user) { create(:user) }
   let(:headers) { { 'Authorization' => "Bearer #{user.api_key}" } }
 
+  it 'prevents inactive accounts from editing or deleting trips' do
+    trip = create(:trip, user: user, name: 'Original')
+    user.update!(status: :inactive)
+    patch api_v1_trip_path(trip), headers: headers, params: { trip: { name: 'Changed' } }, as: :json
+    expect(response).to have_http_status(:unauthorized)
+    expect(trip.reload.name).to eq('Original')
+
+    delete api_v1_trip_path(trip), headers: headers
+    expect(response).to have_http_status(:unauthorized)
+    expect(user.trips).to exist(trip.id)
+  end
+
+  context 'with a create-only API plan' do
+    before do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+      user.update!(plan: :lite)
+    end
+
+    it 'does not edit or delete an existing trip' do
+      trip = create(:trip, user: user, name: 'Original')
+      patch api_v1_trip_path(trip), headers: headers, params: { trip: { name: 'Changed' } }, as: :json
+      expect(response).to have_http_status(:forbidden)
+      expect(trip.reload.name).to eq('Original')
+
+      delete api_v1_trip_path(trip), headers: headers
+      expect(response).to have_http_status(:forbidden)
+      expect(user.trips).to exist(trip.id)
+    end
+  end
+
   describe 'GET /index' do
     let!(:trip) { create(:trip, user: user) }
     let!(:other_trip) { create(:trip) }

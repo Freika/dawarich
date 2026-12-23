@@ -142,6 +142,8 @@ en:
         send_me_reset_password_instructions: Send me reset password instructions
     registrations:
       api_key:
+        reveal: "Show API key and QR code"
+        sign_in_again: "Sign out and sign in again to view the key"
         current_api_key: Current API key
         docs: 'Docs:'
         scan_with_dawarich_app: Scan with Dawarich app
@@ -1449,6 +1451,9 @@ en:
       select_place: "Select %{name}"
       no_results: "No places match these filters."
       duplicates_description: "Places whose visit-radius circles overlap are grouped below. Review each group and choose the place to keep. Nothing is merged automatically."
+      hide_group: "Hide group"
+      hidden_groups: "Hidden groups"
+      restore_group: "Restore"
       no_duplicates: "No possible duplicates found."
       cluster: "Group %{number}"
       distance_reference: "Distances from the recommended place: %{name}"
@@ -1467,6 +1472,10 @@ en:
     cancel_edit: "Cancel"
     place_details: "Place details"
     close_panel: "Close place details"
+    visit_conflicts:
+      intro: "These places cannot be merged because visits to both start at the same time. Open each pair, merge the two visits or delete one of them, then merge the places again."
+      visit: "Visit #%{id}"
+      unlisted: "More pairs not shown here: %{number}"
     drawer:
       delete_consequences: "Delete this place?\nActive visits: %{visits}. They keep a location label.\nPrivacy-zone tags: %{privacy_tags}.\nWebhooks that will drop this place: %{webhooks}.\nGeofence events are kept with the place name. This cannot be undone."
       source: 'Source:'
@@ -1660,6 +1669,9 @@ en:
         rebuild_year: "Year"
         all_years: "All years"
         find_trips: "Find trips in my history"
+        trip_detection: "Trip detection"
+        trip_detection_max_days: "Maximum time away from home (days)"
+        trip_duration_hint: "Dawarich skips longer stays away from home. The default is %{default_days} days. If detection is on, saving a new limit can change or remove unedited automatic trips."
         find_trips_hint: "Looks through your whole history for overnight trips away from home. It also runs every night and after imports."
         find_trips_off: "Turn on “Find trips automatically” in General first."
         these_settings_control_how_the_app_groups_your_gps_points: These settings control how the app groups your GPS points into visits to places.
@@ -1751,7 +1763,7 @@ en:
         monthly_digest_emails: Monthly digest emails
         summary_of_your_last_month_sent_on_the_2nd: Summary of your last month, sent on the 2nd.
         year_end_digest_emails: Year-end digest emails
-        receive_an_annual_summary_on_january_2nd_with_your_year: Receive an annual summary on January 2nd with your year in review.
+        receive_an_annual_summary_on_january_2nd_with_your_year: Get a Wrapped notification and email on December 24 and your annual summary on January 2.
         news_updates: News & Updates
         receive_occasional_emails_about_new_features_and_important_updates: Receive occasional emails about new features and important updates
         send_test_email: Send test email
@@ -1782,6 +1794,33 @@ en:
         trip_detection_feature: "Find trips automatically"
         trip_detection_feature_hint: "Finds trips in your location history and adds them to your trips. Turning it off stops the search and keeps the trips already found. Turning it back on searches again right away."
     integrations:
+      location_source:
+        owntracks_recorder_intro: "Keep sending locations to Recorder. Dawarich reads them from the device you select here."
+        url: "%{service} base URL"
+        geopulse_intro: "Use a read-only API token from GeoPulse to import GPS points from your account."
+        reitti_intro: "Use a Reitti API token linked to your device, or specify the device ID below."
+        token: "API token"
+        keep_token: "Leave blank to keep the saved token. Enter it again if you change the URL."
+        device_optional: "Device ID (optional)"
+        api_history_help: "Import location history from the saved connection. Existing points won’t be duplicated."
+        start_date: "Start date (UTC)"
+        username: "OwnTracks username"
+        device: "Device ID"
+        auth: "HTTP Basic authentication (optional)"
+        login: "HTTP username"
+        password: "HTTP password"
+        keep: "Leave the password blank to keep it. Enter it again if you change the URL or HTTP username."
+        automatic: "Sync new locations every 10 minutes"
+        history: "Location history"
+        history_help: "Import all available months from the saved device. Existing points won’t be duplicated."
+        import: "Import history"
+        restart: "Restart import"
+        running: "Import in progress. Refresh this page to check the status."
+        ok: "History import complete."
+        failed: "Sync failed. Test the saved connection and try again."
+        limit: "Point limit reached. Sync stopped."
+        disconnect: "Disconnect"
+        disconnect_confirm: "Remove the saved connection and stop syncing? Imported points will stay in Dawarich."
       index:
         services_nav: Integration services
         geocoding: "Geocoding"
@@ -1791,6 +1830,9 @@ en:
           immich: Immich
           photoprism: PhotoPrism
           airtrail: AirTrail
+          owntracks_recorder: OwnTracks Recorder
+          geopulse: GeoPulse
+          reitti: Reitti
           teslamate: TeslaMateApi
           trek: TREK
         status_connected: Connected
@@ -1930,6 +1972,10 @@ en:
       index:
         user_registration: User registration
         allow_new_users_to_register_via_email_and_password: Allow new users to register via email and password
+        invite_user: "Invite user"
+        invite_hint: "Create a new account and share a link so the user can set their password. No email will be sent."
+        create_invite: "Create invitation link"
+        invite_instructions: "Copy this link now and share it privately with the new user. It works once and expires in %{hours} hours."
         add_new_user: Add new user
         search_by_email: Search by email...
         search: Search
@@ -2324,6 +2370,7 @@ en:
       only_import: Only points from %{name} in the selected period will be shared. Photos are excluded.
       unavailable: The selected import is no longer available.
   stats:
+    logarithmic_scale: Logarithmic scale
     locked_year_card:
       available_on_pro: Available on Pro
       upgrade_to_pro: Upgrade to Pro
@@ -2335,6 +2382,7 @@ en:
       distance_traveled: Distance traveled
       active_days: Active days
       countries_visited: Countries visited
+      density_hint: Heat shows the density of recorded points. Zooming out groups nearby markers.
       map_summary: Map Summary
       heatmap: Heatmap
       points: Points
@@ -3429,7 +3477,6 @@ en:
       created: Place created successfully!
       updated: Place updated successfully!
       merged: 'Merged "%{duplicate}" into "%{survivor}".'
-      merge_visit_conflict: "These places cannot be merged because Visit #%{first_id} and Visit #%{second_id} both start at %{started_at}. Delete one of them first."
     points:
       no_points_selected: No points selected.
       points_were_successfully_destroyed: Points were successfully destroyed.
@@ -4166,11 +4213,13 @@ en:
       failed_to_load_areas: Failed to load areas
       failed_to_load_tracks: Failed to load tracks
       failed_to_load_track_details: Failed to load track details
+      failed_to_load_visits: "Could not load visits"
+      failed_to_load_places: "Could not load places"
       failed_to_load_flights: Failed to load flights
       failed_to_load_anomalies: Failed to load anomalies
       cannot_update_recalculation_is_already_in_progress: 'Cannot update: recalculation is already in progress'
       reloading_map_data_with_new_settings: Reloading map data with new settings...
-      api_key_not_available_please_reload_the_page: API key not available; please reload the page.
+      session_ended_please_reload_the_page: Your session has ended. Reload the page to sign in again.
       click_on_the_map_to_place_a_visit_esc_to: Click on the map to place a visit (Esc to cancel)
       visit_creation_modal_not_available: Visit creation modal not available
       visit_creation_controller_not_available: Visit creation controller not available
@@ -4258,6 +4307,7 @@ en:
       services_civic: Services & Civic
       urban_amenities: Urban Amenities
     common:
+      reload: Reload
       add_row: Add Row
       and: and
       cancel: Cancel
@@ -4870,6 +4920,7 @@ en:
         show_description: Description
         show_photos: Photos
     import:
+      csv_batch_error: "Failed batches: %{batches}. Some CSV batches could not be processed. Saved points: %{saved}. Check the file and upload it again. Existing points will be skipped."
       failed_reason_in_list: "The import could not finish. Open it to see the reference and what to do next."
       technical_details: Technical details
       failed: Import failed

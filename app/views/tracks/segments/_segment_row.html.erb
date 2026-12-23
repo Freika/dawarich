@@ -24,7 +24,7 @@
       <%= f.select :transportation_mode,
                    modes_for_segment(segment, current_user),
                    { selected: segment.transportation_mode },
-                   class: "absolute inset-0 w-full h-full opacity-0 cursor-pointer",
+                   class: "absolute inset-0 w-full h-full opacity-0 cursor-pointer bg-base-100 text-base-content",
                    "aria-label": t('.transportation_mode_currently', mode: t("transportation_modes.#{segment.transportation_mode}")),
                    data: {
                      action: "change->segment-mode-editor#submit",

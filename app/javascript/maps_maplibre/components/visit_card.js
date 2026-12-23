@@ -1,5 +1,5 @@
 import { formatDate, formatTime, translate } from "i18n"
-import { escapeHtml } from "../utils/geojson_transformers"
+import { escapeHtml } from "maps_maplibre/utils/geojson_transformers"
 
 /**
  * Visit card component for rendering individual visit cards in the side panel

@@ -48,6 +48,11 @@ class Tracks::TimeChunkProcessorJob < ApplicationJob
     points = load_chunk_points
     return 0 if points.empty?
 
+    @incoming_ids = if chunk_data[:untracked_only]
+                      Array(session_manager.get_session_data&.dig('metadata', 'incoming_ids')).to_set
+                    else
+                      Set.new
+                    end
     segment_chunk_points(points).sum { |segment| process_segment(segment) }
   end
 
@@ -55,7 +60,8 @@ class Tracks::TimeChunkProcessorJob < ApplicationJob
     singles, runs = untracked_runs(segment).partition(&:one?)
     if singles.any?
       context = singles.flatten.flat_map { |index| segment[[index - 1, 0].max..(index + 1)] }.uniq
-      Tracks::OrphanPointAttacher.new(user, singles.flatten.map { |index| segment[index] }, context).call
+      points = singles.flatten.map { |index| segment[index] }
+      Tracks::OrphanPointAttacher.new(user, points, context, incoming_ids: @incoming_ids).call
     end
 
     runs.count do |indexes|
@@ -64,11 +70,20 @@ class Tracks::TimeChunkProcessorJob < ApplicationJob
   end
 
   def load_chunk_points
-    # tracker_id reads through each point's source; preloading keeps the
-    # per-chunk grouping at one dimension query instead of one per point.
+    # A sibling import can enqueue a chunk covering this phone export while
+    # extraction is still claiming its activities. Keep unrelated points eligible.
+    phone_imports = user.imports.google_phone_takeout
+    deferred = phone_imports.where(<<~SQL.squish, Import::EXTRACTION_STALE_AFTER.ago.iso8601)
+      additional_data_extraction ->> 'generate_tracks' = 'true'
+      AND COALESCE((additional_data_extraction ->> 'started_at')::timestamptz, updated_at AT TIME ZONE 'UTC') > ?
+    SQL
+    reserved = phone_imports.processing.or(deferred)
+
+    # Preload sources so grouping by tracker_id takes one dimension query per chunk.
     user.points
         .not_anomaly
-        .select(:id, :timestamp, :lonlat, :source_id, :tracker_id, :track_id)
+        .where('points.import_id IS NULL OR points.import_id NOT IN (?)', reserved.select(:id))
+        .select(:id, :timestamp, :lonlat, :source_id, :tracker_id, :track_id, :motion_data, :velocity)
         .where(timestamp: chunk_data[:buffer_start_timestamp]..chunk_data[:buffer_end_timestamp])
         .order(:timestamp)
         .preload(:source)
@@ -87,6 +102,8 @@ class Tracks::TimeChunkProcessorJob < ApplicationJob
           .group_by { |p| p.tracker_id.to_s }
           .values
           .flat_map { |bucket| split_points_into_segments_geocoder(bucket) }
+          .map { |segment| segment.reject(&:stationary_presence?) }
+          .select { |segment| segment.size >= 2 }
   end
 
   def untracked_runs(segment)

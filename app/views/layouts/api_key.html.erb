@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>" data-theme="<%= app_theme %>">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="turbo-visit-control" content="reload">
+    <meta name="turbo-cache-control" content="no-cache">
+    <title><%= full_title(t('devise.registrations.edit.api_access')) %></title>
+    <%= stylesheet_link_tag 'tailwind', 'inter-font', 'application' %>
+  </head>
+  <body class="min-h-screen bg-base-200">
+    <main class="mx-auto max-w-xl px-4 py-10">
+      <div class="card bg-base-100">
+        <div class="card-body gap-5">
+          <h1 class="card-title text-2xl"><%= t('devise.registrations.edit.api_access') %></h1>
+          <p class="break-all"><%= @key_owner.email %></p>
+          <%= yield %>
+          <% if @key_owner == current_user %>
+            <%= link_to t('devise.registrations.edit.account_settings'), edit_user_registration_path, class: 'link' %>
+          <% else %>
+            <%= link_to t('settings.users.show.user_details'), settings_user_path(@key_owner), class: 'link' %>
+          <% end %>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

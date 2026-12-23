@@ -90,6 +90,36 @@ RSpec.describe ReverseGeocoding::Places::FetchData do
           .and change { place.reload.country }.to('Germany')
       end
 
+      it 'keeps a name the user gives the place while the lookup is running' do
+        allow(Geocoder).to receive(:search) do
+          Place.find(place.id).update!(name: 'My Shed')
+          [mock_geocoded_place]
+        end
+
+        service.call
+
+        expect(place.reload).to have_attributes(name: 'My Shed', city: 'Berlin')
+      end
+
+      it 'ends quietly when the place is deleted while the lookup is running' do
+        allow(Geocoder).to receive(:search) do
+          Place.delete(place.id)
+          [mock_geocoded_place]
+        end
+
+        expect { service.call }.not_to raise_error
+      end
+
+      it 'leaves the place unnamed when the result has a type but neither a name nor an address' do
+        nameless = double(data: { 'geometry' => { 'coordinates' => [13.09, 54.29] },
+                                  'properties' => { 'osm_value' => 'house' } })
+        allow(Geocoder).to receive(:search).and_return([nameless])
+
+        service.call
+
+        expect(place.reload.name).to eq(Place::DEFAULT_NAME)
+      end
+
       context 'when the place name is locked by the user' do
         let(:place) { create(:place, name: "Mum's house", name_locked_at: 1.day.ago) }
 

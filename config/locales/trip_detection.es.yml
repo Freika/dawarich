@@ -1,5 +1,11 @@
 es:
   trip_detection:
+    merge:
+      title: "Unir viajes"
+      hint: "Elige dos o más viajes consecutivos. Solo se muestran viajes automáticos sin cambios, notas ni enlaces compartidos. Se conservará el nombre del primero y se incluirán los intervalos."
+      confirm: "¿Sustituir los viajes seleccionados por un único viaje editado? No se puede deshacer."
+      success: "Viajes unidos. Se están recalculando la ruta y la distancia."
+      invalid: "No se pudieron unir. Elige viajes consecutivos sin otros viajes entre ellos e inténtalo de nuevo."
     # A Detected Trip's name: places (a city or up to three countries), then the month.
     name: "%{places}, %{month}"
     list_separator: ", "
@@ -60,7 +66,7 @@ es:
       # A Place carries a tag named Home, which does not make it a Home.
       tagged_home: "«%{place}» tiene la etiqueta «%{tag}», pero una etiqueta no define tu hogar. Haz clic en «Aquí vivo» junto a él."
       tagged_home_link: "Ver los lugares con la etiqueta «%{tag}»"
-      long_absence: "Dawarich ha omitido un periodo de más de %{days} días fuera de tu hogar. Si entonces vivías en otro lugar, añade ese hogar anterior."
+      long_absence: "Dawarich ha omitido un periodo de más de %{duration} fuera de casa. Si entonces vivías en otro lugar, añade ese hogar anterior."
       add_home: "Añadir un hogar en la página Lugares"
       # On the Places list while there is no Home; the second is a link to the new Place form.
       pick_home: "Haz clic en «Aquí vivo» junto a tu hogar en la lista."

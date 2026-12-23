@@ -1,5 +1,5 @@
 {
-  "version": "bulgaria-20261101-v1",
+  "version": "bulgaria-20261101-v2",
   "features": [
     {
       "code": "city_osm_relation_4283101",
@@ -32,18 +32,6 @@
       "timezone": "Europe/Sofia"
     },
     {
-      "code": "city_osm_relation_1947830",
-      "osm_id": 1947830,
-      "kind": "city",
-      "timezone": "Europe/Sofia"
-    },
-    {
-      "code": "city_osm_relation_1922478",
-      "osm_id": 1922478,
-      "kind": "city",
-      "timezone": "Europe/Sofia"
-    },
-    {
       "code": "city_osm_relation_12996399",
       "osm_id": 12996399,
       "kind": "city",
@@ -56,32 +44,8 @@
       "timezone": "Europe/Sofia"
     },
     {
-      "code": "city_osm_relation_1978290",
-      "osm_id": 1978290,
-      "kind": "city",
-      "timezone": "Europe/Sofia"
-    },
-    {
-      "code": "city_osm_relation_1947828",
-      "osm_id": 1947828,
-      "kind": "city",
-      "timezone": "Europe/Sofia"
-    },
-    {
       "code": "city_osm_relation_4767886",
       "osm_id": 4767886,
-      "kind": "city",
-      "timezone": "Europe/Sofia"
-    },
-    {
-      "code": "city_osm_relation_1947814",
-      "osm_id": 1947814,
-      "kind": "city",
-      "timezone": "Europe/Sofia"
-    },
-    {
-      "code": "city_osm_relation_1978204",
-      "osm_id": 1978204,
       "kind": "city",
       "timezone": "Europe/Sofia"
     },
@@ -92,20 +56,8 @@
       "timezone": "Europe/Sofia"
     },
     {
-      "code": "city_osm_relation_1922257",
-      "osm_id": 1922257,
-      "kind": "city",
-      "timezone": "Europe/Sofia"
-    },
-    {
       "code": "city_osm_relation_17363266",
       "osm_id": 17363266,
-      "kind": "city",
-      "timezone": "Europe/Sofia"
-    },
-    {
-      "code": "city_osm_relation_1974016",
-      "osm_id": 1974016,
       "kind": "city",
       "timezone": "Europe/Sofia"
     },
@@ -116,20 +68,8 @@
       "timezone": "Europe/Sofia"
     },
     {
-      "code": "city_osm_relation_1952401",
-      "osm_id": 1952401,
-      "kind": "city",
-      "timezone": "Europe/Sofia"
-    },
-    {
       "code": "city_osm_relation_17788693",
       "osm_id": 17788693,
-      "kind": "city",
-      "timezone": "Europe/Sofia"
-    },
-    {
-      "code": "city_osm_relation_1916938",
-      "osm_id": 1916938,
       "kind": "city",
       "timezone": "Europe/Sofia"
     },
@@ -146,20 +86,8 @@
       "timezone": "Europe/Sofia"
     },
     {
-      "code": "city_osm_relation_1922476",
-      "osm_id": 1922476,
-      "kind": "city",
-      "timezone": "Europe/Sofia"
-    },
-    {
       "code": "city_osm_relation_12999667",
       "osm_id": 12999667,
-      "kind": "city",
-      "timezone": "Europe/Sofia"
-    },
-    {
-      "code": "city_osm_relation_1974021",
-      "osm_id": 1974021,
       "kind": "city",
       "timezone": "Europe/Sofia"
     },

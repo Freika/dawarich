@@ -14,7 +14,10 @@ class Api::V1::PointsController < ApiController
   def index
     start_at = params[:start_at].present? ? safe_timestamp(params[:start_at]) : nil
     end_at   = params[:end_at].present? ? safe_timestamp(params[:end_at]) : Time.zone.now.to_i
-    order    = params[:order] || 'desc'
+    order = (params[:order] || 'desc').to_s.downcase
+    return head :bad_request unless %w[asc desc].include?(order)
+    return head :bad_request if params.key?(:cursor) && params.key?(:page)
+
     query_end = Points::ReadSummary.end_timestamp(current_api_user.id, end_at)
     readable = Points::ReadSummary.plan_scope(current_api_user.points, current_api_user)
     readable = readable.none unless query_end
@@ -50,22 +53,23 @@ class Api::V1::PointsController < ApiController
       )
     end
 
-    cache_count, cache_max_ts, cache_max_updated =
-      Points::ReadSummary.new(points, user_id: current_api_user.id).call
+    per_page = params[:per_page].to_i
+    per_page = 100 unless per_page.positive?
+    per_page = [per_page, MAX_PER_PAGE].min
+    summary = Points::ReadSummary.new(points, user_id: current_api_user.id, start_at:, end_at: query_end)
+    if params.key?(:cursor)
+      cursor = Points::PageCursor.new(token: params[:cursor], scope: points, order:, size: per_page,
+                                      revision: summary.version)
+    end
+    cache_count, cache_max_ts, cache_max_updated = summary.call
     fresh_when(
-      etag: points_index_etag(start_at, end_at, order, cache_max_ts, cache_count, cache_max_updated),
-      last_modified: cache_max_ts && Time.zone.at(cache_max_ts),
+      etag: [points_index_etag(start_at, end_at, order, cache_max_ts, cache_count, cache_max_updated), cursor&.purpose],
+      last_modified: (Time.zone.at(cache_max_ts) if cache_max_ts && !cursor),
       public: false
     )
     return if performed?
 
-    per_page = params[:per_page].to_i
-    per_page = 100 unless per_page.positive?
-    per_page = [per_page, MAX_PER_PAGE].min
-    points = points
-             .order(timestamp: order)
-             .page(params[:page])
-             .per(per_page)
+    points = cursor ? cursor.records : points.order(timestamp: order, id: order).page(params[:page]).per(per_page)
 
     serialized_points = if slim_points?
                           Points::SlimCollectionQuery.new(points).call
@@ -77,7 +81,10 @@ class Api::V1::PointsController < ApiController
 
     total_count = cache_count.to_i
     total_pages = (total_count.to_f / per_page).ceil
-    response.set_header('X-Current-Page', points.current_page.to_s)
+    if cursor && cursor.page < total_pages && serialized_points.any?
+      response.set_header('X-Next-Cursor', cursor.next_token(serialized_points.last))
+    end
+    response.set_header('X-Current-Page', (cursor&.page || points.current_page).to_s)
     response.set_header('X-Total-Pages', total_pages.to_s)
 
     # For Lite users on Cloud: include the unscoped count and scoped count
@@ -93,6 +100,8 @@ class Api::V1::PointsController < ApiController
     end
 
     render json: serialized_points
+  rescue Points::PageCursor::Invalid
+    head :bad_request
   end
 
   def create
@@ -114,17 +123,7 @@ class Api::V1::PointsController < ApiController
     point = current_api_user.points.find(params[:id])
 
     if relocate(point)
-      Points::TileEpoch.bump(point.user_id, timestamps: [point.timestamp])
-      Achievements::CheckJob.schedule(point.user_id, oldest_timestamp: point.timestamp)
-      point.async_reverse_geocode(force: true)
-
-      if point.track_id.present?
-        Rails.logger.info(
-          "[PointsController] Point #{point.id} updated, enqueuing Tracks::RecalculateJob for track #{point.track_id}"
-        )
-        Tracks::RecalculateJob.perform_later(point.track_id)
-      end
-
+      Points::PositionEffects.new(current_api_user, point).call(rebuild_track: true)
       render json: point_serializer.new(point.reload).call
     else
       render json: { error: point.errors.full_messages.join(', ') }, status: :unprocessable_entity
@@ -218,7 +217,7 @@ class Api::V1::PointsController < ApiController
   def points_index_etag(start_at, end_at, order, max_timestamp, count, max_updated)
     [
       'points/index', current_api_user.id, start_at, end_at, order, slim_points?,
-      params[:page], params[:per_page] || 100, params[:import_id],
+      params[:page], params[:cursor], params[:per_page] || 100, params[:import_id],
       params[:anomalies_only], params[:include_anomalies],
       params[:min_longitude], params[:max_longitude],
       params[:min_latitude], params[:max_latitude],

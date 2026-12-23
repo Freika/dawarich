@@ -23,6 +23,7 @@ module Csv
       detection = Csv::Detector.new(resolved_path).call
       points_data = []
       skipped = 0
+      inserted_count = 0
       header_skipped = false
 
       File.foreach(resolved_path, encoding: 'bom|utf-8') do |raw_line|
@@ -46,18 +47,26 @@ module Csv
 
         next unless points_data.size >= BATCH_SIZE
 
-        bulk_insert_points(points_data)
-        broadcast_import_progress(import, points_data.size)
+        inserted_count += bulk_insert_points(points_data)
+        broadcast_import_progress(import, inserted_count)
         points_data = []
       end
 
-      bulk_insert_points(points_data) if points_data.any?
-      import.update(raw_data: (import.raw_data || {}).merge('skipped_rows' => skipped))
+      if points_data.any?
+        inserted_count += bulk_insert_points(points_data)
+        broadcast_import_progress(import, inserted_count)
+      end
+      metadata = (import.raw_data || {}).merge('skipped_rows' => skipped, 'failed_batches' => @failed_batches.to_i)
+      import.update!(raw_data: metadata)
     ensure
       cleanup_temp_file
     end
 
     private
+
+    def on_bulk_insert_error(_exception)
+      @failed_batches = @failed_batches.to_i + 1
+    end
 
     def importer_name
       'CSV'

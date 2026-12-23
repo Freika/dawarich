@@ -9,8 +9,9 @@ module Achievements
                                      'OR published_dataset_id IS DISTINCT FROM ? ' \
                                      'OR timezone_version IS DISTINCT FROM ?',
                                     Exploration::Geography.current&.id, LocationTimezone.version)
-      dirty.includes(:user).find_each do |state|
-        CollectionSchedule.call(state.user)
+      dirty.where(user_id: User.with_feature(:achievements).select(:id)).includes(:user).find_each do |state|
+        # Soft-deleted users retain their progress but are hidden by the user scope.
+        CollectionSchedule.call(state.user) if state.user
       end
     end
   end

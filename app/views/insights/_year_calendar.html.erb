@@ -96,18 +96,16 @@
 
       <% if with_countries %>
         <div class="lg:relative">
-          <div class="grid content-start gap-0.5 max-h-60 overflow-y-auto lg:absolute lg:inset-0 lg:max-h-none" data-testid="year-calendar-countries">
+          <div class="grid grid-cols-1 content-start gap-0.5 max-h-60 overflow-y-auto overflow-x-hidden [scrollbar-width:thin] lg:absolute lg:inset-0 lg:max-h-none" data-testid="year-calendar-countries">
             <% countries.each do |country| %>
               <button type="button" class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-base-100 aria-pressed:bg-base-100"
                       aria-pressed="false" data-country="<%= country[:country_name] %>" data-action="year-calendar#focusCountry"
                       data-year-calendar-target="countryButton">
                 <span class="h-2.5 w-2.5 shrink-0 rounded-sm" style="background: <%= colors[country[:country_name]] %>"></span>
-                <span class="min-w-0 flex-1 truncate">
-                  <%= country[:country_name] %>
-                  <% if country[:threshold_warning] %>
-                    <%= icon 'triangle-alert', class: 'w-3.5 h-3.5 inline text-warning ml-0.5' %>
-                  <% end %>
-                </span>
+                <span class="min-w-0 flex-1 truncate" title="<%= country[:country_name] %>"><%= country[:country_name] %></span>
+                <% if country[:threshold_warning] %>
+                  <%= icon 'triangle-alert', class: 'w-3.5 h-3.5 shrink-0 text-warning' %>
+                <% end %>
                 <span class="shrink-0 tabular-nums text-base-content/60"><%= country[:days] %></span>
               </button>
             <% end %>

@@ -1,6 +1,6 @@
 import { translate } from "i18n"
 import * as maplibregl from "maplibre-gl"
-import { generateDayPalette } from "../utils/day_route_collections"
+import { generateDayPalette } from "maps_maplibre/utils/day_route_collections"
 
 const SOURCE_ID = "trip-routes"
 const LAYER_ID = "trip-routes-layer"

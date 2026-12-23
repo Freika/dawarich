@@ -1,6 +1,6 @@
-import { greatCircleLines } from "../utils/flight_arcs"
-import { BaseLayer } from "./base_layer"
-import { trackSegments } from "./tracks/segments"
+import { BaseLayer } from "maps_maplibre/layers/base_layer"
+import { trackSegments } from "maps_maplibre/layers/tracks/segments"
+import { greatCircleLines } from "maps_maplibre/utils/flight_arcs"
 
 const BASE_TRACKS_LAYER_ID = "tracks-mvt"
 const FLOW_PIXELS_PER_SECOND = 40

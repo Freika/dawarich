@@ -1,11 +1,11 @@
 import * as maplibregl from "maplibre-gl"
-import { generateDayPalette } from "../utils/day_route_collections"
+import { generateDayPalette } from "maps_maplibre/utils/day_route_collections"
 import {
   planBounds,
   planDayColorExpression,
   planDayCount,
   planMarkers,
-} from "../utils/trip_plan"
+} from "maps_maplibre/utils/trip_plan"
 
 const SOURCE_ID = "trip-plan"
 const ROUTE_LAYER_ID = "trip-plan-routes"

@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import Flash from "controllers/flash_controller"
 import { translate } from "i18n"
 import { MapPageProvider } from "poster_studio/data/providers"
 import { formatDateTimeRange } from "video_studio/date_range"
@@ -19,7 +20,6 @@ import {
   provenanceOf,
 } from "video_studio/studio_state"
 import { computeTrackStats } from "video_studio/video_stats"
-import Flash from "./flash_controller"
 
 // The route video studio: a full-screen overlay that previews the map, renders
 // an MP4 in the browser via WebCodecs, and hands the finished blob to the

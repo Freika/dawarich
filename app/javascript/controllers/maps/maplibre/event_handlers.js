@@ -1,3 +1,4 @@
+import { TrackSelection } from "controllers/maps/maplibre/track_selection"
 import { translate } from "i18n"
 import { Toast } from "maps_maplibre/components/toast"
 import { PointDragGesture } from "maps_maplibre/editing/point_drag_gesture"
@@ -8,7 +9,6 @@ import {
 } from "maps_maplibre/utils/geojson_transformers"
 import { isGatedPlan } from "maps_maplibre/utils/layer_gate"
 import { SettingsManager } from "maps_maplibre/utils/settings_manager"
-import { TrackSelection } from "./track_selection"
 
 /**
  * Format the coordinates a feature carries in its properties. Returns null when

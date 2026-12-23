@@ -1,8 +1,8 @@
 import { formatDateTime, translate } from "i18n"
 import * as maplibregl from "maplibre-gl"
-import { escapeHtml } from "../utils/geojson_transformers"
-import { HtmlLabelManager } from "../utils/html_label_manager"
-import { BaseLayer } from "./base_layer"
+import { BaseLayer } from "maps_maplibre/layers/base_layer"
+import { escapeHtml } from "maps_maplibre/utils/geojson_transformers"
+import { HtmlLabelManager } from "maps_maplibre/utils/html_label_manager"
 
 export class FamilyLayer extends BaseLayer {
   constructor(map, options = {}) {

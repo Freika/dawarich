@@ -56,6 +56,16 @@ RSpec.describe DataMigrations::BackfillMissingVelocitiesJob, type: :job do
     expect(speeds_kmh(import)).to match([0, 0, be > 500, be > 500, 0, 0])
   end
 
+  it 'checks achievements again from the flight on, which counted as time on the ground without a speed' do
+    import = flight_import
+    flight_start = import.points.order(:timestamp).third.timestamp
+
+    allow(Achievements::CheckJob).to receive(:schedule).and_call_original
+    described_class.perform_now(import.id)
+
+    expect(Achievements::CheckJob).to have_received(:schedule).with(user.id, oldest_timestamp: flight_start)
+  end
+
   it 'fills only the missing speeds of other track sources' do
     import = flight_import(source: 'owntracks', velocity: nil)
     import.points.order(:timestamp).first.update_columns(velocity: '5.0')

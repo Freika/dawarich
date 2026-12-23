@@ -142,6 +142,8 @@ pl:
         send_me_reset_password_instructions: Wyślij instrukcję resetowania hasła
     registrations:
       api_key:
+        reveal: "Pokaż klucz API i kod QR"
+        sign_in_again: "Wyloguj się i zaloguj ponownie, aby zobaczyć klucz"
         current_api_key: Aktualny klucz API
         docs: 'Dokumentacja:'
         scan_with_dawarich_app: Zeskanuj kod w aplikacji Dawarich
@@ -1479,6 +1481,9 @@ pl:
       select_place: "Wybierz %{name}"
       no_results: "Żadne miejsca nie pasują do tych filtrów."
       duplicates_description: "Miejsca o nakładających się promieniach wizyt są tutaj grupowane. Sprawdź każdą grupę i wybierz miejsce do zachowania. Nic nie jest scalane automatycznie."
+      hide_group: "Ukryj grupę"
+      hidden_groups: "Ukryte grupy"
+      restore_group: "Przywróć"
       no_duplicates: "Nie znaleziono możliwych duplikatów."
       cluster: "Grupa %{number}"
       distance_reference: "Odległości od zalecanego miejsca: %{name}"
@@ -1497,6 +1502,10 @@ pl:
     cancel_edit: "Anuluj"
     place_details: "Szczegóły miejsca"
     close_panel: "Zamknij szczegóły miejsca"
+    visit_conflicts:
+      intro: "Tych miejsc nie można scalić, ponieważ wizyty w obu zaczynają się o tej samej porze. Otwórz każdą parę, scal obie wizyty lub usuń jedną z nich, a potem ponownie scal miejsca."
+      visit: "Wizyta #%{id}"
+      unlisted: "Pozostałe pary, których tu nie widać: %{number}"
     drawer:
       delete_consequences: "Usunąć to miejsce?\nAktywne wizyty: %{visits}. Zachowają etykietę lokalizacji.\nTagi stref prywatności: %{privacy_tags}.\nWebhooki, z których zostanie usunięte to miejsce: %{webhooks}.\nZdarzenia geostrefy zostają zachowane z nazwą miejsca. Tej operacji nie można cofnąć."
       source: 'Źródło:'
@@ -1692,6 +1701,9 @@ pl:
         rebuild_year: "Rok"
         all_years: "Wszystkie lata"
         find_trips: "Znajdź podróże w mojej historii"
+        trip_detection: "Wykrywanie podróży"
+        trip_detection_max_days: "Maksymalny czas poza domem (dni)"
+        trip_duration_hint: "Dłuższe pobyty poza domem są pomijane. Domyślny limit to %{default_days} dni. Gdy wykrywanie jest włączone, zmiana limitu może zmienić lub usunąć automatycznie wykryte podróże bez ręcznych zmian."
         find_trips_hint: "Przeszukuje całą historię w poszukiwaniu podróży z noclegiem poza domem. Działa też co noc i po każdym imporcie."
         find_trips_off: "Najpierw włącz „Automatycznie znajduj podróże” w zakładce Ogólne."
         these_settings_control_how_the_app_groups_your_gps_points: Te ustawienia kontrolują, jak aplikacja grupuje punkty GPS w wizyty w miejscach.
@@ -1804,7 +1816,7 @@ pl:
         monthly_digest_emails: Miesięczne podsumowania e-mail
         summary_of_your_last_month_sent_on_the_2nd: Podsumowanie poprzedniego miesiąca, wysyłane 2. dnia miesiąca.
         year_end_digest_emails: Roczne podsumowania e-mail
-        receive_an_annual_summary_on_january_2nd_with_your_year: Otrzymuj roczne podsumowanie 2 stycznia z przeglądem całego roku.
+        receive_an_annual_summary_on_january_2nd_with_your_year: Otrzymuj powiadomienie i wiadomość e-mail o Wrapped 24 grudnia oraz podsumowanie roku 2 stycznia.
         news_updates: Aktualności i nowości
         receive_occasional_emails_about_new_features_and_important_updates: Otrzymuj okazjonalne wiadomości o nowych funkcjach i ważnych aktualizacjach
         send_test_email: Wyślij testowego e-maila
@@ -1835,6 +1847,33 @@ pl:
         trip_detection_feature: "Automatycznie znajduj podróże"
         trip_detection_feature_hint: "Znajduje podróże w Twojej historii lokalizacji i dodaje je do Twoich podróży. Po wyłączeniu wyszukiwanie zostaje zatrzymane, a już znalezione podróże pozostają. Po ponownym włączeniu wyszukiwanie rusza od razu."
     integrations:
+      location_source:
+        owntracks_recorder_intro: "Nadal wysyłaj lokalizacje do Recorder. Dawarich pobierze je dla wybranego tutaj urządzenia."
+        url: "Bazowy adres URL %{service}"
+        geopulse_intro: "Użyj tokenu API GeoPulse tylko do odczytu, aby zaimportować punkty GPS ze swojego konta."
+        reitti_intro: "Użyj tokenu API Reitti powiązanego z urządzeniem lub podaj poniżej identyfikator urządzenia."
+        token: "Token API"
+        keep_token: "Pozostaw pole puste, aby zachować token. Po zmianie adresu URL wprowadź go ponownie."
+        device_optional: "Identyfikator urządzenia (opcjonalnie)"
+        api_history_help: "Zaimportuj historię lokalizacji z zapisanego połączenia. Istniejące punkty nie zostaną powielone."
+        start_date: "Data rozpoczęcia (UTC)"
+        username: "Nazwa użytkownika OwnTracks"
+        device: "Identyfikator urządzenia"
+        auth: "Uwierzytelnianie HTTP Basic (opcjonalne)"
+        login: "Nazwa użytkownika HTTP"
+        password: "Hasło HTTP"
+        keep: "Pozostaw pole hasła puste, aby je zachować. Po zmianie adresu URL lub nazwy użytkownika HTTP wpisz hasło ponownie."
+        automatic: "Synchronizuj nowe lokalizacje co 10 minut"
+        history: "Historia lokalizacji"
+        history_help: "Zaimportuj wszystkie dostępne miesiące z zapisanego urządzenia. Istniejące punkty nie zostaną powielone."
+        import: "Importuj historię"
+        restart: "Uruchom import ponownie"
+        running: "Import trwa. Odśwież stronę, aby sprawdzić stan."
+        ok: "Import historii zakończony."
+        failed: "Synchronizacja nie powiodła się. Sprawdź zapisane połączenie i spróbuj ponownie."
+        limit: "Osiągnięto limit punktów. Synchronizacja zatrzymana."
+        disconnect: "Rozłącz"
+        disconnect_confirm: "Usunąć połączenie i zatrzymać synchronizację? Zaimportowane punkty zostaną zachowane."
       trek:
         title: "Integracja z TREK"
         subtitle: "Zaimportuj wybrany plan podróży z TREK jako podróż w Dawarich. TREK pozostaje źródłem planu."
@@ -1861,6 +1900,9 @@ pl:
           immich: Immich
           photoprism: PhotoPrism
           airtrail: AirTrail
+          owntracks_recorder: OwnTracks Recorder
+          geopulse: GeoPulse
+          reitti: Reitti
           teslamate: TeslaMateApi
           trek: "TREK"
         status_connected: Połączono
@@ -1962,6 +2004,10 @@ pl:
       index:
         user_registration: Rejestracja użytkowników
         allow_new_users_to_register_via_email_and_password: Zezwól nowym użytkownikom na rejestrację przez e-mail i hasło
+        invite_user: "Zaproś użytkownika"
+        invite_hint: "Utwórz konto i przekaż użytkownikowi link do ustawienia hasła. Wiadomość e-mail nie zostanie wysłana."
+        create_invite: "Utwórz link z zaproszeniem"
+        invite_instructions: "Skopiuj teraz link i przekaż go prywatnie nowemu użytkownikowi. Link jest jednorazowy i wygasa za %{hours} godz."
         add_new_user: Dodaj nowego użytkownika
         search_by_email: Szukaj po e-mailu...
         search: Szukaj
@@ -2360,6 +2406,7 @@ pl:
       only_import: Udostępnione zostaną tylko punkty z %{name} z wybranego okresu. Zdjęcia nie są udostępniane.
       unavailable: Wybrany import nie jest już dostępny.
   stats:
+    logarithmic_scale: Skala logarytmiczna
     locked_year_card:
       available_on_pro: Dostępne w planie Pro
       upgrade_to_pro: Przejdź na Pro
@@ -2371,6 +2418,7 @@ pl:
       distance_traveled: Przebyty dystans
       active_days: Aktywne dni
       countries_visited: Odwiedzone kraje
+      density_hint: Kolor pokazuje gęstość zapisanych punktów. Po oddaleniu mapy pobliskie punkty są grupowane.
       map_summary: Podsumowanie mapy
       heatmap: Heatmapa
       points: Punkty
@@ -3566,7 +3614,6 @@ pl:
       created: Miejsce utworzono pomyślnie!
       updated: Miejsce zaktualizowano pomyślnie!
       merged: Połączono „%{duplicate}” z „%{survivor}”.
-      merge_visit_conflict: "Tych miejsc nie można scalić, ponieważ wizyta #%{first_id} i wizyta #%{second_id} zaczynają się o %{started_at}. Najpierw usuń jedną z nich."
     points:
       no_points_selected: Nie wybrano punktów.
       points_were_successfully_destroyed: Punkty zostały pomyślnie usunięte.
@@ -4341,11 +4388,13 @@ pl:
       failed_to_load_areas: Nie udało się załadować obszarów
       failed_to_load_tracks: Nie udało się załadować odcinków
       failed_to_load_track_details: Nie udało się wczytać szczegółów odcinka
+      failed_to_load_visits: "Nie udało się załadować wizyt"
+      failed_to_load_places: "Nie udało się załadować miejsc"
       failed_to_load_flights: Nie udało się załadować lotów
       failed_to_load_anomalies: Nie udało się załadować anomalii
       cannot_update_recalculation_is_already_in_progress: 'Nie można zaktualizować: przeliczanie już trwa'
       reloading_map_data_with_new_settings: Odświeżanie danych mapy z nowymi ustawieniami...
-      api_key_not_available_please_reload_the_page: Klucz API niedostępny; odśwież stronę.
+      session_ended_please_reload_the_page: Sesja została zakończona. Odśwież stronę, aby zalogować się ponownie.
       click_on_the_map_to_place_a_visit_esc_to: Kliknij na mapie, aby dodać wizytę (Esc aby anulować)
       visit_creation_modal_not_available: Okno tworzenia wizyty jest niedostępne
       visit_creation_controller_not_available: Kontroler tworzenia wizyty jest niedostępny
@@ -4433,6 +4482,7 @@ pl:
       services_civic: Usługi i sprawy publiczne
       urban_amenities: Udogodnienia miejskie
     common:
+      reload: Odśwież
       add_row: Dodaj wiersz
       and: i
       cancel: Anuluj
@@ -5125,6 +5175,7 @@ pl:
         show_description: Opis
         show_photos: Zdjęcia
     import:
+      csv_batch_error: "Nieudane partie: %{batches}. Nie udało się przetworzyć całego pliku CSV. Zapisane punkty: %{saved}. Sprawdź plik i prześlij go ponownie. Istniejące punkty zostaną pominięte."
       failed_reason_in_list: "Importu nie udało się dokończyć. Otwórz go, aby zobaczyć numer referencyjny i dalsze kroki."
       technical_details: Szczegóły techniczne
       failed: Import nie powiódł się

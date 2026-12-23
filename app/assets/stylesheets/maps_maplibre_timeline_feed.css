@@ -1113,6 +1113,10 @@
   height: 100%;
   opacity: 0;
   cursor: pointer;
+  /* The select is invisible, but Chromium paints its option popup with the
+     select's own colours, and Tailwind Forms makes that background white. */
+  background-color: oklch(var(--b1));
+  color: oklch(var(--bc));
 }
 
 .segment-leg__mode--editable:focus-within {

@@ -8,6 +8,8 @@ module OidcConfig
   DEFAULT_HTTP_PORT = 80
   PORT_RANGE = (1..65_535)
   DEFAULT_SCHEME = 'https'
+  CALLBACK_PATH = '/users/auth/openid_connect/callback'
+  LOOPBACK_HOST = /\A(?:localhost|127(?:\.\d+){3}|\[::1\])\z/i
 
   def self.enabled?(env = ENV)
     env['OIDC_CLIENT_ID'].to_s.strip != '' && (env['OIDC_CLIENT_SECRET'].to_s.strip != '' || pkce_enabled?(env))
@@ -33,6 +35,7 @@ module OidcConfig
     }
 
     config[:client_auth_method] = :none if public_client?(env)
+    config[:setup] = redirect_uri_setup(env) unless env.key?('OIDC_REDIRECT_URI')
 
     issuer = normalize_issuer(env['OIDC_ISSUER'].to_s)
 
@@ -69,11 +72,45 @@ module OidcConfig
 
   def self.redirect_uri(env)
     env.fetch('OIDC_REDIRECT_URI') do
-      base = env.fetch('APPLICATION_URL', 'http://localhost:3000')
-      "#{base}/users/auth/openid_connect/callback"
+      "#{env.fetch('APPLICATION_URL', 'http://localhost:3000')}#{CALLBACK_PATH}"
     end
   end
   private_class_method :redirect_uri
+
+  # OmniAuth runs this before both phases. The session that holds the login's
+  # state exists only on the host it started on, so the provider must send the
+  # user back there. The host comes from the request and could be forged, so it
+  # counts only when APPLICATION_HOSTS names it.
+  def self.redirect_uri_setup(env)
+    allowed = ActionDispatch::HostAuthorization::Permissions.new(ApplicationHosts.parse(env['APPLICATION_HOSTS']))
+    configured_host = url_host(env['APPLICATION_URL'])
+
+    lambda do |rack_env|
+      request = ActionDispatch::Request.new(rack_env)
+      next unless allowed.allows?(request.raw_host_with_port)
+      next if configured_host && keep_configured_url?(request.host, configured_host)
+
+      root = request.script_name.presence || Rails.application.config.relative_url_root
+      # OmniAuth copies the strategy for every request, options included.
+      rack_env['omniauth.strategy'].options.client_options.redirect_uri = "#{request.base_url}#{root}#{CALLBACK_PATH}"
+    end
+  end
+  private_class_method :redirect_uri_setup
+
+  # On its own host APPLICATION_URL already works, and knows the public scheme
+  # and port better than a request behind a proxy. Loopback names are in the
+  # Compose default of APPLICATION_HOSTS, so they do not override it either.
+  def self.keep_configured_url?(host, configured_host)
+    host.casecmp?(configured_host) || host.match?(LOOPBACK_HOST)
+  end
+  private_class_method :keep_configured_url?
+
+  def self.url_host(url)
+    URI.parse(url.to_s).host
+  rescue URI::InvalidURIError
+    nil
+  end
+  private_class_method :url_host
 
   def self.manual_endpoints(env)
     {

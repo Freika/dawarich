@@ -15,7 +15,9 @@ class PlacesController < ApplicationController
   def index
     @tags = current_user.tags.ordered
     if params[:view] == 'duplicates'
-      @clusters = Places::PossibleDuplicates.new(user: current_user).call
+      groups = Places::PossibleDuplicates.new(user: current_user).call
+      @dismissals = current_user.place_duplicate_dismissals.pluck(:group_key, :id).to_h
+      @hidden_clusters, @clusters = groups.partition { |group| @dismissals.key?(group.key) }
     else
       @places = Places::ListQuery.new(user: current_user, params:).call
                                  .includes(:tags).page(params[:page]).per(20).load
@@ -185,9 +187,9 @@ class PlacesController < ApplicationController
   rescue Places::Merge::VisitConflict => e
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: stream_flash(:error, e.user_message), status: :unprocessable_content
+        render turbo_stream: stream_flash(:error, e.flash_message), status: :unprocessable_content
       end
-      format.html { redirect_to places_url, alert: e.user_message, status: :see_other }
+      format.html { redirect_to places_url, alert: e.flash_message, status: :see_other }
     end
   end
 

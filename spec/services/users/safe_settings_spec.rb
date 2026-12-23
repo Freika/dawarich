@@ -1039,6 +1039,17 @@ RSpec.describe Users::SafeSettings do
     end
   end
 
+  describe '#trip_detection_max_days' do
+    it 'handles both endpoints and falls back to the default for invalid stored values' do
+      [1, '365'].each do |value|
+        expect(described_class.new({ 'trip_detection_max_days' => value }).trip_detection_max_days).to eq(value.to_i)
+      end
+      [nil, false, {}, '0', 366, '30.5'].each do |value|
+        expect(described_class.new({ 'trip_detection_max_days' => value }).trip_detection_max_days).to eq(90)
+      end
+    end
+  end
+
   describe '#trip_detection_long_absence?' do
     it 'is false when the key is absent and true when recorded' do
       expect(described_class.new({}).trip_detection_long_absence?).to be false

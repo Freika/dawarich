@@ -1,4 +1,8 @@
-import { dateRange, fetchPagesInOrder, maskPrivacyZones } from "./helpers"
+import {
+  dateRange,
+  fetchPagesInOrder,
+  maskPrivacyZones,
+} from "maps_maplibre/services/api/helpers"
 
 /** Visit and Place reads and writes. Mixed into ApiClient; `this` is the client. */
 export const visitsPlacesApi = {
@@ -40,7 +44,7 @@ export const visitsPlacesApi = {
     }
 
     maskPrivacyZones(params)
-    const response = await fetch(`${this.baseURL}/visits?${params}`, {
+    const response = await this._fetch(`${this.baseURL}/visits?${params}`, {
       headers: this.getHeaders(),
     })
 
@@ -112,7 +116,7 @@ export const visitsPlacesApi = {
       ne_lng: ne_lng.toString(),
     })
 
-    const response = await fetch(`${this.baseURL}/visits?${params}`, {
+    const response = await this._fetch(`${this.baseURL}/visits?${params}`, {
       headers: this.getHeaders(),
     })
 
@@ -213,7 +217,7 @@ export const visitsPlacesApi = {
     if (filter) params.set("filter", filter)
     const url = `${this.baseURL}/places?${params.toString()}`
 
-    const response = await fetch(url, {
+    const response = await this._fetch(url, {
       headers: this.getHeaders(),
     })
 

@@ -87,15 +87,15 @@ RSpec.describe 'Places management', type: :request do
     survivor, first, second = create_list(:place, 3, user:)
     moved = create(:visit, user:, place: first, started_at: 2.days.ago)
     started_at = 1.day.ago.change(usec: 0)
-    create(:visit, user:, place: survivor, started_at:)
-    create(:visit, user:, place: second, started_at:)
+    conflicting = [survivor, second].map { |place| create(:visit, user:, place:, started_at:) }
 
     post bulk_merge_places_url, params: { place_ids: [survivor.id, first.id, second.id], survivor_id: survivor.id }
 
     expect(response).to have_http_status(:see_other)
     expect(user.places).to contain_exactly(survivor, first, second)
     expect(moved.reload.place).to eq(first)
-    expect(flash[:alert]).to include('both start')
+    follow_redirect!
+    expect(response.body).to include(*conflicting.map { |visit| "Visit ##{visit.id}" })
   end
 
   it 'refuses a foreign or unselected survivor and empty selections' do
@@ -127,6 +127,24 @@ RSpec.describe 'Places management', type: :request do
     expect(cluster.at_css('form')['action']).to be_present
     map = cluster.at_css('[data-controller="place-duplicates-map"]')
     expect(JSON.parse(map['data-place-duplicates-map-places-value']).size).to eq(2)
+  end
+
+  it 'shows each duplicate’s latest active visit in the account time zone, or a dash' do
+    user.update!(settings: user.settings.merge('timezone' => 'Europe/Berlin'))
+    visited = create(:place, user:)
+    unvisited = create(:place, user:)
+    latest = Time.utc(2025, 1, 15, 23, 30)
+    create(:visit, user:, place: visited, started_at: latest, ended_at: latest + 1.hour)
+    create(:visit, user:, place: visited, started_at: latest - 1.day, ended_at: latest - 23.hours)
+    create(:visit, user:, place: visited, started_at: latest + 1.day, ended_at: latest + 25.hours, status: :declined)
+
+    get places_url(view: 'duplicates')
+
+    doc = Nokogiri::HTML(response.body)
+    expect(doc.at_css(%([data-duplicate-card][data-place-id="#{visited.id}"])).text.squish)
+      .to include('Last visit: 16 Jan 2025, 00:30')
+    expect(doc.at_css(%([data-duplicate-card][data-place-id="#{unvisited.id}"])).text.squish)
+      .to include('Last visit: —')
   end
 
   it 'lets each place in a duplicate cluster be left out of the merge' do

@@ -18,6 +18,36 @@ RSpec.describe 'Family', type: :request do
       expect(response).to have_http_status(:ok)
     end
 
+    context 'when a sharing member has a Privacy Zone' do
+      before do
+        create(:family_membership, family: family, user: other_user)
+        other_user.update_family_location_sharing!(true, duration: 'permanent')
+        tag = create(:tag, :privacy_zone, user: other_user, privacy_radius_meters: 500)
+        place = create(:place, user: other_user, longitude: 10, latitude: 20, lonlat: 'POINT(10 20)')
+        create(:tagging, tag: tag, taggable: place)
+        create(:point, user: other_user, lonlat: 'POINT(10 20)', timestamp: 1.minute.ago.to_i)
+      end
+
+      def map_locations
+        get '/family'
+        expect(response).to have_http_status(:ok)
+        map = Nokogiri::HTML(response.body).at_css('[data-family-map-locations-value]')
+        JSON.parse(map['data-family-map-locations-value'])
+      end
+
+      it 'omits the member from the map when all their points are private' do
+        expect(map_locations).to be_empty
+      end
+
+      it 'shows the latest visible point with its own timestamp' do
+        visible = create(:point, user: other_user, lonlat: 'POINT(11 21)', timestamp: 1.hour.ago.to_i)
+
+        expect(map_locations).to contain_exactly(
+          include('user_id' => other_user.id, 'longitude' => 11, 'latitude' => 21, 'timestamp' => visible.timestamp)
+        )
+      end
+    end
+
     context 'when user is not in the family' do
       let(:outsider) { create(:user) }
 

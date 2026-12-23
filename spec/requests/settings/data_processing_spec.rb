@@ -37,6 +37,47 @@ RSpec.describe 'Settings: Data processing', type: :request do
     end
   end
 
+  describe 'trip detection duration' do
+    before { allow(Trips::DetectJob).to receive(:schedule) }
+
+    def save_limit(days)
+      patch settings_data_processing_path, params: { settings: { trip_detection_max_days: days } }
+    end
+
+    it 'shows the default and schedules a search only on an effective change' do
+      user.update!(settings: user.settings.merge('trip_detection_long_absence' => true))
+      get settings_data_processing_path
+      input = page_html.at_css('input[name="settings[trip_detection_max_days]"]')
+      expect(%w[value min max].map { |key| input[key] }).to eq(%w[90 1 365])
+
+      save_limit('90')
+      expect(user.reload.safe_settings.trip_detection_long_absence?).to be(true)
+      save_limit('180')
+      expect(user.reload.settings['trip_detection_max_days']).to eq(180)
+      expect(user.safe_settings.trip_detection_long_absence?).to be(false)
+      save_limit('180')
+      expect(Trips::DetectJob).to have_received(:schedule).with(user.id).once
+      get settings_data_processing_path
+      expect(page_html.at_css('input[name="settings[trip_detection_max_days]"]')['value']).to eq('180')
+    end
+
+    it 'retains the saved duration for invalid input' do
+      user.update!(settings: user.settings.merge('trip_detection_max_days' => 135))
+      ['', '0', '-1', '366', '10abc', '1.5', '1e2'].each do |raw|
+        save_limit(raw)
+        expect(user.reload.safe_settings.trip_detection_max_days).to eq(135)
+      end
+      expect(Trips::DetectJob).not_to have_received(:schedule)
+    end
+
+    it 'saves the limit without starting a search when trip detection is off' do
+      user.update!(settings: user.settings.merge('trip_detection_enabled' => false))
+      save_limit('365')
+      expect(user.reload.safe_settings.trip_detection_max_days).to eq(365)
+      expect(Trips::DetectJob).not_to have_received(:schedule)
+    end
+  end
+
   describe 'PATCH /settings/data_processing' do
     it 'stores numbers and switches with the types the map reads' do
       patch settings_data_processing_path, params: {

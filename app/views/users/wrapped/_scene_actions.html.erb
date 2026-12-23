@@ -1,11 +1,11 @@
 <div id="wrapped-actions-<%= scene[:key] %>" class="flex flex-wrap justify-center gap-2 mt-3">
   <% if shareable %>
-    <% action_data = { wrapped_scene_param: scene[:key], wrapped_url_param: users_digest_wrapped_image_path(digest.year, scene[:key]) } %>
-    <%= button_tag type: 'button', class: 'btn btn-primary btn-sm',
+    <% action_data = { wrapped_scene_param: scene[:key], wrapped_url_param: users_digest_wrapped_image_path(digest.year, scene[:key], v: digest.wrapped_card_version) } %>
+    <%= button_tag type: 'button', class: "btn btn-sm #{scene[:key] == :summary ? 'btn-primary' : 'btn-ghost'}",
                    data: action_data.merge(wrapped_target: 'shareButton', action: 'wrapped#share') do %>
       <%= icon 'share' %> <%= t('wrapped.show.share') %>
     <% end %>
-    <%= button_tag type: 'button', class: 'btn btn-outline btn-sm',
+    <%= button_tag type: 'button', class: 'btn btn-ghost btn-sm',
                    data: action_data.merge(wrapped_target: 'shareButton', action: 'wrapped#download') do %>
       <%= icon 'download' %> <%= t('wrapped.show.download') %>
     <% end %>

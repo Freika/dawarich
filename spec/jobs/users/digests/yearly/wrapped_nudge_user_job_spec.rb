@@ -57,10 +57,10 @@ RSpec.describe Users::Digests::Yearly::WrappedNudgeUserJob, type: :job do
       expect(user.notifications.last.action_path).to eq("/users/digests/#{year}/wrapped")
     end
 
-    it 'attaches the summary card inline' do
+    it 'attaches the passport spread inline' do
       perform_enqueued_jobs { described_class.perform_now(user.id) }
 
-      expect(SvgRasterizer).to have_received(:call).with(anything, width: 1080, height: 1920)
+      expect(SvgRasterizer).to have_received(:call).with(anything, width: 1140, height: 850)
       expect(nudge_mails.first.attachments.first.filename).to eq('wrapped.png')
     end
 

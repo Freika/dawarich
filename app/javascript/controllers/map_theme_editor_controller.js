@@ -1,8 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
+import Flash from "controllers/flash_controller"
 import { translate } from "i18n"
 import { SettingsManager } from "maps_maplibre/utils/settings_manager"
 import { extendTokens, loadThemeTokens } from "poster_studio/data/theme_loader"
-import Flash from "./flash_controller"
 
 // Note: the tiles only carry coarse road kinds, so the secondary/tertiary
 // poster tokens have no effect on the map and get no picker here.

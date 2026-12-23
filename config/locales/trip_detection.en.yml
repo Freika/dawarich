@@ -1,5 +1,11 @@
 en:
   trip_detection:
+    merge:
+      title: "Merge trips"
+      hint: "Choose two or more consecutive trips. Only unedited, unshared automatic trips without notes are listed. The merged trip keeps the earliest name and includes the time between trips."
+      confirm: "Replace the selected trips with one edited trip? This cannot be undone."
+      success: "Trips merged. Route and distance are being recalculated."
+      invalid: "Could not merge. Choose consecutive trips with no other trip in between and try again."
     # A Detected Trip's name: places (a city or up to three countries), then the month.
     name: "%{places}, %{month}"
     list_separator: ", "
@@ -60,7 +66,7 @@ en:
       # A Place carries a tag named Home, which does not make it a Home.
       tagged_home: "“%{place}” is tagged “%{tag}”, but a tag doesn’t set your Home. Click “I live here” next to it."
       tagged_home_link: "Show places tagged “%{tag}”"
-      long_absence: "Dawarich skipped a time away from home longer than %{days} days. If you lived somewhere else then, add that earlier Home."
+      long_absence: "Dawarich skipped a stay away from home that lasted longer than %{duration}. If you lived somewhere else then, add that earlier Home."
       add_home: "Add a Home on the Places page"
       # On the Places list while there is no Home; the second is a link to the new Place form.
       pick_home: "Click “I live here” next to your home in the list."

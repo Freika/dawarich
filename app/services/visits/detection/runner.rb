@@ -9,7 +9,8 @@ module Visits
     # then stitches machine visits across batch edges. Locking, plan-window
     # clamping and the entry seam live in Visits::SmartDetect.
     class Runner
-      BATCH_THRESHOLD_DAYS = 31
+      # A month, its overlap into the next and the look-back before it.
+      BATCH_THRESHOLD_DAYS = 32
       MIN_SPLIT_SECONDS = 1.hour.to_i
 
       attr_reader :skipped_ranges
@@ -24,7 +25,7 @@ module Visits
 
       def call
         started_clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        widen_window_to_machine_visits
+        widen_window
         created = batch_ranges.flat_map { |batch_start, batch_end| run_batch(batch_start, batch_end) }
         created = stitch_adjacent(created)
         log_summary(created.size, started_clock)
@@ -35,20 +36,64 @@ module Visits
 
       attr_reader :user, :start_at, :end_at, :policy
 
+      # The look-back limit counts from the requested window, so repeated runs
+      # never creep back. A stay found across a user's own visit is cut at that
+      # visit's end, where the next run will start, so judge it from there too.
+      def widen_window
+        earliest = start_at - policy.dropped_pause_lookback_s
+        widen_window_to_machine_visits
+        loop do
+          widen_window_back_across_silence
+          widen_window_to_stay_before_cut
+          pause_start = DroppedPause.new(user, earliest:, start_at:, end_at:, policy:).stay_start
+          cut = pause_start && last_own_visit_end_between(pause_start, start_at)
+          @start_at = [start_at, cut || pause_start].compact.min
+          break unless cut
+        end
+        widen_window_to_machine_visits
+      end
+
+      def last_own_visit_end_between(from_ts, to_ts)
+        own_visits.where('ended_at > ? AND ended_at < ?', Time.zone.at(from_ts), Time.zone.at(to_ts))
+                  .maximum(:ended_at)&.to_i
+      end
+
+      def own_visits = user.visits.where.not(id: user.visits.machine_detected.select(:id))
+
+      # A stay cut off at the end of a user's own visit has no fix at its start,
+      # so it must be detected again from the fixes before the cut.
+      def widen_window_to_stay_before_cut
+        return unless user.visits.exists?(ended_at: Time.zone.at(start_at)...Time.zone.at(start_at + 1))
+
+        stay_start = DroppedPause.new(user, earliest: start_at - policy.dropped_pause_lookback_s,
+                                            start_at: start_at + 1, end_at: end_at, policy: policy).stay_start_after_cut
+        @start_at = [start_at, stay_start].compact.min
+      end
+
       # The Persister replaces every machine visit its window overlaps, so the
       # window must be wide enough to regenerate them from their full point
       # range — otherwise a narrow realtime window would truncate a stay that
-      # started before it.
+      # started before it. That range includes fixes a snapped boundary left
+      # outside the visit. A visit that ends where the window starts stays out:
+      # visits in a row would otherwise pull the window back through all of them.
       def widen_window_to_machine_visits
-        overlapping = user.visits.machine_detected
-                          .where('started_at <= ? AND ended_at >= ?',
-                                 Time.zone.at(end_at), Time.zone.at(start_at))
-        earliest = overlapping.minimum(:started_at)
-        latest = overlapping.maximum(:ended_at)
+        loop do
+          window = [start_at, end_at]
+          overlapping = user.visits.machine_detected
+                            .where('started_at <= ? AND ended_at > ?', Time.zone.at(end_at), Time.zone.at(start_at))
+          first_id, first_start = overlapping.order(:started_at).pick(:id, :started_at)
+          return unless first_id
 
-        @start_at = [@start_at, earliest.to_i].min if earliest
-        @end_at = [@end_at, latest.to_i].max if latest
-        widen_window_back_across_silence
+          last_id, last_end = overlapping.order(ended_at: :desc).pick(:id, :ended_at)
+          # By visit_id alone: with user_id Postgres may answer MIN from the
+          # (user_id, timestamp) index, reading the history from its first point.
+          first_fix, last_fix = Point.where(visit_id: [first_id, last_id])
+                                     .pick(Arel.sql('MIN(timestamp)'), Arel.sql('MAX(timestamp)'))
+
+          @start_at = [start_at, first_start.to_i, first_fix].compact.min
+          @end_at = [end_at, last_end.to_i, last_fix].compact.max
+          break if window == [start_at, end_at]
+        end
       end
 
       # A stay can fall silent before the window opens (arrival fixes, a
@@ -214,9 +259,7 @@ module Visits
       # manually created rows own no points) — bridging over it would overlap
       # an anchor.
       def anchor_between?(from_ts, to_ts)
-        user.visits.where.not(id: user.visits.machine_detected.select(:id))
-            .where('started_at < ? AND ended_at > ?', Time.zone.at(to_ts), Time.zone.at(from_ts))
-            .exists?
+        own_visits.exists?(['started_at < ? AND ended_at > ?', Time.zone.at(to_ts), Time.zone.at(from_ts)])
       end
 
       def same_place?(previous, visit)

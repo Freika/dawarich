@@ -37,7 +37,8 @@ RSpec.describe 'Bounded place search with normalized provider results' do
                 { nominatim_api_host: 'nominatim.example.com', nominatim_api_use_https: true }],
     locationiq: ['https://us1.locationiq.com/v1/search.php', { 'viewbox' => /\A[-\d.,]+\z/, 'bounded' => '1' },
                  { locationiq_api_key: 'test-api-key' }],
-    geoapify: ['https://api.geoapify.com/v1/geocode/search', { 'filter' => /\Arect:/ },
+    geoapify: ['https://api.geoapify.com/v1/geocode/autocomplete',
+               { 'filter' => /\Arect:/, 'text' => 'coff', 'limit' => '50' },
                { geoapify_api_key: 'test-api-key' }]
   }.each do |provider, (endpoint, spatial_query, instance_settings)|
     context "with #{provider}" do
@@ -56,7 +57,7 @@ RSpec.describe 'Bounded place search with normalized provider results' do
                   .with(query: hash_including(spatial_query))
                   .to_return(status: 200, body: body.to_json, headers: { 'Content-Type' => 'application/json' })
 
-        results = Places::Search.new(user: user, query: 'cafe', latitude: lat, longitude: lon, radius: 1.0).call
+        results = Places::Search.new(user: user, query: 'coff', latitude: lat, longitude: lon, radius: 1.0).call
 
         expect(request).to have_been_requested.once
         expect(results.map { |place| place[:name] }).to eq(['Example Road 7', 'Coffee Shop'])

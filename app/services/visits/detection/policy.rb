@@ -12,6 +12,9 @@ module Visits
       SWEEP_GAP_S = 60 * 60
       # Longest same-place silence still bridged into one continuous stay.
       BRIDGE_CAP_S = 7 * 24 * 60 * 60
+      # How far before its window a run looks for the few fixes of a tracking
+      # pause that never became a visit.
+      DROPPED_PAUSE_LOOKBACK_S = 24 * 60 * 60
       # How far a stay boundary may snap to an adjacent or overlapping moving
       # segment's edge (GPS cold start on arrival, warm-up on departure), in
       # either direction: extending over silence or trimming off movement.
@@ -43,6 +46,7 @@ module Visits
 
       def sweep_gap_s = SWEEP_GAP_S
       def bridge_cap_s = BRIDGE_CAP_S
+      def dropped_pause_lookback_s = DROPPED_PAUSE_LOOKBACK_S
       def snap_max_s = SNAP_MAX_S
       def attribution_radius_m = ATTRIBUTION_RADIUS_M
     end

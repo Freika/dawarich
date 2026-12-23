@@ -8,12 +8,14 @@ module Achievements
     end
 
     def call
+      return unless @user.feature_enabled?(:achievements)
+
       CollectionState.with_advisory_lock("achievement-collections-#{@user.id}", timeout_seconds: 0) do
         @state = CollectionState.for_user!(@user.id)
         Selection.where(user: @user).includes(:place).order(:id).each { |selection| resolve_timezone(selection) }
         @selection_signature = selection_signature
         if @user.achievement_city_selections.exists?
-          Exploration::Rebuild.new(@user).call
+          Exploration::Rebuild.new(@user).call unless Exploration::State.settled_for?(@user)
           state = Exploration::State.find_by!(user_id: @user.id)
           @snapshot = Exploration::Snapshot.find_by(id: state.snapshot_id, user_id: @user.id)
           return unless state.settled?(@snapshot)
@@ -47,7 +49,9 @@ module Achievements
       return unless @selections.all? { |selection| timezone_coordinates_match?(selection) }
 
       city_selections = @user.achievement_city_selections.to_a
-      return if city_selections.any? && @snapshot.nil?
+      # A rebuild that published after @snapshot was read leaves the collection dirty for a later check.
+      return if city_selections.any? &&
+                (@snapshot.nil? || Exploration::State.where(user_id: @user.id).pick(:snapshot_id) != @snapshot.id)
 
       results = @selections.flat_map { |selection| place_results(selection) }
       results.concat(city_selections.filter_map do |selection|
@@ -63,14 +67,10 @@ module Achievements
     end
 
     def geographic_results
-      masker = Maps::PrivacyZoneMasker.new(@user)
-      observations = @user.points.exists? ? ObservedTime.new(@user, dataset: @dataset, privacy_zone_masker: Maps::PrivacyZoneMasker.none).call : {}
-      public_observations = if masker.any? && @user.points.exists?
-                              ObservedTime.new(@user, dataset: @dataset, privacy_zone_masker: masker,
-                                                      prepare_flights: false).call
-                            else
-                              observations
-                            end
+      @observation_history = ObservationHistory.new(
+        @user, dataset: @dataset, masker: Maps::PrivacyZoneMasker.new(@user), privacy_fingerprint: @privacy_fingerprint
+      )
+      observations, public_observations = @observation_history.call
       public_results = GeographicResults.call(@dataset, public_observations)
       GeographicResults.call(@dataset, observations).each do |result|
         public_result = public_results.find do |item|
@@ -144,6 +144,7 @@ city_selection_id: nil)
                        timezone_version: LocationTimezone.version,
                        completed_at: Time.current, failed_at: nil)
         notify_cards
+        @observation_history.save_checkpoint
       end
     end
 

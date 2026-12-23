@@ -11,7 +11,8 @@
         <div>
           <h2 class="text-2xl font-medium"><%= @user.email %></h2>
           <div class="flex gap-2 mt-2">
-            <% if @user.admin? %>
+            <%# The stored flag, like the edit form: re-enabling the account restores the role. %>
+            <% if @user[:admin] %>
               <span class="badge badge-primary"><%= t('.admin') %></span>
             <% else %>
               <span class="badge badge-ghost"><%= t('.user') %></span>
@@ -108,17 +109,9 @@
         <div class="card bg-base-200">
           <div class="card-body">
             <h3 class="card-title"><%= t('.api_key') %></h3>
-            <div class="flex items-center gap-2">
-              <code class="bg-base-300 px-3 py-2 rounded-lg text-sm flex-1 break-all"><%= @user.api_key.first(8) %><%= '•' * 24 %></code>
-              <button class="btn btn-ghost btn-sm"
-                      data-controller="clipboard"
-                      data-clipboard-text-value="<%= @user.api_key %>"
-                      data-action="click->clipboard#copy">
-                <%= icon 'copy', class: "inline-block w-4" %>
-                <%= t('.copy') %>
-              </button>
-            </div>
             <div class="card-actions mt-4">
+              <%= link_to t('devise.registrations.api_key.reveal'), settings_api_key_path(user_id: @user.id),
+                          class: 'btn btn-sm btn-primary', data: { turbo: false } %>
               <%= button_to t('.regenerate_api_key'),
                     regenerate_api_key_settings_user_path(@user),
                     method: :post,

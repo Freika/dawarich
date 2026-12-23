@@ -45,6 +45,7 @@ class User < ApplicationRecord
   has_many :service_settings, dependent: :destroy
   has_many :trips, dependent: :destroy
   has_many :trip_sources, dependent: :destroy
+  has_many :place_duplicate_dismissals, dependent: :delete_all
   has_many :trip_detection_dismissals, dependent: :delete_all
   has_many :tracks, dependent: :destroy
   has_many :flights, dependent: :destroy
@@ -86,6 +87,12 @@ class User < ApplicationRecord
 
   scope :active_or_trial, -> { where(status: %i[active trial]) }
 
+  # Mirror SafeSettings.feature_enabled? before bulk jobs load users or scan their data.
+  scope :with_feature, lambda { |feature|
+    where("COALESCE(users.settings ->> ?, '') NOT IN (?)", "#{feature}_enabled",
+          ActiveModel::Type::Boolean::FALSE_VALUES.map(&:to_s).uniq)
+  }
+
   enum :status, { inactive: 0, active: 1, trial: 2, pending_payment: 3 }
   # prefix: :sub_source — the `none` value would otherwise generate a
   # `User#none?` predicate that collides with NilClass semantics in
@@ -96,6 +103,22 @@ class User < ApplicationRecord
   MAX_FAILED_OTP_ATTEMPTS = 10
   OTP_LOCK_DURATION = 30.minutes
   OTP_LOCK_EMAIL_THROTTLE = 1.hour
+
+  # The last user can disappear in two stages. Neither stage makes this a fresh install.
+  def self.setup_complete?
+    unscoped.exists? || connection_pool.internal_metadata['first_admin_setup_complete'] == 'true'
+  end
+
+  def self.mark_setup_complete!
+    connection_pool.internal_metadata['first_admin_setup_complete'] = 'true'
+  end
+
+  # A disabled account keeps its admin flag, so re-enabling it restores the
+  # role, but it holds no admin rights while disabled. Every admin check
+  # (controllers, routes, views) goes through this predicate.
+  def admin?
+    super && !inactive?
+  end
 
   def display_name
     [first_name, last_name].filter_map { |part| part.to_s.strip.presence }.join(' ').presence || email
@@ -151,6 +174,14 @@ class User < ApplicationRecord
 
   def safe_settings
     Users::SafeSettings.new(settings, plan: entitlements.full_access? ? :pro : :lite)
+  end
+
+  # A non-secret per-user value the web app keys browser caches with (tile
+  # URLs, the map's last view), so one account's cached data never serves
+  # another on a shared browser. Derived from the API key, so it can't be
+  # guessed from a user id and it changes when the key is rotated.
+  def client_cache_scope
+    Digest::SHA256.hexdigest("client-cache-scope:#{api_key}").first(16)
   end
 
   # Reads the raw hash: the family gate runs on every ingested point, and
@@ -479,6 +510,7 @@ class User < ApplicationRecord
   def invalidate_plan_rate_limit_cache
     key = api_key_previously_was || api_key_was || api_key
     Rails.cache.delete("rack_attack/plan/#{key}") if key.present?
+    Rails.cache.delete("rack_attack/session_plan/#{id}")
   end
 
   def reset_archival_warnings

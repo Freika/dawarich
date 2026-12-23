@@ -184,18 +184,7 @@ class Users::ImportData::Points
   end
 
   def valid_point_data?(point_data)
-    return false unless point_data.is_a?(Hash)
-    return false if point_data['timestamp'].blank?
-
-    has_lonlat = point_data['lonlat'].present? &&
-                 point_data['lonlat'].is_a?(String) &&
-                 point_data['lonlat'].start_with?('POINT(')
-    has_coordinates = point_data['longitude'].present? && point_data['latitude'].present?
-
-    has_lonlat || has_coordinates
-  rescue StandardError => e
-    logger.debug "Point validation failed: #{e.message}"
-    false
+    point_data.is_a?(Hash) && point_data['timestamp'].present?
   end
 
   def prepare_point_attributes(point_data)
@@ -216,7 +205,9 @@ class Users::ImportData::Points
       'raw_data_archive_id'
     )
 
-    ensure_lonlat_field(attributes, point_data)
+    attributes['lonlat'] = archive_lonlat(point_data)
+    return unless ::Points::Coordinates.valid_lonlat?(attributes['lonlat'])
+
     deserialize_array_columns(attributes)
     deserialize_jsonb_columns(attributes)
 
@@ -346,12 +337,12 @@ class Users::ImportData::Points
     end
   end
 
-  def ensure_lonlat_field(attributes, point_data)
-    return unless attributes['lonlat'].blank? && point_data['longitude'].present? && point_data['latitude'].present?
+  def archive_lonlat(point_data)
+    # A hex geometry in a database export is accompanied by its numeric pair.
+    value = point_data['lonlat']
+    return value if value.is_a?(String) && value.match?(/\A\s*(?:SRID=4326;)?POINT/i)
 
-    longitude = point_data['longitude'].to_f
-    latitude = point_data['latitude'].to_f
-    attributes['lonlat'] = "POINT(#{longitude} #{latitude})"
+    "POINT(#{point_data['longitude']} #{point_data['latitude']})"
   end
 
   def normalize_timestamp_for_lookup(timestamp)

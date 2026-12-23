@@ -24,6 +24,7 @@ class Gpx::TrackImporter
     @user_id = user_id
     @file_path = file_path
     @unreadable_times = 0
+    @inserted_count = 0
   end
 
   def call
@@ -83,8 +84,8 @@ class Gpx::TrackImporter
   end
 
   def flush(batch)
-    inserted = bulk_insert_points(batch)
-    broadcast_import_progress(import, inserted)
+    @inserted_count += bulk_insert_points(batch)
+    broadcast_import_progress(import, @inserted_count)
   end
 
   def prepare_point(point, tracker_id)

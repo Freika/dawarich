@@ -2,25 +2,29 @@
 
 module Trips
   module Detection
-    # Turns runs of far points into trip periods: drops unfinished runs, joins the
-    # road to the points at home, merges overlapping runs of several devices, then
-    # drops groups that are too long or have no night.
+    # Turns runs of far points into trip periods: drops unfinished runs and runs that
+    # are too long, joins the road to the points at home, merges overlapping runs of
+    # several devices, then drops groups that are too long or have no night.
     class Candidates
       Candidate = Data.define(:started_at, :ended_at)
       Result = Data.define(:periods, :long_absence)
 
-      def initialize(away_periods, time_zone:)
+      def initialize(away_periods, time_zone:, max_days: Policy::DEFAULT_MAX_DAYS)
         @away_periods = away_periods
         @time_zone = time_zone
+        @max_seconds = max_days.days.to_i
       end
 
       def call
-        long_absence = false
+        # Before the merge, so a sparse source's run of months takes no other device's trips with it.
+        long, short = away_periods.select(&:closed).partition { |run| too_long?(far_span(run)) }
+        long_absence = long.any?
+        trips = short.reject { |run| long.any? { |absence| part_of_absence?(run, absence) } }
 
-        periods = groups.filter_map do |span, runs|
+        periods = groups(trips).filter_map do |span, runs|
           far = runs.map(&:first_far_at).min..runs.map(&:last_far_at).max
 
-          if far.end - far.begin > Policy::MAX_TRIP_DURATION.to_i
+          if too_long?(far)
             long_absence = true
             next
           end
@@ -36,9 +40,19 @@ module Trips
 
       attr_reader :away_periods, :time_zone
 
-      # Closed runs whose joined spans overlap or touch, as [joined span, runs] sorted by start.
-      def groups
-        spans = away_periods.select(&:closed).map { |run| [joined_span(run), [run]] }
+      def far_span(run) = run.first_far_at..run.last_far_at
+      def too_long?(far) = far.end - far.begin > @max_seconds
+
+      # A short run inside a long one is the same absence seen by a second device, unless
+      # its own device was at home meanwhile: then the long run is only a sparse source.
+      def part_of_absence?(run, absence)
+        far_span(run).overlap?(far_span(absence)) &&
+          [run.home_before_at, run.home_after_at].compact.none? { |home| far_span(absence).cover?(home) }
+      end
+
+      # Runs whose joined spans overlap or touch, as [joined span, runs] sorted by start.
+      def groups(runs)
+        spans = runs.map { |run| [joined_span(run), [run]] }
 
         spans.sort_by { |span, _| span.started_at }.each_with_object([]) do |(span, runs), merged|
           last_span, last_runs = merged.last

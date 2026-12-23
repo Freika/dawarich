@@ -1,5 +1,5 @@
 import { formatDate, formatTime, translate } from "i18n"
-import { dayNavigation } from "./replay_manager/day_navigation"
+import { dayNavigation } from "maps_maplibre/managers/replay_manager/day_navigation"
 
 /**
  * ReplayManager - Core business logic for replay feature

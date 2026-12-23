@@ -50,14 +50,35 @@ class Imports::Create
     File.unlink(inner_file_path) if inner_file_path && File.exist?(inner_file_path)
 
     if !import.destroyed? && import.processing?
-      import.update!(status: :completed)
+      if csv_batch_failure?
+        import.update!(status: :failed, error_message: Import::CSV_BATCH_ERROR)
+      else
+        import.update!(status: :completed)
+      end
       broadcast_status_update
     end
 
     Analytics::ImportOutcome.new(import).call unless import.destroyed? || import.user_data_archive?
   end
 
+  # Google phone extraction gets first claim on activity points. Only start
+  # ordinary generation once extraction has finished, including on failure.
+  def schedule_track_generation
+    run_post_import_step('schedule_track_generation') do
+      summary = import_points_summary(import)
+      next if summary.nil? || summary[:count] < 2
+
+      Tracks::ParallelGeneratorJob.perform_later(
+        user.id, start_at: summary[:start_at], end_at: summary[:end_at], mode: :bulk, untracked_only: true
+      )
+    end
+  end
+
   private
+
+  def csv_batch_failure?
+    import.csv? && import.raw_data.is_a?(Hash) && import.raw_data['failed_batches'].to_i.positive?
+  end
 
   def route_user_data_archive
     import.update!(source: :user_data_archive)
@@ -70,10 +91,17 @@ class Imports::Create
     run_post_import_step('fill_missing_velocities') { fill_missing_velocities }
     run_post_import_step('schedule_stats') { schedule_stats_creating(user.id) }
     run_post_import_step('schedule_visit_suggesting') { schedule_visit_suggesting(user.id, import) }
-    run_post_import_step('schedule_track_generation') { schedule_track_generation(user.id, import) }
     run_post_import_step('schedule_trip_detection') { Trips::DetectJob.schedule(user.id) }
     run_post_import_step('update_points_count') { update_import_points_count(import) }
-    run_post_import_step('notify_if_all_skipped') { notify_if_all_skipped(import) }
+    run_post_import_step('notify_if_all_skipped') { notify_if_all_skipped(import) unless csv_batch_failure? }
+
+    # Persist the handoff with the completion update, before the after-commit
+    # callback queues extraction. Manual re-extractions do not set this flag.
+    if import.google_phone_takeout? && import.additional_data_extraction_not_attempted?
+      import.additional_data_extraction['generate_tracks'] = true
+    else
+      schedule_track_generation
+    end
   end
 
   def run_post_import_step(step)
@@ -134,10 +162,10 @@ class Imports::Create
     end
   end
 
-  # Progress broadcasts are throttled and some importers report one batch at a
-  # time, so write the real count before the import is marked completed.
+  # Progress broadcasts are throttled, so the last batches may not have been
+  # reported: write the real count before the import is marked completed.
   def update_import_points_count(import)
-    import.update_column(:processed, import.points.count)
+    import.refresh_points_count!
   end
 
   def notify_if_all_skipped(import)
@@ -222,7 +250,7 @@ class Imports::Create
       Stats::CalculatingJob.perform_later(user_id, year, month)
     end
 
-    Achievements::CheckJob.schedule(user_id, oldest_timestamp: import.points.minimum(:timestamp))
+    Achievements::CheckJob.schedule(user_id) { import.points.minimum(:timestamp) }
   end
 
   def schedule_visit_suggesting(user_id, import)
@@ -232,19 +260,6 @@ class Imports::Create
     return if summary.nil?
 
     VisitSuggestingJob.perform_later(user_id:, start_at: summary[:start_at], end_at: summary[:end_at])
-  end
-
-  def schedule_track_generation(user_id, import)
-    summary = import_points_summary(import)
-    return if summary.nil? || summary[:count] < 2
-
-    Tracks::ParallelGeneratorJob.perform_later(
-      user_id,
-      start_at: summary[:start_at],
-      end_at: summary[:end_at],
-      mode: :bulk,
-      untracked_only: true
-    )
   end
 
   def import_points_summary(import)

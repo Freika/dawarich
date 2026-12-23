@@ -1,5 +1,6 @@
 <% content_for :title, t('wrapped.show.title', year: @digest.year) %>
 <% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
   <%= stylesheet_link_tag 'wrapped_passport', 'wrapped_passport_pages', 'wrapped_passport_owner', 'data-turbo-track': 'reload' %>
 <% end %>
 
@@ -18,12 +19,14 @@
 
       <% shareable = wrapped_shareable_scene_keys(@digest, @distance_unit) %>
       <div class="pp-share-desk" data-controller="wrapped"
+           data-action="pageshow@window->wrapped#restore"
            data-wrapped-year-value="<%= @digest.year %>"
            data-wrapped-error-value="<%= t('wrapped.show.share_failed') %>"
            data-wrapped-copied-value="<%= t('wrapped.show.link_copied') %>">
         <section class="pp-share-pages" aria-labelledby="pp-share-pages-title">
           <h2 id="pp-share-pages-title" class="pp-share-pages__title"><%= t('wrapped.passport.share_page') %></h2>
-          <% @scenes.all.each do |scene| %>
+          <% summary, pages = @scenes.all.partition { |scene| scene[:key] == :summary } %>
+          <% (summary + pages).each do |scene| %>
             <div class="pp-share-row" data-testid="wrapped-scene-row-<%= scene[:key] %>">
               <div class="min-w-0">
                 <p class="pp-share-row__title"><%= scene[:title] %></p>

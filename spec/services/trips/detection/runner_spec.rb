@@ -61,6 +61,39 @@ RSpec.describe Trips::Detection::Runner do
     expect(described_class.new(create(:user)).call).to be_empty
   end
 
+  it 'recognizes a previously skipped stay after this user increases the limit' do
+    in_lisbon(Time.utc(2026, 3, 1, 12))
+    in_lisbon(Time.utc(2026, 6, 29, 12))
+    at_home(Time.utc(2026, 6, 30, 12))
+
+    expect(run).to be_empty
+    user.reload.update!(settings: user.settings.merge('trip_detection_max_days' => 120))
+    expect(described_class.new(user).call.size).to eq(1)
+    expect(user.reload.safe_settings.trip_detection_long_absence?).to be(false)
+  end
+
+  it 'discards a scan if the limit was lowered before reconciliation' do
+    user.update!(settings: user.settings.merge('trip_detection_max_days' => 180))
+    in_lisbon(Time.utc(2026, 3, 1, 12))
+    in_lisbon(Time.utc(2026, 6, 29, 12))
+    at_home(Time.utc(2026, 6, 30, 12))
+    User.find(user.id).update!(settings: user.settings.merge('trip_detection_max_days' => 90))
+
+    expect { run }.not_to change(user.trips, :count)
+    expect(run).to be_empty
+  end
+
+  it 'does not restore a stale hint after a concurrent limit change' do
+    in_lisbon(Time.utc(2026, 3, 1, 12))
+    in_lisbon(Time.utc(2026, 6, 29, 12))
+    at_home(Time.utc(2026, 6, 30, 12))
+    User.find(user.id).update!(settings: user.settings.merge('trip_detection_max_days' => 180))
+
+    expect(run).to be_empty
+    expect(user.reload.safe_settings.trip_detection_long_absence?).to be(false)
+    expect(user.safe_settings.trip_detection_max_days).to eq(180)
+  end
+
   it 'records a skipped long absence and clears it again' do
     in_lisbon(Time.utc(2026, 3, 1, 12))
     in_lisbon(Time.utc(2026, 6, 29, 12))
@@ -72,6 +105,20 @@ RSpec.describe Trips::Detection::Runner do
     user.points.where(timestamp: Time.utc(2026, 2, 1).to_i..Time.utc(2026, 6, 29, 12).to_i).delete_all
     described_class.new(user).call
     expect(user.reload.safe_settings.trip_detection_long_absence?).to be(false)
+  end
+
+  it 'creates the phone trip inside a long run of sparse photos and still records the long absence' do
+    photos = { user:, lonlat: 'POINT(-9.1393 38.7223)', tracker_id: 'photos' }
+    create(:point, **photos, timestamp: Time.utc(2026, 2, 1, 12).to_i)
+    create(:point, **photos, timestamp: Time.utc(2026, 7, 1, 12).to_i)
+    create(:point, **photos, lonlat: 'POINT(13.405 52.52)', timestamp: Time.utc(2026, 7, 2, 12).to_i)
+    at_home(Time.utc(2026, 4, 10, 6))
+    in_lisbon(Time.utc(2026, 4, 10, 14))
+    in_lisbon(Time.utc(2026, 4, 14, 9))
+    at_home(Time.utc(2026, 4, 14, 18))
+
+    expect(run.sole).to have_attributes(started_at: Time.utc(2026, 4, 10, 6), ended_at: Time.utc(2026, 4, 14, 18))
+    expect(user.reload.safe_settings.trip_detection_long_absence?).to be(true)
   end
 
   it 'leaves the user row alone when the long-absence flag does not change' do

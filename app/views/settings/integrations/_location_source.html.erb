@@ -1,0 +1,117 @@
+<% saved = current_user.settings_hash %>
+<% fields = @location_draft || saved %>
+<% secret = service == 'owntracks_recorder' ? 'owntracks_recorder_password' : "#{service}_api_key" %>
+<% reenter_secret = @location_draft && @location_draft[secret].present? %>
+<% configured = @statuses.configured?(service) %>
+<div class="rounded-box border border-base-content/10 bg-base-200 max-w-3xl">
+  <%= form_with scope: :settings, url: settings_integrations_path, method: :patch, data: { turbo: false } do |f| %>
+    <%= hidden_field_tag :service, service %>
+    <div class="card-body space-y-5">
+      <div class="flex items-start gap-3">
+        <%= integration_icon(service, css: 'size-6') %>
+        <div>
+          <h2 class="text-lg font-medium"><%= t("settings.integrations.index.services.#{service}") %></h2>
+          <p class="text-sm text-base-content/70"><%= t(".#{service}_intro") %></p>
+        </div>
+      </div>
+      <div>
+        <%= f.label "#{service}_url", t('.url', service: t("settings.integrations.index.services.#{service}")), class: 'label label-text font-medium' %>
+        <%= f.url_field "#{service}_url", value: fields["#{service}_url"], required: true,
+                        class: 'input input-bordered w-full', placeholder: "https://#{service.tr('_', '-')}.example.com" %>
+      </div>
+      <% if service == 'owntracks_recorder' %>
+        <div class="grid gap-4 md:grid-cols-2">
+          <div>
+            <%= f.label :owntracks_recorder_username, t('.username'), class: 'label label-text font-medium' %>
+            <%= f.text_field :owntracks_recorder_username, value: fields['owntracks_recorder_username'],
+                             class: 'input input-bordered w-full', required: true, placeholder: 'alex' %>
+          </div>
+          <div>
+            <%= f.label :owntracks_recorder_device, t('.device'), class: 'label label-text font-medium' %>
+            <%= f.text_field :owntracks_recorder_device, value: fields['owntracks_recorder_device'],
+                             class: 'input input-bordered w-full', required: true, placeholder: 'iphone' %>
+          </div>
+        </div>
+        <fieldset>
+          <legend class="font-medium"><%= t('.auth') %></legend>
+          <div class="grid gap-4 md:grid-cols-2">
+            <div>
+              <%= f.label :owntracks_recorder_auth_username, t('.login'), class: 'label label-text' %>
+              <%= f.text_field :owntracks_recorder_auth_username, value: fields['owntracks_recorder_auth_username'],
+                               class: 'input input-bordered w-full', autocomplete: 'off' %>
+            </div>
+            <div>
+              <%= f.label :owntracks_recorder_password, t('.password'), class: 'label label-text' %>
+              <%= f.password_field :owntracks_recorder_password, required: reenter_secret, class: 'input input-bordered w-full', autocomplete: 'new-password' %>
+            </div>
+          </div>
+          <% if saved[secret].present? && !reenter_secret %>
+            <p class="mt-1 text-sm text-base-content/70"><%= t('.keep') %></p>
+          <% end %>
+        </fieldset>
+      <% else %>
+        <div>
+          <%= f.label "#{service}_api_key", t('.token'), class: 'label label-text font-medium' %>
+          <%= f.password_field "#{service}_api_key", class: 'input input-bordered w-full',
+                               required: saved[secret].blank? || reenter_secret, autocomplete: 'new-password' %>
+          <% if saved[secret].present? && !reenter_secret %>
+            <p class="mt-1 text-sm text-base-content/70"><%= t('.keep_token') %></p>
+          <% end %>
+        </div>
+        <% if service == 'reitti' %>
+          <div>
+            <%= f.label :reitti_device, t('.device_optional'), class: 'label label-text font-medium' %>
+            <%= f.number_field :reitti_device, value: fields['reitti_device'], min: 1, step: 1, class: 'input input-bordered w-full' %>
+          </div>
+        <% end %>
+      <% end %>
+      <div>
+        <label class="label cursor-pointer justify-start gap-3">
+          <%= f.check_box "#{service}_enabled", checked: ActiveModel::Type::Boolean.new.cast(fields["#{service}_enabled"]),
+                          class: 'toggle toggle-primary' %>
+          <span class="label-text"><%= t('.automatic') %></span>
+        </label>
+        <% if saved["#{service}_last_synced_at"].present? %>
+          <p class="text-sm text-base-content/70">
+            <%= t('settings.integrations.index.last_synced') %>
+            <%= human_datetime(Time.iso8601(saved["#{service}_last_synced_at"]), current_user.timezone_iana) %>
+          </p>
+        <% end %>
+        <% if %w[failed limit].include?(saved["#{service}_sync_status"]) %>
+          <p class="text-sm text-warning"><%= t(".#{saved["#{service}_sync_status"]}") %></p>
+        <% end %>
+      </div>
+      <%= render 'settings/integrations/connection_actions' %>
+    </div>
+  <% end %>
+
+  <% if configured %>
+    <div class="border-t border-base-content/10 px-8 py-5 space-y-3">
+      <h3 class="font-medium"><%= t('.history') %></h3>
+      <% help = t(service == 'owntracks_recorder' ? '.history_help' : '.api_history_help') %>
+      <p class="text-sm text-base-content/70"><%= help %></p>
+      <% if (status = saved["#{service}_history_status"]).present? %>
+        <p role="status" class="text-sm font-medium"><%= t(".#{status}") %></p>
+      <% end %>
+      <div class="flex flex-wrap justify-between gap-3">
+        <%= form_with url: settings_integrations_path, method: :patch, class: 'flex flex-wrap items-end gap-3',
+                      data: { turbo_confirm: help } do |history| %>
+          <%= hidden_field_tag :service, service, id: nil %>
+          <%= hidden_field_tag :connection_action, 'history' %>
+          <% if service == 'reitti' %>
+            <div>
+              <%= history.label :start_date, t('.start_date'), class: 'label label-text font-medium' %>
+              <%= history.date_field :start_date, value: saved['reitti_history_start'] || 1.year.ago.utc.to_date,
+                                     required: true, min: '1970-01-01', max: Time.current.utc.to_date,
+                                     class: 'input input-bordered input-sm' %>
+            </div>
+          <% end %>
+          <%= history.submit t(status == 'running' ? '.restart' : '.import'), class: 'btn btn-sm btn-outline' %>
+        <% end %>
+        <%= button_to t('.disconnect'), settings_integrations_path, method: :patch, class: 'btn btn-sm btn-ghost text-error',
+                      params: { service: service, connection_action: 'disconnect' },
+                      form: { data: { turbo_confirm: t('.disconnect_confirm') } } %>
+      </div>
+    </div>
+  <% end %>
+</div>

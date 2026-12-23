@@ -2,7 +2,7 @@
 
 module Integrations
   class Status
-    SERVICES = %w[immich photoprism airtrail teslamate trek].freeze
+    SERVICES = %w[immich photoprism airtrail teslamate trek owntracks_recorder geopulse reitti].freeze
 
     def self.for(user)
       new(user)
@@ -19,6 +19,8 @@ module Integrations
       case service
       when 'trek'
         user.trip_sources.active.where(provider: 'trek').exists?
+      when *Integrations::LocationSource::CLIENTS.keys
+        Integrations::LocationSource.new(service, settings).configured?
       when 'teslamate'
         settings['teslamate_url'].present?
       else

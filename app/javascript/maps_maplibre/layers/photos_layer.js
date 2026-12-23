@@ -1,14 +1,17 @@
 import { translate } from "i18n"
 import * as maplibregl from "maplibre-gl"
-import { PhotoClusterGallery } from "../components/photo_cluster_gallery"
+import { PhotoClusterGallery } from "maps_maplibre/components/photo_cluster_gallery"
+import { BaseLayer } from "maps_maplibre/layers/base_layer"
+import { photoSpider } from "maps_maplibre/layers/photos/spider"
 import {
   escapeAttribute,
   escapeHtml,
   formatTimestamp,
-} from "../utils/geojson_transformers"
-import { getCurrentTheme, getThemeColors } from "../utils/popup_theme"
-import { BaseLayer } from "./base_layer"
-import { photoSpider } from "./photos/spider"
+} from "maps_maplibre/utils/geojson_transformers"
+import {
+  getCurrentTheme,
+  getThemeColors,
+} from "maps_maplibre/utils/popup_theme"
 
 /**
  * Photos layer with clustering and thumbnail markers

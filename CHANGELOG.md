@@ -4,31 +4,82 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
-## [1.26.0] - Unreleased
+## [1.26.1] - 2026-12-21, Berlin
 
 ### ⚠️ Upgrade notes
 
-- New self-hosted installs no longer start with the `demo@dawarich.app` / `safepassword` account. Existing instances keep their users. If you still sign in as `demo@dawarich.app`, change that account's email and password in Settings, or create your own administrator and delete the demo account, because its password is public.
-- The city and national park catalog now includes Bulgaria, so after the upgrade the next achievements refresh installs the new boundary data in the background and then recalculates every user's exploration progress once from their full history; on instances with long histories this keeps the achievements and low-priority Sidekiq queues busy for a while. Public achievement pages pause until it finishes. Cards already earned stay and are not announced again. The previous boundary data stays in the database.
+- Self-hosted installations should back up PostgreSQL and uploads, then run all three migrations before restarting workers. The migrations load updated region boundaries, queue a repair for walking tracks and create a table for hidden duplicate groups.
+- The repair checks the last 12 months in the background. The repair does not add recovered points to existing shared tracks. Rebuilding older years manually in Settings → Data processing replaces those tracks and removes their share links and manual corrections.
+- Achievements recalculate in the background for Trinidad and Tobago and Qatar. If the upgrade log shows `job=BulkCheckJob enqueued=false` for this migration, run `Achievements::BulkCheckJob.perform_later(notify: false, rebuild: true)` in the Rails console.
 
 ### Added
 
+- Connect OwnTracks Recorder, GeoPulse or Reitti in Settings → Integrations to import location history and sync new points every ten minutes. Existing points keep their original data (#4152).
+- Merge consecutive, unedited trips that Dawarich detected automatically. Future scans preserve the merged trip (#4049).
+- Set the maximum trip length in Settings → Data processing. The default is still 90 days (#4149).
+- Hide a group of possible duplicate places without merging them. Restore it from Hidden groups, or review it again when its membership changes (#3973).
+- Self-hosted admins with password sign-in enabled can invite a user with a one-time link, even without email delivery (#3995).
+- The points API supports cursor pagination. Start with `cursor=start`, then pass the value of `X-Next-Cursor` as the next cursor. Page numbers still work separately.
+
+### Changed
+
+- The H3 density layer uses vector tiles. Hover over a cell to see its full point count, even for histories with more than 100,000 points.
+- Achievement checks reuse completed months of geographic progress. Adding a point no longer triggers an hourly scan of the entire history. Turning off achievements or automatic trip detection skips the corresponding background checks. Hexagonal fog of war still works independently (#3986).
+- With immediate geocoding enabled, address lookups start when an import finishes. Import and nightly lookups run in small batches and skip points without a time or coordinates.
+- Updated crass to 1.0.10 and OmniAuth to 2.4.3 to address two security advisories.
+
+### Fixed
+
+- The Family map now shows each member's latest location outside their Privacy Zones. If all their locations are private, the map omits their marker.
+- Slow walks recorded every three minutes and continuous walks in a small area now stay in tracks when GPS data confirms movement (#4003, #4034).
+- The Scratch Map excludes countries you only flew over (#4145).
+- Achievement cards keep the mainland when a territory shares its country code and show more detailed region outlines (#3731, #4134). The region catalog now includes Tobago, Mayaro–Rio Claro and Al Shahaniya and corrects the Al Rayyan boundary (#4130, #4102).
+- Achievement refreshes skip deleted users, preventing recurring background errors (#4151).
+- Viewing your API key and QR code no longer fails with a 422 error during password confirmation or provider sign-in (#4150).
+- Closing Get started from the account menu saves completion. The indicator clears on the next page load and no longer overlaps the label. Thanks @aabounegm! (#4155, #4156)
+- Import totals agree across the list, detail page and API. CSV imports report partial failures. Removing an import refreshes affected months and rebuilds tracks that also contain points from other sources.
+- Moving a point refreshes the map, statistics, achievements and address. Track recalculation retries temporary failures.
+- A failed map layer can retry independently. The monthly statistics map keeps one display mode selected.
+
+## [1.26.0] - 2026-12-17, Berlin
+
+### ⚠️ Upgrade notes
+
+- If Compose still uses the default `SECRET_KEY_BASE` placeholder (`CHANGE_ME`), mount the same writable, persistent storage volume at `/var/app/storage` for the app and workers before upgrading. The first boot generates `storage/secret_key_base` and signs users out. Back up this file securely and set `SECRET_KEY_BASE` to its exact contents for the app and all workers, then restart them. Until you set it, the default encryption keys for two-factor secrets and integration credentials still derive from the public placeholder. Keep any existing custom keys unchanged.
+- New self-hosted installs no longer start with the `demo@dawarich.app` / `safepassword` account. Existing instances keep their users. If you still sign in as `demo@dawarich.app`, change that account's email and password in Settings, or create your own administrator and delete the demo account, because its password is public.
+- The city and national park catalog now includes Bulgaria, so after the upgrade the next achievements refresh installs the new boundary data in the background and then recalculates every user's exploration progress once from their full history; on instances with long histories this keeps the achievements and low-priority Sidekiq queues busy for a while. Public achievement pages pause until it finishes. Cards already earned stay and are not announced again. The previous boundary data stays in the database.
+- Redis rewrites its snapshot less often in the new `docker-compose.yml`, but your own compose file is not updated for you. In the Redis `command`, replace `--save 900 1` and `--save 300 10` with `--save 3600 1`; if it has no `--save` options, add `--save 3600 1` to it. Set the Redis healthcheck to `[ "CMD", "redis-cli", "-e", "ping" ]` and recreate the Redis container. If your Redis needs a password, also set `REDISCLI_AUTH` to it in the Redis service's environment: the new healthcheck fails without it, and Dawarich then doesn't start. (#4038)
+- After the upgrade, background jobs add missing points back to the tracks of the last 12 months and rename places that earlier Google Timeline imports called "Unknown". On instances with long histories this keeps the places and low-priority Sidekiq queues busy for a while, and each renamed place takes one lookup at your geocoder. The tracks keep their share links and the transportation modes you corrected. Older tracks are fixed only when you rebuild them in Settings, Data processing ("Tracks only", per year); a rebuild replaces that year's tracks, so their share links and your corrections are lost. (#4037, #4046)
+
+### Added
+
+- The Daily Activity chart in monthly Insights and shared months now offers a logarithmic scale to compare shorter distances alongside long flights. (#4029)
+- Possible duplicates now shows the last visit to each place in your time zone, so you can compare places before merging them. (#3973)
 - A fresh self-hosted instance asks you to create the administrator account the first time you open it, instead of signing in with the default demo account. The setup page closes as soon as the first account exists.
-- Dawarich Wrapped: your year in review as a passport. Open it from the year-end digest page: the cover opens onto a map of the countries you visited, every country gets a stamp, and a travel log shows your busiest month, how you travelled and how the year compares with the last one. Download each page as a story image for Instagram or share it from your phone. On Dawarich Cloud you can also share a link that shows a wide preview card and stays open until you turn it off or make a new one; self-hosted instances share the images and a link to dawarich.app/wrapped. From December 1 you can create and refresh the Wrapped for the current year.
-- Choose what your Wrapped shows before you share it. By default the map, the distance, the number of countries and cities, how you travelled and the comparison with last year are shown; city names, time spent per country and the monthly chart stay private until you turn them on. Points, tracks and places are never included.
-- Around December 15 you get a reminder that your Wrapped is ready, in the app, and by email when the instance can send mail. Turn it off with the yearly digest email setting.
-- Explore 27 Bulgarian cities with city cards, from Sofia, Plovdiv and Varna to every provincial capital, and collect Rila, Pirin and Central Balkan, Bulgaria's three national parks. Boundaries come from OpenStreetMap, like the German pilot catalog. Where OpenStreetMap has no boundary for the city itself, the card covers the city's municipality, which usually includes nearby villages. Thanks @todorivanov! (#3955)
+- Open Dawarich Wrapped from your yearly digest to flip through a travel passport with a map, dated stamps, a travel log and highlights from your achievements. Browse two-page spreads on desktop or swipe through individual pages on a phone. You can create and refresh this year's passport from December 1.
+- Share story images or a link to your passport on Dawarich Cloud. Self-hosted users can share images and a link to dawarich.app/wrapped. New links show distance and country and city counts. Pro, Family and self-hosted users also share the map, travel modes and yearly comparison by default. On Lite and older links you can enable those separately. City names, time per country, the monthly chart, exact dates and achievements are private until you choose to share them. City mosaics show only areas first explored during the passport year.
+- From December 24 to January 15, look for your passport on the map or in Insights. Dismiss the invitation once to hide it in both places for the season. Control the December 24 notification and email in Settings → General with the yearly digest switch, or the Wrapped reminder switch on instances without email.
+- Explore 15 Bulgarian cities with city cards, from Sofia, Plovdiv and Varna to Veliko Tarnovo and Vidin, and collect Rila, Pirin and Central Balkan, Bulgaria's three national parks. Boundaries come from OpenStreetMap, like the German pilot catalog. Cities that OpenStreetMap maps only together with the villages of their municipality are left out for now. Thanks @todorivanov! (#3955)
 - Collect the Balkans achievement set by visiting Albania, Bosnia and Herzegovina, Bulgaria, Croatia, Greece, Montenegro, North Macedonia and Serbia. It works like the Benelux, Baltics and Scandinavia sets, and existing location history counts automatically. Thanks @todorivanov! (#3956)
 - Two read-only MCP tools answer questions about longer stretches of history. `get_travel_stats` returns distance, flight distance and the countries visited, per year or per month of one year. `get_places_visited` lists the countries and cities of a year or month with the time spent in each. Both read the monthly stats Dawarich already calculates. Thanks @todorivanov! (#3957)
 - API clients can read a track's transportation-mode segments with `GET /api/v1/tracks/:track_id/segments` and correct a segment's mode, or reset it to automatic detection, with `PATCH /api/v1/tracks/:track_id/segments/:id`, the same corrections the track page offers. Thanks @hrueger! (#3768)
 - API clients can list, read, create, update and delete trips at `/api/v1/trips`. The list can be filtered by date and paginated. A trip's route is drawn from the existing trip vector tiles, so it honours Privacy Zones. Thanks @davidsteg! (#3775)
+- `APPLICATION_HOSTS` accepts subnets such as `192.168.1.0/24` or `fd00::/8` next to host names, so you can open Dawarich at any IP address in that subnet without listing each one. A malformed subnet is named in the log and allows nothing. Thanks @iLuckyW! (#4050)
+- OIDC sign-in works on several addresses, for example a public domain and one in your local network: a login returns to the address it started on. Remove `OIDC_REDIRECT_URI`, set `APPLICATION_URL`, list every address in `APPLICATION_HOSTS` and register each callback URL at your provider. With `OIDC_REDIRECT_URI` set, nothing changes. Thanks @tobiasschuerg! (#4105)
 
 ### Changed
 
-- The year-end digest email on January 2 is redesigned: your Wrapped card on top, then the year in detail, with first-time places, where you spent the most time, monthly distance, how you travelled and the comparison with last year.
+- Place search with Geoapify now suggests nearby places as you type, even before you finish the name. (#4025)
+- Pages in the web app no longer contain your API key. The map, trips, stats and photo thumbnails now reach the API with your sign-in session, so the key isn't visible in the page source, in photo links or to browser extensions. OwnTracks, Overland, the mobile app, MCP clients and your own scripts keep using the API key as before; a request that sends a key is judged by the key alone. A browser session can read through the API, but writes are accepted only from Dawarich's own pages. Your key is still under Account settings. The map opens once without your last saved position after the update. If you sign out while the map is open in another tab, the map offers to reload the page. When a reverse proxy doesn't pass the original host and scheme, the server log now says why it refused a change from the map.
+- The December reminder and January 2 review include a preview and a private link to your passport when available. The January email also shows first visits, time spent in each place, monthly distance, travel modes and a comparison with last year.
+- The year-end digest page now lets you open the full list of new cities. It used to show only the first 10 and a "+N more" badge that could not be opened. (#4048)
+- Redis in the default `docker-compose.yml` now saves its snapshot once an hour. Before, an idle instance rewrote it every 5 minutes, which wears out SD cards. The Redis healthcheck no longer writes to Redis, and it now fails when Redis answers with an error. See the upgrade notes to get this on an existing install. A clean stop still saves everything, but a crash or power loss can now lose up to an hour of queued background jobs. (#4038)
 
 ### Fixed
 
+- Google Timeline phone exports with a list of entries now import visits and places from stops with `geo:` coordinates. For an existing import with the original file available, use **Additional data → Re-extract**. (#4141)
+- When PostgreSQL rejects the app password in the default Docker Compose setup, the startup log now explains which settings to check. (#4099)
+- Google Timeline phone imports keep Google's transport modes in both export formats. For older imports with the original file available, open **Additional data → Re-extract** and leave **Trust the source app's classification** checked. (#4136)
 - Accounts linked to Google, Apple, GitHub or OIDC must enter their current password to change their email address or password in the account settings, like every other account. Profile changes such as the name still need no password. An account that never set a password gets one through "Forgot your password?" first. Thanks @pSub! (#4059)
 - A separate Sidekiq container no longer starts while database migrations are still pending; it exits with a hint and starts once the app container has migrated. Thanks @mvanhorn! (#3903)
 - The timezone list in Settings, General now includes every IANA zone in use by a country, such as America/Vancouver and America/Edmonton, not only the zones Rails names. A saved timezone missing from the list no longer shows as the first option and gets replaced by it when the page is saved. Thanks @TommyDoesEverything! (#4089)
@@ -39,6 +90,27 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - When the database restarts or its connection drops while visits are being suggested, the run is retried three times over about two minutes instead of failing straight away with an "Error suggesting visits" notification. If the database is still unavailable after that, the run is skipped without a notification.
 - From upgrades that start on 1.26.0 or later, a migration that adds a database column no longer makes most requests or background jobs that are still running on the previous version fail with a "cached plan must not change result type" error. This affects setups that keep the old app or a separate Sidekiq container running while migrations apply.
 - Looking up the address of a place no longer saves up to 9 nearby features, such as neighbouring houses, the street and the postcode, as extra Places with no visits. They no longer come back after you merge or delete them. Places already created this way stay until you delete them. Visit place suggestions are unaffected, because they are looked up live. Thanks @wmorland! (#4000)
+- Editing a visit's start or end time now updates its duration too, so Timeline shows the right minutes. The upgrade repairs visits whose duration was left behind by earlier edits. (#4116)
+- GPX, KML, CSV, TCX and OwnTracks imports now show a rising point count while they run instead of stopping at 1,000. CSV imports also report their last batch. (#4086)
+- The current page in a list with several pages now stands out in the dark theme, and screen readers announce it as the current page. (#4085)
+- The transportation mode dropdowns on the track timeline no longer show light text on a white list in the dark theme. (#4082)
+- Signing in with OIDC no longer logs a warning about an untrusted request host on every login: Dawarich now passes the hosts from `APPLICATION_HOSTS` to OmniAuth. Development setups are unchanged. (#4073)
+- The open Timeline now follows the map’s day arrows and date presets from the first click after a page load. (#4142)
+- The map loads its JavaScript modules by their fingerprinted names, so browsers cache them and a web application firewall such as CrowdSec no longer flags the requests. (#4118)
+- The country list in Insights no longer pushes the page sideways when a country has a long name. Long names end in an ellipsis and show in full on hover. (#4068)
+- The replay speed slider now changes how fast the marker moves. 1x plays one recorded minute per second, and a pause longer than 5 minutes plays as 5 minutes. On recordings with a point every few seconds, the default 2x now plays faster than before. (#4064)
+- Updating fog of war and visited countries after an import no longer keeps PostgreSQL busy for minutes on large histories, and a new full rebuild starts at least an hour after the previous one, or longer if that one took longer. Fog of war and city cards can therefore take up to an hour to show new imports. (#4075, #3986)
+- Overnight visits are now created when smart tracking pauses after only a few points in the evening and resumes at the same place. To find them for past nights, use "Re-run detection on full history" in Settings, Data processing; it replaces suggested visits and keeps confirmed ones. (#3989)
+- Trip detection no longer loses the trips your phone recorded when a photo import, or another source with few points, covers the same months. Missing trips appear after the next detection run. (#4066)
+- When two places can't be merged because visits to both start at the same time, the error now links the conflicting visits (up to five pairs, then a count of the rest), so you can open them in the Timeline and merge or delete one. (#4072)
+- Google Timeline imports (the phone's Timeline.json and Semantic Location History) no longer name places after Google's category, such as "Unknown", "Searched Address" or "Frequent place". A stop without a name shows as "Suggested place" until your geocoder names it, and its visits follow. Home and Work stops go to your own Home and Work places when they are nearby. Importing the same file again no longer adds a visit twice after you moved it to another place. (#4046)
+- A name you give a place while its address is being looked up is no longer overwritten, and a place the geocoder finds neither a name nor an address for stays "Suggested place" instead of "Suggested place (House)". (#4046)
+- Tracks no longer leave a gap of 100 m or more before and after a stop, and slow walks no longer lose their track. Since 1.22.0 everything within your visit radius of a stop counted as the stop. Tracks now run to the middle of a stop, and a walk that leaves the radius stays in its track unless it is extremely slow. Points from strolling around inside one place, such as a playground, still belong to the visit only. (#4037, #4034, #4003)
+- Trips detected automatically are named after where you went instead of your home town, which used to name many trips of one or two nights. The next daily detection run renames existing trips, except those you renamed, edited, annotated or shared. (#4083)
+- Places from earlier Google Timeline imports named "Unknown", "Searched Address" or "Frequent place" are looked up after the upgrade, and their visits follow. Without a geocoder they are called "Suggested place", and so are the stops Google exported without an ID, because earlier versions filed all of them under one place. Places named "Home" or "Work" stay as they are. (#4046)
+- Overlapping visits and tracks now count once in Timeline day totals, calendar shading, Insights, the API and MCP. Time shared by a visit and a track counts toward the visit, even when the track spans a whole working day. (#4135)
+- Flying over a country or region no longer unlocks it in Achievements. Points faster than 500 km/h don't count as time there, as in trips and digests. What you already unlocked stays. (#2711)
+- Creating a place no longer switches the Places layer on for good. With the layer off, only the new place shows until the map loads again. If the layer was switched on this way before, switch it off once and it stays off. (#4103)
 
 ## [1.25.0] - 2026-12-10, Berlin
 
@@ -1925,7 +1997,7 @@ The Timeline Feature in Map V2 is now a feature capable to fully replace Google 
 - Fix reverse geocoding job failing on points with nil timestamp or lonlat.
 - Fix unsupported archive format generating Sentry noise instead of a user-friendly notification.
 - Fix deadlock in reverse geocoding places upsert under concurrent Sidekiq workers.
-- Reduce Redis disk I/O by relaxing RDB snapshot frequency. Previously the default `save 60 10000` rule caused a snapshot every ~60 seconds due to Sidekiq polling, generating tens of terabytes of disk writes over weeks. New defaults: snapshots every 15 minutes (10+ changes) or 5 minutes (100+ changes).
+- Reduce Redis disk I/O by relaxing RDB snapshot frequency. Previously the default `save 60 10000` rule caused a snapshot every ~60 seconds due to Sidekiq polling, generating tens of terabytes of disk writes over weeks. New defaults: a snapshot after 15 minutes (1+ change) or 5 minutes (10+ changes).
 - Reduce default Sidekiq concurrency from 10 to 5 threads. Most self-hosted instances don't need 10 workers and the extra threads increase Redis polling traffic.
 - Migration bug for version skippers. #2362
 

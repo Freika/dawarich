@@ -1,13 +1,10 @@
 <%# Locals: passport (Users::Digests::Wrapped::Passport), cta (show the "make your own" back cover) %>
-<% stamps = passport.stamps %>
-<% pages = stamps.each_slice(6).map { |page_stamps| [:stamps, page_stamps] } %>
-<% pages << [:entries, stamps] if stamps.any? { |stamp| stamp[:cities].any? || stamp[:days] } %>
-<% pages << [:cities, passport.loose_cities] if stamps.empty? && passport.loose_cities.any? %>
-<% pages << [:log, nil] if passport.log? %>
-<% page_number = 1 %>
-<div class="pp" data-controller="passport" data-passport-scene-key="summary">
+<% map = wrapped_passport_map(passport) if passport.map? %>
+<% page_number = map.present? ? 2 : 0 %>
+<div class="pp" data-controller="passport" data-passport-scene-key="summary"
+     data-action="keydown->passport#key touchstart->passport#startSwipe touchend->passport#endSwipe turbo:before-cache@document->passport#closeBook">
   <section class="pp-closed" aria-label="<%= t('wrapped.passport.cover_title') %> <%= passport.year %>">
-    <div class="pp-cover" data-passport-target="cover">
+    <div class="pp-cover">
       <span class="pp-cover__issuer">Dawarich</span>
       <%= icon 'passport-emblem', library: 'wrapped', class: 'pp-cover__emblem' %>
       <p class="pp-cover__title"><%= t('wrapped.passport.cover_title') %></p>
@@ -21,65 +18,36 @@
     </a>
   </section>
 
-  <section id="pp-map" class="pp-spread pp-spread--map" data-testid="wrapped-scene-summary">
-    <div class="pp-page pp-paper--mint">
-      <header class="pp-page__head">
-        <h2 class="pp-page__title"><%= t('wrapped.passport.map_spread', year: passport.year) %></h2>
-        <span class="pp-page__number"><%= t('wrapped.passport.page', number: page_number) %></span>
-      </header>
-      <% if passport.map? %>
-        <figure class="pp-map">
-          <%= wrapped_passport_map(passport) %>
-          <%= wrapped_passport_loupe(passport) %>
-        </figure>
-      <% else %>
-        <p class="pp-note"><%= t('wrapped.passport.places_hidden') %></p>
-      <% end %>
-      <dl class="pp-fields">
-        <div class="pp-field"><dt><%= t('wrapped.passport.fields.year') %></dt><dd><%= passport.year %></dd></div>
-        <% if passport.distance %>
-          <div class="pp-field pp-field--lead">
-            <dt><%= t('wrapped.scenes.distance.title') %></dt>
-            <dd data-passport-target="count"><%= passport.distance %></dd>
-          </div>
-        <% end %>
-        <% if passport.countries_count&.positive? %>
-          <div class="pp-field">
-            <dt><%= t('wrapped.passport.fields.countries') %></dt>
-            <dd data-passport-target="count"><%= passport.countries_count %></dd>
-          </div>
-        <% end %>
-        <% if passport.cities_count&.positive? %>
-          <div class="pp-field">
-            <dt><%= t('wrapped.passport.fields.cities') %></dt>
-            <dd data-passport-target="count"><%= passport.cities_count %></dd>
-          </div>
-        <% end %>
-        <% if passport.new_countries_count&.positive? %>
-          <div class="pp-field pp-field--new">
-            <dt><%= t('wrapped.passport.fields.new_countries') %></dt>
-            <dd><%= passport.new_countries_count %></dd>
-          </div>
-        <% end %>
-        <% if (busiest = passport.busiest_month) %>
-          <div class="pp-field">
-            <dt><%= t('wrapped.passport.fields.busiest_month') %></dt>
-            <dd><%= busiest[:name] %></dd>
-          </div>
-        <% end %>
-      </dl>
-      <p class="pp-mrz" aria-hidden="true"><% passport.mrz.each do |line| %><span><%= line %></span><% end %></p>
+  <% if map.present? %>
+    <div class="pp-map-frame">
+      <div class="pp-map-scroll" data-passport-target="mapScroll" data-action="scroll->passport#mapScrolled" tabindex="0" role="region"
+           aria-label="<%= t('wrapped.passport.map_spread', year: passport.year) %>">
+        <%= render 'users/wrapped/passport_map', passport: passport, map: map %>
+      </div>
     </div>
-  </section>
+  <% end %>
 
-  <% pages.each_slice(2) do |pair| %>
-    <section class="pp-spread <%= pair.size == 2 ? 'pp-spread--pair' : 'pp-spread--single' %>"
-             data-testid="wrapped-scene-<%= { stamps: 'countries', entries: 'countries', cities: 'cities', log: 'log' }[pair.first.first] %>">
-      <% pair.each_with_index do |(kind, data), side| %>
+  <% passport.spreads(include_summary: map.blank?).each do |pair| %>
+    <% scene = { summary: 'summary', stamps: 'countries', entries: 'countries', cities: 'cities',
+                 months: 'log', log: 'log', featured: 'achievements' }.fetch(pair.first.first) %>
+    <% awards = scene == 'achievements' %>
+    <% if awards && !achievements_visible? %>
+      <% content_for :head, achievement_stylesheet_tags %>
+    <% end %>
+    <%= tag.section class: 'pp-spread pp-spread--pair', id: ('pp-map' if scene == 'summary'),
+                    data: (awards ? achievement_modal_data : {}).merge(testid: "wrapped-scene-#{scene}") do %>
+      <span class="pp-binding" aria-hidden="true"></span>
+      <% pair.each do |kind, data| %>
         <%= render 'users/wrapped/passport_page', passport: passport, kind: kind, data: data,
-                                                  number: page_number += 1, paper: side.zero? ? 'peach' : 'mint' %>
+                                                  number: page_number += 1 %>
       <% end %>
-    </section>
+      <% if pair.one? %>
+        <div class="pp-page pp-endpaper" aria-hidden="true">
+          <%= icon 'passport-emblem', library: 'wrapped', class: 'pp-endpaper__emblem' %>
+        </div>
+      <% end %>
+      <%= render 'achievements/card_modal' if awards %>
+    <% end %>
   <% end %>
 
   <section class="pp-closed pp-closed--back">
@@ -94,4 +62,10 @@
       <% end %>
     </div>
   </section>
+  <div class="pp-fold" aria-hidden="true" data-passport-target="fold"></div>
+  <div class="pp-controls">
+    <button type="button" data-action="passport#previous" data-passport-target="previous" aria-label="<%= t('wrapped.show.previous') %>">←</button>
+    <span aria-live="polite" aria-atomic="true" data-passport-target="position"></span>
+    <button type="button" data-action="passport#next" data-passport-target="next" aria-label="<%= t('wrapped.show.next') %>">→</button>
+  </div>
 </div>

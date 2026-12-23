@@ -4,7 +4,7 @@ require 'swagger_helper'
 
 RSpec.describe 'Places API', type: :request do
   let(:user) { create(:user) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
 
   path '/api/v1/places' do
     get 'Retrieves all places for the authenticated user' do
@@ -12,7 +12,7 @@ RSpec.describe 'Places API', type: :request do
                 description: 'Leave out data inside the user\'s privacy zones'
       tags 'Places'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API key for authentication'
+      security [{ bearer_auth: [] }]
       parameter name: :tag_ids, in: :query, type: :array, items: { type: :integer }, required: false,
                 description: 'Filter places by tag IDs'
       parameter name: :filter, in: :query, type: :string, required: false,
@@ -64,7 +64,7 @@ RSpec.describe 'Places API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end
@@ -74,7 +74,7 @@ RSpec.describe 'Places API', type: :request do
       tags 'Places'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API key for authentication'
+      security [{ bearer_auth: [] }]
       parameter name: :place, in: :body, schema: {
         type: :object,
         properties: {
@@ -135,7 +135,7 @@ RSpec.describe 'Places API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:place) { { name: 'Test', latitude: 40.0, longitude: -73.0 } }
 
         run_test!
@@ -147,7 +147,7 @@ RSpec.describe 'Places API', type: :request do
     get 'Searches for nearby places using Photon geocoding API' do
       tags 'Places'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API key for authentication'
+      security [{ bearer_auth: [] }]
       parameter name: :latitude, in: :query, type: :number, format: :float, required: true,
                 description: 'Latitude coordinate'
       parameter name: :longitude, in: :query, type: :number, format: :float, required: true,
@@ -188,7 +188,7 @@ RSpec.describe 'Places API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:latitude) { 40.7589 }
         let(:longitude) { -73.9851 }
 
@@ -203,7 +203,7 @@ RSpec.describe 'Places API', type: :request do
     get 'Retrieves a specific place' do
       tags 'Places'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API key for authentication'
+      security [{ bearer_auth: [] }]
 
       response '200', 'place found' do
         schema type: :object,
@@ -239,7 +239,7 @@ RSpec.describe 'Places API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:place) { create(:place) }
         let(:id) { place.id }
 
@@ -251,7 +251,7 @@ RSpec.describe 'Places API', type: :request do
       tags 'Places'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API key for authentication'
+      security [{ bearer_auth: [] }]
       parameter name: :place, in: :body, schema: {
         type: :object,
         properties: {
@@ -304,7 +304,7 @@ RSpec.describe 'Places API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:existing_place) { create(:place) }
         let(:id) { existing_place.id }
         let(:place) { { name: 'Updated' } }
@@ -316,7 +316,7 @@ RSpec.describe 'Places API', type: :request do
     delete 'Deletes a place' do
       tags 'Places'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API key for authentication'
+      security [{ bearer_auth: [] }]
 
       response '204', 'place deleted' do
         let(:place) { create(:place, user: user) }
@@ -332,7 +332,7 @@ RSpec.describe 'Places API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:place) { create(:place) }
         let(:id) { place.id }
 

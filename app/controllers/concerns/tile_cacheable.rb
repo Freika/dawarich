@@ -16,8 +16,9 @@ module TileCacheable
 
   def show
     started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    # Auth is header-only, so URL-keyed caches need Vary to keep users' tiles apart.
-    response.headers['Vary'] = [response.headers['Vary'], 'Authorization'].compact.join(', ')
+    # A tab can keep requesting the previous account's URLs after sign-in.
+    # Partition fresh cached responses before the request can reach the scope check.
+    vary_by_api_credentials
 
     # A partial or unparsable range used to fall back to "now"/whole-account in
     # the query: the caller silently got a different window than it asked for,
@@ -29,13 +30,14 @@ module TileCacheable
                     status: :bad_request
     end
 
-    if cacheable_range?
+    if cacheable_range? && own_cache_scope?
       # Must precede fresh_when, or a 304 goes out without Cache-Control.
       expires_in 5.minutes, public: false
       fresh_when(etag: tile_etag, public: false)
       return if performed?
     else
       # No range means an unbounded scan whose content moves as rows arrive.
+      # A foreign cache scope is never cached either (see own_cache_scope?).
       force_uncacheable_response
     end
 
@@ -73,6 +75,15 @@ module TileCacheable
   end
 
   private
+
+  # The URL scope also changes on key rotation within a single session.
+  # Never cache an old tab's missing or mismatched scope. API clients without
+  # a scope are separated by their credentials.
+  def own_cache_scope?
+    return true if params[:u] == current_api_user.client_cache_scope
+
+    api_key.present? && params[:u].blank?
+  end
 
   # Tiles always mask Privacy Zones.
   def map_read_masked?

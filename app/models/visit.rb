@@ -23,6 +23,10 @@ class Visit < ApplicationRecord
   after_commit :cleanup_place_if_orphan, on: %i[update destroy], if: :left_active_state?
   after_commit :bust_timeline_month_summary_cache, unless: -> { demo? && previously_new_record? }
 
+  # Editing a visit's times must move its duration with them (#4116). A caller
+  # that sets the duration itself, like detection or merging, keeps its value.
+  before_validation :sync_duration_with_times, if: :times_changed_without_duration?
+
   validates :started_at, :ended_at, :duration, :status, presence: true
 
   validates :ended_at, comparison: { greater_than: :started_at }
@@ -184,5 +188,16 @@ class Visit < ApplicationRecord
     Timeline::MonthSummary.expire(user, spans)
   rescue StandardError => e
     Rails.logger.warn("[Visit##{id}] timeline month cache bust failed: #{e.class}: #{e.message}")
+  end
+
+  def times_changed_without_duration?
+    (will_save_change_to_started_at? || will_save_change_to_ended_at?) && !will_save_change_to_duration?
+  end
+
+  # Whole minutes, as Visits::Create stores them.
+  def sync_duration_with_times
+    return if started_at.blank? || ended_at.blank?
+
+    self.duration = ((ended_at - started_at) / 60).to_i
   end
 end

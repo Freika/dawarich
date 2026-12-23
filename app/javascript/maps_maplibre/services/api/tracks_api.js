@@ -1,4 +1,7 @@
-import { fetchRemainingPages, maskPrivacyZones } from "./helpers"
+import {
+  fetchRemainingPages,
+  maskPrivacyZones,
+} from "maps_maplibre/services/api/helpers"
 
 /** Track reads. Mixed into ApiClient; `this` is the client. */
 export const tracksApi = {
@@ -19,7 +22,7 @@ export const tracksApi = {
     maskPrivacyZones(params)
     const url = `${this.baseURL}/tracks?${params.toString()}`
 
-    const response = await fetch(url, {
+    const response = await this._fetch(url, {
       headers: this.getHeaders(),
     })
 
@@ -118,7 +121,7 @@ export const tracksApi = {
     const suffix = params.size ? `?${params}` : ""
     const url = `${this.baseURL}/tracks/${trackId}${suffix}`
 
-    const response = await fetch(url, {
+    const response = await this._fetch(url, {
       headers: this.getHeaders(),
       signal,
     })
@@ -150,7 +153,7 @@ export const tracksApi = {
     if (this.importId) params.set("import_id", this.importId)
     if (!unmasked) maskPrivacyZones(params)
 
-    const response = await fetch(
+    const response = await this._fetch(
       `${this.baseURL}/tracks/${trackId}/points?${params}`,
       { headers: this.getHeaders() },
     )

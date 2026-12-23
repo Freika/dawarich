@@ -1,0 +1,57 @@
+manifestVersion: 1
+id: dawarich
+storage:
+  dataRoot: data
+environment:
+  - name: TIME_ZONE
+    services:
+      - web
+    default: "Etc/UTC"
+    note: >-
+      Time zone used to group your points into days, for example Europe/Berlin or America/New_York.
+category: files
+name: Dawarich
+version: "1.26.0"
+tagline: Your self-hosted Google Timeline
+description: >-
+  The first time you open Dawarich, it asks you to create the administrator account.
+
+
+  Dawarich keeps your location history on your own server. Track your location from your phone, import years of history, and explore it on a map.
+
+
+  Features:
+
+  - Import Google Maps Timeline (Takeout), GPX, GeoJSON, OwnTracks and photo EXIF data
+
+  - Track live with the Dawarich iOS and Android apps, OwnTracks, Overland, GPSLogger or Home Assistant
+
+  - Heatmap, routes, fog of war and scratch map layers
+
+  - Trips, visits and places detected from your history
+
+  - Stats on countries, cities and distance traveled
+
+  - Integrations with Immich and PhotoPrism to show your photos on the map
+
+  - Export your data to GeoJSON and GPX at any time
+
+
+  Mobile and tracking apps send points to /api/v1/ with your Dawarich API key, which you find on your Account page in Dawarich. That path is open without the Umbrel login so the apps can reach it; the API key protects it.
+releaseNotes: ""
+
+developer: Dawarich
+website: https://dawarich.app
+dependencies: []
+repo: https://github.com/Freika/dawarich
+support: https://github.com/Freika/dawarich/issues
+
+port: 3842
+gallery: []
+path: ""
+
+defaultUsername: ""
+defaultPassword: ""
+
+submitter: Dawarich
+submission: ""

@@ -4,14 +4,14 @@
  */
 
 import { translate } from "i18n"
-import { LocationSearchService } from "../services/location_search_service.js"
-import { createVisitModal } from "./search/create_visit_modal"
-import { visitsResults } from "./search/visits_results"
+import { LocationSearchService } from "maps_maplibre/services/location_search_service"
+import { createVisitModal } from "maps_maplibre/utils/search/create_visit_modal"
+import { visitsResults } from "maps_maplibre/utils/search/visits_results"
 
 export class SearchManager {
-  constructor(map, apiKey) {
+  constructor(map) {
     this.map = map
-    this.service = new LocationSearchService(apiKey)
+    this.service = new LocationSearchService()
     this.searchInput = null
     this.resultsContainer = null
     this.debounceTimer = null

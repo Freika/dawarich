@@ -1,20 +1,39 @@
+import { AreaSelectionManager } from "controllers/maps/maplibre/area_selection_manager"
+import { consumeCreatePlaceLink } from "controllers/maps/maplibre/create_place_link"
+import { DataLoader } from "controllers/maps/maplibre/data_loader"
+import { EventHandlers } from "controllers/maps/maplibre/event_handlers"
+import { FilterManager } from "controllers/maps/maplibre/filter_manager"
+import { LayerManager } from "controllers/maps/maplibre/layer_manager"
+import { LayerVisibilityManager } from "controllers/maps/maplibre/layer_visibility_manager"
+import { MapDataManager } from "controllers/maps/maplibre/map_data_manager"
+import { NotesManager } from "controllers/maps/maplibre/notes_manager"
+import { PlacesManager } from "controllers/maps/maplibre/places_manager"
+import { VisitsManager } from "controllers/maps/maplibre/visits_manager"
 import { RangeStatistics } from "maps_maplibre/components/range_statistics"
 import { PlacePanelBridge } from "maps_maplibre/editing/place_panel_bridge"
 import { TimelineSegmentHover } from "maps_maplibre/managers/timeline_segment_hover"
 import { ApiClient } from "maps_maplibre/services/api_client"
 import { SearchManager } from "maps_maplibre/utils/search_manager"
 import { SettingsManager } from "maps_maplibre/utils/settings_manager"
-import { AreaSelectionManager } from "./area_selection_manager"
-import { consumeCreatePlaceLink } from "./create_place_link"
-import { DataLoader } from "./data_loader"
-import { EventHandlers } from "./event_handlers"
-import { FilterManager } from "./filter_manager"
-import { LayerManager } from "./layer_manager"
-import { LayerVisibilityManager } from "./layer_visibility_manager"
-import { MapDataManager } from "./map_data_manager"
-import { NotesManager } from "./notes_manager"
-import { PlacesManager } from "./places_manager"
-import { VisitsManager } from "./visits_manager"
+
+export function listenToDateLinks(controller) {
+  // The permanent panel can open or close without changing the page URL.
+  const keepPanel = ({ currentTarget: link }) => {
+    const url = new URL(link.href)
+    const timelineOpen = controller.element.querySelector(
+      '[data-maps--maplibre-target~="settingsPanel"].open .tab-content.active[data-tab-content="timeline-feed"]',
+    )
+    if (timelineOpen) url.searchParams.set("panel", "timeline")
+    else url.searchParams.delete("panel")
+    link.href = url.toString()
+  }
+  for (const link of controller.element.querySelectorAll(
+    '.map-period a[href], a[data-testid="map-empty-state"]',
+  )) {
+    controller.cleanup.addEventListener(link, "click", keepPanel)
+    controller.cleanup.addEventListener(link, "auxclick", keepPanel)
+  }
+}
 
 /**
  * Build the map page's managers once the map exists.
@@ -26,10 +45,7 @@ import { VisitsManager } from "./visits_manager"
  * read it.
  */
 export function buildMapFeatures(controller) {
-  controller.api = new ApiClient(
-    controller.apiKeyValue,
-    controller.importIdValue || null,
-  )
+  controller.api = new ApiClient(controller.importIdValue || null)
   const statistics = controller.element.querySelector(
     '[data-testid="map-range-statistics"]',
   )
@@ -46,23 +62,6 @@ export function buildMapFeatures(controller) {
       (data) =>
         emptyState?.classList.toggle("hidden", !data || data.points > 0),
     )
-    // The Timeline opens and closes without a reload, so the jump link takes
-    // its panel from the page as it is now, not as it was rendered.
-    if (emptyState?.href) {
-      const keepPanel = () => {
-        const url = new URL(emptyState.href)
-        const timelineOpen = controller.element.querySelector(
-          '[data-maps--maplibre-target~="settingsPanel"].open .tab-content.active[data-tab-content="timeline-feed"]',
-        )
-        if (timelineOpen) url.searchParams.set("panel", "timeline")
-        else url.searchParams.delete("panel")
-        emptyState.href = url.toString()
-      }
-      // A middle-click opens the link in a new tab without a click event.
-      for (const name of ["click", "auxclick"]) {
-        controller.cleanup.addEventListener(emptyState, name, keepPanel)
-      }
-    }
   }
 
   controller.layerManager = new LayerManager(
@@ -71,11 +70,7 @@ export function buildMapFeatures(controller) {
     controller.api,
     controller,
   )
-  controller.dataLoader = new DataLoader(
-    controller.api,
-    controller.apiKeyValue,
-    controller.settings,
-  )
+  controller.dataLoader = new DataLoader(controller.api, controller.settings)
   controller.eventHandlers = new EventHandlers(controller.map, controller)
   controller.filterManager = new FilterManager(controller.dataLoader)
   controller.mapDataManager = new MapDataManager(controller)
@@ -100,10 +95,7 @@ export function buildMapFeatures(controller) {
   )
 
   if (controller.hasSearchInputTarget && controller.hasSearchResultsTarget) {
-    controller.searchManager = new SearchManager(
-      controller.map,
-      controller.apiKeyValue,
-    )
+    controller.searchManager = new SearchManager(controller.map)
     controller.searchManager.initialize(
       controller.searchInputTarget,
       controller.searchResultsTarget,

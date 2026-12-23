@@ -49,6 +49,124 @@ RSpec.describe Trips::Detection::Namer do
     expect(namer.call).to eq('Faro, Oct 2026')
   end
 
+  context 'with a Home' do
+    let(:home_place) { create(:place, user:, latitude: 52.52, longitude: 13.40, visit_radius: 100) }
+
+    def home_point(time, latitude: 52.52)
+      create(:point, user:, timestamp: time.to_i, latitude:, longitude: 13.40, city: 'Berlin', country: 'Germany')
+    end
+
+    def away_point(time)
+      create(:point, user:, timestamp: time.to_i, latitude: 53.55, longitude: 10.0, city: 'Hamburg',
+                     country: 'Germany')
+    end
+
+    it 'skips the cities of points within the Home radius' do
+      create(:home, user:, place: home_place)
+      (12..14).each { |day| home_point(Time.utc(2026, 10, day, 12)) }
+      away_point(Time.utc(2026, 10, 15, 12))
+
+      expect(namer.call).to eq('Hamburg, Oct 2026')
+    end
+
+    it 'skips the home town on the way out and back' do
+      create(:home, user:, place: home_place)
+      home_point(Time.utc(2026, 10, 12, 9))
+      # About 5 and 11 km from Home, still in the home town.
+      home_point(Time.utc(2026, 10, 12, 10), latitude: 52.57)
+      away_point(Time.utc(2026, 10, 12, 20))
+      away_point(Time.utc(2026, 10, 13, 8))
+      home_point(Time.utc(2026, 10, 13, 12), latitude: 52.62)
+
+      expect(namer.call).to eq('Hamburg, Oct 2026')
+    end
+
+    it 'prefers the destination over a town passed on the way out and back' do
+      create(:home, user:, place: home_place)
+      [Time.utc(2026, 10, 12, 10), Time.utc(2026, 10, 13, 20)].each do |time|
+        create(:point, user:, timestamp: time.to_i, latitude: 52.9, longitude: 12.8, city: 'Neuruppin',
+                       country: 'Germany')
+      end
+      [Time.utc(2026, 10, 12, 14), Time.utc(2026, 10, 12, 18), Time.utc(2026, 10, 13, 12)].each do |time|
+        away_point(time)
+      end
+
+      expect(namer.call).to eq('Hamburg, Oct 2026')
+    end
+
+    it 'prefers the place stayed at over a city crossed twice with denser points' do
+      create(:home, user:, place: home_place)
+      [Time.utc(2026, 10, 12, 10), Time.utc(2026, 10, 13, 20)].each do |time|
+        10.times do |minute|
+          create(:point, user:, timestamp: (time + minute.minutes).to_i, latitude: 52.9, longitude: 12.8,
+                         city: 'Neuruppin', country: 'Germany')
+        end
+      end
+      [Time.utc(2026, 10, 12, 14), Time.utc(2026, 10, 12, 20), Time.utc(2026, 10, 13, 8), Time.utc(2026, 10, 13, 12)]
+        .each { |time| away_point(time) }
+
+      expect(namer.call).to eq('Hamburg, Oct 2026')
+    end
+
+    it "leaves out the city of the Home's place when the points at Home have none" do
+      home_place.update!(city: 'Berlin')
+      create(:home, user:, place: home_place)
+      create(:point, user:, timestamp: Time.utc(2026, 10, 12, 9).to_i, latitude: 52.52, longitude: 13.40, city: nil)
+      (12..14).each { |day| home_point(Time.utc(2026, 10, day, 12), latitude: 52.57) }
+      away_point(Time.utc(2026, 10, 15, 12))
+
+      expect(namer.call).to eq('Hamburg, Oct 2026')
+    end
+
+    it 'names an earlier trip after the town of a Home the trip never came home to' do
+      create(:home, user:, place: create(:place, user:, latitude: 53.55, longitude: 10.0, city: 'Hamburg'))
+      home_place.update!(city: 'Berlin')
+      create(:home, user:, place: home_place, ended_on: Date.new(2026, 12, 1))
+      home_point(Time.utc(2026, 10, 12, 9))
+      create(:point, user:, timestamp: Time.utc(2026, 10, 13, 12).to_i, latitude: 53.60, longitude: 10.0,
+                     city: 'Hamburg', country: 'Germany')
+
+      expect(namer.call).to eq('Hamburg, Oct 2026')
+    end
+
+    it 'can name a trip after a town close to Home' do
+      create(:home, user:, place: home_place)
+      home_point(Time.utc(2026, 10, 12, 9))
+      (12..14).each do |day|
+        create(:point, user:, timestamp: Time.utc(2026, 10, day, 12).to_i, latitude: 52.40, longitude: 13.06,
+                       city: 'Potsdam', country: 'Germany')
+      end
+      away_point(Time.utc(2026, 10, 15, 12))
+
+      expect(namer.call).to eq('Potsdam, Oct 2026')
+    end
+
+    it 'reads the dates of a Home in the user time zone' do
+      create(:home, user:, place: home_place, started_on: Date.new(2026, 10, 13))
+      # 13 October in Berlin, still 12 October in UTC.
+      home_point(Time.utc(2026, 10, 12, 22, 30))
+      home_point(Time.utc(2026, 10, 14, 12), latitude: 52.57)
+      away_point(Time.utc(2026, 10, 15, 12))
+
+      expect(namer.call).to eq('Hamburg, Oct 2026')
+    end
+
+    it 'falls back to the country when every city is at home' do
+      create(:home, user:, place: home_place)
+      home_point(Time.utc(2026, 10, 13, 12))
+
+      expect(namer.call).to eq('Germany, Oct 2026')
+    end
+
+    it 'keeps the cities of a Home the user had moved out of' do
+      create(:home, user:, place: home_place, ended_on: Date.new(2026, 9, 30))
+      (12..14).each { |day| home_point(Time.utc(2026, 10, day, 12)) }
+      away_point(Time.utc(2026, 10, 15, 12))
+
+      expect(namer.call).to eq('Berlin, Oct 2026')
+    end
+  end
+
   it 'lists up to three countries in order of arrival' do
     %w[Portugal Spain France Italy].each_with_index do |country, i|
       point_at(Time.utc(2026, 10, 12 + i, 12), city: "City #{i}", country:)

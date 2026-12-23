@@ -79,6 +79,25 @@ RSpec.describe Trips::Detection::Candidates do
       .to have_attributes(periods: [], long_absence: true)
   end
 
+  it 'applies the selected limit to both single-device and merged stays' do
+    start = Time.utc(2026, 1, 1, 12)
+    limit = start + 7.days
+    detect = ->(*runs) { described_class.new(runs, time_zone: berlin, max_days: 7).call }
+
+    expect(detect.call(run(start, limit)).periods.size).to eq(1)
+    expect(detect.call(run(start, limit + 1.second))).to have_attributes(periods: [], long_absence: true)
+    expect(detect.call(run(start, start + 4.days), run(start + 3.days, limit + 1.second)))
+      .to have_attributes(periods: [], long_absence: true)
+  end
+
+  it 'excludes the roads to and from home when applying a personal limit' do
+    start = Time.utc(2026, 1, 1, 12)
+    stay = run(start, start + 1.day, home_before: start - 12.hours, home_after: start + 36.hours)
+    result = described_class.new([stay], time_zone: berlin, max_days: 1).call
+
+    expect(result.periods).to eq([candidate(start - 12.hours, start + 36.hours)])
+  end
+
   it 'measures 90 days in elapsed time, not calendar days' do
     # 90 days minus 30 minutes across the spring clock change
     expect(periods(run(t[2026, 1, 1, 12], t[2026, 4, 1, 12, 30])).size).to eq(1)
@@ -115,17 +134,55 @@ RSpec.describe Trips::Detection::Candidates do
     expect(result).to eq([candidate(t[2026, 10, 10, 16], t[2026, 10, 16, 9])])
   end
 
-  # Ruling R14: the 90-day cap and the night test apply to the merged group
+  # Ruling R14: the 90-day cap applies to the merged group as well, the night test to the group only
   it 'skips staggered runs of two devices whose union is longer than 90 days' do
     phone = run(t[2026, 1, 1, 12], t[2026, 3, 22, 12])   # 80 days
     car = run(t[2026, 2, 1, 12], t[2026, 4, 22, 12])     # 80 days
     expect(result_for(phone, car)).to have_attributes(periods: [], long_absence: true)
   end
 
-  it 'skips a short run inside a run longer than 90 days' do
-    long = run(t[2026, 1, 1, 12], t[2026, 5, 1, 12])     # 120 days
-    short = run(t[2026, 2, 1, 12], t[2026, 2, 6, 12])    # 5 days
-    expect(result_for(long, short)).to have_attributes(periods: [], long_absence: true)
+  # A device recorded at home during a run longer than 90 days proves that run is no absence.
+  it 'keeps the trips of a device that was at home during a run longer than 90 days' do
+    photos = run(t[2026, 1, 1, 12], t[2026, 5, 1, 12]) # 120 days
+    first = run(t[2026, 2, 1, 14], t[2026, 2, 6, 9], home_before: t[2026, 2, 1, 6], home_after: t[2026, 2, 6, 18])
+    second = run(t[2026, 3, 1, 14], t[2026, 3, 4, 9], home_before: t[2026, 3, 1, 6], home_after: t[2026, 3, 4, 18])
+    expect(result_for(photos, first, second))
+      .to have_attributes(periods: [candidate(t[2026, 2, 1, 6], t[2026, 2, 6, 18]),
+                                    candidate(t[2026, 3, 1, 6], t[2026, 3, 4, 18])], long_absence: true)
+  end
+
+  it 'keeps trips that reach over the start or the end of a run longer than 90 days' do
+    photos = run(t[2026, 1, 1, 12], t[2026, 5, 1, 12])
+    first = run(t[2025, 12, 28, 14], t[2026, 1, 3, 9], home_before: t[2025, 12, 28, 6], home_after: t[2026, 1, 3, 18])
+    last = run(t[2026, 4, 29, 14], t[2026, 5, 4, 9], home_before: t[2026, 4, 29, 6], home_after: t[2026, 5, 4, 18])
+    expect(periods(photos, first, last)).to eq([candidate(t[2025, 12, 28, 6], t[2026, 1, 3, 18]),
+                                                candidate(t[2026, 4, 29, 6], t[2026, 5, 4, 18])])
+  end
+
+  it 'keeps a trip whose road home reaches into a run longer than 90 days' do
+    photos = run(t[2026, 1, 1, 12], t[2026, 5, 1, 12])
+    trip = run(t[2025, 12, 27, 14], t[2025, 12, 31, 20], home_before: t[2025, 12, 27, 6], home_after: t[2026, 1, 1, 18])
+    expect(periods(photos, trip)).to eq([candidate(t[2025, 12, 27, 6], t[2026, 1, 1, 18])])
+  end
+
+  it 'makes no trip of a short run inside a real absence longer than 90 days' do
+    absence = run(t[2026, 1, 1, 12], t[2026, 5, 1, 12], home_before: t[2026, 1, 1, 6], home_after: t[2026, 5, 1, 20])
+    camera = run(t[2026, 2, 1, 12], t[2026, 2, 6, 12], home_before: t[2025, 12, 24, 18], home_after: t[2026, 5, 2, 10])
+    never_home = run(t[2026, 3, 1, 12], t[2026, 3, 6, 12])
+    expect(result_for(absence, camera, never_home)).to have_attributes(periods: [], long_absence: true)
+  end
+
+  it 'needs the device at home during every run longer than 90 days around the trip' do
+    absence = run(t[2026, 3, 1, 12], t[2026, 7, 1, 12])
+    photos = run(t[2026, 1, 1, 12], t[2026, 8, 1, 12])
+    camera = run(t[2026, 4, 1, 12], t[2026, 4, 6, 12], home_before: t[2026, 2, 20, 18], home_after: t[2026, 7, 3, 10])
+    expect(periods(absence, photos, camera)).to be_empty
+  end
+
+  it 'keeps a short run inside an unfinished run longer than 90 days' do
+    open_run = run(t[2026, 1, 1, 12], t[2026, 5, 1, 12], closed: false)
+    expect(result_for(open_run, run(t[2026, 2, 1, 12], t[2026, 2, 6, 12])))
+      .to have_attributes(periods: [candidate(t[2026, 2, 1, 12], t[2026, 2, 6, 12])], long_absence: false)
   end
 
   it 'finds the night in the merged far span of runs that have none alone' do

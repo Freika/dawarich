@@ -17,11 +17,14 @@ class Tracks::BoundaryDetector
 
   ADJACENCY_QUERY_BATCH_SIZE = 25
 
-  attr_reader :user, :orphan_range
+  attr_reader :user, :orphan_range, :created_since, :incoming_ids
 
-  def initialize(user, orphan_range: nil)
+  # created_since: a generation on a busy queue can have built its first tracks hours ago.
+  def initialize(user, orphan_range: nil, created_since: 1.hour.ago, incoming_ids: [])
     @user = user
+    @incoming_ids = incoming_ids.to_set
     @orphan_range = orphan_range
+    @created_since = created_since
   end
 
   def resolve_cross_chunk_tracks
@@ -36,7 +39,10 @@ class Tracks::BoundaryDetector
   end
 
   def reabsorb_orphan_points
-    recent = untracked_points_in_lookback? ? user.tracks.where('end_at >= ?', ORPHAN_REABSORPTION_LOOKBACK.ago) : []
+    recent = []
+    if incoming_ids.any? || untracked_points_in_lookback?
+      recent = user.tracks.where('end_at >= ?', ORPHAN_REABSORPTION_LOOKBACK.ago)
+    end
 
     (recent.to_a + tracks_spanning_orphans_in_range).uniq(&:id).sum { |track| absorb_orphans_into(track) }
   end
@@ -78,6 +84,7 @@ class Tracks::BoundaryDetector
 
     track.with_lock(requires_new: true) do
       points = user.points.where(id: orphan_ids, track_id: nil).order(:id).lock.to_a
+      points.select! { |point| incoming_ids.include?(point.id) } if track.shared_links.active.exists?
       next 0 if points.empty?
 
       Tracks::TrackExtender.new(user, track).extend_with(points)
@@ -108,12 +115,13 @@ class Tracks::BoundaryDetector
   end
 
   def orphan_point_ids_for(track)
+    cutoff = ORPHAN_REABSORPTION_FRESHNESS_BUFFER.ago
     Point.where(user_id: user.id)
          .where('COALESCE(tracker_id, ?) = COALESCE(?, ?)', '', track.tracker_id, '')
          .where(track_id: nil)
          .where('anomaly IS NOT TRUE')
          .where(timestamp: track.start_at.to_i..track.end_at.to_i)
-         .where(created_at: ...ORPHAN_REABSORPTION_FRESHNESS_BUFFER.ago)
+         .where('points.created_at < ? OR points.id IN (?)', cutoff, incoming_ids.to_a)
          .where('ST_DWithin(points.lonlat::geography, (SELECT original_path FROM tracks WHERE id = ?)::geography, ?)',
                 track.id, SAME_TRACKER_MAX_GAP_METERS)
          .pluck(:id)
@@ -121,7 +129,7 @@ class Tracks::BoundaryDetector
 
   def find_boundary_track_candidates
     recent_tracks = user.tracks
-                        .where('created_at > ?', 1.hour.ago)
+                        .where('created_at > ?', created_since)
                         .order(:start_at)
                         .to_a
 
@@ -132,9 +140,11 @@ class Tracks::BoundaryDetector
                        .sort_by(&:start_at)
 
     potential_groups = []
+    starts = candidate_tracks.map { |track| track.start_at.to_i }
+    longest = candidate_tracks.map { |track| track.end_at.to_i - track.start_at.to_i }.max
 
     candidate_tracks.each do |track|
-      connected_tracks = find_connected_tracks(track, candidate_tracks)
+      connected_tracks = find_connected_tracks(track, tracks_around(track, candidate_tracks, starts, longest))
 
       next unless connected_tracks.any?
 
@@ -148,6 +158,15 @@ class Tracks::BoundaryDetector
     end
 
     potential_groups.select { |group| valid_boundary_group?(group) }
+  end
+
+  # The tracks near enough in time to connect, so a long generation compares neighbours only.
+  def tracks_around(track, sorted_tracks, starts, longest)
+    window = adjacency_window.to_i
+    from = starts.bsearch_index { |start| start >= track.start_at.to_i - longest - window }
+    to = starts.bsearch_index { |start| start > track.end_at.to_i + window } || starts.size
+
+    sorted_tracks[from...to]
   end
 
   def adjacent_existing_tracks(recent_tracks)
@@ -230,9 +249,12 @@ class Tracks::BoundaryDetector
   end
 
   def separated_by_stationary_stop?(track, candidate)
-    later = candidate.start_at > track.start_at ? candidate : track
+    earlier, later = [track, candidate].sort_by(&:start_at)
 
-    Tracks::StationaryStops.departure?(later, stop_thresholds, stationary_radius_meters)
+    @stops_between ||= {}
+    @stops_between.fetch([earlier, later]) do |pair|
+      @stops_between[pair] = Tracks::StationaryStops.between?(earlier, later, stop_thresholds, stationary_radius_meters)
+    end
   end
 
   def separated_by_handoff?(track, candidate)
@@ -294,7 +316,11 @@ class Tracks::BoundaryDetector
   def merge_boundary_tracks(track_group)
     return false if track_group.size < 2
 
-    keeper = track_to_keep(track_group)
+    # Links can move to a new owner. Manual segments belong to their original track.
+    corrected = TrackSegment.manually_corrected.where(track_id: track_group.map(&:id)).distinct.pluck(:track_id)
+    return false if corrected.size > 1
+
+    keeper = track_group.find { |track| track.id == corrected.first } || track_to_keep(track_group)
     return extend_kept_track(keeper, track_group - [keeper]) if keeper
 
     sorted_tracks = track_group.sort_by(&:start_at)
@@ -348,8 +374,19 @@ class Tracks::BoundaryDetector
     false
   end
 
+  def includes_private_history?(keeper, others, points)
+    shared_ids = user.shared_links.active.track.where(resource_id: [keeper, *others].map(&:id)).pluck(:resource_id).uniq
+    return false if shared_ids.empty?
+    return true if shared_ids.size > 1
+
+    shared_id = shared_ids.first
+    return true if points.any? { |point| point.track_id != shared_id && !incoming_ids.include?(point.id) }
+
+    keeper.id != shared_id && keeper.points.where.not(id: incoming_ids.to_a).exists?
+  end
+
   def track_to_keep(track_group)
-    track_group.select { |track| track.shared_links.exists? || track.track_segments.manually_corrected.exists? }
+    track_group.select { |track| track.shared_links.exists? }
                .max_by { |track| track.end_at - track.start_at }
   end
 
@@ -360,16 +397,19 @@ class Tracks::BoundaryDetector
   # are, so the keeper cannot collide with an other's range on the unique index.
   # update_all bumps lock_version, so the keeper is locked and reloaded after.
   def extend_kept_track(keeper, others)
-    keeper.transaction(requires_new: true) do
+    merged = keeper.transaction(requires_new: true) do
       Track.where(id: [keeper, *others].map(&:id)).update_all(updated_at: Time.current)
       keeper.lock!
       points = Point.where(track_id: others.map(&:id)).order(:id).lock.to_a
+      raise ActiveRecord::Rollback if includes_private_history?(keeper, others, points)
+
       SharedLink.where(resource_type: SharedLink.resource_types[:track], resource_id: others.map(&:id))
                 .update_all(resource_id: keeper.id)
       others.each { |track| track.reload.destroy }
       Tracks::TrackExtender.new(user, keeper).extend_with(points)
+      true
     end
-    true
+    !!merged
   rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid, ActiveRecord::StaleObjectError,
          ActiveRecord::RecordNotFound => e
     Rails.logger.warn(

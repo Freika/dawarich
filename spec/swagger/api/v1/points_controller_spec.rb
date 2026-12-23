@@ -4,7 +4,7 @@ require 'swagger_helper'
 
 describe 'Points API', type: :request do
   let(:user) { create(:user) }
-  let(:api_key) { user.api_key }
+  let(:Authorization) { "Bearer #{user.api_key}" }
 
   path '/api/v1/points' do
     get 'Retrieves all points' do
@@ -13,11 +13,13 @@ describe 'Points API', type: :request do
       tags 'Points'
       description 'Returns paginated location points for the authenticated user, optionally filtered by date range'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :start_at, in: :query, type: :string,
                 description: 'Start date (i.e. 2024-02-03T13:00:03Z or 2024-02-03)'
       parameter name: :end_at, in: :query, type: :string,
                 description: 'End date (i.e. 2024-02-03T13:00:03Z or 2024-02-03)'
+      parameter name: :cursor, in: :query, type: :string, required: false,
+                description: 'Use start, then X-Next-Cursor without page. Retry on 400 for history or filter changes.'
       parameter name: :page, in: :query, type: :integer, required: false, description: 'Page number'
       parameter name: :per_page, in: :query, type: :integer, required: false, description: 'Number of points per page'
       parameter name: :order, in: :query, type: :string, required: false,
@@ -62,6 +64,8 @@ describe 'Points API', type: :request do
                  }
                }
 
+        header 'X-Next-Cursor', schema: { type: :string }, required: false,
+                                description: 'Continuation token when another cursor page exists'
         header 'X-Current-Page', schema: { type: :integer }, description: 'Current page number'
         header 'X-Total-Pages', schema: { type: :integer }, description: 'Total number of pages'
 
@@ -72,7 +76,7 @@ describe 'Points API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:start_at) { 1.day.ago.iso8601 }
         let(:end_at) { Time.zone.now.iso8601 }
 
@@ -193,7 +197,7 @@ describe 'Points API', type: :request do
         }
       }
 
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'Batch of points being processed' do
         let(:file_path) { 'spec/fixtures/files/points/geojson_example.json' }
@@ -202,7 +206,7 @@ describe 'Points API', type: :request do
         let(:locations) do
           json.tap { |payload| payload['locations'].first['properties']['timestamp'] = 1_788_930_000 }
         end
-        let(:api_key) { create(:user).api_key }
+        let(:Authorization) { "Bearer #{create(:user).api_key}" }
 
         run_test!
       end
@@ -216,7 +220,7 @@ describe 'Points API', type: :request do
           { locations: [{ geometry: { type: 'Point', coordinates: [13.4, 52.5] },
                           properties: { timestamp: 'not-a-timestamp' } }] }
         end
-        let(:api_key) { create(:user).api_key }
+        let(:Authorization) { "Bearer #{create(:user).api_key}" }
 
         before { allow(Sentry).to receive(:capture_exception) }
 
@@ -231,7 +235,7 @@ describe 'Points API', type: :request do
         let(:file) { File.open(file_path) }
         let(:json) { JSON.parse(file.read) }
         let(:locations) { json }
-        let(:api_key) { 'invalid_api_key' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end
@@ -246,7 +250,7 @@ describe 'Points API', type: :request do
       description 'Updates the latitude and/or longitude of a point'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :point, in: :body, schema: {
         type: :object,
         properties: {
@@ -277,7 +281,7 @@ describe 'Points API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:id) { create(:point).id }
         let(:point) { { point: { latitude: 52.52 } } }
 
@@ -288,7 +292,7 @@ describe 'Points API', type: :request do
     delete 'Deletes a point' do
       tags 'Points'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'point deleted' do
         schema type: :object,
@@ -303,7 +307,7 @@ describe 'Points API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:id) { create(:point).id }
 
         run_test!
@@ -317,7 +321,7 @@ describe 'Points API', type: :request do
       description 'Deletes multiple points by their IDs'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
       parameter name: :bulk_params, in: :body, schema: {
         type: :object,
         properties: {
@@ -351,7 +355,7 @@ describe 'Points API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:bulk_params) { { point_ids: [1] } }
 
         run_test!
@@ -366,7 +370,7 @@ describe 'Points API', type: :request do
                   'including after re-evaluating past data. The point rejoins a neighbouring track when one is close.'
       produces 'application/json'
       parameter name: :id, in: :path, type: :integer, required: true, description: 'Point ID'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '200', 'point marked as correct' do
         schema type: :object,
@@ -387,7 +391,7 @@ describe 'Points API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
         let(:id) { create(:point, user:, anomaly: true).id }
 
         run_test!
@@ -402,7 +406,7 @@ describe 'Points API', type: :request do
                   'every point belonging to the user. A per-user lock prevents concurrent runs.'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: :api_key, in: :query, type: :string, required: true, description: 'API Key'
+      security [{ bearer_auth: [] }]
 
       response '202', 're-evaluation queued' do
         schema type: :object, properties: { message: { type: :string } }
@@ -422,7 +426,7 @@ describe 'Points API', type: :request do
       end
 
       response '401', 'unauthorized' do
-        let(:api_key) { 'invalid' }
+        let(:Authorization) { 'Bearer invalid' }
 
         run_test!
       end

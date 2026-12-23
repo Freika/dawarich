@@ -5,9 +5,12 @@ require 'rails_helper'
 RSpec.describe 'Api::V1::Countries::Visited', type: :request do
   let(:user) { create(:user) }
 
-  it 'returns country metadata without point data' do
+  it 'returns only visited country metadata, excluding flyovers and point data' do
     country = create(:country, name: 'Germany', iso_a2: 'DE', iso_a3: 'DEU')
     create(:point, user:, country:, timestamp: 1_000)
+
+    flyover = create(:country, name: 'France', iso_a2: 'FR', iso_a3: 'FRA')
+    create(:point, user:, country: flyover, timestamp: 1_100, velocity: 250)
 
     get '/api/v1/countries/visited', params: { api_key: user.api_key, start_at: 900, end_at: 1_200 }
 

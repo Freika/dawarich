@@ -50,6 +50,8 @@ module Exploration
     def connection = ApplicationRecord.connection
 
     def collect_openings
+      connection.execute('DROP TABLE IF EXISTS pg_temp.exploration_visit_points')
+      connection.execute('CREATE TEMP TABLE exploration_visit_points(geom geometry PRIMARY KEY) ON COMMIT DROP')
       relation = FlightEvidence.qualifying(@user.points.complete.not_anomaly)
                                .where('timestamp <= ?', Time.current.to_i).reorder(:id)
       last_id = 0
@@ -72,18 +74,32 @@ module Exploration
             THEN EXCLUDED.point_id ELSE exploration_openings.point_id END,
           first_timestamp = LEAST(exploration_openings.first_timestamp,EXCLUDED.first_timestamp)
         SQL
-        record_visits(valid.map(&:first))
+        remember_coordinates(valid.map(&:first))
       end
+      record_visits
     end
 
-    def record_visits(point_ids)
+    def remember_coordinates(point_ids)
+      connection.execute(<<~SQL)
+        INSERT INTO exploration_visit_points
+        SELECT DISTINCT lonlat::geometry FROM points WHERE id IN (#{point_ids.join(',')}) AND user_id=#{@user.id}
+        ON CONFLICT DO NOTHING
+      SQL
+    end
+
+    # Each territory is tested once against the distinct coordinates and stops at
+    # the first one it covers. With the territory on the outer side, PostGIS
+    # prepares a large boundary once instead of re-reading it for every point.
+    def record_visits
+      connection.execute('CREATE INDEX ON exploration_visit_points USING gist(geom)')
+      connection.execute('ANALYZE exploration_visit_points')
       connection.execute(<<~SQL)
         INSERT INTO exploration_country_totals(snapshot_id,territory_id,visited,opened_area)
-        SELECT DISTINCT #{@snapshot.id},t.id,true,0 FROM points p JOIN exploration_territories t
-          ON t.dataset_id=#{@dataset.id} AND t.boundary && p.lonlat::geometry
-          AND ST_Covers(t.boundary,p.lonlat::geometry)
-        WHERE p.id IN (#{point_ids.join(',')}) AND p.user_id=#{@user.id}
-        ON CONFLICT(snapshot_id,territory_id) DO UPDATE SET visited=true
+        SELECT #{@snapshot.id},t.id,true,0 FROM exploration_territories t
+        CROSS JOIN LATERAL (
+          SELECT 1 FROM exploration_visit_points v WHERE t.boundary && v.geom AND ST_Covers(t.boundary,v.geom) LIMIT 1
+        ) covered
+        WHERE t.dataset_id=#{@dataset.id}
       SQL
     end
 
@@ -100,12 +116,15 @@ module Exploration
     end
 
     def publish
-      @state.with_lock do
-        if Geography.current&.id == @dataset.id
-          @snapshot.update!(completed_at: Time.current)
-          @state.update!(snapshot_id: @snapshot.id, published_revision: @revision, failed_at: nil)
-        else
-          @snapshot.destroy!
+      ApplicationRecord.transaction do
+        mark_city_cards_stale
+        @state.with_lock do
+          if Geography.current&.id == @dataset.id
+            @snapshot.update!(completed_at: Time.current)
+            @state.update!(snapshot_id: @snapshot.id, published_revision: @revision, failed_at: nil)
+          else
+            @snapshot.destroy!
+          end
         end
       end
       # Preserve previous snapshots for in-flight paginated readers.
@@ -113,6 +132,16 @@ module Exploration
               .where.not(id: @user.achievement_collectibles.where(series: 'city', revoked_at: nil)
                                  .pluck(Arel.sql("(data->>'snapshot_id')::bigint")))
               .where('created_at < ?', 2.hours.ago).delete_all
+    end
+
+    # City cards are measured on the published snapshot, so a newer one makes them
+    # stale. Committed with the publish, and locked before the exploration state,
+    # in the order point writes lock both states.
+    def mark_city_cards_stale
+      return unless @user.achievement_city_selections.exists?
+
+      Achievements::CollectionState.where(user_id: @user.id)
+                                   .update_all('revision = revision + 1, updated_at = CURRENT_TIMESTAMP')
     end
   end
 end
