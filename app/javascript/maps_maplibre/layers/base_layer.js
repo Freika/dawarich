@@ -178,7 +178,8 @@ export class VectorTileLayer extends BaseLayer {
 
   add(data, beforeId = null) {
     super.add(data, beforeId)
-    if (this.flightWindows.length) this._applyFlightFilter()
+    if (this.flightWindows.length || this.excludedFeatureId != null)
+      this._applyTileFilter()
     this._tileErrorReported = false
     this._watchTileErrors()
   }
@@ -219,10 +220,10 @@ export class VectorTileLayer extends BaseLayer {
 
   setFlightWindows(windows = []) {
     this.flightWindows = windows
-    this._applyFlightFilter()
+    this._applyTileFilter()
   }
 
-  _applyFlightFilter() {
+  _applyTileFilter() {
     const [startProperty, endProperty] = this.flightBounds
     const masked = this.flightWindows.map(([start, end]) => [
       "all",
@@ -230,6 +231,9 @@ export class VectorTileLayer extends BaseLayer {
       // An aggregate is hidden only if every constituent feature is in the window.
       ["<=", ["get", endProperty], end],
     ])
+    if (this.excludedFeatureId != null) {
+      masked.push(["==", ["get", "id"], this.excludedFeatureId])
+    }
     const filter = masked.length ? ["!", ["any", ...masked]] : null
     for (const layerId of this.getLayerIds()) {
       if (this.map.getLayer(layerId)) this.map.setFilter(layerId, filter)

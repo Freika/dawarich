@@ -6,11 +6,14 @@ de:
         intro: "Diese Einstellungen gelten für die gesamte Instanz. Eine Einstellung, die über eine Umgebungsvariable gesetzt ist, wird schreibgeschützt angezeigt: Entferne die Variable, um sie hier zu bearbeiten."
         save: "Einstellungen speichern"
         saving: "Wird gespeichert…"
+        automatic_provider: "Automatisch (%{provider})"
+        inherited_from: "Einstellungen aus „%{section}“"
         secret_set: "Ein Wert ist hinterlegt"
         pinned_hint: "Festgelegt durch %{variable}"
         clear_secret: "Gespeicherten Wert löschen"
         unreadable_secret: "Ein gespeicherter Wert lässt sich mit den Schlüsseln dieser Instanz nicht entschlüsseln. Gib ihn erneut ein."
         sections_nav: "Bereiche der Instanz-Einstellungen"
+        maps: "Karten"
         nav_pinned: "Durch eine Umgebungsvariable festgelegt"
         nav_attention: "Erfordert Aufmerksamkeit"
         geocoding:
@@ -38,9 +41,22 @@ de:
           locationiq: "Gehosteter Dienst. Benötigt einen API-Schlüssel."
         points:
           title: "Punkte"
+        map_matching:
+          title: "Map-Matching"
+          description: "Richtet ungenaue aufgezeichnete Wege an nahe gelegenen Straßen und Wegen aus. Es ändert sich nur die Darstellung geeigneter Tracks; aufgezeichnete Punkte und der ursprüngliche Pfad bleiben unverändert."
+          example_alt: "Ein ungenauer Originalpfad neben demselben, an Straßen ausgerichteten Pfad"
+          original_label: "Originalpfad"
+          matched_label: "Angepasster Pfad"
+          example_caption: "Das Original behält die aufgezeichnete Form. Der angepasste Pfad folgt dem nahe gelegenen Wegenetz und kann jederzeit auf das Original zurückfallen."
+          provider_privacy: "Der gewählte Dienst erhält GPS-Koordinaten, Zeitstempel, Genauigkeit und Fortbewegungsart, auch für Punkte innerhalb von Privatzonen."
+          test_hint: "Ein erfolgreicher ChibiGeo-Test verbraucht eine Anfrage."
+          test: "Verbindung testen"
+          testing: "Wird getestet…"
         imports:
           title: "Importe"
         fields:
+          geocoding_use_map_matching: "Ohne eigenen Geocoder die Einstellungen der Routenanpassung verwenden"
+          geocoding_use_map_matching_hint: "Verwendet Atlas oder ChibiGeo für Adressen und die Ortssuche. Ein eigener Photon-Host oder ein anderer Geocoder hat Vorrang."
           photon_api_host: "Host"
           photon_api_key: "API-Schlüssel"
           photon_api_use_https: "HTTPS verwenden"
@@ -52,11 +68,21 @@ de:
           locationiq_api_key: "API-Schlüssel"
           reverse_geocoding_rps: "Anfragen pro Sekunde"
           store_geodata: "Neue Punkte sofort geokodieren"
+          map_matching_provider: "Anbieter für Map-Matching"
+          map_matching_api_key: "ChibiGeo-API-Schlüssel"
+          atlas_url: "Atlas-URL"
+          valhalla_url: "Valhalla-URL"
+          map_matching_enabled: "Map-Matching aktivieren"
           host_hint: "Hostname mit optionalem Port, z. B. photon.example.com:2322"
           rps_hint: "Leer lassen für kein Limit. Trage ein, was dein Server oder Tarif erlaubt."
           photon_api_language_hint: "Sprachcode aus zwei Buchstaben für Ortsnamen oder default für Namen in der Landessprache. Dein Photon-Index muss diese Sprache enthalten. Eine Änderung gilt nur für neue Abfragen, danach kann eine Stadt in der Statistik doppelt erscheinen."
           api_key_keep_hint: "Leer lassen, um den gespeicherten Schlüssel zu behalten."
           store_geodata_hint: "Ermittelt Stadt und Land beim Hinzufügen neuer Punkte. Nächtliche Abfragen laufen bei konfiguriertem Anbieter auch dann weiter, wenn diese Option ausgeschaltet ist."
+          map_matching_provider_hint: "Automatisch übernimmt Atlas oder ChibiGeo von Photon. Sie können einen eigenen Anbieter wählen und die gemeinsame Nutzung für die Geokodierung unter Photon ausschalten."
+          map_matching_api_key_hint: "Leer lassen, um den gespeicherten Schlüssel zu behalten."
+          atlas_url_hint: "Vollständige HTTP- oder HTTPS-Basis-URL deines privaten Dawarich-Atlas-Dienstes."
+          valhalla_url_hint: "Vollständige HTTP- oder HTTPS-Basis-URL deines privaten Valhalla-Dienstes."
+          map_matching_enabled_hint: "Gilt für die gesamte Instanz. Vorhandene Tracks werden nicht automatisch verarbeitet."
           import_max_file_size_mb: "Größte Datei, die am Stück gelesen wird (MB)"
           kml_max_file_size_mb: "Größte KML-Datei (MB)"
           import_max_file_size_mb_hint: "JSON-, GeoJSON-, TCX- und ähnliche Dateien werden vollständig in den Speicher gelesen und belegen dort etwa das Dreifache ihrer Größe. Erhöhe den Wert nur, wenn der Import-Worker genug Speicher hat. Standard: 512."
@@ -66,7 +92,14 @@ de:
         pinned: "Abgelehnt: festgelegt durch %{variables}."
         host_invalid: "Der Host muss ein reiner Hostname mit optionalem Port oder Pfad sein, ohne Leerzeichen."
         language_invalid: "Die Sprache muss ein Code aus zwei Buchstaben wie en oder nl sein oder default."
+        photon_key_needs_host: "Gib den Photon-Host an, bevor du einen eigenen API-Schlüssel speicherst."
         chibigeo_key_required: "ChibiGeo benötigt einen API-Schlüssel. Der kostenlose Hobby-Tarif umfasst 2.500 Abfragen pro Tag – deinen Schlüssel bekommst du auf chibigeo.com."
+        atlas_url_invalid: "Die Atlas-URL muss eine vollständige HTTP- oder HTTPS-URL ohne Zugangsdaten, Abfrage oder Fragment sein."
+        valhalla_url_invalid: "Die Valhalla-URL muss eine vollständige HTTP- oder HTTPS-URL ohne Zugangsdaten, Abfrage oder Fragment sein."
+        map_matching_provider_invalid: "Wähle Atlas, ChibiGeo oder Valhalla."
+        map_matching_api_key_required: "Gib zuerst einen ChibiGeo-API-Schlüssel ein."
+        atlas_url_required: "Lege eine Atlas-URL fest, bevor du Map-Matching aktivierst."
+        valhalla_url_required: "Lege eine Valhalla-URL fest, bevor du Map-Matching aktivierst."
       test_geocoding:
         not_configured: "Es ist kein Geokodierungsanbieter konfiguriert. Speichere zuerst einen Anbieter."
         success: "Dein Anbieter hat die Testkoordinaten aufgelöst zu: %{place}."
@@ -74,6 +107,19 @@ de:
         failure: "Test fehlgeschlagen: %{error}"
         rate_limited: "Das Anfragelimit des Anbieters ist gerade ausgeschöpft. Versuche es gleich noch einmal."
         paused: "Der Anbieter hat Abfragen wegen seines Limits abgelehnt. Sie pausieren noch %{seconds} s, deshalb wurde kein Test gesendet."
+      backfill_map_matching:
+        title: "Ältere Tracks verarbeiten"
+        hint: "Unbearbeitete Tracks eines Nutzers an %{provider} senden. Jeder geeignete Abschnitt benötigt eine Anfrage und kann Kontingent verbrauchen. Tracks über dem Restlimit werden übersprungen."
+        user: "Nutzer-ID"
+        limit: "Anfragelimit (1–1.000)"
+        start: "Zuordnung starten"
+        queued: "Verarbeitung mit bis zu %{limit} Anfragen eingeplant."
+        invalid: "Prüfe Nutzer, Anfragelimit und gespeicherte Anbietereinstellungen."
+      test_map_matching:
+        not_configured: "Speichere zuerst die Atlas- oder Valhalla-URL oder den ChibiGeo-API-Schlüssel."
+        success: "Der Dienst %{version} ist für Map-Matching bereit."
+        routing_unavailable: "Der Dienst %{version} hat geantwortet, aber die Routing-Funktion ist noch nicht bereit."
+        failure: "Verbindung fehlgeschlagen (%{error})."
   route_videos:
     route_video:
       download: "MP4 herunterladen"
@@ -1437,6 +1483,18 @@ de:
         track: 'Track #'
         dist: Dist
         avg: Avg
+        map_matching_pending: Route wird verbessert…
+        map_matching_matched: An Straßen angepasst
+        map_matching_partial: Teilweise angepasst
+        map_matching_partial_hint: Einige Abschnitte verwenden den ursprünglich aufgezeichneten Pfad.
+        geometry_mode: Routengeometrie
+        geometry_original: Original
+        geometry_matched: Angepasst
+        geometry_compare: Vergleich
+        geometry_original_hint: "Deine GPS-Aufzeichnung."
+        geometry_matched_hint: "Folgt Straßen und Wegen."
+        geometry_loading: "Route wird geladen…"
+        geometry_error: "Route konnte nicht angezeigt werden. Versuche es erneut."
         show_points: Punkte anzeigen
         replay: Wiedergabe
         share: Teilen

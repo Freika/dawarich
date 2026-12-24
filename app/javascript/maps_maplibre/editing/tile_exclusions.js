@@ -41,20 +41,41 @@ export class TileExclusions {
 
   restore() {
     if (!this.active) return
+    // Selection, flight or range changes may already have replaced our filter.
+    this._restore(
+      "tracks-mvt",
+      this.appliedTrackFilter,
+      this.previousTrackFilter,
+    )
+    this._restore(
+      "points-mvt",
+      this.appliedPointFilter,
+      this.previousPointFilter,
+    )
     this.active = false
-    if (this.map.getLayer("tracks-mvt"))
-      this.map.setFilter("tracks-mvt", this.previousTrackFilter)
-    if (this.map.getLayer("points-mvt"))
-      this.map.setFilter("points-mvt", this.previousPointFilter)
+  }
+
+  _restore(layerId, applied, previous) {
+    if (!applied || !this.map.getLayer(layerId)) return
+    if (this.map.getFilter && !this._owns(layerId, applied)) return
+    this.map.setFilter(layerId, previous)
+  }
+
+  _owns(layerId, applied) {
+    return (
+      JSON.stringify(this.map.getFilter(layerId)) === JSON.stringify(applied)
+    )
   }
 
   _base(layerId, applied, previous) {
-    const current = this.map.getFilter?.(layerId) || null
-    const stillOurs =
+    if (
       this.active &&
       applied &&
-      JSON.stringify(current) === JSON.stringify(applied)
-    return stillOurs ? previous : current
+      this.map.getFilter &&
+      this._owns(layerId, applied)
+    )
+      return previous
+    return this.map.getFilter?.(layerId) || null
   }
 
   _combine(base, exclusion) {

@@ -6,7 +6,7 @@ import { greatCircleLines } from "maps_maplibre/utils/flight_arcs"
  */
 export const trackSegments = {
   showSegments(trackFeature, segments) {
-    if (trackFeature?.geometry?.type !== "LineString") {
+    if (!trackFeature?.geometry) {
       return
     }
 
@@ -15,10 +15,10 @@ export const trackSegments = {
       return
     }
 
-    const coords = trackFeature.geometry.coordinates
-    if (coords.length < 2) {
-      return
-    }
+    const coords =
+      trackFeature.geometry.type === "LineString"
+        ? trackFeature.geometry.coordinates
+        : []
 
     // Create line features for each segment
     const segmentFeatures = segments
@@ -26,7 +26,7 @@ export const trackSegments = {
         // Prefer server-provided segment geometry (time-anchored segments);
         // fall back to index slicing for legacy index-anchored segments.
         let segmentCoords
-        if (segment.coordinates && segment.coordinates.length >= 2) {
+        if (segment.coordinates?.length) {
           segmentCoords = segment.coordinates
         } else {
           const startIdx = Math.max(0, segment.start_index || 0)
@@ -37,9 +37,12 @@ export const trackSegments = {
           segmentCoords = coords.slice(startIdx, endIdx + 1)
         }
 
-        const lines = greatCircleLines(segmentCoords).filter(
-          (line) => line.length >= 2,
-        )
+        const parts = Array.isArray(segmentCoords[0]?.[0])
+          ? segmentCoords
+          : [segmentCoords]
+        const lines = parts
+          .filter((part) => part.length >= 2)
+          .flatMap((part) => greatCircleLines(part))
         if (lines.length === 0) {
           return null
         }
@@ -91,16 +94,18 @@ export const trackSegments = {
       this._setupSegmentHoverEvents()
     } else {
       this.map.getSource(this.segmentSourceId).setData(segmentGeoJSON)
-      // Make sure layer is visible
-      this.map.setLayoutProperty(this.segmentLayerId, "visibility", "visible")
     }
 
     // Move the flow layer on top of segments so dashes overlay the
     // transport-mode colors. The animation loop switches to a transparent
     // base when segmentsActive is true, letting segment colors show through.
     this.segmentsActive = true
+    this._syncSegmentVisibility()
     if (this.map.getLayer(this.flowLayerId)) {
       this.map.moveLayer(this.flowLayerId)
+    }
+    if (this.compareGeometry && this.map.getLayer(this.compareLayerId)) {
+      this.map.moveLayer(this.compareLayerId)
     }
   },
 
@@ -110,10 +115,17 @@ export const trackSegments = {
   hideSegments() {
     this.segmentsActive = false
 
-    // Hide segment layer
-    if (this.map.getLayer(this.segmentLayerId)) {
-      this.map.setLayoutProperty(this.segmentLayerId, "visibility", "none")
-    }
+    this._syncSegmentVisibility()
+  },
+
+  _syncSegmentVisibility() {
+    if (!this.map.getLayer(this.segmentLayerId)) return
+    const visible = this.segmentsActive && !this.speedColoring
+    this.map.setLayoutProperty(
+      this.segmentLayerId,
+      "visibility",
+      visible ? "visible" : "none",
+    )
   },
 
   /**

@@ -2,6 +2,8 @@
 
 module Maps
   class PrivacyZoneTrackMasker
+    COMPARISON_KEYS = %i[original_geometry matched_geometry].freeze
+
     def initialize(masker)
       @masker = masker
     end
@@ -9,15 +11,21 @@ module Maps
     def call(geojson)
       features = Array(geojson[:features])
       segments = features.flat_map { |feature| drawn_segments(feature[:properties]) }
-      results = clip(features.map { |feature| feature[:geometry] } + segments.map { |segment| line(segment) })
+      comparisons = features.flat_map do |feature|
+        properties = feature[:properties]
+        properties.is_a?(Hash) ? properties.slice(*COMPARISON_KEYS).values.compact : []
+      end
+      geometries = features.map { |feature| feature[:geometry] } + segments.map { |segment| line(segment) }
+      results = clip(geometries + comparisons)
+      clipped = {}.compare_by_identity
+      comparisons.each_with_index { |path, index| clipped[path] = results[geometries.size + index].first }
 
-      clipped_segments = {}.compare_by_identity
-      segments.each_with_index { |segment, index| clipped_segments[segment] = results[features.size + index].first }
+      segments.each_with_index { |segment, index| clipped[segment] = results[features.size + index].first }
 
       masked = features.zip(results).filter_map do |feature, (geometry, touched)|
         next if geometry.nil?
 
-        feature.merge(geometry:, properties: mask_properties(feature[:properties], clipped_segments, touched))
+        feature.merge(geometry:, properties: mask_properties(feature[:properties], clipped, touched))
       end
       geojson.merge(features: masked)
     end
@@ -35,12 +43,16 @@ module Maps
       { type:, coordinates: segment[:coordinates] }
     end
 
-    def mask_properties(properties, clipped_segments, touched)
-      return properties unless properties.is_a?(Hash) && properties[:segments].is_a?(Array)
+    def mask_properties(properties, clipped, touched)
+      return properties unless properties.is_a?(Hash)
+
+      comparisons = properties.slice(*COMPARISON_KEYS)
+      properties = properties.merge(comparisons.transform_values { |path| clipped[path] }) if comparisons.any?
+      return properties unless properties[:segments].is_a?(Array)
 
       segments = properties[:segments].filter_map do |segment|
         if segment[:coordinates].present?
-          geometry = clipped_segments[segment]
+          geometry = clipped[segment]
           geometry && segment.merge(coordinates: geometry[:coordinates])
         elsif !touched
           segment

@@ -129,6 +129,7 @@ module EnhancedImport
             counts[:segments] += 1 if written_segment
           end
           track.update_dominant_mode!
+          Tracks::MapMatching::Enqueuer.call(track)
         end
       end
     end

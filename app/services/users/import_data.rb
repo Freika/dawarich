@@ -69,6 +69,7 @@ class Users::ImportData
     end
 
     filter_restored_anomalies
+    enqueue_restored_tracks
 
     @import_stats
   rescue UnsupportedFormatError => e
@@ -152,6 +153,7 @@ class Users::ImportData
 
     handler = create_handler(format_version)
     handler.process
+    @track_points = handler.track_points if handler.respond_to?(:track_points)
 
     expected_counts = handler.expected_counts
     validate_import_completeness(expected_counts) if expected_counts.present?
@@ -180,6 +182,12 @@ class Users::ImportData
   rescue StandardError => e
     # A filtering failure must not discard an otherwise complete restore.
     ExceptionReporter.call(e, 'Anomaly filtering failed after data import')
+  end
+
+  def enqueue_restored_tracks
+    @track_points&.enqueue
+  rescue StandardError => e
+    ExceptionReporter.call(e, 'Enqueueing map matching failed after data import')
   end
 
   def detect_format_version

@@ -12,6 +12,7 @@ export class TracksMvtLayer extends VectorTileLayer {
       visible: tracksEnabled,
     })
     this.tileKind = "tracks"
+    this.excludedFeatureId = null
     this.flightBounds = ["start_timestamp", "end_timestamp"]
     this.tracksEnabled = tracksEnabled
     this.trackColor = options.trackColor || "#6366F1"
@@ -20,6 +21,14 @@ export class TracksMvtLayer extends VectorTileLayer {
     this.onEmptyTracks = options.onEmptyTracks || null
     this._sourceDataHandler = null
     this._emptyTracksReported = false
+  }
+
+  setSelectedTrackId(id) {
+    const next = id == null ? null : Number(id)
+    if (this.excludedFeatureId === next) return
+
+    this.excludedFeatureId = next
+    this._applyTileFilter()
   }
 
   add(data, beforeId = null) {

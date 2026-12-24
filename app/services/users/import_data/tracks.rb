@@ -7,7 +7,7 @@ class Users::ImportData::Tracks
   # archive from transferring the track to another user, rewriting its id,
   # or backdating its timestamps.
   IMPORTABLE_ATTRIBUTES = %w[
-    start_at end_at original_path distance avg_speed duration
+    tracker_id start_at end_at original_path distance avg_speed duration
     elevation_gain elevation_loss elevation_max elevation_min dominant_mode
   ].freeze
 
@@ -15,7 +15,7 @@ class Users::ImportData::Tracks
   # refresh path we've already matched the existing row by those columns via
   # the unique index, and letting the import payload shift them on a precision
   # or timezone drift would silently break subsequent lookups.
-  REFRESHABLE_ATTRIBUTES = (IMPORTABLE_ATTRIBUTES - %w[start_at end_at]).freeze
+  REFRESHABLE_ATTRIBUTES = (IMPORTABLE_ATTRIBUTES - %w[tracker_id start_at end_at]).freeze
 
   def initialize(user, tracks_data)
     @user = user
@@ -46,6 +46,7 @@ class Users::ImportData::Tracks
       begin
         track_record = create_track_record(track_data)
         create_segments(track_record, track_data['segments']) if track_data['segments'].present?
+        yield track_data['track_reference'], track_record if block_given?
         tracks_created += 1
       rescue ActiveRecord::RecordNotUnique
         if refresh_existing_track(track_data)
@@ -78,12 +79,13 @@ class Users::ImportData::Tracks
 
   attr_reader :user, :tracks_data
 
-  # Pre-check: matches on (start_at, end_at, distance) so re-imports with
+  # Pre-check: matches on (tracker_id, start_at, end_at, distance) so re-imports with
   # the *same* metadata short-circuit before hitting the DB. The unique index
-  # on (user_id, start_at, end_at) catches the case where distance differs;
+  # on (user_id, tracker_id, start_at, end_at) catches the case where distance differs;
   # `refresh_existing_track` then updates the existing row.
   def find_existing_track(track_data)
     user.tracks.find_by(
+      tracker_id: track_data['tracker_id'].presence || [nil, ''],
       start_at: track_data['start_at'],
       end_at: track_data['end_at'],
       distance: track_data['distance']
@@ -94,13 +96,14 @@ class Users::ImportData::Tracks
   # a different distance for the same time window finds the existing row.
   def find_track_in_window(track_data)
     user.tracks.find_by(
+      tracker_id: track_data['tracker_id'].presence || [nil, ''],
       start_at: track_data['start_at'],
       end_at: track_data['end_at']
     )
   end
 
   # Called on RecordNotUnique: the unique index blocked our insert because a
-  # track with the same (user_id, start_at, end_at) already exists. Refresh
+  # track with the same (user_id, tracker_id, start_at, end_at) already exists. Refresh
   # its attributes from the import data so re-imports with recomputed
   # distance/path/duration aren't silently dropped on the floor.
   def refresh_existing_track(track_data)

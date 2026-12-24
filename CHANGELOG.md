@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.26.2] - Unreleased
+
+### Added
+
+- Compare recorded tracks with routes along roads and paths. Map matching is off by default. When enabled, the worker sends coordinates, timestamps, GPS accuracy and travel mode to the configured Atlas, ChibiGeo or Valhalla service. Custom Sidekiq deployments must consume the `map_matching` queue. Recorded points and distances stay unchanged.
+- Set up Atlas or ChibiGeo once for both map matching and reverse geocoding. Instance settings shows which connection is shared. Choose a separate geocoder or turn off sharing under Photon before saving a matching connection to keep lookups local.
+
+### Fixed
+
+- Updated rubyzip to 3.9.0 to enforce entry size limits when reading ZIP archives ([GHSA-fmhr-2h97-2qjq](https://github.com/rubyzip/rubyzip/security/advisories/GHSA-fmhr-2h97-2qjq)).
+- Instance settings now warns before a change would leave Photon or enabled map matching without a required connection. Track lists now return both privacy-masked paths when requested with `geometry=compare` (#3680).
+- You can save other instance settings even when map matching is missing a server URL or API key. Queued tracks keep their selected destination, and interrupted uploads no longer leave tracks pending.
+
 ## [1.26.1] - 2026-12-21, Berlin
 
 ### ⚠️ Upgrade notes

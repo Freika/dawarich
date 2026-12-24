@@ -54,23 +54,35 @@ export class TrackSelection {
   }
 
   async loadSegments(trackId, clicked, generation = this.generation) {
+    const selection = this.tracksLayer?.selectedFeature
     try {
       const trackFeature = await this.controller.api.fetchTrackWithSegments(
         trackId,
         { ...this.controller.layerManager?.pointTileRange },
       )
       if (generation !== this.generation || this.feature !== clicked) return
+      const current = this.tracksLayer?.selectedFeature
+      const changed = current !== selection
+      if (changed && String(current?.properties?.id) !== String(trackId)) {
+        this.reset()
+        return
+      }
       if (!trackFeature) return
 
-      // The clicked MVT feature is clipped to a tile; segment visualization
-      // must use the canonical linestring returned by the focused fetch.
-      const displayFeature = trackFeature.geometry ? trackFeature : clicked
-      if (displayFeature !== clicked) {
-        this.feature = displayFeature
+      // The timeline can finish loading the same track first. Keep its chosen
+      // geometry and comparison overlay while completing the map click.
+      const fetched = trackFeature.geometry ? trackFeature : clicked
+      const displayFeature = changed ? current : fetched
+      this.feature = displayFeature
+      if (!changed && displayFeature !== clicked) {
         this.tracksLayer?.setSelectedTrack(displayFeature)
       }
 
-      const segments = parseSegments(trackFeature.properties)
+      const segments = parseSegments(
+        changed && current.properties.segments != null
+          ? current.properties
+          : trackFeature.properties,
+      )
       const tracksLayer = this.tracksLayer
       if (tracksLayer) {
         tracksLayer.showSegments(displayFeature, segments)
@@ -129,15 +141,21 @@ export class TrackSelection {
   _createMarkers(trackId, feature, segments) {
     this.clearMarkers()
 
-    if (feature?.geometry?.type !== "LineString") return
     if (!segments || segments.length === 0) return
 
-    const coords = feature.geometry.coordinates
-    if (coords.length < 2) return
+    const coords =
+      feature?.geometry?.type === "LineString"
+        ? feature.geometry.coordinates
+        : []
+    const last = segments.at(-1).coordinates?.at(-1)
+    const end = coords.at(-1) ?? (Array.isArray(last?.[0]) ? last.at(-1) : last)
+    if (!end) return
 
     for (const segment of segments) {
+      const first = segment.coordinates?.[0]
       const coord =
-        coords[Math.min(segment.start_index || 0, coords.length - 1)]
+        coords[Math.min(segment.start_index || 0, coords.length - 1)] ??
+        (Array.isArray(first?.[0]) ? first[0] : first)
       if (!coord) continue
 
       const marker = createEmojiMarker(
@@ -151,7 +169,7 @@ export class TrackSelection {
     }
 
     const endMarker = createEmojiMarker("🏁", "track-emoji-marker")
-    endMarker.setLngLat(coords[coords.length - 1]).addTo(this.map)
+    endMarker.setLngLat(end).addTo(this.map)
     this.markers.push(endMarker)
   }
 

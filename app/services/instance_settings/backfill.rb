@@ -21,6 +21,8 @@ module InstanceSettings
     end
 
     def call
+      return unless DawarichSettings.self_hosted?
+
       copy_environment
       copy_user_settings unless environment_names_a_provider?
     end

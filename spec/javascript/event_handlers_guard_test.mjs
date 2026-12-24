@@ -6,7 +6,11 @@ const withoutImports = await strippedSource(
   "controllers/maps/maplibre/event_handlers.js",
   { inline: ["controllers/maps/maplibre/track_selection.js"] },
 )
-const stubs = `class PointDragGesture {
+const stubs = `const maplibregl = { Marker: class {
+  setLngLat(coord) { this.coord = coord; return this }
+  addTo() { return this }
+} }
+class PointDragGesture {
   attach() {}
   detach() {}
   cancel() {}
@@ -204,6 +208,59 @@ test("tearing down track interactions removes segment markers", () => {
   assert.deepEqual(removed, [1, 2])
   assert.deepEqual(handlers.trackSelection.markers, [])
   assert.equal(handlers.selectedTrackFeature, null)
+})
+
+test("a map-matched track click still places mode markers from segment geometry", (t) => {
+  const previous = globalThis.document
+  globalThis.document = {
+    addEventListener() {},
+    createElement: () => ({ style: {} }),
+  }
+  t.after(() => {
+    globalThis.document = previous
+  })
+  const handlers = new EventHandlers(
+    { off: () => {}, getLayer: () => null },
+    { layerManager: { getLayer: () => null } },
+  )
+  const matched = {
+    properties: { id: 7 },
+    geometry: {
+      type: "MultiLineString",
+      coordinates: [
+        [
+          [5, 5],
+          [6, 6],
+        ],
+      ],
+    },
+  }
+
+  handlers.trackSelection._createMarkers(7, matched, [
+    {
+      emoji: "🚶",
+      coordinates: [
+        [0, 0],
+        [1, 1],
+      ],
+    },
+    {
+      emoji: "🚲",
+      coordinates: [
+        [1, 1],
+        [2, 2],
+      ],
+    },
+  ])
+
+  assert.deepEqual(
+    handlers.trackSelection.markers.map((marker) => marker.coord),
+    [
+      [0, 0],
+      [1, 1],
+      [2, 2],
+    ],
+  )
 })
 
 function editablePointHandlers({ editor, tileHits = [] }) {

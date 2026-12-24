@@ -95,7 +95,7 @@ RSpec.describe Jobs::Create do
       let(:user) { create(:user) }
 
       before do
-        configure_instance_geocoding(locationiq_api_key: 'test-api-key')
+        ENV['LOCATIONIQ_API_KEY'] = 'hosted-test-key'
         allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
       end
 
@@ -131,7 +131,7 @@ RSpec.describe Jobs::Create do
       let(:user) { create(:user) }
 
       before do
-        configure_instance_geocoding(locationiq_api_key: 'test-api-key')
+        ENV['LOCATIONIQ_API_KEY'] = 'hosted-test-key'
         allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
       end
 
