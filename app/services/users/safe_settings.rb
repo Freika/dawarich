@@ -350,8 +350,12 @@ class Users::SafeSettings
     Array(filters).map { |value| value == 'untagged' ? value : value.to_i }
   end
 
+  # Settings saves and exports need the stored style even when maps cannot display it.
   def maps_maplibre_style
-    settings['maps_maplibre_style']
+    style = settings['maps_maplibre_style']
+    return style unless %w[satellite aerial_world].include?(style)
+
+    DawarichSettings.external_map_layers? ? style : DEFAULT_VALUES['maps_maplibre_style']
   end
 
   def maps_maplibre_custom_theme

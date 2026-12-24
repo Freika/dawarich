@@ -1135,9 +1135,17 @@ pl:
         white: Biały
         black: Czarny
         grayscale: Skala szarości
+        satellite: Satelita
+        aerial_world: Zdjęcia lotnicze świata
         custom: Własny
         color_themes: Motywy kolorów
         customize_colors: Dostosuj kolory
+        view_3d_buildings: Budynki
+        view_3d_terrain: Teren i budynki
+        map_view: Widok mapy
+        map_imagery_privacy: Dostawcy zdjęć satelitarnych, lotniczych i danych o terenie mogą zobaczyć Twój adres IP i oglądany obszar.
+        view_3d_help: Styl pozostaje taki sam w 2D i 3D. Przybliż mapę, aby zobaczyć dostępne budynki.
+        view_3d_error: Nie udało się wczytać źródła 3D. Mapa bazowa jest nadal dostępna.
         globe_view: Widok globu
         render_map_as_a_3d_globe_requires_page_reload: Renderuj mapę jako glob 3D (wymaga odświeżenia strony)
         route_opacity: Przezroczystość trasy

@@ -712,6 +712,15 @@ test("track color picker drives the tiled Tracks layer", async () => {
   assert.deepEqual(colorCalls, [{ trackColor: "#abcdef" }])
 })
 
+test("switching to Satellite reloads data without moving the viewport", async () => {
+  const controller = await styleSwapController()
+  const calls = []
+  controller.controller.loadMapData = async (options) => calls.push(options)
+  await controller.applyMapStyle("satellite")
+  controller.map.emit("style.load")
+  assert.deepEqual(calls, [{ fitBounds: false }])
+})
+
 test("style rebuild reloads enabled family labels after the new layers exist", async () => {
   const controller = await styleSwapController()
   const seen = []

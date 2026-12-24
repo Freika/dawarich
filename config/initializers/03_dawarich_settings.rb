@@ -5,6 +5,10 @@ class DawarichSettings
   LITE_DATA_WINDOW = 12.months
 
   class << self
+    def external_map_layers?
+      ENV.fetch('EXTERNAL_MAP_LAYERS', 'true') == 'true'
+    end
+
     # Rounded up to a UTC midnight so the cutoff, and every query and cache key
     # built from it, stays put for a whole day whatever Time.zone is in effect.
     def lite_data_window_start(window = LITE_DATA_WINDOW)

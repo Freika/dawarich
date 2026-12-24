@@ -11,6 +11,20 @@ RSpec.describe 'Users Export-Import Integration', type: :service do
     File.delete(temp_archive_path) if File.exist?(temp_archive_path)
   end
 
+  %w[satellite aerial_world].each do |style|
+    it "restores #{style} while external layers are disabled" do
+      allow(DawarichSettings).to receive(:external_map_layers?).and_return(false)
+      original_user.update!(settings: { 'maps_maplibre_style' => style })
+
+      archive = Users::ExportData.new(original_user).export
+      File.binwrite(temp_archive_path, archive.file.download)
+      Users::ImportData.new(target_user, temp_archive_path).import
+
+      expect(target_user.reload.settings['maps_maplibre_style']).to eq(style)
+      expect(target_user.safe_settings.maps_maplibre_style).to eq('light')
+    end
+  end
+
   describe 'complete export-import cycle' do
     before do
       create_full_user_dataset(original_user)

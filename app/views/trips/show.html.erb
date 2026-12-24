@@ -19,7 +19,7 @@
      data-trip-maplibre-full-bounds-value="<%= trip_full_bounds.to_json %>"
      data-trip-maplibre-device-windows-value="<%= @trip.cached_primary_device_windows.to_json %>"
      <% if plan_toggle %>data-trip-maplibre-plan-value="<%= @trip_plan.to_json %>"<% end %>
-     data-trip-maplibre-map-style-value="<%= current_user.safe_settings.settings['maps_maplibre_style'] || 'light' %>">
+     data-trip-maplibre-map-style-value="<%= current_user.safe_settings.maps_maplibre_style || 'light' %>">
 
   <%# Side-by-side layout: map card left (capped to viewport), scrollable content right %>
   <div class="flex flex-col lg:flex-row gap-6 lg:h-[calc(100dvh-9.75rem)]">
@@ -43,7 +43,7 @@
                data-trip-maplibre-preview-plan-value="<%= @plan_map.to_json %>"
                data-trip-maplibre-preview-numbered-value="true"
                data-trip-maplibre-preview-interactive-value="true"
-               data-trip-maplibre-preview-map-style-value="<%= current_user.safe_settings.settings['maps_maplibre_style'] || 'light' %>"></div>
+               data-trip-maplibre-preview-map-style-value="<%= current_user.safe_settings.maps_maplibre_style || 'light' %>"></div>
           <p class="trip-plan-caption" role="status">
             <%= icon 'map', class: 'size-4 shrink-0' %>
             <span class="min-w-0">

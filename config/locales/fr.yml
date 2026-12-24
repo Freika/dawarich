@@ -1797,9 +1797,17 @@ fr:
         white: Blanc
         black: Noir
         grayscale: Grisaille
+        satellite: Satellite
+        aerial_world: Vue aérienne du monde
         custom: Personnalisé
         color_themes: Thèmes de couleur
         customize_colors: Personnaliser les couleurs
+        view_3d_buildings: Bâtiments
+        view_3d_terrain: Relief et bâtiments
+        map_view: Vue de la carte
+        map_imagery_privacy: Les fournisseurs d’images satellites, de vues aériennes et de relief peuvent voir votre adresse IP et la zone consultée.
+        view_3d_help: Le style reste le même en 2D et en 3D. Zoomez pour voir les bâtiments disponibles.
+        view_3d_error: Impossible de charger la source 3D. Le fond de carte reste disponible.
         globe_view: Vue du globe
         render_map_as_a_3d_globe_requires_page_reload: Afficher la carte sous forme
           de globe 3D (nécessite de recharger la page)

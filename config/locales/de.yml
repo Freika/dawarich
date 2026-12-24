@@ -1165,9 +1165,17 @@ de:
         white: Weiß
         black: Schwarz
         grayscale: Graustufen
+        satellite: Satellit
+        aerial_world: Luftbilder weltweit
         custom: Benutzerdefiniert
         color_themes: Farbthemen
         customize_colors: Farben anpassen
+        view_3d_buildings: Gebäude
+        view_3d_terrain: Gelände und Gebäude
+        map_view: Kartenansicht
+        map_imagery_privacy: Anbieter von Satellitenbildern, Luftbildern und Geländedaten sehen deine IP-Adresse und den angezeigten Kartenausschnitt.
+        view_3d_help: Der Stil bleibt beim Wechsel zwischen 2D und 3D erhalten. Zoome hinein, um verfügbare Gebäude zu sehen.
+        view_3d_error: Die 3D-Quelle konnte nicht geladen werden. Die Basiskarte ist weiterhin verfügbar.
         globe_view: Globusansicht
         render_map_as_a_3d_globe_requires_page_reload: Karte als 3D-Globus rendern (erfordert Neuladen der Seite)
         route_opacity: Deckkraft der Route

@@ -91,7 +91,8 @@ export class MapStyleSettings {
   // or every style/theme change silently drops back to mercator.
   async restoreStyleLayers() {
     this.restoreGlobeProjection()
-    await this.controller.loadMapData()
+    // A basemap change should keep the area the user is inspecting.
+    await this.controller.loadMapData({ fitBounds: false })
     if (
       this.controller.settings?.familyEnabled &&
       !this.controller._disconnected

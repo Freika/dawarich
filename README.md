@@ -111,6 +111,7 @@ There are no default credentials. The first time you open a new instance, it ask
 - Track your live location using one of the [supported apps](#-supported-location-tracking).
 
 ### Location History Visualization
+- Explore [3D maps](docs/3d-maps.md) with terrain, raised buildings and aerial imagery.
 - View your historical data on a map with customizable layers:
   - Heatmap
   - Points

@@ -1114,9 +1114,17 @@ ca:
         white: Blanc
         black: Negre
         grayscale: Escala de grisos
+        satellite: Satèl·lit
+        aerial_world: Vista aèria mundial
         custom: Personalitzat
         color_themes: Temes de color
         customize_colors: Personalitza els colors
+        view_3d_buildings: Edificis
+        view_3d_terrain: Relleu i edificis
+        map_view: Vista del mapa
+        map_imagery_privacy: Els proveïdors d’imatges de satèl·lit, fotografies aèries i relleu poden veure la teva adreça IP i la zona que consultes.
+        view_3d_help: L’estil es manté en canviar entre 2D i 3D. Apropa el mapa per veure els edificis disponibles.
+        view_3d_error: No s'ha pogut carregar la font 3D. El mapa base continua disponible.
         globe_view: Vista de globus
         render_map_as_a_3d_globe_requires_page_reload: Mostra el mapa com un globus 3D (cal recarregar la pàgina)
         route_opacity: Opacitat de la ruta

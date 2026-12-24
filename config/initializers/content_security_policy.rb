@@ -14,7 +14,11 @@ Rails.application.configure do
     policy.frame_ancestors :self
     policy.script_src :self
     # MapLibre fetches vector tiles, sprites and glyphs even on a default install.
-    policy.connect_src :self, 'https://tyles.dwri.xyz', 'https://protomaps.github.io'
+    policy.connect_src :self, 'https://tyles.dwri.xyz', 'https://protomaps.github.io',
+                       'https://tiles.mapterhorn.com', 'https://wms.ngi.be', 'https://tiles.versatiles.org',
+                       'https://global.imagery.hotosm.org', 'https://tiles.imagery.hotosm.org',
+                       'https://s3.amazonaws.com/oin-hotosm-prod/global-data.pmtiles',
+                       'https://basemap.nationalmap.gov', 'https://cyberjapandata.gsi.go.jp', 'https://www.ign.es'
     policy.style_src :self, :unsafe_inline
     policy.font_src :self, :data
     policy.img_src :self, :data, :blob, :https

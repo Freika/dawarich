@@ -110,7 +110,10 @@ export class MapInitializer {
     }
 
     if (showControls) {
-      map.addControl(new maplibregl.NavigationControl(), "top-right")
+      map.addControl(
+        new maplibregl.NavigationControl({ visualizePitch: true }),
+        "top-right",
+      )
     }
 
     map.addControl(collapsedAttributionControl(), "bottom-right")

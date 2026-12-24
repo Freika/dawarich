@@ -1121,9 +1121,17 @@ zh:
         white: 白色
         black: 黑色
         grayscale: 灰度
+        satellite: 卫星地图
+        aerial_world: 全球航拍图
         custom: 自定义
         color_themes: 颜色主题
         customize_colors: 自定义颜色
+        view_3d_buildings: 建筑
+        view_3d_terrain: 地形和建筑
+        map_view: 地图视图
+        map_imagery_privacy: 卫星影像、航拍和地形数据提供商可以看到你的 IP 地址和浏览的区域。
+        view_3d_help: 在 2D 和 3D 之间切换时，地图样式保持不变。放大地图可查看有数据的建筑。
+        view_3d_error: 无法加载 3D 数据源。底图仍然可用。
         globe_view: 地球视图
         render_map_as_a_3d_globe_requires_page_reload: 将地图渲染为 3D 地球视图（需要重新加载页面）
         route_opacity: 路线不透明度

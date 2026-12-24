@@ -4,6 +4,19 @@ require 'rails_helper'
 
 RSpec.describe Users::SafeSettings do
   describe '#initialize' do
+    it 'hides external imagery on maps and previews without changing the saved selection' do
+      allow(DawarichSettings).to receive(:external_map_layers?).and_return(false)
+      %w[satellite aerial_world].each do |style|
+        stored = { 'maps_maplibre_style' => style }.freeze
+        settings = described_class.new(stored)
+
+        expect(settings.settings['maps_maplibre_style']).to eq(style)
+        expect(settings.maps_maplibre_style).to eq('light')
+        expect(settings.api_config[:maps_maplibre_style]).to eq('light')
+      end
+      expect(described_class.new({ 'maps_maplibre_style' => 'dark' }).maps_maplibre_style).to eq('dark')
+    end
+
     it 'falls back to defaults for malformed settings containers' do
       [nil, false, []].each do |settings|
         safe_settings = described_class.new(settings)
