@@ -19,7 +19,7 @@ module TripsHelper
   def photo_search_url(source, settings, start_date, end_date)
     case source
     when 'immich'
-      immich_search_url(settings['immich_url'], start_date, end_date)
+      immich_search_url(Users::SafeSettings.immich_link_url(settings), start_date, end_date)
     when 'photoprism'
       photoprism_search_url(settings['photoprism_url'], start_date, end_date)
     end

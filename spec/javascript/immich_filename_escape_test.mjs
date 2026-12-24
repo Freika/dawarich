@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import test from "node:test"
 
+import { matchList } from "../../app/javascript/controllers/maps/immich_enrich/match_list.js"
 import { escapeHtml } from "../../app/javascript/maps_maplibre/utils/escape_html.js"
 
 const root = new URL("../../", import.meta.url).pathname
@@ -56,4 +57,37 @@ test("the enrich controller escapes the filename attribute with escapeHtml", asy
     /data-filename="\$\{escapeHtml\(match\.filename\)\}"/,
     "data-filename must be escaped with the quote-safe escapeHtml helper",
   )
+})
+
+test("a match row escapes the Immich address and asset id in its links", (t) => {
+  const previous = globalThis.document
+  globalThis.document = {
+    createElement: () => ({ dataset: {} }),
+    getElementById: () => null,
+  }
+  t.after(() => {
+    globalThis.document = previous
+  })
+
+  const markup = '"><img src=x onerror=alert(1)>'
+  const panel = {
+    ...matchList,
+    immichUrlValue: `https://photos.example.com/?${markup}`,
+    thumbnailUrl: (id) => `/api/v1/photos/${id}/thumbnail`,
+    formatDatetime: () => "",
+    formatTimeDelta: () => "",
+    confidenceBadgeClass: () => "",
+  }
+  const { innerHTML } = panel.buildMatchItem(
+    {
+      immich_asset_id: `id${markup}`,
+      filename: "a.jpg",
+      latitude: 1,
+      longitude: 2,
+    },
+    0,
+  )
+
+  assert.ok(!innerHTML.includes(markup))
+  assert.ok(innerHTML.includes("https://photos.example.com/?&quot;&gt;"))
 })

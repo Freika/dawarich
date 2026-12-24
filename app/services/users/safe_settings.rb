@@ -16,6 +16,12 @@ class Users::SafeSettings
     ActiveModel::Type::Boolean.new.cast(settings["#{feature}_enabled"]) != false
   end
 
+  # Where links to Immich lead in the user's browser: the external domain read
+  # from Immich when the connection was tested, else the connection URL.
+  def self.immich_link_url(settings)
+    settings['immich_external_url'].presence || settings['immich_url']
+  end
+
   DEFAULT_VALUES = {
     'fog_of_war_meters' => 50,
     'fog_of_war_threshold' => 50,
@@ -236,6 +242,10 @@ class Users::SafeSettings
 
   def immich_url
     settings['immich_url']
+  end
+
+  def immich_link_url
+    self.class.immich_link_url(settings)
   end
 
   def immich_api_key
