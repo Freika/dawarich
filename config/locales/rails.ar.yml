@@ -1,0 +1,226 @@
+# Arabic Rails framework translations adapted from rails-i18n (https://github.com/svenfuchs/rails-i18n/blob/master/rails/locale/ar.yml)
+ar:
+  activerecord:
+    errors:
+      messages:
+        record_invalid: 'فشل التحقق من الصحة: %{errors}'
+        restrict_dependent_destroy:
+          has_one: لا يمكن الحذف لوجود %{record} مرتبط
+          has_many: لا يمكن الحذف لوجود %{record} مرتبطة
+  datetime:
+    distance_in_words:
+      about_x_hours:
+        zero: حوالي 0 ساعة
+        one: حوالي ساعة واحدة
+        two: حوالي ساعتين
+        few: حوالي %{count} ساعات
+        many: حوالي %{count} ساعة
+        other: حوالي %{count} ساعة
+      about_x_months:
+        zero: حوالي 0 شهر
+        one: حوالي شهر واحد
+        two: حوالي شهرين
+        few: حوالي %{count} أشهر
+        many: حوالي %{count} شهرًا
+        other: حوالي %{count} شهر
+      about_x_years:
+        zero: حوالي 0 سنة
+        one: حوالي سنة واحدة
+        two: حوالي سنتين
+        few: حوالي %{count} سنوات
+        many: حوالي %{count} سنة
+        other: حوالي %{count} سنة
+      almost_x_years:
+        zero: ما يقارب 0 سنة
+        one: ما يقارب سنة واحدة
+        two: ما يقارب سنتين
+        few: ما يقارب %{count} سنوات
+        many: ما يقارب %{count} سنة
+        other: ما يقارب %{count} سنة
+      half_a_minute: نصف دقيقة
+      less_than_x_seconds:
+        zero: أقل من ثانية
+        one: أقل من ثانية واحدة
+        two: أقل من ثانيتين
+        few: أقل من %{count} ثوانٍ
+        many: أقل من %{count} ثانية
+        other: أقل من %{count} ثانية
+      less_than_x_minutes:
+        zero: أقل من دقيقة
+        one: أقل من دقيقة واحدة
+        two: أقل من دقيقتين
+        few: أقل من %{count} دقائق
+        many: أقل من %{count} دقيقة
+        other: أقل من %{count} دقيقة
+      over_x_years:
+        zero: أكثر من 0 سنة
+        one: أكثر من سنة واحدة
+        two: أكثر من سنتين
+        few: أكثر من %{count} سنوات
+        many: أكثر من %{count} سنة
+        other: أكثر من %{count} سنة
+      x_seconds:
+        zero: 0 ثانية
+        one: ثانية واحدة
+        two: ثانيتان
+        few: '%{count} ثوانٍ'
+        many: '%{count} ثانية'
+        other: '%{count} ثانية'
+      x_minutes:
+        zero: 0 دقيقة
+        one: دقيقة واحدة
+        two: دقيقتان
+        few: '%{count} دقائق'
+        many: '%{count} دقيقة'
+        other: '%{count} دقيقة'
+      x_days:
+        zero: 0 يوم
+        one: يوم واحد
+        two: يومان
+        few: '%{count} أيام'
+        many: '%{count} يومًا'
+        other: '%{count} يوم'
+      x_months:
+        zero: 0 شهر
+        one: شهر واحد
+        two: شهران
+        few: '%{count} أشهر'
+        many: '%{count} شهرًا'
+        other: '%{count} شهر'
+      x_years:
+        zero: 0 سنة
+        one: سنة واحدة
+        two: سنتان
+        few: '%{count} سنوات'
+        many: '%{count} سنة'
+        other: '%{count} سنة'
+    prompts:
+      second: ثانية
+      minute: دقيقة
+      hour: ساعة
+      day: يوم
+      month: شهر
+      year: سنة
+  errors:
+    format: '%{attribute} %{message}'
+    messages:
+      accepted: يجب قبوله
+      blank: لا يمكن أن يكون فارغًا
+      confirmation: لا يطابق %{attribute}
+      empty: لا يمكن أن يكون فارغًا
+      equal_to: يجب أن يساوي %{count}
+      even: يجب أن يكون زوجيًا
+      exclusion: محجوز
+      greater_than: يجب أن يكون أكبر من %{count}
+      greater_than_or_equal_to: يجب أن يكون أكبر من أو يساوي %{count}
+      in: يجب أن يكون ضمن %{count}
+      inclusion: غير موجود في القائمة
+      invalid: غير صالح
+      less_than: يجب أن يكون أقل من %{count}
+      less_than_or_equal_to: يجب أن يكون أقل من أو يساوي %{count}
+      model_invalid: 'فشل التحقق من الصحة: %{errors}'
+      not_a_number: ليس رقمًا
+      not_an_integer: يجب أن يكون عددًا صحيحًا
+      odd: يجب أن يكون فرديًا
+      other_than: يجب أن يكون مختلفًا عن %{count}
+      password_too_long: طويل جدًا
+      present: يجب أن يكون فارغًا
+      required: مطلوب
+      taken: مستخدم بالفعل
+      too_long:
+        zero: طويل جدًا (الحد الأقصى 0 حرف)
+        one: طويل جدًا (الحد الأقصى حرف واحد)
+        two: طويل جدًا (الحد الأقصى حرفان)
+        few: طويل جدًا (الحد الأقصى %{count} أحرف)
+        many: طويل جدًا (الحد الأقصى %{count} حرفًا)
+        other: طويل جدًا (الحد الأقصى %{count} حرف)
+      too_short:
+        zero: قصير جدًا (الحد الأدنى 0 حرف)
+        one: قصير جدًا (الحد الأدنى حرف واحد)
+        two: قصير جدًا (الحد الأدنى حرفان)
+        few: قصير جدًا (الحد الأدنى %{count} أحرف)
+        many: قصير جدًا (الحد الأدنى %{count} حرفًا)
+        other: قصير جدًا (الحد الأدنى %{count} حرف)
+      wrong_length:
+        zero: طوله غير صحيح (يجب ألا يكون فارغًا)
+        one: طوله غير صحيح (يجب أن يكون حرفًا واحدًا)
+        two: طوله غير صحيح (يجب أن يكون حرفين)
+        few: طوله غير صحيح (يجب أن يكون %{count} أحرف)
+        many: طوله غير صحيح (يجب أن يكون %{count} حرفًا)
+        other: طوله غير صحيح (يجب أن يكون %{count} حرف)
+    template:
+      body: 'توجد مشكلات في الحقول التالية:'
+      header:
+        zero: تعذّر حفظ %{model}
+        one: تعذّر حفظ %{model} بسبب خطأ واحد
+        two: تعذّر حفظ %{model} بسبب خطأين
+        few: تعذّر حفظ %{model} بسبب %{count} أخطاء
+        many: تعذّر حفظ %{model} بسبب %{count} خطأً
+        other: تعذّر حفظ %{model} بسبب %{count} خطأ
+  helpers:
+    select:
+      prompt: يرجى الاختيار
+    submit:
+      create: إنشاء %{model}
+      submit: حفظ %{model}
+      update: تحديث %{model}
+  number:
+    currency:
+      format:
+        delimiter: ','
+        format: '%n %u'
+        precision: 2
+        separator: .
+        significant: false
+        strip_insignificant_zeros: false
+        unit: $
+    format:
+      delimiter: ','
+      precision: 3
+      round_mode: default
+      separator: .
+      significant: false
+      strip_insignificant_zeros: false
+    human:
+      decimal_units:
+        format: '%n %u'
+        units:
+          billion: مليار
+          million: مليون
+          quadrillion: كوادريليون
+          thousand: ألف
+          trillion: تريليون
+          unit: ''
+      format:
+        delimiter: ''
+        precision: 3
+        significant: true
+        strip_insignificant_zeros: true
+      storage_units:
+        format: '%n %u'
+        units:
+          byte:
+            zero: بايت
+            one: بايت
+            two: بايت
+            few: بايت
+            many: بايت
+            other: بايت
+          eb: EB
+          gb: GB
+          kb: KB
+          mb: MB
+          pb: PB
+          tb: TB
+    percentage:
+      format:
+        delimiter: ''
+        format: '%n%'
+    precision:
+      format:
+        delimiter: ''
+  support:
+    array:
+      last_word_connector: ' و'
+      two_words_connector: ' و'
+      words_connector: '، '

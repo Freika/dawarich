@@ -296,14 +296,15 @@ RSpec.describe 'Settings → Geofencing', type: :request do
   end
 
   describe 'archived geofence labels', :archive do
-    %i[en de es fr pl ca zh].each do |locale|
+    %i[en de es fr pl ca zh ar].each do |locale|
       it "marks archived geofences as paused in the filter and webhook forms in #{locale}" do
         home.update!(archived: true)
         webhook = create(:webhook, user:, place_ids: [home.id])
         labels = {
           en: 'paused while archived', de: 'pausiert, solange der Ort archiviert ist',
           es: 'en pausa mientras esté archivado', fr: 'en pause tant que le lieu est archivé',
-          pl: 'wstrzymane, gdy miejsce jest zarchiwizowane', ca: 'en pausa mentre estigui arxivat', zh: '归档期间暂停'
+          pl: 'wstrzymane, gdy miejsce jest zarchiwizowane', ca: 'en pausa mentre estigui arxivat', zh: '归档期间暂停',
+          ar: 'متوقف مؤقتًا أثناء الأرشفة'
         }
 
         get settings_geofencing_path, params: { locale: }

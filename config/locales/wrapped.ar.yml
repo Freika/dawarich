@@ -1,0 +1,189 @@
+ar:
+  wrapped:
+    scenes:
+      distance:
+        title: المسافة المقطوعة
+      countries:
+        title: الدول
+        new:
+          zero: لا دول جديدة هذا العام
+          one: دولة واحدة جديدة هذا العام
+          two: دولتان جديدتان هذا العام
+          few: '%{count} دول جديدة هذا العام'
+          many: '%{count} دولة جديدة هذا العام'
+          other: '%{count} دولة جديدة هذا العام'
+        all_time:
+          zero: لا دول في المجموع
+          one: دولة واحدة في المجموع
+          two: دولتان في المجموع
+          few: '%{count} دول في المجموع'
+          many: '%{count} دولة في المجموع'
+          other: '%{count} دولة في المجموع'
+      cities:
+        title: المدن
+        new:
+          zero: لا مدن جديدة هذا العام
+          one: مدينة واحدة جديدة هذا العام
+          two: مدينتان جديدتان هذا العام
+          few: '%{count} مدن جديدة هذا العام'
+          many: '%{count} مدينة جديدة هذا العام'
+          other: '%{count} مدينة جديدة هذا العام'
+        all_time:
+          zero: لا مدن في المجموع
+          one: مدينة واحدة في المجموع
+          two: مدينتان في المجموع
+          few: '%{count} مدن في المجموع'
+          many: '%{count} مدينة في المجموع'
+          other: '%{count} مدينة في المجموع'
+      busiest_month:
+        title: الشهر الأكثر نشاطًا
+      transport:
+        title: كيف تنقّلت
+        mode: '%{mode} %{percentage}%'
+      year_over_year:
+        title: مقارنة بعام %{year}
+        detail: الدول %{countries} · المدن %{cities}
+      summary:
+        title: عامك في لمحة
+        countries:
+          zero: لا دول
+          one: دولة واحدة
+          two: دولتان
+          few: '%{count} دول'
+          many: '%{count} دولة'
+          other: '%{count} دولة'
+        cities:
+          zero: لا مدن
+          one: مدينة واحدة
+          two: مدينتان
+          few: '%{count} مدن'
+          many: '%{count} مدينة'
+          other: '%{count} مدينة'
+    card:
+      eyebrow: عامي %{year} في السفر
+    show:
+      title: Wrapped %{year} الخاص بك
+      back: العودة إلى الملخص
+      previous: السابق
+      next: التالي
+      share: مشاركة
+      download: تنزيل
+      share_failed: تعذّر تجهيز الصورة. يرجى المحاولة مرة أخرى.
+      link_copied: تم نسخ الرابط
+      hidden_from_public: مخفي من بطاقتك العامة. فعّله أدناه لمشاركته.
+      not_enough_data: لا توجد بيانات كافية لإنشاء Wrapped بعد. بمجرد تحديد الدول لنقاطك، سيظهر عامك هنا.
+    panel:
+      title: مشاركة Wrapped الخاص بك
+      enabled: الرابط العام
+      active_digest: لملخصك السنوي رابط عام. التغييرات هنا مرئية لكل من لديه هذا الرابط.
+      unconfirmed: تعذّر تأكيد التغيير. قد يظل الرابط عامًا. أعد التحميل للتحقق من إعدادات المشاركة.
+      reload: إعادة تحميل
+      enabled_hint: يمكن لأي شخص لديه الرابط رؤية النسخة العامة من عامك.
+      visibility_heading: الإظهار على البطاقة والصفحة العامتين
+      passport_heading: جواز سفر الرحلات العام فقط
+      visibility:
+        map: خريطة الدول التي زرتها
+        distance: المسافة
+        counts: عدد الدول والمدن
+        transport: كيف تنقّلت
+        year_over_year: المقارنة مع العام السابق
+        city_names: أسماء المدن
+        time_by_country: الوقت الذي قضيته في كل دولة (يتطلب الخريطة)
+        monthly: الرسم البياني الشهري
+        dates: التواريخ على الأختام والإنجازات
+        achievements: الإنجازات المحققة هذا العام
+      never_shared: لا تتم مشاركة النقاط والمسارات أبدًا.
+      link_label: الرابط
+      copy_link: نسخ الرابط
+      sticker_hint: أضفه كملصق رابط
+      link_disabled: فعّل الرابط العام للحصول على عنوان URL يمكنك مشاركته.
+      new_link: رابط جديد
+      new_link_confirm: هل تريد إنشاء رابط جديد؟ سيتوقف الرابط الحالي وأي ملصقات تستخدمه عن العمل.
+    digests:
+      open_wrapped: Wrapped الخاص بك
+      refresh: تحديث
+      never_expires: أبدًا
+    public:
+      description: عام من السفر في لمحة، صنعته باستخدام Dawarich.
+      cities_heading: المدن التي زرتها
+      time_by_country_heading: الوقت الذي قضيته في كل دولة
+      monthly_heading: المسافة حسب الشهر
+      month: الشهر
+      distance: المسافة
+      cta_heading: أنشئ Wrapped الخاص بك
+      cta_body: يحوّل Dawarich سجل مواقعك إلى عام يمكنك استرجاعه ومشاركته.
+      cta_button: ابدأ من dawarich.app
+    nudge:
+      reminder: تذكير Wrapped السنوي
+      subject: Dawarich Wrapped · جواز سفر رحلاتك لعام %{year} جاهز
+      title: جواز سفر رحلاتك لعام %{year} جاهز
+      content: ألقِ نظرة على عامك في السفر.
+      dismiss: إغلاق دعوة هذا العام
+      cta: فتح جواز سفر رحلاتي
+      alt: جواز سفر رحلاتك لعام %{year}
+      footer: تصلك هذه الرسالة لأن رسائل الملخص السنوي مفعّلة.
+      manage: إدارة تفضيلات البريد الإلكتروني
+    email:
+      title: Wrapped %{year} الخاص بك، بالتفصيل
+      intro: عامك في السفر بكل التفاصيل. هذه الرسالة خاصة بك، لذا تعرض أيضًا أسماء المدن والوقت الذي قضيته في كل مكان.
+      numbers:
+        heading: عام %{year} بالأرقام
+        distance: المسافة
+        countries: الدول
+        cities: المدن
+      first_time:
+        heading: الزيارات الأولى
+        countries: دول جديدة
+        cities: مدن جديدة
+        more: '+%{count} أخرى'
+      time:
+        countries: الأكثر وقتًا، حسب الدولة
+        cities: الأكثر وقتًا، حسب المدينة
+      monthly:
+        heading: المسافة حسب الشهر
+      transport:
+        heading: كيف تنقّلت
+      year_over_year:
+        heading: مقارنة بعام %{year}
+      all_time:
+        heading: إجماليات كل الأوقات
+        note: عبر جميع السنوات التي تتبعتها، وليس هذا العام فقط.
+      share:
+        body: هل تريد مشاركة عامك؟ افتح Wrapped الخاص بك واختر ما يُعرض علنًا.
+        cta: مشاركة Wrapped الخاص بي
+      upsell:
+        title: اطّلع على سجلك الكامل بما يتجاوز 12 شهرًا
+        body: تغطي خطتك آخر 12 شهرًا من سجلك. مع السجل الكامل، يمكنك استرجاع كل عام تتبعته.
+        cta: عرض الخطط
+    passport:
+      achievements: الإنجازات
+      collection: المجموعة
+      earned: المكتسب في عام %{year}
+      cover_title: جواز سفر الرحلات
+      open: فتح جواز سفر الرحلات
+      mrz_name: Musafir
+      map_spread: العالم في عام %{year}
+      fields:
+        year: العام
+        distance: المسافة
+        countries: الدول
+        cities: المدن
+        new_countries: مرات الدخول الأولى
+        busiest_month: الشهر الأكثر نشاطًا
+      visas: الدخول
+      first_entry: أول دخول
+      days:
+        zero: '%{count} يوم'
+        one: '%{count} يوم'
+        two: يومان
+        few: '%{count} أيام'
+        many: '%{count} يومًا'
+        other: '%{count} يوم'
+      places_hidden: لا تُعرض خريطة في جواز سفر الرحلات هذا.
+      log: سجل الرحلات
+      by_month: حسب الشهر
+      peak: ذروة
+      transport: وسائل التنقل
+      issued: صادر عن Dawarich من سجل مواقع يحتفظ به مالكه.
+      share_page: مشاركة صفحة
+      page: صفحة %{number}

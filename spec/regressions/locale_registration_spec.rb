@@ -7,13 +7,13 @@ RSpec.describe 'Locale registration', type: :request do
   before { create(:user) }
 
   it 'registers every shipped locale' do
-    expect(I18n.available_locales).to match_array(%i[en de es fr pl ca zh ru])
+    expect(I18n.available_locales).to match_array(%i[en de es fr pl ca zh ru ar])
   end
 
   it 'names every shipped locale in its own words' do
     names = I18n.available_locales.map { |locale| I18n.t('language_name', locale: locale) }
 
-    expect(names).to eq(%w[English Deutsch Español Français Polski Català 简体中文 Русский])
+    expect(names).to eq(%w[English Deutsch Español Français Polski Català 简体中文 Русский العربية])
   end
 
   # Fallbacks are on in production, where a locale missing `language_name`
