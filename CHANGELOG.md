@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Dawarich Cloud: the link in the account deletion email opens a confirmation page, and the account is deleted only after you press the button there. Before, opening the link was enough, so a mail scanner that follows links could delete the account.
+
 ## [1.26.1] - 2026-12-21, Berlin
 
 ### ⚠️ Upgrade notes
