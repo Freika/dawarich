@@ -6,7 +6,7 @@ module Api
       class TilesController < BaseController
         include TileResponse
 
-        TILE_SCHEMA_VERSION = 4
+        TILE_SCHEMA_VERSION = 5
         PUBLIC_MAX_AGE = 30.seconds
 
         def show
