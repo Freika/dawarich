@@ -89,6 +89,7 @@ zh:
       cta_heading: "制作你自己的年度回顾"
       cta_body: "Dawarich 把你的位置历史变成可以回顾和分享的一年。"
       cta_button: "前往 dawarich.app 开始"
+      cta_button_self_hosted: "打开 Dawarich"
     nudge:
       reminder: "Wrapped 年度提醒"
       subject: "Dawarich Wrapped · 你的 %{year} 年旅行护照已就绪"
