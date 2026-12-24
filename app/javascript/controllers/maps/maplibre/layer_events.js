@@ -35,13 +35,14 @@ export const layerEvents = {
 
     // MVT track fragments carry the same id property; the click flow fetches
     // the full geometry by id, so a clipped fragment is a valid entry point.
-    subscribe("click", "tracks-mvt", handlers.handleTrackClick)
+    const trackLayerIds = ["tracks-mvt", "tracks-mvt-polar"]
+    subscribe("click", trackLayerIds, handlers.handleTrackClick)
 
     const setCursor = (cursor) => {
       this.map.getCanvas().style.cursor = cursor
     }
     for (const layerId of [
-      "tracks-mvt",
+      trackLayerIds,
       "visits",
       "photos",
       "places",
@@ -83,8 +84,9 @@ export const layerEvents = {
       // Tiled tracks select via their own click handler — without them here a
       // tiled-track click would deselect first and stay deselected whenever
       // the async detail fetch fails.
-      const tiledTrackFeatures = this.map.getLayer("tracks-mvt")
-        ? this.map.queryRenderedFeatures(e.point, { layers: ["tracks-mvt"] })
+      const trackLayers = trackLayerIds.filter((id) => this.map.getLayer(id))
+      const tiledTrackFeatures = trackLayers.length
+        ? this.map.queryRenderedFeatures(e.point, { layers: trackLayers })
         : []
       if (tiledTrackFeatures.length === 0 && trackPointFeatures.length === 0) {
         handlers.clearTrackSelection()

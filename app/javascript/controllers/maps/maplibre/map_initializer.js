@@ -53,6 +53,7 @@ export class MapInitializer {
       center,
       zoom,
       attributionControl: false,
+      zoomLevelsToOverscale: 22,
       transformRequest: (url) => {
         const requestUrl = new URL(url, window.location.origin)
 

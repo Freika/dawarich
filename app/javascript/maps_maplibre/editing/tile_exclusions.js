@@ -28,7 +28,7 @@ export class TileExclusions {
         ["get", "id"],
         trackId,
       ])
-      this.map.setFilter("tracks-mvt", this.appliedTrackFilter)
+      this._filterTracks(this.appliedTrackFilter)
     }
     if (this.map.getLayer("points-mvt")) {
       this.appliedPointFilter = this._combine(this.previousPointFilter, [
@@ -42,10 +42,15 @@ export class TileExclusions {
   restore() {
     if (!this.active) return
     this.active = false
-    if (this.map.getLayer("tracks-mvt"))
-      this.map.setFilter("tracks-mvt", this.previousTrackFilter)
+    this._filterTracks(this.previousTrackFilter)
     if (this.map.getLayer("points-mvt"))
       this.map.setFilter("points-mvt", this.previousPointFilter)
+  }
+
+  _filterTracks(filter) {
+    for (const id of ["tracks-mvt", "tracks-mvt-polar"]) {
+      if (this.map.getLayer(id)) this.map.setFilter(id, filter)
+    }
   }
 
   _base(layerId, applied, previous) {

@@ -188,6 +188,10 @@ export class VectorTileLayer extends BaseLayer {
     super.remove()
   }
 
+  getSourceIds() {
+    return [this.sourceId]
+  }
+
   // A failed tile fetch (timeout, throttle, expired session) reaches the page
   // only as a map `error` event. Unwatched, the layer renders nothing and the
   // user sees an empty map with no explanation.
@@ -195,7 +199,7 @@ export class VectorTileLayer extends BaseLayer {
     if (this._tileErrorHandler || !this.onTileError) return
 
     this._tileErrorHandler = (event) => {
-      if (event?.sourceId !== this.sourceId) return
+      if (!this.getSourceIds().includes(event?.sourceId)) return
       if (!this._isTileFailure(event)) return
       // One pan fails a whole screenful of tiles; report the episode once.
       if (this._tileErrorReported) return
