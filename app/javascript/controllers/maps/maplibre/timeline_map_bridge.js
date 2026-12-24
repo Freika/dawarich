@@ -137,7 +137,7 @@ export class TimelineMapBridge {
 
     this.highlightedDay = null
     this._hideDayVisits()
-    this._safeSetPaint("tracks-mvt", "line-opacity", 1)
+    this._setTrackOpacity(1)
     this._safeSetPaint("points-mvt", "circle-opacity", 1)
     this._safeSetPaint("points-mvt", "circle-stroke-opacity", 1)
     this._safeSetPaint("visits", "circle-opacity", 0.9)
@@ -288,14 +288,18 @@ export class TimelineMapBridge {
     }
   }
 
+  _setTrackOpacity(opacity) {
+    for (const id of ["tracks-mvt", "tracks-mvt-polar"]) {
+      this._safeSetPaint(id, "line-opacity", opacity)
+    }
+  }
+
   /**
    * Dim tile-backed tracks and points outside the window (Unix seconds).
    * @private
    */
   _dimTracksAndPoints(startUnix, endUnix, dim) {
-    this._safeSetPaint(
-      "tracks-mvt",
-      "line-opacity",
+    this._setTrackOpacity(
       timeOverlapOpacityExpr(
         "start_timestamp",
         "end_timestamp",

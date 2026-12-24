@@ -248,3 +248,78 @@ test("a request cancelled by a newer refresh is not a tile failure", () => {
   map.emit("error", { sourceId: "tracks-mvt-source", error: new Error("500") })
   assert.deepEqual(reported, ["failed"])
 })
+
+test("waits for polar tiles before reporting empty tracks", () => {
+  let reports = 0
+  const { map, layer } = build({ onEmptyTracks: () => reports++ })
+  map.getProjection = () => ({ type: "globe" })
+  map.getBounds = () => ({ getNorth: () => 90, getSouth: () => 70 })
+  map.emit("moveend")
+  map.isSourceLoaded = (id) => id === layer.sourceId
+  map.emit("sourcedata", { sourceId: layer.sourceId, isSourceLoaded: true })
+  assert.equal(reports, 0)
+  map.isSourceLoaded = () => true
+  map.querySourceFeatures = (id) => (id === layer.polarId ? [{ id: 1 }] : [])
+  map.emit("sourcedata", { sourceId: layer.polarId, isSourceLoaded: true })
+  assert.equal(reports, 0)
+  assert.equal(map.listenerCount("sourcedata"), 0)
+})
+
+test("polar track tiles follow the globe viewport, filters and account window", () => {
+  const { map, layer } = build({ importId: "42" })
+  const polar = "tracks-mvt-polar"
+  const configs = new Map()
+  const add = map.addSource.bind(map)
+  map.addSource = (id, config) => {
+    configs.set(id, config)
+    add(id, config)
+  }
+  let north = 70
+  let south = 60
+  map.getProjection = () => ({ type: "globe" })
+  map.getBounds = () => ({ getNorth: () => north, getSouth: () => south })
+  map.emit("moveend")
+  assert.equal(configs.size, 0)
+  const opacity = ["case", ["==", ["get", "id"], 7], 1, 0.2]
+  map.getPaintProperty = (id, property) => {
+    assert.equal(id, layer.id)
+    assert.equal(property, "line-opacity")
+    return opacity
+  }
+  const addLayer = map.addLayer.bind(map)
+  map.addLayer = (config, before) => {
+    assert.deepEqual(config.paint["line-opacity"], opacity)
+    addLayer(config, before)
+  }
+  north = 90
+  map.emit("moveend")
+  const source = configs.get(polar)
+  assert.equal(source.maxzoom, 0)
+  const params = new URLSearchParams(source.tiles[0].split("?")[1])
+  assert.equal(params.get("polar"), "true")
+  assert.equal(params.get("u"), "scope-1")
+  assert.equal(params.get("import_id"), "42")
+  assert.equal(params.get("start_at"), layer.startAt)
+  assert.equal(params.get("end_at"), layer.endAt)
+  assert.deepEqual(map.layers, [polar, "tracks-mvt"])
+  layer.setFlightWindows([[100, 200]])
+  assert.equal(map.filterCalls.at(-1).layerId, polar)
+  layer.setColors({ trackColor: "#badbad" })
+  assert.equal(map.paintCalls.at(-1).value, "#badbad")
+  map.getProjection = () => ({ type: "mercator" })
+  map.emit("projectiontransition")
+  assert.equal(map.getSource(polar), undefined)
+  north = -70
+  south = -90
+  map.getProjection = () => ({ type: "globe" })
+  map.emit("projectiontransition")
+  assert.ok(map.getLayer(polar))
+  layer.setEnabled(false)
+  assert.equal(map.getSource(polar), undefined)
+  layer.setEnabled(true)
+  assert.ok(map.getLayer(polar))
+  layer.remove()
+  assert.equal(map.getSource(polar), undefined)
+  assert.equal(map.listenerCount("moveend"), 0)
+  assert.equal(map.listenerCount("projectiontransition"), 0)
+})
