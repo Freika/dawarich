@@ -32,7 +32,11 @@ export function openAerialMapLoader(index) {
       throw new Error("OpenAerialMap tile out of bounds")
     }
     const shift = z - 13
-    const available = await covered(x >> shift, y >> shift)
+    signal.throwIfAborted()
+    const available = await waitForCoverage(
+      covered(x >> shift, y >> shift),
+      signal,
+    )
     signal.throwIfAborted()
     if (!available) return { data: new ArrayBuffer(0) }
 
@@ -46,6 +50,20 @@ export function openAerialMapLoader(index) {
       cacheControl: response.headers.get("cache-control"),
       expires: response.headers.get("expires"),
     }
+  }
+}
+
+// Cancel just this waiter. Other tiles may still need the same footprint.
+async function waitForCoverage(coverage, signal) {
+  let abort
+  const cancelled = new Promise((_, reject) => {
+    abort = () => reject(signal.reason)
+    signal.addEventListener("abort", abort, { once: true })
+  })
+  try {
+    return await Promise.race([coverage, cancelled])
+  } finally {
+    signal.removeEventListener("abort", abort)
   }
 }
 

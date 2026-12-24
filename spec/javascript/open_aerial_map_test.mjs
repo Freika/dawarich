@@ -49,6 +49,33 @@ test("OpenAerialMap fetches only covered photographs and honors tile cancellatio
   assert.equal(new TextDecoder().decode(result.data), "photo")
 })
 
+test(
+  "Cancelling one tile stops its wait before shared coverage resolves",
+  { timeout: 2000 },
+  async (t) => {
+    let finishLookup
+    const index = {
+      getZxy: t.mock.fn(
+        () =>
+          new Promise((resolve) => {
+            finishLookup = resolve
+          }),
+      ),
+    }
+    const load = openAerialMapLoader(index)
+    const controller = new AbortController()
+    const first = load(request(123, 456), controller)
+    const second = load(request(124, 457), new AbortController())
+
+    controller.abort()
+    await assert.rejects(first, { name: "AbortError" })
+    assert.equal(index.getZxy.mock.callCount(), 1)
+    assert.equal(index.getZxy.mock.calls[0].arguments[3].aborted, false)
+    finishLookup(undefined)
+    assert.equal((await second).data.byteLength, 0)
+  },
+)
+
 test("An unavailable footprint index still allows photos and empty responses", async (t) => {
   const load = openAerialMapLoader({
     getZxy: async () => {

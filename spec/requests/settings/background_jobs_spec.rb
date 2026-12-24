@@ -21,6 +21,19 @@ RSpec.describe '/settings/background_jobs', type: :request do
 
       before { sign_in user }
 
+      %w[satellite aerial_world].each do |style|
+        it "preserves #{style} when external layers are disabled" do
+          allow(DawarichSettings).to receive(:external_map_layers?).and_return(false)
+          user.update!(settings: { 'maps_maplibre_style' => style })
+
+          patch settings_background_jobs_url, params: { settings: { visits_suggestions_enabled: true } }
+
+          expect(user.reload.settings).to include(
+            'maps_maplibre_style' => style, 'visits_suggestions_enabled' => 'true'
+          )
+        end
+      end
+
       it 'stores JSON booleans as strings and leaves the opt-in unchanged on a blank PATCH' do
         [[true, true], [false, false], [nil, false], ['', false]].each do |value, expected|
           patch settings_background_jobs_url, params: { settings: { visits_suggestions_enabled: value } }, as: :json

@@ -1,5 +1,5 @@
 <% distance_unit = current_user.safe_settings.distance_unit %>
-<% map_style = current_user.safe_settings.settings['maps_maplibre_style'] || 'light' %>
+<% map_style = current_user.safe_settings.maps_maplibre_style || 'light' %>
 <%# ponytail: one WebGL map per card and browsers cap contexts at ~16, so only the newest years get a map; lazy-mount on scroll if more are needed. %>
 <% map_years = @stats_by_year.keys.first(6) %>
 <% geocoding = reverse_geocoding_enabled_for?(current_user) %>

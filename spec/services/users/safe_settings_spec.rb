@@ -10,7 +10,8 @@ RSpec.describe Users::SafeSettings do
         stored = { 'maps_maplibre_style' => style }.freeze
         settings = described_class.new(stored)
 
-        expect(settings.settings['maps_maplibre_style']).to eq('light')
+        expect(settings.settings['maps_maplibre_style']).to eq(style)
+        expect(settings.maps_maplibre_style).to eq('light')
         expect(settings.api_config[:maps_maplibre_style]).to eq('light')
       end
       expect(described_class.new({ 'maps_maplibre_style' => 'dark' }).maps_maplibre_style).to eq('dark')

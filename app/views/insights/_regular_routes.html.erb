@@ -1,5 +1,5 @@
 <% rows = regular_route_rows(routes, distance_unit: current_user.safe_settings.distance_unit) %>
-<% map_style = current_user.safe_settings.settings['maps_maplibre_style'] || 'light' %>
+<% map_style = current_user.safe_settings.maps_maplibre_style || 'light' %>
 <% distance_unit = current_user.safe_settings.distance_unit %>
 <%# The main map's track color, so a route looks like the tracks it is made of. %>
 <% track_color = current_user.safe_settings.track_color.to_s %>

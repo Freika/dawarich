@@ -34,6 +34,16 @@ RSpec.describe '/trips', type: :request do
     sign_in user
   end
 
+  it 'uses the light map for a saved aerial style when external layers are disabled' do
+    allow(DawarichSettings).to receive(:external_map_layers?).and_return(false)
+    user.update!(settings: { 'maps_maplibre_style' => 'aerial_world' })
+
+    get trip_path(create(:trip, user: user))
+
+    map = Nokogiri::HTML(response.body).at_css('[data-controller="trip-maplibre"]')
+    expect(map['data-trip-maplibre-map-style-value']).to eq('light')
+  end
+
   it 'links a trip to the full map with its exact date range' do
     trip = create(:trip, user: user, started_at: Time.utc(2024, 11, 27, 17, 16, 21),
                                      ended_at: Time.utc(2024, 11, 29, 9, 45, 12))
