@@ -196,7 +196,7 @@ ca:
         cancel_my_account: Cancel·la el meu compte
         delete_your_account: Suprimeix el teu compte
         this_is_permanent_and_removes_all_your_data_this_cannot: Això és permanent i elimina totes les teves dades. No es pot desfer.
-        this_is_permanent_and_removes_all_your_data_this_cannot_2: Això és permanent i elimina totes les teves dades. No es pot desfer. T'enviarem un enllaç per correu electrònic per confirmar-ho — el teu compte només se suprimirà quan hi facis clic.
+        this_is_permanent_and_removes_all_your_data_this_cannot_2: Això és permanent i elimina totes les teves dades. No es pot desfer. T'enviarem per correu electrònic un enllaç a una pàgina de confirmació — el teu compte només se suprimirà quan hi premis el botó.
         type_your_email: Escriu el teu correu electrònic (
         to_confirm: ") per confirmar"
         enter_your_current_password_to_confirm: Introdueix la teva contrasenya actual per confirmar

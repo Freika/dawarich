@@ -196,7 +196,7 @@ en:
         cancel_my_account: Cancel my account
         delete_your_account: Delete your account
         this_is_permanent_and_removes_all_your_data_this_cannot: This is permanent and removes all your data. This cannot be undone.
-        this_is_permanent_and_removes_all_your_data_this_cannot_2: This is permanent and removes all your data. This cannot be undone. We'll email you a link to confirm — your account is deleted only after you click it.
+        this_is_permanent_and_removes_all_your_data_this_cannot_2: This is permanent and removes all your data. This cannot be undone. We'll email you a link to a confirmation page — your account is deleted only after you press the button there.
         type_your_email: Type your email (
         to_confirm: ") to confirm"
         enter_your_current_password_to_confirm: Enter your current password to confirm

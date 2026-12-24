@@ -7,8 +7,8 @@ module Users
 
     Result = Struct.new(:status, :message, keyword_init: true)
 
-    SENT_MESSAGE = 'A confirmation email has been sent. Click the link in the email to permanently ' \
-                   'delete your account.'
+    SENT_MESSAGE = 'A confirmation email has been sent. Open the link in the email and press the button ' \
+                   'on the page to permanently delete your account.'
     THROTTLED_MESSAGE = 'A confirmation email was already sent recently. Check your inbox or wait ' \
                         'an hour before requesting another one.'
 

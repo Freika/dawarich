@@ -16,7 +16,8 @@
 
         <%= form_with url: user_destroy_confirmation_path, method: :post, data: { turbo: false }, class: 'mt-4' do %>
           <%= hidden_field_tag :token, params[:token], id: nil %>
-          <%= button_tag t("#{copy}.permanently_delete_my_account"), name: nil, class: 'btn btn-error w-full' %>
+          <%# Empty disable_with: the button is disabled on submit and keeps its label. %>
+          <%= button_tag t("#{copy}.permanently_delete_my_account"), name: nil, class: 'btn btn-error w-full', data: { disable_with: '' } %>
         <% end %>
         <%= link_to t('devise.registrations.edit.cancel'), root_path, class: 'btn btn-ghost w-full' %>
       </div>

@@ -39,6 +39,37 @@ RSpec.describe 'Users::DestroyConfirmations', type: :request do
         .to change { user.reload.deleted_at }.from(nil)
     end
 
+    it 'disables the delete button once pressed, so a double click cannot report the link as already used' do
+      get '/users/me/destroy/confirm', params: { token: token }
+
+      expect(Nokogiri::HTML(response.body).at_css('form button[data-disable-with]')).to be_present
+    end
+
+    it 'speaks the language of the account, like the email that led here' do
+      user.update!(settings: user.settings.merge('locale' => 'de'))
+
+      get '/users/me/destroy/confirm', params: { token: token }
+      expect(Nokogiri::HTML(response.body).at_css('html')['lang']).to eq('de')
+
+      post '/users/me/destroy/confirm', params: { token: token }
+      expect(flash[:notice]).to eq(
+        I18n.t('controllers.users.destroy_confirmations.your_account_has_been_scheduled_for_deletion_we_are_sorry',
+               locale: :de)
+      )
+      follow_redirect!
+      expect(Nokogiri::HTML(response.body).at_css('html')['lang']).to eq('de')
+    end
+
+    it 'keeps a language the reader picked over the language of the account' do
+      user.update!(settings: user.settings.merge('locale' => 'de'))
+
+      get '/users/me/destroy/confirm', params: { token: token, locale: 'fr' }
+      expect(Nokogiri::HTML(response.body).at_css('html')['lang']).to eq('fr')
+
+      get '/users/me/destroy/confirm', params: { token: token }
+      expect(Nokogiri::HTML(response.body).at_css('html')['lang']).to eq('fr')
+    end
+
     it 'keeps a signed-in user signed in' do
       sign_in user
 

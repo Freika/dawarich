@@ -243,7 +243,7 @@ es:
         cancel_my_account: Eliminar mi cuenta
         delete_your_account: Eliminar mi cuenta
         this_is_permanent_and_removes_all_your_data_this_cannot: Esto es permanente y elimina todos tus datos. Esto no se puede deshacer.
-        this_is_permanent_and_removes_all_your_data_this_cannot_2: Esta acción es permanente y elimina todos tus datos. No se puede deshacer. Te enviaremos un enlace de confirmación por correo electrónico; tu cuenta solo se eliminará después de que hagas clic en él.
+        this_is_permanent_and_removes_all_your_data_this_cannot_2: Esta acción es permanente y elimina todos tus datos. No se puede deshacer. Te enviaremos por correo electrónico un enlace a una página de confirmación; tu cuenta solo se eliminará después de que pulses el botón de esa página.
         type_your_email: Ingresa tu correo electrónico (
         to_confirm: ") para confirmar"
         enter_your_current_password_to_confirm: Ingresa tu contraseña actual para confirmar

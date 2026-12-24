@@ -187,7 +187,7 @@ zh:
         cancel_my_account: 注销我的帐户
         delete_your_account: 删除您的帐户
         this_is_permanent_and_removes_all_your_data_this_cannot: 此操作是永久性的，将删除您的所有数据，且无法撤销。
-        this_is_permanent_and_removes_all_your_data_this_cannot_2: 此操作是永久性的，将删除您的所有数据，且无法撤销。我们会向您的邮箱发送确认链接 — 只有点击该链接后，您的帐户才会被删除。
+        this_is_permanent_and_removes_all_your_data_this_cannot_2: 此操作是永久性的，将删除您的所有数据，且无法撤销。我们会向您的邮箱发送确认页面的链接 — 只有点击该页面上的按钮后，您的帐户才会被删除。
         type_your_email: 输入您的邮箱（
         to_confirm: ）进行确认
         enter_your_current_password_to_confirm: 输入您当前的密码进行确认
