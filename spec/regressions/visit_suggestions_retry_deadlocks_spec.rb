@@ -22,7 +22,7 @@ RSpec.describe 'Visit suggestions recover from a transient deadlock' do
     clear_enqueued_jobs
   end
 
-  it 'retries the failed day instead of silently leaving its suggestion missing' do
+  def record_two_stays
     allow(Geocoder).to receive(:search).and_return([])
     arrivals.each_with_index do |arrival, day|
       [0, 120, 240].each do |offset|
@@ -31,7 +31,10 @@ RSpec.describe 'Visit suggestions recover from a transient deadlock' do
                        timestamp: arrival.to_i + offset, accuracy: 5, velocity: 0)
       end
     end
+  end
 
+  it 'retries the failed day instead of silently leaving its suggestion missing' do
+    record_two_stays
     deadlock_injected = false
     allow(Visit).to receive(:create!).and_wrap_original do |create_visit, **attributes|
       visit = create_visit.call(**attributes)
@@ -56,7 +59,34 @@ RSpec.describe 'Visit suggestions recover from a transient deadlock' do
     expect(user.points.where.not(visit_id: nil).count).to eq(6)
   end
 
-  it 'gives up after three deadlocks and reports the failure the usual way' do
+  it 'defers just the deadlocked day and continues the rest of the import' do
+    record_two_stays
+    attempts = 0
+    allow(Visit).to receive(:create!).and_wrap_original do |create_visit, **attributes|
+      visit = create_visit.call(**attributes)
+      attempts += 1
+      raise ActiveRecord::Deadlocked, 'synthetic deadlock' if attempts <= 3
+
+      visit
+    end
+
+    expect do
+      VisitSuggestingJob.perform_now(user_id: user.id, start_at: first_day, end_at: first_day + 2.days)
+    end.to have_enqueued_job(VisitSuggestingJob).with(
+      user_id: user.id, start_at: first_day.to_datetime, end_at: (first_day + 1.day).to_datetime,
+      release_debounce: false, deadlock_attempt: 1
+    ).at(a_value >= 25.seconds.from_now)
+
+    expect(user.visits.suggested.pluck(:started_at)).to eq([arrivals.last])
+    perform_enqueued_jobs(only: VisitSuggestingJob)
+
+    expect(attempts).to eq(5)
+    expect(user.visits.suggested.order(:started_at).pluck(:started_at)).to eq(arrivals)
+    expect(user.points.where.not(visit_id: nil).count).to eq(6)
+    expect(user.notifications.where(kind: :error)).to be_empty
+  end
+
+  it 'reports persistent deadlocks once after the delayed retries run out' do
     allow(Geocoder).to receive(:search).and_return([])
     [0, 120, 240].each do |offset|
       create(:point, user: user, lonlat: 'POINT(-140.12345 -40.12345)',
@@ -76,6 +106,11 @@ RSpec.describe 'Visit suggestions recover from a transient deadlock' do
     end.not_to raise_error
 
     expect(attempts).to eq(3)
+    expect(user.notifications.where(kind: :error)).to be_empty
+    3.times { perform_enqueued_jobs(only: VisitSuggestingJob) }
+
+    expect(attempts).to eq(12)
+    expect(enqueued_jobs.pluck(:job)).not_to include(VisitSuggestingJob)
     expect(user.visits.suggested).to be_empty
     expect(user.notifications.where(kind: :error).count).to eq(1)
   end

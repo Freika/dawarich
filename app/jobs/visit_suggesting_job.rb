@@ -8,8 +8,10 @@ class VisitSuggestingJob < ApplicationJob
 
   retry_on(*Visits::Suggest::DATABASE_UNAVAILABLE, wait: :polynomially_longer, attempts: 4)
 
+  DEADLOCK_DELAYS = [30.seconds, 2.minutes, 10.minutes].freeze
+
   # Passing timespan of more than 3 years somehow results in duplicated Places
-  def perform(user_id:, start_at:, end_at:, release_debounce: true)
+  def perform(user_id:, start_at:, end_at:, release_debounce: true, deadlock_attempt: 0)
     release_debounce_key(user_id) if release_debounce
 
     user = find_user_or_skip(user_id) || return
@@ -24,13 +26,27 @@ class VisitSuggestingJob < ApplicationJob
       current_time = start_time
       while current_time < end_time
         chunk_end = [current_time + 1.day, end_time].min
-        Visits::Suggest.new(user, start_at: current_time, end_at: chunk_end).call
+        suggest_day(user, current_time, chunk_end, deadlock_attempt)
         current_time += 1.day
       end
     end
   end
 
   private
+
+  # Defer only the failed day after SmartDetect exhausts its own retries.
+  # A long import can then continue without replaying successful days.
+  def suggest_day(user, start_at, end_at, attempt)
+    suggestion = Visits::Suggest.new(user, start_at:, end_at:)
+    suggestion.call
+  rescue ActiveRecord::Deadlocked => e
+    delay = DEADLOCK_DELAYS[attempt]
+    return suggestion.report_failure(e) unless delay
+
+    self.class.set(wait: delay).perform_later(
+      user_id: user.id, start_at:, end_at:, release_debounce: false, deadlock_attempt: attempt + 1
+    )
+  end
 
   # retry: false means a transient Redis blip here would otherwise drop the whole run.
   def release_debounce_key(user_id)
