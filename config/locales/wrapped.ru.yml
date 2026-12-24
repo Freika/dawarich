@@ -101,6 +101,7 @@ ru:
       cta_heading: "Сделайте свой Wrapped"
       cta_body: "Dawarich превращает историю ваших перемещений в год, к которому приятно вернуться и которым можно поделиться."
       cta_button: "Начать на dawarich.app"
+      cta_button_self_hosted: "Открыть Dawarich"
     nudge:
       reminder: "Ежегодное напоминание о Wrapped"
       subject: "Dawarich Wrapped · Ваш паспорт путешествий за %{year} год готов"
