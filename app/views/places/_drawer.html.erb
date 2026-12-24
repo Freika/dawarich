@@ -140,7 +140,9 @@
         <% recent_visits.each do |visit| %>
           <% range = place_visit_time_range(visit) %>
           <li class="place-drawer__visit">
-            <time class="place-drawer__visit-date tabular-nums" datetime="<%= visit.started_at.iso8601 %>"><%= range[:date_label] %></time>
+            <%= link_to map_v2_path(date: visit.started_at.to_date.iso8601), class: 'link link-primary self-start', data: { turbo_frame: '_top' } do %>
+              <time class="place-drawer__visit-date tabular-nums" datetime="<%= visit.started_at.iso8601 %>"><%= range[:date_label] %></time>
+            <% end %>
             <span class="place-drawer__visit-time tabular-nums"><%= range[:start_label] %> → <%= range[:end_label] %> · <%= range[:duration_label] %></span>
           </li>
         <% end %>
