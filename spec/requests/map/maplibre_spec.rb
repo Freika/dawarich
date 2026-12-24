@@ -24,6 +24,16 @@ RSpec.describe 'Map v2 (maplibre)', type: :request do
       .to eq(Users::PlanSettingsGate::GATED_MAP_LAYERS)
   end
 
+  it 'links photos in the enrichment panel to the external domain of Immich' do
+    user.update!(settings: { 'immich_url' => 'http://immich-server:2283', 'immich_api_key' => 'key',
+                             'immich_external_url' => 'https://photos.example.com' })
+
+    get map_v2_path
+
+    panel = Nokogiri::HTML(response.body).at_css('[data-controller="maps--immich-enrich"]')
+    expect(panel['data-maps--immich-enrich-immich-url-value']).to eq('https://photos.example.com')
+  end
+
   describe 'opening a month' do
     def period
       map = Nokogiri::HTML(response.body).at_css('#maps-maplibre-container')

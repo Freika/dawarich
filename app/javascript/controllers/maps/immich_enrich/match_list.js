@@ -46,8 +46,11 @@ export const matchList = {
   buildMatchItem(match, index) {
     const timeDelta = this.formatTimeDelta(match.time_delta_seconds)
     const badgeClass = this.confidenceBadgeClass(match.time_delta_seconds)
-    const thumbUrl = this.thumbnailUrl(match.immich_asset_id)
-    const immichPhotoUrl = `${this.immichUrlValue}/photos/${match.immich_asset_id}`
+    // Both carry values that come from the Immich server.
+    const thumbUrl = escapeHtml(this.thumbnailUrl(match.immich_asset_id))
+    const immichPhotoUrl = escapeHtml(
+      `${this.immichUrlValue}/photos/${match.immich_asset_id}`,
+    )
 
     const item = document.createElement("div")
     item.className =

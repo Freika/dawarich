@@ -82,6 +82,25 @@ module UrlValidatable
     resolve_integration_url!(url)
   end
 
+  # For a URL that only the user's browser opens. The server never requests it,
+  # so it doesn't have to resolve from here; it must still be a web address,
+  # because it ends up in link hrefs.
+  def validate_link_url!(url)
+    parse_web_url!(url) if url.present?
+  end
+
+  def parse_web_url!(url)
+    uri = URI.parse(url)
+    unless %w[http https].include?(uri.scheme)
+      raise BlockedUrlError, I18n.t('services.concerns.url_validatable.invalid_scheme', scheme: uri.scheme)
+    end
+    raise BlockedUrlError, I18n.t('services.concerns.url_validatable.host_required') if uri.host.blank?
+
+    uri
+  rescue URI::InvalidURIError
+    raise BlockedUrlError, I18n.t('services.concerns.url_validatable.invalid_format')
+  end
+
   # First validated address, for callers that only need one.
   def resolve_integration_url!(url)
     resolve_integration_addresses!(url)&.first
@@ -92,11 +111,7 @@ module UrlValidatable
   def resolve_integration_addresses!(url)
     return if url.blank?
 
-    uri = URI.parse(url)
-    unless %w[http https].include?(uri.scheme)
-      raise BlockedUrlError, I18n.t('services.concerns.url_validatable.invalid_scheme', scheme: uri.scheme)
-    end
-    raise BlockedUrlError, I18n.t('services.concerns.url_validatable.host_required') if uri.host.blank?
+    uri = parse_web_url!(url)
 
     # Cloud refuses URLs that embed credentials. Self-hosters legitimately
     # use http://user:pass@host — homelab Immich behind nginx basic-auth
@@ -118,8 +133,6 @@ module UrlValidatable
       raise BlockedUrlError, I18n.t('services.concerns.url_validatable.blocked_address')
     end
     addresses.map(&:to_s)
-  rescue URI::InvalidURIError
-    raise BlockedUrlError, I18n.t('services.concerns.url_validatable.invalid_format')
   rescue SocketError
     raise BlockedUrlError, I18n.t('services.concerns.url_validatable.unresolvable_host', host: uri.host)
   end

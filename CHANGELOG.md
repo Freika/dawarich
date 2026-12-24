@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Links that open Immich in your browser use the external domain set in Immich (3.2 or later), so Dawarich can connect through an internal address, such as one inside your Docker network. Add the `userConfig.read` permission to the Immich API key, then select Save & test connection in Settings → Integrations. Otherwise, links keep using the Immich URL.
+
 ## [1.26.1] - 2026-12-21, Berlin
 
 ### ⚠️ Upgrade notes

@@ -9,6 +9,7 @@ RSpec.describe Settings::Update do
     stub_host_addresses('immich.test', '93.184.216.34')
     stub_host_addresses('photoprism.test', '93.184.216.34')
     stub_host_addresses('airtrail.test', '93.184.216.34')
+    stub_immich_config
   end
 
   # The connection testers are exercised for real; only the integration
@@ -16,6 +17,11 @@ RSpec.describe Settings::Update do
   def stub_immich_search(status: 200)
     stub_request(:post, 'https://immich.test/api/search/metadata')
       .to_return(status:, body: { assets: { items: [] } }.to_json, headers: { 'Content-Type' => 'application/json' })
+  end
+
+  def stub_immich_config(status: 200, external_domain: '')
+    stub_request(:get, 'https://immich.test/api/config')
+      .to_return(status:, body: { server: { externalDomain: external_domain } }.to_json)
   end
 
   def stub_photoprism_photos(status: 200)
@@ -231,6 +237,87 @@ RSpec.describe Settings::Update do
 
         expect(result[:notices]).to include('Immich connection verified')
         expect(user.reload.settings['immich_connection_status']).to eq('ok')
+      end
+    end
+
+    context 'when Immich has an external domain' do
+      let(:stored) { { 'immich_url' => 'https://immich.test', 'immich_api_key' => 'existing-key' } }
+
+      def update(params, action)
+        described_class.new(user, params, connection_action: action, service: 'immich').call
+      end
+
+      before do
+        user.update!(settings: stored)
+        stub_immich_search
+        stub_immich_config(external_domain: 'https://photos.example.com/')
+      end
+
+      it 'uses it for links and keeps the connection URL' do
+        update(stored, 'save_and_test')
+
+        settings = user.reload.safe_settings
+        expect(settings.immich_link_url).to eq('https://photos.example.com')
+        expect(settings.immich_url).to eq('https://immich.test')
+      end
+
+      it 'keeps the connection verified when the key may not read it' do
+        stub_immich_config(status: 403)
+
+        result = update(stored, 'save_and_test')
+
+        expect(result[:connection_results]['immich'][:success]).to be true
+        expect(user.reload.safe_settings.immich_link_url).to eq('https://immich.test')
+      end
+
+      it 'forgets it when another server is saved untested' do
+        update(stored, 'save_and_test')
+        stub_host_addresses('other.test', '93.184.216.34')
+        update(stored.merge('immich_url' => 'https://other.test'), 'save')
+
+        expect(user.reload.safe_settings.immich_link_url).to eq('https://other.test')
+      end
+
+      it 'does not carry it over to another server that fails to give its own' do
+        update(stored, 'save_and_test')
+        stub_host_addresses('other.test', '93.184.216.34')
+        stub_request(:post, 'https://other.test/api/search/metadata')
+          .to_return(status: 200, body: { assets: { items: [] } }.to_json)
+        stub_request(:get, 'https://other.test/api/config').to_return(status: 502)
+        update(stored.merge('immich_url' => 'https://other.test'), 'save_and_test')
+
+        expect(user.reload.safe_settings.immich_link_url).to eq('https://other.test')
+      end
+
+      it 'keeps it when only its lookup fails later' do
+        update(stored, 'save_and_test')
+        stub_immich_config(status: 502)
+        update(stored, 'save_and_test')
+
+        expect(user.reload.safe_settings.immich_link_url).to eq('https://photos.example.com')
+      end
+
+      it 'leaves it alone when the connection is only tested' do
+        update(stored, 'save_and_test')
+        stub_immich_config(external_domain: 'https://new.example.com')
+        update(stored, 'test')
+
+        expect(user.reload.safe_settings.immich_link_url).to eq('https://photos.example.com')
+      end
+
+      it 'reads it when the form is saved without a connection action' do
+        user.update!(settings: {})
+        described_class.new(user, stored).call
+
+        expect(user.reload.safe_settings.immich_link_url).to eq('https://photos.example.com')
+      end
+
+      it 'keeps it when Immich is down during a later test' do
+        update(stored, 'save_and_test')
+        stub_immich_search(status: 500)
+        update(stored, 'save_and_test')
+
+        expect(user.reload.safe_settings.immich_link_url).to eq('https://photos.example.com')
       end
     end
 

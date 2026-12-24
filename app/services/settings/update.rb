@@ -58,6 +58,8 @@ class Settings::Update
     test_notices = []
     alerts = []
     statuses = {}
+    # It belongs to the previous server; a successful test below reads the new one.
+    statuses['immich_external_url'] = nil if settings_changed?(existing_settings, updated_settings, %w[immich_url])
     services.each do |service|
       did_change = settings_changed?(existing_settings, updated_settings, CONNECTION_FIELDS.fetch(service))
       if @connection_action == 'save'
@@ -127,6 +129,14 @@ class Settings::Update
       skip_ssl_verification: updated_settings['immich_skip_ssl_verification']
     ).call
     record_result('immich', result, notices, alerts, statuses)
+    return if @connection_action == 'test' || !result[:success]
+
+    statuses['immich_external_url'] = Immich::ExternalDomain.new(
+      updated_settings['immich_url'],
+      updated_settings['immich_api_key'],
+      skip_ssl_verification: updated_settings['immich_skip_ssl_verification'],
+      known: statuses.fetch('immich_external_url', updated_settings['immich_external_url'])
+    ).call
   end
 
   def test_photoprism_connection(updated_settings, notices, alerts, statuses)

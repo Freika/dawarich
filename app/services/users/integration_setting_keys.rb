@@ -43,6 +43,7 @@ module Users
         next if incoming[url_key] == stored[url_key]
         next incoming.delete(url_key) if incoming[url_key] == without_credentials(stored[url_key])
 
+        incoming['immich_external_url'] = nil if url_key == 'immich_url'
         prefix = PREFIXES.find { |candidate| url_key.start_with?(candidate) }
         secrets = SECRETS.select { |secret| secret.start_with?(prefix) }
         next if secrets.any? { |secret| incoming[secret].present? }

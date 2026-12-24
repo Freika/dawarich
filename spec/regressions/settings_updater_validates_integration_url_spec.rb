@@ -17,6 +17,18 @@ RSpec.describe 'Users::SettingsUpdater validates integration URLs' do
     expect(user.reload.settings['immich_url']).to be_nil
   end
 
+  it 'forgets the external domain of the previous Immich server' do
+    stub_host_addresses('immich.example.test', '93.184.216.34')
+    user.update!(settings: { 'immich_url' => 'http://old.example.test',
+                             'immich_external_url' => 'https://old.example.com' })
+
+    Users::SettingsUpdater.new(
+      user, { 'immich_url' => +'http://immich.example.test', 'immich_api_key' => 'new-key' }
+    ).call
+
+    expect(user.reload.safe_settings.immich_link_url).to eq('http://immich.example.test')
+  end
+
   it 'accepts a routable public immich_url' do
     stub_host_addresses('immich.example.test', '93.184.216.34')
 
