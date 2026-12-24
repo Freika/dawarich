@@ -196,7 +196,8 @@ RSpec.describe Points::ResumeReverseGeocodingJob, type: :job do
         skip_forced_lookup(first_point)
         Geocoding::Cooldown.reset!
         allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
-        allow(Geocoding::Providers).to receive(:api_key_required?).and_return(true)
+        ENV['GEOAPIFY_API_KEY'] = 'hosted-test-key'
+        expect(Geocoding::Config.resolved_config).to be_paid_provider
 
         described_class.perform_now
 

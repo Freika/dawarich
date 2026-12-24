@@ -83,5 +83,18 @@ module Users
       current_year = Time.current.in_time_zone(current_user.timezone_iana).year
       digest.year == current_year && Users::Digests::YearPolicy.generatable?(digest.year, user: current_user)
     end
+
+    PUBLIC_CTA_URL =
+      'https://dawarich.app/wrapped?utm_source=wrapped&utm_medium=shared_page&utm_campaign=wrapped_2026'
+
+    # Self-hosted public pages send visitors to the instance instead of the
+    # hosted service's landing page.
+    def wrapped_public_cta_url
+      DawarichSettings.self_hosted? ? root_url : PUBLIC_CTA_URL
+    end
+
+    def wrapped_public_cta_label
+      t(DawarichSettings.self_hosted? ? 'wrapped.public.cta_button_self_hosted' : 'wrapped.public.cta_button')
+    end
   end
 end

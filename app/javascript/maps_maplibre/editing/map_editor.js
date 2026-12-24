@@ -74,7 +74,10 @@ export class MapEditor {
 
   _fetchTrack(trackId) {
     return Promise.all([
-      this.apiClient.fetchTrackWithSegments(trackId, { unmasked: true }),
+      this.apiClient.fetchTrackWithSegments(trackId, {
+        geometry: "original",
+        unmasked: true,
+      }),
       this.apiClient.fetchTrackPoints(trackId, { unmasked: true }),
     ])
   }
@@ -264,6 +267,7 @@ export class MapEditor {
       const feature = await this.apiClient.fetchTrackWithSegments(
         this.trackId,
         {
+          geometry: "original",
           unmasked: true,
         },
       )

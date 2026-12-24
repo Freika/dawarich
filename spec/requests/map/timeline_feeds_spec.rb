@@ -419,6 +419,52 @@ RSpec.describe 'Map::TimelineFeeds', type: :request do
         expect(response.body).to include('Cycling')
       end
 
+      context 'with map matching enabled' do
+        before do
+          allow(DawarichSettings).to receive(:map_matching_enabled?).and_return(true)
+          Flipper.disable(:map_matching_shadow_mode)
+        end
+
+        it 'offers the geometry switch for a track with a matched result' do
+          track = create(:track, user:, matched_path: 'MULTILINESTRING((13.4 52.5, 13.41 52.51))',
+                                 map_matching_status: :matched, map_matching_input_digest: 'current')
+
+          get track_info_map_timeline_feed_path(track)
+
+          html = Nokogiri::HTML(response.body)
+          modes = html.css('[data-action="click->maps--maplibre#setTrackGeometryMode"]')
+          expect(modes.map { |button| button['data-mode'] }).to eq(%w[original matched compare])
+          expect(modes.map { |button| button['data-track-id'] }.uniq).to eq([track.id.to_s])
+          expect(html.at_css('[data-mode="matched"]')['aria-pressed']).to eq('true')
+          expect(html.at_css("#track-path-controls-#{track.id}")['aria-busy']).to eq('false')
+          expect(html.at_css('.track-path__title').text).to eq('Route on map')
+          expect(html.at_css('[data-route-hint="compare"] .track-path__line--original')).to be_present
+          expect(html.at_css('[data-route-hint="compare"]')['hidden']).not_to be_nil
+          expect(html.at_css('[data-route-error]')['role']).to eq('alert')
+          expect(html.at_css('[data-route-error]')['hidden']).not_to be_nil
+        end
+
+        it 'hides the geometry switch while the result is still pending' do
+          track = create(:track, user:, map_matching_status: :pending, map_matching_input_digest: 'current')
+
+          get track_info_map_timeline_feed_path(track)
+
+          expect(response.body).not_to include('setTrackGeometryMode')
+        end
+
+        it 'hides the geometry switch in shadow mode' do
+          Flipper.enable(:map_matching_shadow_mode)
+          track = create(:track, user:, matched_path: 'MULTILINESTRING((13.4 52.5, 13.41 52.51))',
+                                 map_matching_status: :matched, map_matching_input_digest: 'current')
+
+          get track_info_map_timeline_feed_path(track)
+
+          expect(response.body).not_to include('setTrackGeometryMode')
+        ensure
+          Flipper.disable(:map_matching_shadow_mode)
+        end
+      end
+
       it 'returns 404 for other users track' do
         other_user = create(:user)
         track = create(:track, user: other_user)

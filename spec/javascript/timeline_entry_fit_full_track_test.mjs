@@ -121,3 +121,14 @@ test("opening a track from the timeline fetches it within the map's date range",
 
   assert.deepEqual(fetches, [[39, range]])
 })
+
+test("a clipped track hides comparison even when its Turbo frame loads later", async () => {
+  const { controller } = buildController({})
+  const frame = { dataset: {}, querySelector: () => null }
+  controller.controller.api.fetchTrackWithSegments = async () => ({
+    ...fullTrack,
+    properties: { ...fullTrack.properties, map_matching_available: false },
+  })
+  await controller.handleEntryClick({ detail: { trackId: 39, frame } })
+  assert.equal(frame.dataset.matchingAvailable, "false")
+})

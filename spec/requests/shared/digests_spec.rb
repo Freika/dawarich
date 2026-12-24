@@ -39,7 +39,9 @@ RSpec.describe 'Shared::Digests', type: :request do
       context 'public Wrapped page' do
         let(:digest) { create(:users_digest, user:, year: 2025).tap { _1.enable_sharing!(expiration: 'never') } }
 
-        it 'hides city names by default and shows the CTA' do
+        it 'hides city names by default and shows the CTA on cloud' do
+          allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+
           get shared_users_digest_path(digest.sharing_uuid)
 
           expect(page_text).not_to include('Berlin')
@@ -106,11 +108,37 @@ RSpec.describe 'Shared::Digests', type: :request do
           end
         end
 
-        it 'links the CTA to the Wrapped landing page' do
+        it 'links the CTA to the Wrapped landing page on cloud' do
+          allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+
           get shared_users_digest_path(digest.sharing_uuid)
 
           cta = 'https://dawarich.app/wrapped?utm_source=wrapped&amp;utm_medium=shared_page&amp;utm_campaign=wrapped_2026'
+          link = Nokogiri::HTML(response.body).at('a[data-testid="wrapped-cta"]')
+          expect(link['href']).to eq('https://dawarich.app/wrapped?utm_source=wrapped&utm_medium=shared_page&utm_campaign=wrapped_2026')
           expect(response.body).to include(%(href="#{cta}"))
+          expect(link.text).to eq(I18n.t('wrapped.public.cta_button'))
+        end
+
+        it 'links the CTA to the self-hosted instance' do
+          allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+
+          get shared_users_digest_path(digest.sharing_uuid)
+
+          expect(response).to have_http_status(:ok)
+          link = Nokogiri::HTML(response.body).at('a[data-testid="wrapped-cta"]')
+          expect(link).to be_present
+          expect(link['href']).to eq(root_url)
+          expect(link.text).to eq(I18n.t('wrapped.public.cta_button_self_hosted'))
+          expect(link['href']).not_to include('dawarich.app')
+          expect(link['href']).not_to include('2026')
+          expect(response.body).not_to include('dawarich.app/wrapped')
+          expect(response.body).not_to include('wrapped_2026')
+
+          get link['href']
+          expect(response).to be_redirect
+          follow_redirect!
+          expect(response).to have_http_status(:ok)
         end
 
         it 'adds Open Graph and Twitter card tags' do
@@ -142,6 +170,26 @@ RSpec.describe 'Shared::Digests', type: :request do
           expect(response).to have_http_status(:ok)
           expect(response.body).not_to include(shared_users_digest_og_url(digest.sharing_uuid))
           expect(response.body).not_to include(shared_users_digest_story_path(digest.sharing_uuid))
+        end
+
+        it 'links the CTA to the self-hosted instance when there is not enough data' do
+          allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+          digest.update!(distance: 0)
+
+          get shared_users_digest_path(digest.sharing_uuid)
+
+          expect(response).to have_http_status(:ok)
+          link = Nokogiri::HTML(response.body).at('a[data-testid="wrapped-cta"]')
+          expect(link).to be_present
+          expect(link['href']).to eq(root_url)
+          expect(link.text).to eq(I18n.t('wrapped.public.cta_button_self_hosted'))
+          expect(response.body).not_to include('dawarich.app/wrapped')
+          expect(response.body).not_to include('wrapped_2026')
+
+          get link['href']
+          expect(response).to be_redirect
+          follow_redirect!
+          expect(response).to have_http_status(:ok)
         end
 
         it 'renders a numeric fallback for a legacy digest with country names stored as an object' do

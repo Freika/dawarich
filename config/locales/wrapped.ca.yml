@@ -89,6 +89,7 @@ ca:
       cta_heading: "Crea el teu propi Wrapped"
       cta_body: "Dawarich converteix el teu historial d'ubicacions en un any que pots recordar i compartir."
       cta_button: "Comença a dawarich.app"
+      cta_button_self_hosted: "Obrir Dawarich"
     nudge:
       reminder: "Recordatori anual de Wrapped"
       subject: "Dawarich Wrapped · El teu passaport de viatge del %{year} ja està a punt"

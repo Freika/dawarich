@@ -101,6 +101,7 @@ pl:
       cta_heading: "Stwórz własny Wrapped"
       cta_body: "Dawarich zamienia historię Twoich lokalizacji w rok, do którego możesz wracać i którym możesz się dzielić."
       cta_button: "Zacznij na dawarich.app"
+      cta_button_self_hosted: "Otwórz Dawarich"
     nudge:
       reminder: "Coroczne przypomnienie o Wrapped"
       subject: "Dawarich Wrapped · Twój paszport podróżniczy za rok %{year} jest gotowy"

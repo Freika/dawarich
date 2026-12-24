@@ -325,6 +325,20 @@ RSpec.describe 'Settings::Integrations', type: :request do
       expect(response.body).not_to include('integration-geocoding-moved')
     end
 
+    it 'hides geocoding, map matching and Instance settings from a Cloud admin' do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+      user.update!(admin: true)
+
+      get settings_integrations_path
+
+      expect(response).to have_http_status(:ok)
+      page = Nokogiri::HTML(response.body)
+      expect(page.css('a[href^="/admin/settings"]')).to be_empty
+      expect(page.css('[data-testid="integration-geocoding-moved"]')).to be_empty
+      expect(page.css('[name^="instance_settings["]')).to be_empty
+      expect(response.body).not_to include('MAP_MATCHING_API_KEY', 'PHOTON_API_HOST')
+    end
+
     it 'sends an admin who follows an old geocoding link to Instance settings' do
       user.update!(admin: true)
 

@@ -109,9 +109,16 @@ export const tracksApi = {
    */
   async fetchTrackWithSegments(
     trackId,
-    { signal, startAt, endAt, unmasked = false } = {},
+    {
+      signal,
+      startAt,
+      endAt,
+      unmasked = false,
+      geometry = this.importId ? "original" : "display",
+    } = {},
   ) {
     const params = new URLSearchParams()
+    params.set("geometry", geometry)
     if (!unmasked) maskPrivacyZones(params)
     if (this.importId) params.set("import_id", this.importId)
     if (startAt && endAt) {

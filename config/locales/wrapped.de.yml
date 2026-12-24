@@ -89,6 +89,7 @@ de:
       cta_heading: "Erstelle dein eigenes Wrapped"
       cta_body: "Dawarich macht aus deinem Standortverlauf ein Jahr, auf das du zurückblicken und das du teilen kannst."
       cta_button: "Auf dawarich.app starten"
+      cta_button_self_hosted: "Dawarich öffnen"
     nudge:
       reminder: "Jährliche Erinnerung an Wrapped"
       subject: "Dawarich Wrapped · Dein Reisejahr %{year} als Reisepass"

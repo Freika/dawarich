@@ -89,6 +89,7 @@ en:
       cta_heading: "Make your own Wrapped"
       cta_body: "Dawarich turns your location history into a year you can look back on and share."
       cta_button: "Start at dawarich.app"
+      cta_button_self_hosted: "Open Dawarich"
     nudge:
       reminder: "Yearly Wrapped reminder"
       subject: "Dawarich Wrapped · Your %{year} travel passport is ready"

@@ -78,18 +78,20 @@ module UrlValidatable
 
   private
 
-  def validate_integration_url!(url)
-    resolve_integration_url!(url)
+  def validate_integration_url!(url, allow_private: DawarichSettings.self_hosted?,
+                                allow_credentials: DawarichSettings.self_hosted?)
+    resolve_integration_url!(url, allow_private:, allow_credentials:)
   end
 
   # First validated address, for callers that only need one.
-  def resolve_integration_url!(url)
-    resolve_integration_addresses!(url)&.first
+  def resolve_integration_url!(url, **options)
+    resolve_integration_addresses!(url, **options)&.first
   end
 
   # Every address the host resolves to, all checked against the blocklist.
   # A caller that pins the connection can try them in order.
-  def resolve_integration_addresses!(url)
+  def resolve_integration_addresses!(url, allow_private: DawarichSettings.self_hosted?,
+                                     allow_credentials: DawarichSettings.self_hosted?)
     return if url.blank?
 
     uri = URI.parse(url)
@@ -101,7 +103,7 @@ module UrlValidatable
     # Cloud refuses URLs that embed credentials. Self-hosters legitimately
     # use http://user:pass@host — homelab Immich behind nginx basic-auth
     # is a real config we don't want to break.
-    if uri.userinfo.present? && !DawarichSettings.self_hosted?
+    if uri.userinfo.present? && !allow_credentials
       raise BlockedUrlError, I18n.t('services.concerns.url_validatable.embedded_credentials')
     end
 
@@ -112,7 +114,9 @@ module UrlValidatable
                         .map { |info| IPAddr.new(info.ip_address).native }.uniq
     raise SocketError if addresses.empty?
 
-    blocked = addresses.find { |ip| [ip, *embedded_ipv4(ip)].any? { |candidate| blocked_address?(candidate) } }
+    blocked = addresses.find do |ip|
+      [ip, *embedded_ipv4(ip)].any? { |candidate| blocked_address?(candidate, allow_private:) }
+    end
     if blocked
       Rails.logger.warn("Integration URL #{uri.host} resolves to blocked address #{blocked}")
       raise BlockedUrlError, I18n.t('services.concerns.url_validatable.blocked_address')
@@ -124,8 +128,8 @@ module UrlValidatable
     raise BlockedUrlError, I18n.t('services.concerns.url_validatable.unresolvable_host', host: uri.host)
   end
 
-  def blocked_address?(ip)
-    blocked_ranges.any? { |range| range.include?(ip) }
+  def blocked_address?(ip, allow_private:)
+    blocked_ranges(allow_private:).any? { |range| range.include?(ip) }
   end
 
   def embedded_ipv4(ip)
@@ -141,8 +145,8 @@ module UrlValidatable
     end
   end
 
-  def blocked_ranges
-    if DawarichSettings.self_hosted?
+  def blocked_ranges(allow_private: DawarichSettings.self_hosted?)
+    if allow_private
       ALWAYS_BLOCKED_RANGES
     else
       ALWAYS_BLOCKED_RANGES + CLOUD_ONLY_BLOCKED_RANGES

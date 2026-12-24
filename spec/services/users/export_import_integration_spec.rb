@@ -664,4 +664,70 @@ RSpec.describe 'Users Export-Import Integration', type: :service do
       expect(restored_user.points.not_anomaly.count).to eq(4)
     end
   end
+
+  describe 'track points after a restore' do
+    include ActiveJob::TestHelper
+
+    let(:source_user) { create(:user, email: 'track_points_source@example.com') }
+    let(:restored_user) { create(:user, email: 'track_points_target@example.com') }
+    let(:archive_path) { Rails.root.join('tmp/track_points_restore_test.zip') }
+    let(:base_time) { Time.utc(2024, 3, 10, 12, 0, 0).to_i }
+
+    before do
+      track = create(:track, user: source_user, start_at: Time.zone.at(base_time),
+                             end_at: Time.zone.at(base_time + 240),
+                             original_path: 'LINESTRING(13.405 52.52, 13.4053 52.5203)')
+      create(:track_segment, :anchored, track:, transportation_mode: :walking,
+                                        start_at: track.start_at, end_at: track.end_at)
+      [0, 60, 180, 240].each_with_index do |offset, index|
+        create(:point, user: source_user, track:, accuracy: 10, timestamp: base_time + offset,
+                       lonlat: "POINT(13.405#{index} 52.520#{index})")
+      end
+      create(:point, user: source_user, track:, accuracy: 10, timestamp: base_time + 120, lonlat: 'POINT(0 0)')
+      create(:point, user: source_user, accuracy: 10, timestamp: base_time + 3600,
+                     lonlat: 'POINT(13.41 52.53)')
+    end
+
+    after { FileUtils.rm_f(archive_path) }
+
+    def restore
+      export_record = Users::ExportData.new(source_user).export
+      File.open(archive_path, 'wb') { |file| export_record.file.download { |chunk| file.write(chunk) } }
+      Users::ImportData.new(restored_user, archive_path).import
+    end
+
+    it 'preserves explicit membership across devices, leaving unrelated points alone' do
+      orphan = create(:point, user: restored_user, timestamp: base_time + 25, lonlat: 'POINT(13.405 52.52)')
+      other = create(:track, user: source_user, tracker_id: 'bike', start_at: Time.zone.at(base_time),
+                            end_at: Time.zone.at(base_time + 240), distance: source_user.tracks.sole.distance)
+      create(:point, user: source_user, track: other, tracker_id: 'bike', timestamp: base_time + 40,
+                     lonlat: 'POINT(13.405 52.52)')
+      create(:point, user: source_user, timestamp: base_time + 50, lonlat: 'POINT(13.405 52.52)')
+      restore
+      expect(orphan.reload.track_id).to be_nil
+      expect(restored_user.points.find_by!(timestamp: base_time + 50).track_id).to be_nil
+      expect(restored_user.tracks.find_by!(tracker_id: 'bike').points.pluck(:timestamp)).to eq([base_time + 40])
+    end
+
+    it 'links the restored points inside each restored track to that track' do
+      restore
+
+      restored_track = restored_user.tracks.sole
+      expect(restored_track.points.pluck(:timestamp)).to contain_exactly(
+        base_time, base_time + 60, base_time + 180, base_time + 240
+      )
+      expect(restored_user.points.find_by(timestamp: base_time + 3600).track_id).to be_nil
+    end
+
+    it 'queues map matching for restored tracks when it is enabled' do
+      allow(DawarichSettings).to receive_messages(map_matching_enabled?: true, atlas_url: 'http://atlas:4567')
+
+      expect { restore }.to have_enqueued_job(Tracks::MapMatchJob).once
+      expect(restored_user.tracks.sole).to be_map_matching_status_pending
+    end
+
+    it 'queues nothing while map matching is disabled' do
+      expect { restore }.not_to have_enqueued_job(Tracks::MapMatchJob)
+    end
+  end
 end

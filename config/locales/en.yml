@@ -3,24 +3,27 @@ en:
     settings:
       show:
         title: "Instance settings"
-        intro: "These settings apply to this whole instance. A setting supplied by an environment variable is shown read-only: remove the variable to edit it here."
+        intro: "Settings for all users. Locked fields are set on the server."
         save: "Save settings"
         saving: "Saving…"
+        automatic_provider: "Automatic (%{provider})"
+        inherited_from: "Using settings from %{section}"
         secret_set: "A value is stored"
         pinned_hint: "Pinned by %{variable}"
         clear_secret: "Clear the stored value"
         unreadable_secret: "A stored value cannot be decrypted with this instance's keys. Enter it again."
         sections_nav: "Instance settings sections"
+        maps: "Maps"
         nav_pinned: "Set by an environment variable"
         nav_attention: "Needs attention"
         geocoding:
           title: "Geocoding"
-          description: "Geocoding turns coordinates into city and country names on your points and stats, and powers place and location search."
+          description: "Adds place names to your points and lets you search for places."
           in_use: "In use"
           "off": "Off"
-          none: "No provider is configured, so new points are not geocoded. Add a Photon host or a provider API key below."
+          none: "Choose a service below to add place names."
           stored: "Saved on this page"
-          chain_hint: "Dawarich uses the first configured provider, in the order below. A provider set by an environment variable is used before any saved here."
+          chain_hint: "Uses the first configured service. Server settings take priority."
           test: "Test connection"
           testing: "Testing…"
           test_hint: "One lookup with the saved settings"
@@ -38,9 +41,22 @@ en:
           locationiq: "Hosted service. Needs an API key."
         points:
           title: "Points"
+        map_matching:
+          title: "Map matching"
+          description: "Show tracks along roads. Original GPS data stays unchanged."
+          example_alt: "A recorded path and the same path following roads"
+          original_label: "Original path"
+          matched_label: "Matched path"
+          example_caption: "Switch between the recorded path and the path along roads."
+          provider_privacy: "The selected service receives GPS coordinates, timestamps, accuracy and travel mode, including points inside privacy zones."
+          test: "Test connection"
+          testing: "Testing…"
+          test_hint: "ChibiGeo: a successful test uses one request."
         imports:
           title: "Imports"
         fields:
+          geocoding_use_map_matching: "Use map matching settings when no geocoder is configured"
+          geocoding_use_map_matching_hint: "Uses Atlas or ChibiGeo for address lookups and place searches. Set a Photon host or another geocoder to override it."
           photon_api_host: "Host"
           photon_api_key: "API key"
           photon_api_use_https: "Use HTTPS"
@@ -52,11 +68,21 @@ en:
           locationiq_api_key: "API key"
           reverse_geocoding_rps: "Requests per second"
           store_geodata: "Geocode new points immediately"
+          map_matching_provider: "Map matching provider"
+          map_matching_api_key: "ChibiGeo API key"
+          atlas_url: "Atlas URL"
+          valhalla_url: "Valhalla URL"
+          map_matching_enabled: "Enable map matching"
           host_hint: "Bare hostname with optional port, e.g. photon.example.com:2322"
           rps_hint: "Leave blank for no limit. Set this to whatever your server or plan allows."
           photon_api_language_hint: "Two-letter language code for place names, or default for names in the local language. Your Photon index must include this language. A change applies only to new lookups, and a city may then appear twice in statistics."
           api_key_keep_hint: "Leave blank to keep the saved key."
           store_geodata_hint: "Looks up city and country names when new points are added. Nightly lookups still run when a provider is configured, even with this option off."
+          map_matching_provider_hint: "Automatic reuses Atlas or ChibiGeo from Photon. Choose a provider to override it. Matching credentials can also supply geocoding unless you turn this off under Photon."
+          map_matching_api_key_hint: "Leave blank to keep the saved key."
+          atlas_url_hint: "Only for Atlas. Enter the full HTTP or HTTPS address."
+          valhalla_url_hint: "Only for Valhalla. Enter the full HTTP or HTTPS address."
+          map_matching_enabled_hint: "For all users. Existing tracks stay unchanged."
           import_max_file_size_mb: "Largest file read in one piece (MB)"
           kml_max_file_size_mb: "Largest KML file (MB)"
           import_max_file_size_mb_hint: "JSON, GeoJSON, TCX and similar files are read into memory whole and take about three times their size there. Raise this only if the import worker has the memory for it. Default: 512."
@@ -66,7 +92,14 @@ en:
         pinned: "Refused: pinned by %{variables}."
         host_invalid: "The host must be a bare hostname with an optional port or path, with no spaces."
         language_invalid: "The language must be a two-letter code such as en or nl, or default."
+        photon_key_needs_host: "Enter the Photon host before saving a separate API key."
         chibigeo_key_required: "ChibiGeo needs an API key. The free Hobby plan includes 2,500 lookups per day — get your key at chibigeo.com."
+        atlas_url_invalid: "Atlas URL must be a full HTTP or HTTPS URL without credentials, a query, or a fragment."
+        valhalla_url_invalid: "Valhalla URL must be a full HTTP or HTTPS URL without credentials, a query, or a fragment."
+        map_matching_provider_invalid: "Choose Atlas, ChibiGeo or Valhalla."
+        map_matching_api_key_required: "Set a ChibiGeo API key before enabling map matching."
+        atlas_url_required: "Set an Atlas URL before enabling map matching."
+        valhalla_url_required: "Set a Valhalla URL before enabling map matching."
       test_geocoding:
         not_configured: "No geocoding provider is configured. Save a provider first."
         success: "Your provider resolved the test coordinates to %{place}."
@@ -74,6 +107,19 @@ en:
         failure: "Test failed: %{error}"
         rate_limited: "The provider's rate limit is busy right now — try again in a moment."
         paused: "The provider refused lookups as over its limit. They stay paused for %{seconds} s more, so no test was sent."
+      backfill_map_matching:
+        title: "Match past tracks"
+        hint: "Send unprocessed tracks for one user to %{provider}. Each eligible section uses a request and may count toward your quota. Tracks above the remaining limit are skipped."
+        user: "User ID"
+        limit: "Request limit (1–1,000)"
+        start: "Start matching"
+        queued: "Queued a scan for up to %{limit} matching requests."
+        invalid: "Check the user, request limit and saved provider settings."
+      test_map_matching:
+        not_configured: "Save the Atlas or Valhalla URL, or a ChibiGeo API key first."
+        success: "Map matching service %{version} is ready."
+        routing_unavailable: "Map matching service %{version} responded, but its routing capability is not ready."
+        failure: "Map matching connection failed (%{error})."
   activerecord:
     errors:
       models:
@@ -1387,6 +1433,18 @@ en:
         track: 'Track #'
         dist: Dist
         avg: Avg
+        map_matching_pending: Improving route…
+        map_matching_matched: Matched to roads
+        map_matching_partial: Partially matched
+        map_matching_partial_hint: Some portions use the original recorded route.
+        geometry_mode: Route on map
+        geometry_original: Recorded
+        geometry_matched: Along roads
+        geometry_compare: Compare
+        geometry_original_hint: Your GPS recording.
+        geometry_matched_hint: Follows roads and paths.
+        geometry_loading: Loading route…
+        geometry_error: Could not show this route. Try again.
         show_points: Show points
         replay: Replay
         share: Share

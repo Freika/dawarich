@@ -1,4 +1,6 @@
 import { DateManager } from "controllers/maps/maplibre/date_manager"
+import { TrackGeometryMode } from "maps_maplibre/managers/track_geometry_mode"
+import { TrackPathControls } from "maps_maplibre/managers/track_path_controls"
 import { timeOverlapOpacityExpr } from "maps_maplibre/utils/time_overlap"
 
 const TIMELINE_EVENTS = {
@@ -209,9 +211,10 @@ export class TimelineMapBridge {
    * Zooms to the track and applies the selection highlight.
    */
   async handleEntryClick(event) {
-    const { trackId, startedAt } = event.detail
+    const { trackId, startedAt, frame } = event.detail
     if (!this.map) return
 
+    this._resetOtherTrack(trackId)
     const selectionVersion = this._selectionVersion + 1
     this._selectionVersion = selectionVersion
     let feature = this._findTrackFeature(trackId, startedAt)
@@ -228,6 +231,58 @@ export class TimelineMapBridge {
     if (selectionVersion !== this._selectionVersion) return
     if (!feature) return
 
+    this._fitTrack(feature)
+
+    // Apply track selection highlight
+    const tracksLayer = this.layerManager.getLayer("tracks")
+    if (tracksLayer?.setSelectedTrack) {
+      const preserveSegments =
+        tracksLayer.segmentsActive === true &&
+        String(tracksLayer.selectedFeature?.properties?.id) === String(trackId)
+      tracksLayer.setSelectedTrack(feature, { preserveSegments })
+
+      // Reopening an existing card keeps its chosen view as well as its label.
+      // Turbo and the track API load independently. Scope the state to this
+      // day's frame even when its controls have not arrived yet.
+      const available = feature.properties?.map_matching_available !== false
+      if (frame) frame.dataset.matchingAvailable = String(available)
+      const controls = (frame ?? this.controller.element)?.querySelector?.(
+        `#track-path-controls-${trackId}`,
+      )
+      const previousMode = controls?.dataset.currentMode
+      if (controls) {
+        controls.hidden = !available
+        if (controls.hidden) return
+        new TrackPathControls(controls).render(
+          "matched",
+          feature.properties?.color,
+        )
+        if (
+          previousMode &&
+          previousMode !== "matched" &&
+          !tracksLayer.speedColoring
+        ) {
+          await this.setTrackGeometryMode({
+            currentTarget: controls.querySelector(
+              `[data-mode="${previousMode}"]`,
+            ),
+          })
+        }
+      }
+    }
+  }
+
+  _resetOtherTrack(trackId) {
+    const selection = this.controller.eventHandlers?.trackSelection
+    if (
+      selection?.feature &&
+      String(selection.feature.properties?.id) !== String(trackId)
+    ) {
+      selection.reset()
+    }
+  }
+
+  _fitTrack(feature) {
     // Zoom to track bounding box
     const geometry = feature.geometry
     const coords =
@@ -253,15 +308,33 @@ export class TimelineMapBridge {
         { padding: 60, maxZoom: 15, duration: 800 },
       )
     }
+  }
 
-    // Apply track selection highlight
-    const tracksLayer = this.layerManager.getLayer("tracks")
-    if (tracksLayer?.setSelectedTrack) {
-      const preserveSegments =
-        tracksLayer.segmentsActive === true &&
-        String(tracksLayer.selectedFeature?.properties?.id) === String(trackId)
-      tracksLayer.setSelectedTrack(feature, { preserveSegments })
-    }
+  setTrackGeometryMode(event) {
+    const button = event?.currentTarget
+    const { trackId, mode } = button?.dataset ?? {}
+    const element = button?.closest("[data-track-path-controls]")
+    if (!trackId || !mode || !element) return
+
+    this.trackGeometryMode ??= new TrackGeometryMode({
+      api: this.api,
+      getTracksLayer: () => this.layerManager?.getLayer("tracks"),
+      getRange: () => this.layerManager?.pointTileRange ?? {},
+    })
+    return new TrackPathControls(element).switchTo(mode, async () => {
+      this._resetOtherTrack(trackId)
+      const selectionVersion = ++this._selectionVersion
+      const selected = this.layerManager?.getLayer("tracks")?.selectedFeature
+      const feature = await this.trackGeometryMode.apply(
+        trackId,
+        mode,
+        () => selectionVersion === this._selectionVersion,
+      )
+      if (feature && String(selected?.properties?.id) !== String(trackId)) {
+        this._fitTrack(feature)
+      }
+      return feature
+    })
   }
 
   /**

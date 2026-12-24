@@ -599,7 +599,7 @@ GEM
       rubocop-ast (>= 1.44.0, < 2.0)
     ruby-next-core (1.2.1)
     ruby-progressbar (1.13.0)
-    rubyzip (3.7.1)
+    rubyzip (3.9.0)
     sanitize (7.0.4)
       crass (~> 1.0.9)
       nokogiri (>= 1.19.7)
@@ -818,7 +818,7 @@ DEPENDENCIES
   rswag-specs
   rswag-ui
   rubocop-rails (>= 2.33.4)
-  rubyzip (~> 3.7)
+  rubyzip (~> 3.9)
   selenium-webdriver
   sentry-rails (>= 5.27.0)
   sentry-ruby

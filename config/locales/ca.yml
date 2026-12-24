@@ -6,11 +6,14 @@ ca:
         intro: "Aquesta configuració s'aplica a tota la instància. Un paràmetre definit per una variable d'entorn es mostra només de lectura: elimina la variable per editar-lo aquí."
         save: "Desa la configuració"
         saving: "S'està desant…"
+        automatic_provider: "Automàtic (%{provider})"
+        inherited_from: "Es fa servir la configuració de %{section}"
         secret_set: "Hi ha un valor desat"
         pinned_hint: "Fixat per %{variable}"
         clear_secret: "Esborra el valor desat"
         unreadable_secret: "Un valor desat no es pot desxifrar amb les claus d'aquesta instància. Torna a introduir-lo."
         sections_nav: "Seccions de la configuració de la instància"
+        maps: "Mapes"
         nav_pinned: "Definit per una variable d'entorn"
         nav_attention: "Requereix atenció"
         geocoding:
@@ -38,9 +41,22 @@ ca:
           locationiq: "Servei allotjat. Necessita una clau d'API."
         points:
           title: "Punts"
+        map_matching:
+          title: "Ajust de rutes"
+          description: "Alinea els trajectes enregistrats amb soroll a carreteres i camins propers. Només canvia com es dibuixen els trajectes compatibles; els punts enregistrats i el traçat original no es modifiquen."
+          example_alt: "Un traçat original imprecís al costat del mateix traçat ajustat als carrers"
+          original_label: "Traçat original"
+          matched_label: "Traçat ajustat"
+          example_caption: "L'original conserva la forma enregistrada. L'ajustat segueix la xarxa propera i sempre pot tornar a l'original."
+          provider_privacy: "El servei triat rep les coordenades GPS, les marques de temps, la precisió i el mode de transport, també per als punts dins de les zones de privadesa."
+          test_hint: "Una prova correcta a ChibiGeo consumeix una sol·licitud."
+          test: "Prova la connexió"
+          testing: "S'està provant…"
         imports:
           title: "Importacions"
         fields:
+          geocoding_use_map_matching: "Utilitza la configuració de rutes si no hi ha geocodificador"
+          geocoding_use_map_matching_hint: "Utilitza Atlas o ChibiGeo per cercar adreces i llocs. Un servidor Photon propi o un altre geocodificador té prioritat."
           photon_api_host: "Amfitrió"
           photon_api_key: "Clau d'API"
           photon_api_use_https: "Utilitza HTTPS"
@@ -52,11 +68,21 @@ ca:
           locationiq_api_key: "Clau d'API"
           reverse_geocoding_rps: "Peticions per segon"
           store_geodata: "Geocodifica els punts nous immediatament"
+          map_matching_provider: "Proveïdor d’ajust de rutes"
+          map_matching_api_key: "Clau API de ChibiGeo"
+          atlas_url: "URL d'Atlas"
+          valhalla_url: "URL de Valhalla"
+          map_matching_enabled: "Activa l'ajust de rutes"
           host_hint: "Nom d'amfitrió simple amb port opcional, p. ex. photon.example.com:2322"
           rps_hint: "Deixa-ho en blanc per no posar-hi límit. Ajusta-ho al que permeti el teu servidor o el teu pla."
           photon_api_language_hint: "Codi d'idioma de dues lletres per als noms de llocs, o default per als noms en l'idioma local. El teu índex de Photon ha d'incloure aquest idioma. El canvi només afecta les cerques noves, i una mateixa ciutat pot aparèixer dues vegades a les estadístiques."
           api_key_keep_hint: "Deixa-ho en blanc per mantenir la clau desada."
           store_geodata_hint: "Cerca la ciutat i el país quan s’afegeixen punts nous. Les cerques nocturnes continuen si hi ha un proveïdor configurat, encara que aquesta opció estigui desactivada."
+          map_matching_provider_hint: "El mode automàtic utilitza Atlas o ChibiGeo de Photon. Pots triar un altre proveïdor i desactivar l’ús compartit per a la geocodificació a Photon."
+          map_matching_api_key_hint: "Deixa el camp buit per conservar la clau desada."
+          atlas_url_hint: "URL base HTTP o HTTPS completa del teu servei privat Dawarich Atlas."
+          valhalla_url_hint: "URL base HTTP o HTTPS completa del teu servei privat Valhalla."
+          map_matching_enabled_hint: "S'aplica a tota la instància. Els trajectes existents no es processen automàticament."
           import_max_file_size_mb: "Fitxer més gran que es llegeix sencer (MB)"
           kml_max_file_size_mb: "Fitxer KML més gran (MB)"
           import_max_file_size_mb_hint: "Els fitxers JSON, GeoJSON, TCX i similars es llegeixen sencers a la memòria i hi ocupen unes tres vegades la seva mida. Augmenta-ho només si el procés d’importació té prou memòria. Per defecte: 512."
@@ -66,7 +92,14 @@ ca:
         pinned: "Rebutjat: fixat per %{variables}."
         host_invalid: "L'amfitrió ha de ser un nom simple, amb un port o un camí opcionals i sense espais."
         language_invalid: "L'idioma ha de ser un codi de dues lletres, com ara en o nl, o bé default."
+        photon_key_needs_host: "Indica el servidor Photon abans de desar una clau d’API independent."
         chibigeo_key_required: "ChibiGeo necessita una clau d'API. El pla gratuït Hobby inclou 2.500 cerques al dia; obtén la teva clau a chibigeo.com."
+        atlas_url_invalid: "La URL d'Atlas ha de ser una URL HTTP o HTTPS completa, sense credencials, consulta ni fragment."
+        valhalla_url_invalid: "La URL de Valhalla ha de ser una URL HTTP o HTTPS completa, sense credencials, consulta ni fragment."
+        map_matching_provider_invalid: "Tria Atlas, ChibiGeo o Valhalla."
+        map_matching_api_key_required: "Configura primer una clau API de ChibiGeo."
+        atlas_url_required: "Defineix una URL d'Atlas abans d'activar l'ajust de rutes."
+        valhalla_url_required: "Defineix una URL de Valhalla abans d'activar l'ajust de rutes."
       test_geocoding:
         not_configured: "No hi ha cap proveïdor de geocodificació configurat. Desa primer un proveïdor."
         success: "Fet! El teu proveïdor ha convertit les coordenades de prova en: %{place}."
@@ -74,6 +107,19 @@ ca:
         failure: "La prova ha fallat: %{error}"
         rate_limited: "El límit de peticions del proveïdor està ocupat ara mateix; torna-ho a provar d'aquí a un moment."
         paused: "El proveïdor ha rebutjat les consultes per superar el seu límit. Continuaran aturades %{seconds} s més, així que no s'ha enviat cap prova."
+      backfill_map_matching:
+        title: "Ajusta recorreguts anteriors"
+        hint: "Envia els recorreguts pendents d’un usuari a %{provider}. Cada tram apte requereix una petició i pot consumir quota. S’ometen els recorreguts que superen el límit restant."
+        user: "ID d’usuari"
+        limit: "Límit de peticions (1–1000)"
+        start: "Inicia l’ajust"
+        queued: "Processament a la cua amb un màxim de %{limit} peticions."
+        invalid: "Revisa l’usuari, el límit i la configuració desada del proveïdor."
+      test_map_matching:
+        not_configured: "Desa l’URL d’Atlas o Valhalla, o la clau API de ChibiGeo."
+        success: "El servei %{version} està preparat per a l'ajust de rutes."
+        routing_unavailable: "El servei %{version} ha respost, però la seva capacitat d'encaminament encara no està preparada."
+        failure: "Ha fallat la connexió (%{error})."
   activerecord:
     errors:
       models:
@@ -1387,6 +1433,18 @@ ca:
         track: 'Trajecte núm.'
         dist: Dist
         avg: Mitj
+        map_matching_pending: S'està millorant la ruta…
+        map_matching_matched: Ajustat a les carreteres
+        map_matching_partial: Ajustat parcialment
+        map_matching_partial_hint: Alguns trams utilitzen la ruta enregistrada original.
+        geometry_mode: Geometria de la ruta
+        geometry_original: Original
+        geometry_matched: Ajustada
+        geometry_compare: Compara
+        geometry_original_hint: "El teu enregistrament GPS."
+        geometry_matched_hint: "Segueix carreteres i camins."
+        geometry_loading: "S’està carregant la ruta…"
+        geometry_error: "No s’ha pogut mostrar la ruta. Torna-ho a provar."
         show_points: Mostra els punts
         replay: Reproducció
         share: Comparteix

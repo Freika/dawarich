@@ -37,7 +37,7 @@ RSpec.describe 'User archive actual extraction size' do
     path = archive(4096, declared_size: 1)
     Zip::File.open(path) { |zip| expect(zip.entries.sole.size).to eq(1) }
 
-    expect { extractor(path).send(:extract_archive) }.to raise_error(/exceeds maximum allowed size/)
+    expect { extractor(path).send(:extract_archive) }.to raise_error(Zip::EntrySizeError)
     expect(File.size(@directory.join('extracted/payload.txt'))).to be <= 1024
   end
 
@@ -52,7 +52,7 @@ RSpec.describe 'User archive actual extraction size' do
   it 'cleans up the restore directory after detecting a forged size' do
     service = Users::ImportData.new(user, archive(4096, declared_size: 1))
 
-    expect { service.import }.to raise_error(/exceeds maximum allowed size/)
+    expect { service.import }.to raise_error(Zip::EntrySizeError)
     expect(service.instance_variable_get(:@import_directory)).not_to exist
     expect(user.notifications.where(kind: :error)).to exist
   end

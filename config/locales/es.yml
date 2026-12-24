@@ -6,11 +6,14 @@ es:
         intro: "Estos ajustes se aplican a toda la instancia. Un ajuste definido por una variable de entorno se muestra en modo de solo lectura: elimina la variable para editarlo aquí."
         save: "Guardar ajustes"
         saving: "Guardando…"
+        automatic_provider: "Automático (%{provider})"
+        inherited_from: "Se usa la configuración de %{section}"
         secret_set: "Hay un valor guardado"
         pinned_hint: "Fijado por %{variable}"
         clear_secret: "Borrar el valor guardado"
         unreadable_secret: "Un valor guardado no se puede descifrar con las claves de esta instancia. Vuelve a introducirlo."
         sections_nav: "Secciones de los ajustes de la instancia"
+        maps: "Mapas"
         nav_pinned: "Definido por una variable de entorno"
         nav_attention: "Requiere atención"
         geocoding:
@@ -38,9 +41,22 @@ es:
           locationiq: "Servicio alojado. Necesita una clave de API."
         points:
           title: "Puntos"
+        map_matching:
+          title: "Ajuste de rutas"
+          description: "Alinea los trayectos registrados con ruido a carreteras y caminos cercanos. Solo cambia cómo se dibujan los trayectos compatibles; los puntos registrados y la ruta original permanecen intactos."
+          example_alt: "Una ruta original imprecisa junto a la misma ruta ajustada a las calles"
+          original_label: "Ruta original"
+          matched_label: "Ruta ajustada"
+          example_caption: "La original conserva la forma registrada. La ajustada sigue la red transitable cercana y siempre puede volver a la original."
+          provider_privacy: "El servicio elegido recibe las coordenadas GPS, las marcas de tiempo, la precisión y el modo de transporte, incluso para los puntos dentro de las zonas de privacidad."
+          test_hint: "Una prueba correcta en ChibiGeo consume una solicitud."
+          test: "Probar conexión"
+          testing: "Probando…"
         imports:
           title: "Importaciones"
         fields:
+          geocoding_use_map_matching: "Usar los ajustes de rutas si no hay geocodificador"
+          geocoding_use_map_matching_hint: "Usa Atlas o ChibiGeo para buscar direcciones y lugares. Un servidor Photon propio u otro geocodificador tiene prioridad."
           photon_api_host: "Host"
           photon_api_key: "Clave de API"
           photon_api_use_https: "Usar HTTPS"
@@ -52,11 +68,21 @@ es:
           locationiq_api_key: "Clave de API"
           reverse_geocoding_rps: "Peticiones por segundo"
           store_geodata: "Geocodificar puntos nuevos de inmediato"
+          map_matching_provider: "Proveedor de ajuste de rutas"
+          map_matching_api_key: "Clave API de ChibiGeo"
+          atlas_url: "URL de Atlas"
+          valhalla_url: "URL de Valhalla"
+          map_matching_enabled: "Activar el ajuste de rutas"
           host_hint: "Nombre de host con puerto opcional, p. ej. photon.example.com:2322"
           rps_hint: "Déjalo vacío para no limitar. Indica lo que permita tu servidor o tu plan."
           photon_api_language_hint: "Código de idioma de dos letras para los nombres de lugares, o default para los nombres en el idioma local. Tu índice de Photon debe incluir ese idioma. El cambio solo afecta a las búsquedas nuevas, y una misma ciudad puede aparecer dos veces en las estadísticas."
           api_key_keep_hint: "Déjalo vacío para conservar la clave guardada."
           store_geodata_hint: "Busca la ciudad y el país al añadir puntos nuevos. Las consultas nocturnas continúan si hay un proveedor configurado, aunque esta opción esté desactivada."
+          map_matching_provider_hint: "El modo automático usa Atlas o ChibiGeo de Photon. Puedes elegir otro proveedor y desactivar el uso compartido para la geocodificación en Photon."
+          map_matching_api_key_hint: "Déjalo en blanco para conservar la clave guardada."
+          atlas_url_hint: "URL base HTTP o HTTPS completa de tu servicio privado Dawarich Atlas."
+          valhalla_url_hint: "URL base HTTP o HTTPS completa de tu servicio privado Valhalla."
+          map_matching_enabled_hint: "Se aplica a toda la instancia. Los trayectos existentes no se procesan automáticamente."
           import_max_file_size_mb: "Archivo más grande que se lee de una vez (MB)"
           kml_max_file_size_mb: "Archivo KML más grande (MB)"
           import_max_file_size_mb_hint: "Los archivos JSON, GeoJSON, TCX y similares se leen enteros en memoria y ocupan allí unas tres veces su tamaño. Auméntalo solo si el proceso de importación tiene memoria suficiente. Por defecto: 512."
@@ -66,7 +92,14 @@ es:
         pinned: "Rechazado: fijado por %{variables}."
         host_invalid: "El host debe ser un nombre de host sin más, con un puerto o una ruta opcionales y sin espacios."
         language_invalid: "El idioma debe ser un código de dos letras, como en o nl, o default."
+        photon_key_needs_host: "Indica el servidor Photon antes de guardar una clave de API independiente."
         chibigeo_key_required: "ChibiGeo necesita una clave de API. El plan gratuito Hobby incluye 2.500 consultas al día; obtén tu clave en chibigeo.com."
+        atlas_url_invalid: "La URL de Atlas debe ser una URL HTTP o HTTPS completa, sin credenciales, consulta ni fragmento."
+        valhalla_url_invalid: "La URL de Valhalla debe ser una URL HTTP o HTTPS completa, sin credenciales, consulta ni fragmento."
+        map_matching_provider_invalid: "Elige Atlas, ChibiGeo o Valhalla."
+        map_matching_api_key_required: "Configura primero una clave API de ChibiGeo."
+        atlas_url_required: "Configura una URL de Atlas antes de activar el ajuste de rutas."
+        valhalla_url_required: "Configura una URL de Valhalla antes de activar el ajuste de rutas."
       test_geocoding:
         not_configured: "No hay ningún proveedor de geocodificación configurado. Guarda primero un proveedor."
         success: "Tu proveedor resolvió las coordenadas de prueba como: %{place}."
@@ -74,6 +107,19 @@ es:
         failure: "La prueba falló: %{error}"
         rate_limited: "El límite de peticiones del proveedor está ocupado ahora mismo. Vuelve a intentarlo en un momento."
         paused: "El proveedor ha rechazado las consultas por superar su límite. Seguirán en pausa %{seconds} s más, así que no se ha enviado ninguna prueba."
+      backfill_map_matching:
+        title: "Ajustar recorridos anteriores"
+        hint: "Enviar recorridos sin procesar de un usuario a %{provider}. Cada tramo apto usa una solicitud y puede consumir cuota. Se omiten los recorridos que superen el límite restante."
+        user: "ID de usuario"
+        limit: "Límite de solicitudes (1–1000)"
+        start: "Iniciar ajuste"
+        queued: "Procesamiento en cola con un máximo de %{limit} solicitudes."
+        invalid: "Revisa el usuario, el límite y la configuración guardada del proveedor."
+      test_map_matching:
+        not_configured: "Guarda la URL de Atlas o Valhalla, o la clave API de ChibiGeo."
+        success: "El servicio %{version} está listo para el ajuste de rutas."
+        routing_unavailable: "El servicio %{version} respondió, pero su capacidad de enrutamiento todavía no está lista."
+        failure: "Error de conexión (%{error})."
   route_videos:
     route_video:
       download: "Descargar MP4"
@@ -1437,6 +1483,18 @@ es:
         track: 'Trayecto n.º '
         dist: Dist
         avg: Promedio
+        map_matching_pending: Mejorando la ruta…
+        map_matching_matched: Ajustado a las carreteras
+        map_matching_partial: Ajustado parcialmente
+        map_matching_partial_hint: Algunos tramos usan la ruta registrada original.
+        geometry_mode: Geometría de la ruta
+        geometry_original: Original
+        geometry_matched: Ajustada
+        geometry_compare: Comparar
+        geometry_original_hint: "Tu grabación GPS."
+        geometry_matched_hint: "Sigue carreteras y senderos."
+        geometry_loading: "Cargando ruta…"
+        geometry_error: "No se pudo mostrar la ruta. Inténtalo de nuevo."
         show_points: Mostrar puntos
         replay: Reproducir
         share: Compartir

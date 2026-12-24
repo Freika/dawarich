@@ -30,6 +30,7 @@ class Tracks::Recalculator
     track.save_recalculated_snapshot!
 
     TrackSegments::GeometryRecalculator.call(track, points)
+    Tracks::MapMatching::Enqueuer.call(track)
     track
   end
 
