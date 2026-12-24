@@ -10,6 +10,8 @@ class Api::V1::Tiles::TracksController < ApiController
   private
 
   def tile_schema_version
+    return [TILE_SCHEMA_VERSION, :polar, map_read_masker.fingerprint] if polar?
+
     [TILE_SCHEMA_VERSION, speed_coloring?, map_read_masker.fingerprint]
   end
 
@@ -24,7 +26,7 @@ class Api::V1::Tiles::TracksController < ApiController
       z: params[:z],
       x: params[:x],
       y: params[:y],
-      privacy_zone_masker: tile_privacy_masker
+      privacy_zone_masker: polar? ? map_read_masker : tile_privacy_masker
     }
     if cacheable_range? || params[:import_id].present?
       options[:clip_points_scope] = current_api_user.scoped_points.without_raw_data.not_anomaly
@@ -34,9 +36,14 @@ class Api::V1::Tiles::TracksController < ApiController
       end
       options[:clip_import_id] = params[:import_id].presence
     end
+    return Tracks::PolarTileQuery.new(**options) if polar?
     return Tracks::VectorTileQuery.new(**options) unless speed_coloring?
 
     Tracks::SpeedVectorTileQuery.new(points_scope: options[:clip_points_scope] || speed_points_scope, **options)
+  end
+
+  def polar?
+    params[:polar] == 'true'
   end
 
   def speed_coloring?

@@ -119,6 +119,11 @@ async function initializeWithCustomStyle({ emitOnConstruct } = {}) {
   return state
 }
 
+test("keeps the polar world tile intact above its native zoom", async () => {
+  const { map } = await initializeWithCustomStyle()
+  assert.equal(map.options.zoomLevelsToOverscale, 22)
+})
+
 async function tileTransformRequest() {
   const state = { map: null }
   globalThis.__mapInitializerMaplibre = {
