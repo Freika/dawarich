@@ -12,6 +12,8 @@ module Insights
       :countries_change,
       :cities_change,
       :days_change,
+      :cities_difference,
+      :days_difference,
       keyword_init: true
     )
 
@@ -33,7 +35,9 @@ module Insights
         distance_change: calculate_change(current_totals.total_distance, prev_totals.total_distance),
         countries_change: current_totals.countries_count - prev_totals.countries_count,
         cities_change: calculate_change(current_totals.cities_count, prev_totals.cities_count),
-        days_change: calculate_change(current_totals.days_traveling, prev_totals.days_traveling)
+        days_change: calculate_change(current_totals.days_traveling, prev_totals.days_traveling),
+        cities_difference: current_totals.cities_count - prev_totals.cities_count,
+        days_difference: current_totals.days_traveling - prev_totals.days_traveling
       )
     end
 

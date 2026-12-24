@@ -106,6 +106,13 @@ RSpec.describe Insights::YearComparisonCalculator do
         # Change: ((50 - 5) / 5) * 100 = 900%
         expect(result.days_change).to eq(900)
       end
+
+      it 'calculates cities and days differences as counts' do
+        result = calculator.call
+
+        expect(result.cities_difference).to eq(13)
+        expect(result.days_difference).to eq(45)
+      end
     end
 
     context 'when previous year has no stats' do

@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Updated rubyzip to 3.9.0 to enforce entry size limits when reading ZIP archives ([GHSA-fmhr-2h97-2qjq](https://github.com/rubyzip/rubyzip/security/advisories/GHSA-fmhr-2h97-2qjq)).
 - Instance settings now warns before a change would leave Photon or enabled map matching without a required connection. Track lists now return both privacy-masked paths when requested with `geometry=compare` (#3680).
 - You can save other instance settings even when map matching is missing a server URL or API key. Queued tracks keep their selected destination, and interrupted uploads no longer leave tracks pending.
+- The change in cities and travel days on the Insights screen of the mobile app is now the difference to the year before, not a percentage: 17 cities after 3 shows 14 instead of 467. In the API, `citiesChange` and `daysChange` from `/api/v1/insights/details` are now differences, like `countriesChange`. The web page is unchanged (#3941).
 
 ## [1.26.1] - 2026-12-21, Berlin
 

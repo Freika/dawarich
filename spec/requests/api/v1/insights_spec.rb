@@ -104,6 +104,18 @@ RSpec.describe 'Api::V1::Insights', type: :request do
       expect(json['travelPatterns']['topVisitedLocations']).to be_an(Array)
     end
 
+    it 'returns city and day changes as differences from the previous year' do
+      cities = ->(*names) { [{ 'country' => 'Germany', 'cities' => names.map { |name| { 'city' => name } } }] }
+      full_year_stats.first.update!(toponyms: cities.call('Berlin', 'Hamburg', 'Munich', 'Cologne', 'Bremen'))
+      partial_year_stats.first.update!(toponyms: cities.call('Berlin', 'Hamburg'))
+
+      get details_api_v1_insights_url, headers: headers
+
+      comparison = JSON.parse(response.body)['comparison']
+      expect(comparison['citiesChange']).to eq(3)
+      expect(comparison['daysChange']).to eq(24)
+    end
+
     it 'groups unnamed confirmed visits under their displayed Place name' do
       place = create(:place, user: user, name: 'Coffee Shop')
       create(:visit, user: user, place: place, name: nil, location_label: 'Old address', status: :confirmed,
