@@ -82,6 +82,8 @@ class Visits::Suggest
         operator_only: true
       ).call
     end
+  rescue Redis::BaseConnectionError, RedisClient::Error, ConnectionPool::TimeoutError => e
+    Rails.logger.warn("[Visits::Suggest] Notification broadcast failed for user_id=#{user.id}: #{e.class}")
   end
 
   def claim_error_window?

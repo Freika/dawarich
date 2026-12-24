@@ -40,12 +40,18 @@ class VisitSuggestingJob < ApplicationJob
     suggestion = Visits::Suggest.new(user, start_at:, end_at:)
     suggestion.call
   rescue ActiveRecord::Deadlocked => e
-    delay = DEADLOCK_DELAYS[attempt]
-    return suggestion.report_failure(e) unless delay
+    return suggestion.report_failure(e) unless DEADLOCK_DELAYS[attempt]
 
-    self.class.set(wait: delay).perform_later(
-      user_id: user.id, start_at:, end_at:, release_debounce: false, deadlock_attempt: attempt + 1
+    enqueue_day_retry(suggestion, start_at, end_at, attempt)
+  end
+
+  def enqueue_day_retry(suggestion, start_at, end_at, attempt)
+    job = self.class.set(wait: DEADLOCK_DELAYS.fetch(attempt)).perform_later(
+      user_id: suggestion.user.id, start_at:, end_at:, release_debounce: false, deadlock_attempt: attempt + 1
     )
+    raise ActiveJob::EnqueueError, 'Could not enqueue visit detection retry' unless job
+  rescue StandardError => e
+    suggestion.report_failure(e)
   end
 
   # retry: false means a transient Redis blip here would otherwise drop the whole run.

@@ -86,6 +86,28 @@ RSpec.describe 'Visit suggestions recover from a transient deadlock' do
     expect(user.notifications.where(kind: :error)).to be_empty
   end
 
+  [ActiveJob::EnqueueError, RedisClient::CannotConnectError].each do |error|
+    it "reports the missed day and continues when the queue raises #{error}" do
+      record_two_stays
+      allow(VisitSuggestingJob.queue_adapter).to receive(:enqueue_at).and_raise(error, 'queue unavailable')
+      if error == RedisClient::CannotConnectError
+        allow_any_instance_of(Notification).to receive(:broadcast_notification).and_raise(Redis::CannotConnectError)
+      end
+      allow(Visit).to receive(:create!).and_wrap_original do |create_visit, **attributes|
+        visit = create_visit.call(**attributes)
+        raise ActiveRecord::Deadlocked if visit.started_at == arrivals.first
+
+        visit
+      end
+
+      VisitSuggestingJob.perform_now(user_id: user.id, start_at: first_day, end_at: first_day + 2.days)
+
+      expect(user.visits.suggested.pluck(:started_at)).to eq([arrivals.last])
+      expect(user.notifications.where(kind: :error).count).to eq(1)
+      expect(enqueued_jobs.pluck(:job)).not_to include(VisitSuggestingJob)
+    end
+  end
+
   it 'reports persistent deadlocks once after the delayed retries run out' do
     allow(Geocoder).to receive(:search).and_return([])
     [0, 120, 240].each do |offset|
