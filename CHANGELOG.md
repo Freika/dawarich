@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.27.0] - Unreleased
+
+### Added
+
+- Secrets can be read from files, such as Docker secrets. Add `_FILE` to the name of a supported variable and set it to the path, for example `DATABASE_PASSWORD_FILE=/run/secrets/database_password`. The container stops with an error if both the variable and its `_FILE` version are set, or if the file is missing, unreadable or empty. `docker-compose.yml` sets defaults for some of these variables, so remove the ones you replace. See [Secrets from files](https://dawarich.app/docs/self-hosting/environment-variables/#secrets-from-files) for an example and the list of supported variables (#2245).
+
 ## [1.26.1] - 2026-12-21, Berlin
 
 ### ⚠️ Upgrade notes

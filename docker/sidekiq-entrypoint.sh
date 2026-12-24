@@ -9,6 +9,7 @@ echo "⚠️ Starting Sidekiq in $RAILS_ENV environment ⚠️"
 
 . "$(dirname "$0")/entrypoint-env-guard.sh"
 sanitize_integer_env BACKGROUND_PROCESSING_CONCURRENCY 3
+load_secrets_from_files
 
 # Optional privilege drop. When PUID/PGID are set and the container starts as
 # root, fix ownership of the mounted writable paths, then re-exec as that user.
