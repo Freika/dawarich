@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 - Dawarich Cloud: the link in the account deletion email opens a confirmation page, and the account is deleted only after you press the button there. Before, opening the link was enough, so a mail scanner that follows links could delete the account.
 
+### Fixed
+
+- The trip map keeps pauses inside a recorded track even when another device or imported photos are present. It still breaks the line where device selection removed points. (#4026)
+
 ## [1.26.1] - 2026-12-21, Berlin
 
 ### ⚠️ Upgrade notes
