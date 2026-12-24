@@ -50,7 +50,6 @@ services:
     container_name: dawarich_db
     volumes:
       - dawarich_db_data:/var/lib/postgresql/data
-      - dawarich_shared:/var/shared
     networks:
       - dawarich
     restart: always
