@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- On self-hosted instances, the Wrapped sticker now links to your public annual digest. The sharing panel shows when the link is active and lets you revoke or replace it. (#4169)
+
 ## [1.26.1] - 2026-12-21, Berlin
 
 ### ⚠️ Upgrade notes

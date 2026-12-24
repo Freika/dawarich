@@ -5,11 +5,9 @@
     </h2>
 
     <%= render 'users/wrapped/save_error' %>
-    <% if DawarichSettings.self_hosted? && digest.public_accessible? %>
-      <div class="alert alert-warning" data-testid="wrapped-active-digest">
-        <span><%= t('wrapped.panel.active_digest') %>
-          <%= link_to t('users.digests.show.sharing_settings'), users_digest_path(year: digest.year), class: 'link' %>
-        </span>
+    <% if DawarichSettings.self_hosted? %>
+      <div id="wrapped-sharing-notice" class="contents" role="status">
+        <%= render 'users/wrapped/sharing_notice', digest: digest %>
       </div>
     <% end %>
 

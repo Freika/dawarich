@@ -787,6 +787,26 @@ RSpec.describe 'Shared::Digests', type: :request do
             expect(panel.at('input[name="visibility[map]"]')).to be_present
           end
 
+          it 'refreshes the public access warning when the owner enables and revokes a link' do
+            allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+            target = 'turbo-stream[action="update"][target="wrapped-sharing-notice"] template'
+
+            patch sharing_users_digest_path(year: 2025),
+                  params: { source: 'wrapped', enabled: '1' }, as: :turbo_stream
+
+            notice = Nokogiri::HTML.fragment(response.body).at_css(target)
+            expect(notice).to be_present
+            expect(notice.text).to include(I18n.t('wrapped.panel.active_digest'))
+            expect(notice.at_css('a')['href']).to eq(users_digest_path(year: 2025))
+
+            patch sharing_users_digest_path(year: 2025),
+                  params: { source: 'wrapped', enabled: '0' }, as: :turbo_stream
+
+            notice = Nokogiri::HTML.fragment(response.body).at_css(target)
+            expect(notice).to be_present
+            expect(notice.inner_html.strip).to be_empty
+          end
+
           it 'enables and disables the instance link through self-hosted Wrapped saves' do
             allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
 

@@ -54,7 +54,7 @@ fr:
       active_digest: "Votre bilan annuel a un lien public. Toute personne ayant ce lien verra vos modifications."
       unconfirmed: "La modification n’a pas pu être confirmée. Le lien est peut-être encore public. Rechargez la page pour vérifier le partage."
       reload: "Recharger"
-      enabled_hint: "Toute personne disposant du lien peut voir la version publique de votre année."
+      enabled_hint: "Cette option crée un lien public vers votre bilan annuel. Toute personne disposant du lien peut consulter le bilan jusqu’à ce que vous révoquiez le lien."
       visibility_heading: "Afficher sur la carte et la page publiques"
       passport_heading: "Uniquement dans le passeport de voyage public"
       visibility:

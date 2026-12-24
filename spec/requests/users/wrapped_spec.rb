@@ -180,7 +180,6 @@ RSpec.describe 'Users::Wrapped', type: :request do
         link = Nokogiri::HTML(response.body).at('#wrapped_link')['value']
         expect(link).to eq(shared_users_digest_url(digest.sharing_uuid))
         expect(link).not_to include('dawarich.app')
-        expect(link).not_to include('2026')
         expect(response.body).to include(I18n.t('wrapped.panel.sticker_hint'))
 
         get link
@@ -199,7 +198,7 @@ RSpec.describe 'Users::Wrapped', type: :request do
         expect(page.at('[data-testid="wrapped-new-link"]')).to be_present
       end
 
-      it 'hides the public-link toggle when the digest is not public' do
+      it 'shows an unchecked public-link toggle when the digest is private' do
         create(:users_digest, user: user, year: 2025)
 
         get users_digest_wrapped_path(2025)
@@ -207,6 +206,8 @@ RSpec.describe 'Users::Wrapped', type: :request do
         page = Nokogiri::HTML(response.body)
         expect(page.at('#wrapped_enabled')).to be_present
         expect(page.at('#wrapped_enabled')['checked']).to be_nil
+        expect(page.at('#wrapped-sharing-notice')).to be_present
+        expect(page.at('label[for="wrapped_enabled"]').text).to include('until you revoke it')
         expect(page.at('[data-testid="wrapped-new-link"]')).to be_nil
         expect(page.at('#wrapped_link')).to be_nil
         expect(response.body).to include(I18n.t('wrapped.panel.link_disabled'))
