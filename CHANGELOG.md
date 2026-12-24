@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 
 - Visit detection retries a day affected by a persistent database deadlock without rerunning the rest of the import. (#4161)
+- Continuous walks in a small area stay in one track when the recorder omits speed but the positions show a steady walking pace. (#4003)
 
 ## [1.26.1] - 2026-12-21, Berlin
 
