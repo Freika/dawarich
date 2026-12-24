@@ -280,6 +280,17 @@ test("polar track tiles follow the globe viewport, filters and account window", 
   map.getBounds = () => ({ getNorth: () => north, getSouth: () => south })
   map.emit("moveend")
   assert.equal(configs.size, 0)
+  const opacity = ["case", ["==", ["get", "id"], 7], 1, 0.2]
+  map.getPaintProperty = (id, property) => {
+    assert.equal(id, layer.id)
+    assert.equal(property, "line-opacity")
+    return opacity
+  }
+  const addLayer = map.addLayer.bind(map)
+  map.addLayer = (config, before) => {
+    assert.deepEqual(config.paint["line-opacity"], opacity)
+    addLayer(config, before)
+  }
   north = 90
   map.emit("moveend")
   const source = configs.get(polar)

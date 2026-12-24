@@ -73,9 +73,12 @@ export class TracksMvtLayer extends VectorTileLayer {
       })
     }
     const filter = this.map.getFilter?.(this.id)
+    const config = this.getLayerConfigs()[0]
+    config.paint["line-opacity"] =
+      this.map.getPaintProperty?.(this.id, "line-opacity") ?? 1
     this.map.addLayer(
       {
-        ...this.getLayerConfigs()[0],
+        ...config,
         id: this.polarId,
         source: this.polarId,
         ...(filter && { filter }),

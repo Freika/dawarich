@@ -10,7 +10,7 @@ class Api::V1::Tiles::TracksController < ApiController
   private
 
   def tile_schema_version
-    return [TILE_SCHEMA_VERSION, :polar, map_read_masker.fingerprint] if polar?
+    return [TILE_SCHEMA_VERSION, :polar_v2, map_read_masker.fingerprint] if polar?
 
     [TILE_SCHEMA_VERSION, speed_coloring?, map_read_masker.fingerprint]
   end

@@ -27,12 +27,23 @@ class Tracks::PolarTileQuery < Tracks::VectorTileQuery
       "ST_MakeEnvelope(-180, -90, 180, -#{MERCATOR_LATITUDE}, 4326))"
   end
 
+  def visible_segments(path)
+    return path unless @privacy_zone_masker.any?
+
+    <<~SQL.squish
+      (SELECT ST_LineMerge(ST_Collect(segment.geom))
+       FROM ST_DumpSegments(#{path}) AS segment
+       WHERE NOT #{@privacy_zone_masker.within_sql('segment.geom::geography')})
+    SQL
+  end
+
   def mvt_geom_expression(geometry = 'tracks.original_path')
     path = GreatCircleSql.split_antimeridian(GreatCircleSql.densified(geometry))
+    caps = "ST_Intersection(#{path}, #{polar_caps})"
     <<~SQL.squish
       ST_AsMVTGeom(
         ST_ClipByBox2D(
-          ST_Transform(ST_Intersection(#{privacy_clip(path)}, #{polar_caps}), 3857),
+          ST_Transform(#{visible_segments(caps)}, 3857),
           ST_MakeEnvelope(-#{WORLD_HALF}, #{SOUTH_LIMIT}, #{WORLD_HALF}, #{NORTH_LIMIT}, 3857)
         ), ST_TileEnvelope(0, 0, 0), #{EXTENT}, 0, false
       )

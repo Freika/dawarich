@@ -69,13 +69,30 @@ RSpec.describe 'Polar tracks on the globe', type: :request do
     expect(response).to have_http_status(:bad_request)
   end
 
-  it 'masks a private stay above the regular world tile' do
-    tag = create(:tag, :privacy_zone, user:, privacy_radius_meters: 500)
-    place = create(:place, user:, latitude: 89, longitude: 10, lonlat: 'POINT(10 89)')
-    create(:tagging, tag:, taggable: place)
-    create(:track, user:, start_at: start, end_at: start + 1.hour, original_path: 'LINESTRING(10 89, 10 89.002)')
-    expect(rows(masker: Maps::PrivacyZoneMasker.none)).not_to be_empty
-    get(world, params:)
-    expect(response).to have_http_status(:no_content)
+  [
+    [10, 89, 'LINESTRING(10 89, 10 89.002)'],
+    [0, 89.9, 'LINESTRING(1 89.9, 1 89.901)'],
+    [179.99, -89, 'LINESTRING(-179.99 -89, -179.99 -89.001)'],
+    [0, 89.999, 'LINESTRING(170 89.999, 170 89.998)']
+  ].each do |lon, lat, path|
+    it "masks a private stay near #{lon}, #{lat} beyond the Mercator grid" do
+      tag = create(:tag, :privacy_zone, user:, privacy_radius_meters: 500)
+      place = create(:place, user:, latitude: lat, longitude: lon, lonlat: "POINT(#{lon} #{lat})")
+      create(:tagging, tag:, taggable: place)
+      create(:track, user:, start_at: start, end_at: start + 1.hour, original_path: path)
+      expect(rows(masker: Maps::PrivacyZoneMasker.none)).not_to be_empty
+      get(world, params:)
+      expect(response).to have_http_status(:no_content)
+    end
+  end
+
+  it 'keeps the public parts of an arc without bridging a private crossing' do
+    circle = Maps::PrivacyZoneMasker::Circle.new(lon: 0, lat: 89.9, radius: 500)
+    masker = Maps::PrivacyZoneMasker.new(user, circles: [circle])
+    create(:track, user:, start_at: start, end_at: start + 1.hour,
+                   original_path: 'LINESTRING(1 89.88, 1 89.89, 1 89.91, 1 89.92)')
+    geometry = rows(masker:).sole.fetch('geom')
+    sql = Track.sanitize_sql_array(['SELECT ST_NumGeometries(?::geometry)', geometry])
+    expect(Track.connection.select_value(sql)).to eq(2)
   end
 end
