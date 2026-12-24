@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changed
 
+- The Timeline shows a hollow dot for suggested visits and a solid dot for confirmed visits. (#4166)
 - Select a visit date on a place to open that day on the map. (#4163)
 - Dawarich Cloud: the link in the account deletion email opens a confirmation page, and the account is deleted only after you press the button there. Before, opening the link was enough, so a mail scanner that follows links could delete the account.
 
