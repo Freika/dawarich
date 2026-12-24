@@ -739,9 +739,6 @@
   opacity: 1;
 }
 
-/* One neutral dot for every visit — detection status is not a UI state.
-   Positioned against the row, not the cell, so it lands dead centre on the
-   spine no matter how tall the row's content grows. */
 .visit-status-dot {
   position: absolute;
   left: var(--tl-rail-x);
@@ -750,17 +747,24 @@
   width: 9px;
   height: 9px;
   border-radius: 9999px;
-  background: var(--visit-marker);
+  color: var(--visit-marker);
+  background: currentColor;
   box-shadow: 0 0 0 2px oklch(var(--b1));
   transition:
     background-color 120ms ease,
     box-shadow 120ms ease;
 }
 
+.visit-row[data-status="suggested"] .visit-status-dot {
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  background: oklch(var(--b1));
+}
+
 /* Selection reads on the rail rather than as a coloured slab edge — the dot
    is the thing the map is also highlighting, so it is what should change. */
 .visit-row--selected .visit-status-dot {
-  background: oklch(var(--p));
+  color: oklch(var(--p));
   box-shadow:
     0 0 0 2px oklch(var(--b1)),
     0 0 0 4px oklch(var(--p) / 0.45);

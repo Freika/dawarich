@@ -4,18 +4,17 @@
 <%# A continuation row starts at the account's midnight, which says nothing
     about the clock at the place. %>
 <% local_time = timeline_local_time(entry, times[:start_at]) unless all_day || entry[:continuation_of_date] %>
-<%# A visit renders the same regardless of detection status — showing it is
-    asserting it. The only affordance is Edit: rename, re-attach a place,
-    or delete. data-status stays for API/JS compatibility. %>
+<% status = visit_entry_status(entry) %>
+<% status_label = t("statuses.#{status}") %>
 <li class="visit-row<%= ' visit-row--all-day' if all_day %><%= ' visit-row--subdued' if visit_entry_subdued?(entry) %><%= ' visit-row--lowconf' if visit_entry_low_confidence?(entry) %>"
     id="visit_entry_<%= entry[:visit_id] %>"
     data-visit-id="<%= entry[:visit_id] %>"
-    data-status="<%= visit_entry_status(entry) %>"
+    data-status="<%= status %>"
     data-confidence-band="<%= entry[:confidence_band] %>"
     data-testid="visit-row"
     tabindex="0"
     role="button"
-    aria-label="<%= visit_entry_display_name(entry) %> · <%= times[:start_label] %><%= " · #{local_time}" if local_time %>"
+    aria-label="<%= visit_entry_display_name(entry) %> · <%= times[:start_label] %><%= " · #{local_time}" if local_time %> · <%= status_label %>"
     data-action="click->timeline-feed#selectVisit keydown.enter->timeline-feed#selectVisit keydown.space->timeline-feed#selectVisit mouseenter->timeline-feed#entryHover mouseleave->timeline-feed#entryUnhover"
     data-entry-type="visit"
     data-started-at="<%= entry[:started_at] %>"
@@ -49,7 +48,7 @@
   </div>
 
   <div class="visit-row__rail">
-    <span class="visit-status-dot"></span>
+    <span class="visit-status-dot" title="<%= status_label %>" aria-hidden="true"></span>
   </div>
 
   <div class="visit-row__content">
