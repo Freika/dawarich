@@ -1,0 +1,25 @@
+<%# The page repeats the email that led here, so it shares the email's strings. %>
+<% copy = 'users_mailer.account_destroy_confirmation' %>
+<% content_for :title, t("#{copy}.confirm_account_deletion") %>
+
+<div class="min-h-content w-full my-5">
+  <div class="max-w-lg mx-auto">
+    <div class="card bg-base-200">
+      <div class="card-body">
+        <h1 class="card-title"><%= t("#{copy}.confirm_account_deletion") %></h1>
+
+        <p class="font-medium [overflow-wrap:anywhere]"><%= @user.email %></p>
+        <p><%= t("#{copy}.once_confirmed_all_your_location_history_tracks_areas_visits_trips") %></p>
+        <p class="text-sm text-base-content/70">
+          <%= t("#{copy}.if_you_have_an_active_apple_or_google_subscription_remember") %>
+        </p>
+
+        <%= form_with url: user_destroy_confirmation_path, method: :post, data: { turbo: false }, class: 'mt-4' do %>
+          <%= hidden_field_tag :token, params[:token], id: nil %>
+          <%= button_tag t("#{copy}.permanently_delete_my_account"), name: nil, class: 'btn btn-error w-full' %>
+        <% end %>
+        <%= link_to t('devise.registrations.edit.cancel'), root_path, class: 'btn btn-ghost w-full' %>
+      </div>
+    </div>
+  </div>
+</div>

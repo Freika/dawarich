@@ -3,16 +3,83 @@
 require 'rails_helper'
 
 RSpec.describe 'Users::DestroyConfirmations', type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
+  let(:user) { create(:user) }
+  let(:token) { Users::IssueDestroyToken.new(user).call }
+
+  before { Rails.cache.clear }
+
+  def create_family_with_another_member
+    family = create(:family, creator: user)
+    create(:family_membership, family: family, user: user, role: :owner)
+    create(:user).tap { |member| create(:family_membership, family: family, user: member, role: :member) }
+  end
+
   describe 'GET /users/me/destroy/confirm' do
-    let(:user) { create(:user) }
-
-    before { Rails.cache.clear }
-
-    it 'soft-deletes the user and queues hard deletion on a valid token' do
-      token = Users::IssueDestroyToken.new(user).call
-
+    it 'asks for confirmation without deleting the account' do
       expect do
         get '/users/me/destroy/confirm', params: { token: token }
+      end.not_to have_enqueued_job(Users::DestroyJob)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.headers['Cache-Control']).to include('no-store')
+      expect(user.reload.deleted_at).to be_nil
+
+      page = Nokogiri::HTML(response.body)
+      form = page.at_css("form[action='/users/me/destroy/confirm'][method='post']")
+      expect(form.at_css("input[name='token']")['value']).to eq(token)
+      expect(page.text).to include(user.email)
+    end
+
+    it 'leaves the link usable however often it is opened' do
+      2.times { get '/users/me/destroy/confirm', params: { token: token } }
+
+      expect { post '/users/me/destroy/confirm', params: { token: token } }
+        .to change { user.reload.deleted_at }.from(nil)
+    end
+
+    it 'keeps a signed-in user signed in' do
+      sign_in user
+
+      get '/users/me/destroy/confirm', params: { token: token }
+      get edit_user_registration_path
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'rejects a link that was already used' do
+      post '/users/me/destroy/confirm', params: { token: token }
+      # A deleted account fails verification anyway; restoring it isolates the replay check.
+      User.unscoped.where(id: user.id).update_all(deleted_at: nil)
+
+      get '/users/me/destroy/confirm', params: { token: token }
+
+      expect(response).to redirect_to(new_user_session_path)
+      expect(flash[:alert]).to match(/already been used/i)
+    end
+
+    it 'rejects an invalid token' do
+      get '/users/me/destroy/confirm', params: { token: 'not-a-real-token' }
+
+      expect(response).to redirect_to(new_user_session_path)
+      expect(flash[:alert]).to match(/invalid|expired/i)
+    end
+
+    it 'explains why the owner of a family with other members cannot delete the account' do
+      create_family_with_another_member
+
+      get '/users/me/destroy/confirm', params: { token: token }
+
+      expect(response).to redirect_to(new_user_session_path)
+      expect(flash[:alert]).to match(/family/i)
+    end
+  end
+
+  describe 'POST /users/me/destroy/confirm' do
+    it 'soft-deletes the user and queues hard deletion on a valid token' do
+      expect do
+        post '/users/me/destroy/confirm', params: { token: token }
       end.to have_enqueued_job(Users::DestroyJob).with(user.id)
 
       expect(user.reload.deleted_at).to be_present
@@ -20,67 +87,58 @@ RSpec.describe 'Users::DestroyConfirmations', type: :request do
       expect(flash[:notice]).to match(/scheduled for deletion/i)
     end
 
-    it 'rejects a replayed token (atomic single-use)' do
-      token = Users::IssueDestroyToken.new(user).call
-      get '/users/me/destroy/confirm', params: { token: token } # consume
+    it 'accepts the form exactly as the page renders it, with CSRF protection on' do
+      allow_any_instance_of(ActionController::Base).to receive(:allow_forgery_protection).and_return(true)
 
-      another = create(:user)
-      another_token = Users::IssueDestroyToken.new(another).call
-
-      # Same token twice → second click rejected (already-used flash)
       get '/users/me/destroy/confirm', params: { token: token }
+      form = Nokogiri::HTML(response.body).at_css("form[action='/users/me/destroy/confirm']")
+      fields = form.css('input[name]').to_h { |input| [input['name'], input['value']] }
+      post form['action'], params: fields, headers: { 'Origin' => 'http://www.example.com' }
+
+      expect(fields).to include('authenticity_token')
+      expect(user.reload.deleted_at).to be_present
+    end
+
+    it 'rejects a replayed token (atomic single-use)' do
+      post '/users/me/destroy/confirm', params: { token: token }
+
+      post '/users/me/destroy/confirm', params: { token: token }
+
       expect(response).to redirect_to(new_user_session_path)
       expect(flash[:alert]).to match(/already been used/i)
-
-      # Sanity: a fresh token still works for a different user
-      get '/users/me/destroy/confirm', params: { token: another_token }
-      expect(another.reload.deleted_at).to be_present
     end
 
     it 'rejects a token with the wrong purpose' do
       payload = { user_id: user.id, purpose: 'something_else', jti: SecureRandom.uuid,
                   iat: Time.now.to_i, exp: 1.hour.from_now.to_i }
-      token = JWT.encode(payload, ENV.fetch('JWT_SECRET_KEY'), 'HS256')
+      wrong_token = JWT.encode(payload, ENV.fetch('JWT_SECRET_KEY'), 'HS256')
 
-      get '/users/me/destroy/confirm', params: { token: token }
+      post '/users/me/destroy/confirm', params: { token: wrong_token }
 
       expect(user.reload.deleted_at).to be_nil
       expect(response).to redirect_to(new_user_session_path)
     end
 
-    it 'rejects deletion when the user owns a family with other members' do
-      family = create(:family, creator: user)
-      create(:family_membership, family: family, user: user, role: :owner)
-      create(:family_membership, family: family, user: create(:user), role: :member)
-
-      token = Users::IssueDestroyToken.new(user).call
-
+    it 'rejects a link that expired while the page was open' do
       get '/users/me/destroy/confirm', params: { token: token }
 
+      travel_to(61.minutes.from_now) { post '/users/me/destroy/confirm', params: { token: token } }
+
+      expect(user.reload.deleted_at).to be_nil
+      expect(flash[:alert]).to match(/invalid|expired/i)
+    end
+
+    it 'does not consume the token when family ownership blocks deletion' do
+      member = create_family_with_another_member
+
+      post '/users/me/destroy/confirm', params: { token: token }
       expect(user.reload.deleted_at).to be_nil
       expect(response).to redirect_to(new_user_session_path)
       expect(flash[:alert]).to match(/family/i)
-    end
-
-    it 'does NOT consume the token when family ownership blocks deletion' do
-      family = create(:family, creator: user)
-      create(:family_membership, family: family, user: user, role: :owner)
-      member = create(:user)
-      create(:family_membership, family: family, user: member, role: :member)
-
-      token = Users::IssueDestroyToken.new(user).call
-      get '/users/me/destroy/confirm', params: { token: token }
 
       member.destroy
-      get '/users/me/destroy/confirm', params: { token: token }
+      post '/users/me/destroy/confirm', params: { token: token }
       expect(user.reload.deleted_at).to be_present
-    end
-
-    it 'rejects an invalid/garbage token' do
-      get '/users/me/destroy/confirm', params: { token: 'not-a-real-token' }
-
-      expect(response).to redirect_to(new_user_session_path)
-      expect(flash[:alert]).to match(/invalid|expired/i)
     end
   end
 end
