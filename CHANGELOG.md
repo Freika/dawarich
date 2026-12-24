@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 - Dawarich Cloud: the link in the account deletion email opens a confirmation page, and the account is deleted only after you press the button there. Before, opening the link was enough, so a mail scanner that follows links could delete the account.
 
+### Fixed
+
+- Visit detection retries a day affected by a persistent database deadlock without rerunning the rest of the import. (#4161)
+
 ## [1.26.1] - 2026-12-21, Berlin
 
 ### ⚠️ Upgrade notes
