@@ -41,6 +41,26 @@ RSpec.describe 'Shared::Links', type: :request do
       expect(response.body).to include('Norway 2026')
     end
 
+    it 'omits the hosted cloud CTA on self-hosted shared pages' do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+
+      get "/s/#{link.id}"
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).not_to include('utm_source=dawarich_share')
+      expect(response.body).not_to include('utm_campaign=cloud')
+    end
+
+    it 'shows the hosted cloud CTA on cloud shared pages' do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+
+      get "/s/#{link.id}"
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('utm_source=dawarich_share')
+      expect(response.body).to include('utm_campaign=cloud')
+    end
+
     it 'increments view_count' do
       expect { get "/s/#{link.id}" }.to change { link.reload.view_count }.by(1)
     end

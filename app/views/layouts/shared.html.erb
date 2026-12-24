@@ -22,9 +22,11 @@
         <%= image_tag 'logo.svg', alt: t('.dawarich_logo'), class: 'h-8 w-8 rounded-[20%]' %>
         <span><%= t('.dawarich') %></span>
       <% end %>
-      <%= link_to public_share_cta_url('header'),
-                  class: "inline-flex items-center gap-2 rounded-lg bg-gradient-to-b from-[#3A66E8] to-[#2A56D8] px-4 py-2 text-sm font-bold text-white shadow-[0_6px_16px_rgba(45,91,227,0.30)] transition hover:brightness-105" do %>
-        <%= t('.try_dawarich_cloud') %> <span aria-hidden="true">→</span>
+      <% if (cta_url = public_share_cta_url('header')) %>
+        <%= link_to cta_url,
+                    class: "inline-flex items-center gap-2 rounded-lg bg-gradient-to-b from-[#3A66E8] to-[#2A56D8] px-4 py-2 text-sm font-bold text-white shadow-[0_6px_16px_rgba(45,91,227,0.30)] transition hover:brightness-105" do %>
+          <%= t('.try_dawarich_cloud') %> <span aria-hidden="true">→</span>
+        <% end %>
       <% end %>
     </div>
   </header>
@@ -45,14 +47,16 @@
           <% end %>
         </div>
       </div>
-      <div class="flex flex-col items-start gap-4">
-        <%= link_to public_share_cta_url('footer_cta'),
-                    class: "inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-b from-[#3A66E8] to-[#2A56D8] px-7 py-4 text-lg font-bold text-white shadow-[0_14px_34px_rgba(45,91,227,0.48)] transition hover:-translate-y-0.5 hover:brightness-110" do %>
-          <%= t('.try_dawarich_cloud') %> <span aria-hidden="true">→</span>
-        <% end %>
-        <%= link_to t('.see_how_it_works'), public_share_cta_url('footer_docs', path: '/docs/'),
-                    class: "border-b border-white/25 pb-0.5 text-[15px] text-[#cbd2e0] transition hover:text-white" %>
-      </div>
+      <% if public_share_cta_url('footer_cta') %>
+        <div class="flex flex-col items-start gap-4">
+          <%= link_to public_share_cta_url('footer_cta'),
+                      class: "inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-b from-[#3A66E8] to-[#2A56D8] px-7 py-4 text-lg font-bold text-white shadow-[0_14px_34px_rgba(45,91,227,0.48)] transition hover:-translate-y-0.5 hover:brightness-110" do %>
+            <%= t('.try_dawarich_cloud') %> <span aria-hidden="true">→</span>
+          <% end %>
+          <%= link_to t('.see_how_it_works'), public_share_cta_url('footer_docs', path: '/docs/'),
+                      class: "border-b border-white/25 pb-0.5 text-[15px] text-[#cbd2e0] transition hover:text-white" %>
+        </div>
+      <% end %>
     </div>
   </footer>
 </body>

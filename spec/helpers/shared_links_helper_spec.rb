@@ -23,4 +23,24 @@ RSpec.describe SharedLinksHelper, type: :helper do
       expect(range_with('yyyy-mm-dd', Date.new(2026, 10, 3), Date.new(2026, 10, 3))).to eq('2026-10-03')
     end
   end
+
+  describe '#public_share_cta_url' do
+    it 'links to the hosted site on cloud' do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+
+      url = helper.public_share_cta_url('header')
+      expect(url).to start_with('https://dawarich.app/?')
+      expect(url).to include('utm_source=dawarich_share')
+      expect(url).to include('utm_medium=public_share')
+      expect(url).to include('utm_campaign=cloud')
+      expect(url).to include('utm_content=header')
+    end
+
+    it 'returns nil on self-hosted' do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+
+      expect(helper.public_share_cta_url('header')).to be_nil
+      expect(helper.public_share_cta_url('footer_docs', path: '/docs/')).to be_nil
+    end
+  end
 end

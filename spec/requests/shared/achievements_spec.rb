@@ -68,7 +68,9 @@ RSpec.describe 'Shared achievements' do
       expect(card.at_css('.ach-spectral--locked')).to be_present
     end
 
-    it 'stages the card with its rarity, a card call to action and share actions' do
+    it 'stages the card with its rarity, a card call to action and share actions on cloud' do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+
       get shared_achievement_path(progress.sharing_uuid)
 
       stage = Nokogiri::HTML(response.body).at_css('[data-testid="public-card-stage"]')
@@ -81,6 +83,18 @@ RSpec.describe 'Shared achievements' do
       expect(stage.at_css('a[download]')['download']).to end_with('.png')
       expect(stage.at_css('[data-testid="public-card-ladder"]')).to be_nil
       expect(Nokogiri::HTML(response.body).css('main').size).to eq(1)
+    end
+
+    it 'omits the hosted CTA on self-hosted while keeping share actions' do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+
+      get shared_achievement_path(progress.sharing_uuid)
+
+      stage = Nokogiri::HTML(response.body).at_css('[data-testid="public-card-stage"]')
+      expect(stage.at_css('a[data-testid="public-card-cta"]')).to be_nil
+      expect(stage.at_css('[data-clipboard-text-value]')['data-clipboard-text-value'])
+        .to eq(shared_achievement_url(progress.sharing_uuid))
+      expect(response.body).not_to include('utm_source=dawarich_share')
     end
 
     it 'keeps the embed free of the stage' do
@@ -108,7 +122,7 @@ RSpec.describe 'Shared achievements' do
     it 'uses the public shared layout, not the app shell' do
       get shared_achievement_path(progress.sharing_uuid)
 
-      expect(response.body).to include('Try Dawarich Cloud')
+      expect(response.body).to include('Shared with Dawarich')
       expect(response.body).not_to include('data-controller="family-navbar-indicator"')
     end
 

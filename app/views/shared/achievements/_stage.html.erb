@@ -21,12 +21,14 @@
       <% end %>
       <% if note.present? %><p class="ach-stage-note"><%= note %></p><% end %>
 
-      <div class="ach-stage-cta">
-        <p><strong><%= t('achievements.public.cta_title') %></strong><%= t('achievements.public.cta_body') %></p>
-        <%= link_to public_share_cta_url('card_cta'), class: 'ach-stage-button', data: { testid: 'public-card-cta' } do %>
-          <%= t('achievements.public.cta_button') %> <span aria-hidden="true">→</span>
-        <% end %>
-      </div>
+      <% if (cta_url = public_share_cta_url('card_cta')) %>
+        <div class="ach-stage-cta">
+          <p><strong><%= t('achievements.public.cta_title') %></strong><%= t('achievements.public.cta_body') %></p>
+          <%= link_to cta_url, class: 'ach-stage-button', data: { testid: 'public-card-cta' } do %>
+            <%= t('achievements.public.cta_button') %> <span aria-hidden="true">→</span>
+          <% end %>
+        </div>
+      <% end %>
 
       <div class="ach-stage-share">
         <button type="button" class="ach-stage-chip" data-controller="clipboard"

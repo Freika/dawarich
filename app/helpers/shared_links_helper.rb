@@ -90,6 +90,8 @@ module SharedLinksHelper
   PUBLIC_SHARE_CTA_BASE = 'https://dawarich.app'
 
   def public_share_cta_url(utm_content, path: '/')
+    return if DawarichSettings.self_hosted?
+
     utm = {
       utm_source: 'dawarich_share',
       utm_medium: 'public_share',
