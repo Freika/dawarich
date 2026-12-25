@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- Walking tracks keep loops at the start or end of a recording, even when the entire walk stays inside the visit radius. A skipped GPS fix or a brief pause can now stay in the same track. Recalculate tracks to apply this to older recordings. (#4003, #4034)
 - Flight tracks stay connected over the poles when you zoom in on the globe. (#3261)
 - Visit detection retries a day affected by a persistent database deadlock without rerunning the rest of the import. (#4161)
 - Continuous walks in a small area stay in one track when the recorder omits speed but the positions show a steady walking pace. (#4003)
