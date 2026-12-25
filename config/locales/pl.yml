@@ -242,7 +242,7 @@ pl:
         cancel_my_account: Usuń moje konto
         delete_your_account: Usuń konto
         this_is_permanent_and_removes_all_your_data_this_cannot: To działanie jest nieodwracalne i usuwa wszystkie Twoje dane. Nie można go cofnąć.
-        this_is_permanent_and_removes_all_your_data_this_cannot_2: To działanie jest nieodwracalne i usuwa wszystkie Twoje dane. Nie można go cofnąć. Wyślemy e-mail z linkiem potwierdzającym - konto zostanie usunięte dopiero po kliknięciu.
+        this_is_permanent_and_removes_all_your_data_this_cannot_2: To działanie jest nieodwracalne i usuwa wszystkie Twoje dane. Nie można go cofnąć. Wyślemy e-mail z linkiem do strony potwierdzenia - konto zostanie usunięte dopiero po naciśnięciu przycisku na tej stronie.
         type_your_email: Wpisz swój e-mail (
         to_confirm: ") aby potwierdzić"
         enter_your_current_password_to_confirm: Wpisz aktualne hasło, aby potwierdzić

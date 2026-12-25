@@ -353,19 +353,18 @@ test("the selected route replaces only its own tile and preserves flight filters
 })
 
 test("closing the point editor cannot restore an obsolete selection exclusion", () => {
-  const map = fakeMap(["tracks-mvt"])
-  let filter
-  map.getFilter = () => filter
-  map.setFilter = (_, value) => {
-    filter = value
-  }
+  const map = fakeMap(["tracks-mvt", "tracks-mvt-polar"])
+  const filters = new Map()
+  map.getFilter = (id) => filters.get(id)
+  map.setFilter = (id, value) => filters.set(id, value)
   const tiles = new TracksMvtLayer(map)
   const editor = new TileExclusions(map)
   tiles.setSelectedTrackId(39)
   editor.apply({ trackId: 39, pointIds: [] })
   tiles.setSelectedTrackId(null)
   editor.restore()
-  assert.equal(filter, null)
+  assert.equal(filters.get("tracks-mvt"), null)
+  assert.equal(filters.get("tracks-mvt-polar"), null)
 })
 
 test("speed coloring keeps the recorded tiles visible across selection and toggles", (t) => {

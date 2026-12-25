@@ -289,7 +289,7 @@ de:
         cancel_my_account: Mein Konto löschen
         delete_your_account: Dein Konto löschen
         this_is_permanent_and_removes_all_your_data_this_cannot: Dies ist endgültig und entfernt alle deine Daten. Dies kann nicht rückgängig gemacht werden.
-        this_is_permanent_and_removes_all_your_data_this_cannot_2: Dies ist endgültig und entfernt alle deine Daten. Dies kann nicht rückgängig gemacht werden. Wir senden dir eine E-Mail mit einem Link zur Bestätigung — dein Konto wird nur gelöscht, nachdem du den Link anklickst.
+        this_is_permanent_and_removes_all_your_data_this_cannot_2: Dies ist endgültig und entfernt alle deine Daten. Dies kann nicht rückgängig gemacht werden. Wir senden dir eine E-Mail mit einem Link zu einer Bestätigungsseite — dein Konto wird erst gelöscht, wenn du dort auf die Schaltfläche klickst.
         type_your_email: Gib deine E-Mail-Adresse ein (
         to_confirm: ") zur Bestätigung"
         enter_your_current_password_to_confirm: Gib dein aktuelles Passwort ein, um zu bestätigen

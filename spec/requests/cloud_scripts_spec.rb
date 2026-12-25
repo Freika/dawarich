@@ -32,6 +32,16 @@ RSpec.describe 'Cloud script loading', type: :request do
     end
   end
 
+  it 'isolates the account deletion page, whose URL carries the deletion token' do
+    sign_in user
+    get user_destroy_confirmation_path(token: Users::IssueDestroyToken.new(user).call)
+
+    expect(context).to eq('private')
+    [paddle, rybbit, 'posthog-', 'googletagmanager.com', 'app.partnero.com'].each do |src|
+      expect(response.body).not_to include(src)
+    end
+  end
+
   it 'leaves ordinary app pages and the map free of checkout and signup scripts' do
     sign_in user
     [imports_path, map_v2_path].each do |path|

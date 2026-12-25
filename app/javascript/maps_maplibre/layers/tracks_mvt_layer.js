@@ -13,6 +13,8 @@ export class TracksMvtLayer extends VectorTileLayer {
     })
     this.tileKind = "tracks"
     this.excludedFeatureId = null
+    this.polarId = `${this.id}-polar`
+    this.syncPolar = () => this._syncPolar()
     this.flightBounds = ["start_timestamp", "end_timestamp"]
     this.tracksEnabled = tracksEnabled
     this.trackColor = options.trackColor || "#6366F1"
@@ -35,25 +37,94 @@ export class TracksMvtLayer extends VectorTileLayer {
     super.add(data, beforeId)
     this._emptyTracksReported = false
     this._watchEmptyTracks()
+    this.map.on("moveend", this.syncPolar)
+    this.map.on("projectiontransition", this.syncPolar)
   }
 
   remove() {
+    this.map.off("moveend", this.syncPolar)
+    this.map.off("projectiontransition", this.syncPolar)
     this._unwatchEmptyTracks()
+    this._removePolar()
     super.remove()
+  }
+
+  getSourceIds() {
+    return this.map.getSource(this.polarId)
+      ? [this.sourceId, this.polarId]
+      : [this.sourceId]
+  }
+
+  getLayerIds() {
+    return this.map.getLayer(this.polarId) ? [this.id, this.polarId] : [this.id]
+  }
+
+  setVisibility(visible) {
+    super.setVisibility(visible)
+    this._syncPolar(visible)
+  }
+
+  _syncPolar(visible = this.visible) {
+    if (!visible || this.map.getProjection?.()?.type !== "globe")
+      return this._removePolar()
+
+    const bounds = this.map.getBounds()
+    if (bounds.getNorth() < 85 && bounds.getSouth() > -85)
+      return this._removePolar()
+    if (!this.map.getLayer(this.id) || this.map.getLayer(this.polarId)) return
+
+    const separator = this._tileUrl.includes("?") ? "&" : "?"
+    if (!this.map.getSource(this.polarId)) {
+      this.map.addSource(this.polarId, {
+        type: "vector",
+        tiles: [`${this._tileUrl}${separator}polar=true`],
+        maxzoom: 0,
+      })
+    }
+    const filter = this.map.getFilter?.(this.id)
+    const config = this.getLayerConfigs()[0]
+    config.paint["line-opacity"] =
+      this.map.getPaintProperty?.(this.id, "line-opacity") ?? 1
+    this.map.addLayer(
+      {
+        ...config,
+        id: this.polarId,
+        source: this.polarId,
+        ...(filter && { filter }),
+      },
+      this.id,
+    )
+  }
+
+  _removePolar() {
+    if (this.map.getLayer(this.polarId)) this.map.removeLayer(this.polarId)
+    if (this.map.getSource(this.polarId)) this.map.removeSource(this.polarId)
+  }
+
+  refresh() {
+    super.refresh()
+    if (this.map.getSource(this.polarId)) this.map.refreshTiles?.(this.polarId)
   }
 
   _watchEmptyTracks() {
     if (this._sourceDataHandler || !this.onEmptyTracks) return
 
     this._sourceDataHandler = (event) => {
-      if (event?.sourceId !== this.sourceId || !event?.isSourceLoaded) return
-      if (this._emptyTracksReported || !this.tracksEnabled) return
+      if (
+        !event?.isSourceLoaded ||
+        this._emptyTracksReported ||
+        !this.tracksEnabled
+      )
+        return
+      const sources = this.getSourceIds()
+      if (!sources.includes(event.sourceId)) return
+      if (sources.some((id) => this.map.isSourceLoaded?.(id) === false)) return
 
-      const features =
-        this.map.querySourceFeatures?.(this.sourceId, {
-          sourceLayer: "tracks",
-        }) ?? []
-      if (features.length > 0) {
+      const hasTracks = sources.some(
+        (id) =>
+          this.map.querySourceFeatures?.(id, { sourceLayer: "tracks" })?.length,
+      )
+      if (hasTracks) {
         this._unwatchEmptyTracks()
         return
       }
@@ -102,8 +173,10 @@ export class TracksMvtLayer extends VectorTileLayer {
   }
 
   _repaint() {
-    if (!this.map.getLayer(this.id)) return
-    this.map.setPaintProperty(this.id, "line-color", this._lineColor())
+    for (const id of this.getLayerIds()) {
+      if (this.map.getLayer(id))
+        this.map.setPaintProperty(id, "line-color", this._lineColor())
+    }
   }
 
   _lineColor() {

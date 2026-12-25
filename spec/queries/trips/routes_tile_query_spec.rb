@@ -83,6 +83,30 @@ RSpec.describe Trips::RoutesTileQuery do
     expect(phone_segments).not_to include([-140.005, -140.021])
   end
 
+  it 'breaks even a short segment when another device displaced points inside it' do
+    times = (0..8).map { |step| minutes_after(1, 10, step * 5) }
+    phone = recorded_track(times, (0..8).map { |step| -140.0 - (step * 0.001) })
+    watch_times = (0..20).map { |step| minutes_after(1, 10, 15) + (step * 30).seconds }
+    recorded_track(watch_times, watch_times.map { -140.1 }, tracker: 'watch')
+
+    row = features.find { |feature| feature['track_id'] == phone.id }
+    geometry = JSON.parse(row['geojson'])
+    expect(geometry['type']).to eq('MultiLineString')
+    expect(geometry['coordinates'].map(&:size)).to eq([3, 3])
+  end
+
+  it 'keeps a sparse flight intact when the only other source is an imported photo' do
+    times = [minutes_after(1, 8), minutes_after(1, 11)]
+    phone = recorded_track(times, [-140.0, -140.01])
+    photos = create(:import, user:, source: :immich_api, demo: false, skip_background_processing: true)
+    create(:point, user:, import: photos, tracker_id: nil, timestamp: minutes_after(1, 12).to_i,
+                   lonlat: 'POINT(-140.04 -40)')
+
+    row = features.find { |feature| feature['track_id'] == phone.id }
+    expect(row).to be_present
+    expect(coordinates(row)).to eq([[-140.0, -40], [-140.01, -40]])
+  end
+
   it 'keeps a rebuilt track joined across a pause longer than the route gap, as the map draws it' do
     trip.update_columns(started_at: minutes_after(1, 10))
     times = [minutes_after(1, 9, 50), minutes_after(1, 10, 5), minutes_after(1, 10, 15),

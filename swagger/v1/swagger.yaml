@@ -7769,8 +7769,9 @@ paths:
       tags:
       - Users
       description: On Cloud, sends a confirmation email and returns 202; the account
-        is only deleted after the user clicks the confirmation link. On self-hosted,
-        deletes the account immediately when the correct password is supplied.
+        is only deleted after the user opens the emailed link and presses the button
+        on that page. On self-hosted, deletes the account immediately when the correct
+        password is supplied.
       security:
       - bearer_auth: []
       parameters: []

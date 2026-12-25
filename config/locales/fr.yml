@@ -717,8 +717,8 @@ fr:
           définitive et supprime toutes vos données. Elle est irréversible.
         this_is_permanent_and_removes_all_your_data_this_cannot_2: Cette action est
           définitive et supprime toutes vos données. Elle est irréversible. Nous vous
-          enverrons un lien de confirmation par e-mail — votre compte ne sera supprimé
-          qu’après avoir cliqué dessus.
+          enverrons par e-mail un lien vers une page de confirmation — votre compte ne sera
+          supprimé qu’une fois que vous aurez cliqué sur le bouton de cette page.
         type_your_email: Veuillez entrer votre adresse e-mail (
         to_confirm: ") pour confirmer."
         enter_your_current_password_to_confirm: Veuillez entrer votre mot de passe

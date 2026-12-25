@@ -11,6 +11,7 @@ RSpec.describe 'Continuous walking in a compact area keeps all track points', ty
                               'visit_min_duration_minutes' => 5, 'visit_radius_meters' => 100 })
   end
   let(:start_timestamp) { 10.days.ago.beginning_of_day.to_i }
+  let(:speed) { 1 }
   let(:points) do
     # Made-up coordinates in the South Pacific. Every step is 30 m in 30 s:
     # five minutes approaching, twelve minutes walking around a 60 m square,
@@ -26,7 +27,7 @@ RSpec.describe 'Continuous walking in a compact area keeps all track points', ty
       lat = -40 + north / 111_320.0
       create(:point, user: user, tracker_id: 'synthetic-compact-walk',
                      timestamp: start_timestamp + index * 30, lonlat: "POINT(#{lon} #{lat})",
-                     velocity: 1, accuracy: 5, anomaly: false, created_at: 10.days.ago)
+                     velocity: speed, accuracy: 5, anomaly: false, created_at: 10.days.ago)
     end
   end
 
@@ -34,26 +35,45 @@ RSpec.describe 'Continuous walking in a compact area keeps all track points', ty
     allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
   end
 
-  it 'returns every moving point in one SQL segment despite staying inside the stop radius' do
-    feed = points
+  shared_examples 'a continuous walk' do
+    it 'returns every moving point in one SQL segment despite staying inside the stop radius' do
+      feed = points
 
-    segments = Track.segment_points_in_sql(user.id, feed.first.timestamp, feed.last.timestamp, 60)
+      segments = Track.segment_points_in_sql(user.id, feed.first.timestamp, feed.last.timestamp, 60)
 
-    expect(segments.map { |segment| segment[:point_ids] }).to eq([feed.map(&:id)])
+      expect(segments.map { |segment| segment[:point_ids] }).to eq([feed.map(&:id)])
+    end
+
+    it 'keeps one track during bulk generation too' do
+      feed = points
+      session = Tracks::SessionManager.create_for_user(user.id)
+      session.mark_started(1)
+      chunk = { chunk_id: 'compact-walk', start_timestamp:, end_timestamp: feed.last.timestamp,
+                buffer_start_timestamp: start_timestamp, buffer_end_timestamp: feed.last.timestamp }
+      Tracks::TimeChunkProcessorJob.perform_now(user.id, session.session_id, chunk)
+
+      expect(feed.first.reload.track_id).to be_present
+      expect(feed.map { |point| point.reload.track_id }.uniq).to eq([feed.first.track_id])
+    ensure
+      session&.cleanup_session
+    end
   end
 
-  it 'keeps one track during bulk generation too' do
-    feed = points
-    session = Tracks::SessionManager.create_for_user(user.id)
-    session.mark_started(1)
-    chunk = { chunk_id: 'compact-walk', start_timestamp:, end_timestamp: feed.last.timestamp,
-              buffer_start_timestamp: start_timestamp, buffer_end_timestamp: feed.last.timestamp }
-    Tracks::TimeChunkProcessorJob.perform_now(user.id, session.session_id, chunk)
+  include_examples 'a continuous walk'
 
-    expect(feed.first.reload.track_id).to be_present
-    expect(feed.map { |point| point.reload.track_id }.uniq).to eq([feed.first.track_id])
-  ensure
-    session&.cleanup_session
+  context 'when the tracker does not report speed' do
+    let(:speed) { nil }
+
+    include_examples 'a continuous walk'
+
+    it 'still respects a recorded stop among missing speeds' do
+      feed = points
+      feed[20].update_column(:velocity, '0')
+
+      segments = Track.segment_points_in_sql(user.id, feed.first.timestamp, feed.last.timestamp, 60)
+
+      expect(segments.size).to eq(2)
+    end
   end
 
   it 'preserves a visit when the same fixes have no corroborating motion' do

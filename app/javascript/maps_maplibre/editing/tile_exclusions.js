@@ -1,3 +1,5 @@
+const TRACK_LAYERS = ["tracks-mvt", "tracks-mvt-polar"]
+
 // Range changes replace MapLibre sources and discard their filters, and flight
 // toggles swap the base filter. apply() re-captures the current base filter
 // (unless it is still the one this instance set) and puts the focused edit
@@ -28,7 +30,7 @@ export class TileExclusions {
         ["get", "id"],
         trackId,
       ])
-      this.map.setFilter("tracks-mvt", this.appliedTrackFilter)
+      this._filterTracks(this.appliedTrackFilter)
     }
     if (this.map.getLayer("points-mvt")) {
       this.appliedPointFilter = this._combine(this.previousPointFilter, [
@@ -42,11 +44,9 @@ export class TileExclusions {
   restore() {
     if (!this.active) return
     // Selection, flight or range changes may already have replaced our filter.
-    this._restore(
-      "tracks-mvt",
-      this.appliedTrackFilter,
-      this.previousTrackFilter,
-    )
+    for (const id of TRACK_LAYERS) {
+      this._restore(id, this.appliedTrackFilter, this.previousTrackFilter)
+    }
     this._restore(
       "points-mvt",
       this.appliedPointFilter,
@@ -65,6 +65,12 @@ export class TileExclusions {
     return (
       JSON.stringify(this.map.getFilter(layerId)) === JSON.stringify(applied)
     )
+  }
+
+  _filterTracks(filter) {
+    for (const id of TRACK_LAYERS) {
+      if (this.map.getLayer(id)) this.map.setFilter(id, filter)
+    }
   }
 
   _base(layerId, applied, previous) {

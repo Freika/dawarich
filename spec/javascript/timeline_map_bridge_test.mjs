@@ -49,9 +49,14 @@ test("leaving an entry restores the highlighted day", () => {
   const { bridge, paint } = buildBridge()
   bridge.applyDayHighlight("2026-03-14")
   const dayPaint = paint["tracks-mvt.line-opacity"]
+  assert.deepEqual(paint["tracks-mvt-polar.line-opacity"], dayPaint)
 
   bridge.handleEntryHover({ detail: entry })
   assert.notDeepEqual(paint["tracks-mvt.line-opacity"], dayPaint)
+  assert.deepEqual(
+    paint["tracks-mvt-polar.line-opacity"],
+    paint["tracks-mvt.line-opacity"],
+  )
 
   bridge.handleEntryUnhover()
   assert.deepEqual(paint["tracks-mvt.line-opacity"], dayPaint)
@@ -64,6 +69,7 @@ test("leaving an entry with no day highlighted restores full opacity", () => {
   bridge.handleEntryUnhover()
 
   assert.equal(paint["tracks-mvt.line-opacity"], 1)
+  assert.equal(paint["tracks-mvt-polar.line-opacity"], 1)
   assert.equal(paint["visits.circle-opacity"], 0.9)
 })
 
