@@ -36,7 +36,47 @@ RSpec.describe Visits::Detection::PlaceAttributor do
     expect(result[:name]).to eq(area.name)
   end
 
-  it 'prefers the smallest containing Place' do
+  it 'keeps a stay at a manual Place even when a smaller automatic Place is closer' do
+    home = create(:place, user:, source: :manual, name: 'Home', latitude: lat0 + north(40), longitude: lon0,
+                          visit_radius: 100)
+    create(:place, user:, source: :photon, name: 'Nearby address', latitude: lat0, longitude: lon0, visit_radius: 25)
+
+    expect(attribute).to include(place: home, name: 'Home', location_label: 'Home', evidence: :place)
+  end
+
+  context 'with a broad manual Place around a smaller saved Place' do
+    before { create(:place, user:, latitude: lat0, longitude: lon0, visit_radius: 5000, source: :manual) }
+
+    def specific_place(**attributes)
+      create(:place, user:, latitude: lat0, longitude: lon0, visit_radius: 50, source: :photon, **attributes)
+    end
+
+    it 'respects a place picked by the user' do
+      visit = create(:visit, user:)
+      photon = { name: 'Cafe', latitude: lat0, longitude: lon0 }
+      cafe = Visits::SelectPlace.new(user:, visit:, photon:).call
+
+      expect(attribute[:place]).to eq(cafe)
+    end
+
+    it 'preserves a GPX waypoint' do
+      waypoint = specific_place(source: :gpx_waypoint)
+      expect(attribute[:place]).to eq(waypoint)
+    end
+
+    it 'preserves a geofence' do
+      fence = specific_place(geofence: true)
+      expect(attribute[:place]).to eq(fence)
+    end
+
+    it 'preserves a Home' do
+      flat = specific_place
+      create(:home, user:, place: flat)
+      expect(attribute[:place]).to eq(flat)
+    end
+  end
+
+  it 'prefers the smallest containing Place among manual Places' do
     create(:place, user: user, latitude: lat0 + north(5), longitude: lon0,
                    visit_radius: 100, name: 'Broad Place')
     specific = create(:place, user: user, latitude: lat0 + north(20), longitude: lon0,

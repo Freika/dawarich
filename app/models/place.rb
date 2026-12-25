@@ -93,12 +93,17 @@ class Place < ApplicationRecord
   def self.attribution_for(latitude, longitude, search_radius: maximum(:visit_radius).to_i)
     return if search_radius <= 0
 
-    not_archived.near([latitude, longitude], search_radius, :m)
-                .containing(latitude, longitude)
-                .min_by do |place|
-                  distance = Geocoder::Calculations.distance_between([latitude, longitude], [place.lat, place.lon])
-                  [place.visit_radius, distance, place.id]
-                end
+    candidates = not_archived.near([latitude, longitude], search_radius, :m).containing(latitude, longitude).to_a
+    return candidates.first unless candidates.many?
+
+    # A place picked by the user may still have a Photon source. Keep saved
+    # places together and rank by specificity within that group.
+    saved_ids = confirmed_for(candidates.first.user).where(id: candidates.map(&:id)).pluck(:id).to_set
+    candidates.min_by do |place|
+      saved = place.name_locked? || saved_ids.include?(place.id)
+      distance = Geocoder::Calculations.distance_between([latitude, longitude], [place.lat, place.lon])
+      [saved ? 0 : 1, place.visit_radius, distance, place.id]
+    end
   end
 
   # Legacy places predate the lonlat column and carry coordinates only in the

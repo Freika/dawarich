@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- Visits inside a saved place now prefer it over an automatic address when their radii overlap. (#4104)
 - Flight tracks stay connected over the poles when you zoom in on the globe. (#3261)
 - Visit detection retries a day affected by a persistent database deadlock without rerunning the rest of the import. (#4161)
 - Continuous walks in a small area stay in one track when the recorder omits speed but the positions show a steady walking pace. (#4003)
