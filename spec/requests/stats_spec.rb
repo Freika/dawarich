@@ -87,6 +87,15 @@ RSpec.describe '/stats', type: :request do
         expect(response).to have_http_status(:ok)
         expect(response.body).not_to include('data-testid="share-privacy-zones-note"')
       end
+
+      it 'compares January with December of the year before' do
+        create(:stat, user:, year: 2023, month: 12, daily_distance: [[1, 100], [2, 200], [3, 300]])
+        create(:stat, user:, year: 2024, month: 1, daily_distance: [[1, 100]])
+
+        get month_stats_path(year: 2024, month: 1)
+
+        expect(response.body).to include(I18n.t('helpers.stats_comparison.active_days.less', count: 2))
+      end
     end
 
     describe 'POST /update' do
