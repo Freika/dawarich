@@ -8,8 +8,8 @@
 # - a stretch that travels further than the radius is movement, down to about 0.2 m/s, and
 # - the arrival track runs on to the centre of a stay, where the departure track starts.
 #
-# Only a side next to a journey changes. Where the data starts or has a gap, and where a GPS
-# outlier interrupts a stay, the stay is left as it was found and never becomes a track.
+# After resolving arrival and departure, look for sustained walking within
+# the remaining breaks. A walk can occupy the entire recording.
 class Tracks::StopEdges
   Stay = Data.define(:first, :last, :center)
 
@@ -27,6 +27,7 @@ class Tracks::StopEdges
     @radius_meters = radius_meters
     @minimum_seconds = minimum_seconds
     @route_gap_seconds = route_gap_seconds
+    @compact_walks = Tracks::CompactWalks.new(samples, radius_meters:, minimum_seconds:)
   end
 
   def call
@@ -36,7 +37,8 @@ class Tracks::StopEdges
 
     stays.each_with_index.with_object(Set.new) do |(stay, position), kept|
       before = stays[position - 1] if position.positive?
-      kept.merge(untracked(stay, before, stays[position + 1]))
+      remaining = untracked(stay, before, stays[position + 1])
+      kept.merge(@compact_walks.remaining_breaks(stay, remaining)) if remaining
     end
   end
 
@@ -110,7 +112,7 @@ class Tracks::StopEdges
 
     arriving = journey?(stay, before, -1)
     leaving = journey?(stay, after, 1)
-    return [] if arriving && leaving && continuous_walk?(stay)
+    return if arriving && leaving && continuous_walk?(stay)
 
     arrival = arriving ? arrival_index(stay) : stay.first - 1
     departure = leaving ? departure_index(stay) : stay.last

@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.26.3] - 2026-12-25, Berlin
+
+### Fixed
+
+- Walking tracks now keep loops at the start or end of a recording, even when the whole walk fits inside the visit radius. A brief pause or a missed GPS update is less likely to split the walk (#4003, #4034).
+
+### Security
+
+- Updated the test suite to SimpleCov 1.3.3 to address three security advisories. This change does not affect production dependencies.
+
+### Upgrade notes
+
+- No database migrations or new settings are required when upgrading from 1.26.2. The fix applies to newly generated tracks. Existing tracks stay unchanged until you recalculate them.
+- To rebuild older walks, go to **Settings → Data processing**, select **Tracks only** and the affected year, then choose **Recalculate tracks & stats**. **This replaces all tracks in the selected year and removes their share links and manual edits.** Your original GPS points are preserved.
+
 ## [1.26.2] - 2026-12-25, Berlin
 
 ### ⚠️ Upgrade notes
