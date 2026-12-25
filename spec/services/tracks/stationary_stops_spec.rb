@@ -47,6 +47,17 @@ RSpec.describe Tracks::StationaryStops do
   describe '.break_indexes' do
     let(:threshold_seconds) { 10 * 60 }
 
+    it 'keeps the approach to a five-minute stop before a long recording gap' do
+      arrival = (0..10).map { |i| sample(i, i * 50) }
+      stop = (11..15).map { |i| sample(i, 500) }
+      later = (75..90).map { |i| sample(i, 500) }
+
+      breaks = described_class.break_indexes(arrival + stop + later, [1800, 300])
+
+      expect(breaks.min).to eq(11)
+      expect(breaks).to include(15, 20, 30)
+    end
+
     it 'preserves a nine-minute rest between sparse walking legs even with position noise' do
       [[0, 0, 0, 0], [-20, 20, -20, 20], [0, 30, 0, 30]].each do |rest|
         meters = [-720, -600, -480, -360, -240, -120, *rest, 120, 240, 360, 480, 600, 720]
@@ -154,6 +165,156 @@ RSpec.describe Tracks::StationaryStops do
       samples = offsets.each_with_index.map { |offset, i| sample(i / 2.0, offset) + [1] }
 
       expect(described_class.break_indexes(samples, [3600, 300], 100)).to include(20)
+    end
+
+    context 'when a walk stays inside the radius' do
+      # Twenty minutes around a 40 m circle at about 1 m/s, without reported speed.
+      let(:circle) { Array.new(41) { |i| [40 * Math.cos(i * 0.75), 40 * Math.sin(i * 0.75)] } }
+
+      def compact_breaks(offsets, interval: 30)
+        samples = offsets.each_with_index.map do |(east, north), i|
+          [i * interval, -140 + east / meters_per_lon_degree, latitude + north / 111_320.0]
+        end
+        described_class.break_indexes(samples, [1800, 300])
+      end
+
+      it 'does not lose the walk on either side of a short pause or a turn back' do
+        outward = circle.take(21)
+        expect(compact_breaks(outward + [outward.last] * 4 + circle.drop(21))).to be_empty
+        expect(compact_breaks(outward + outward.reverse.drop(1))).to be_empty
+      end
+
+      it 'keeps a slow lap with a missed fix and no reported speed' do
+        samples = (0..18).filter_map do |i|
+          next if i == 9
+
+          angle = i * 2 * Math::PI / 18
+          [i * 30 + (i > 9 ? 1 : 0), -140 + 44 * Math.cos(angle) / meters_per_lon_degree,
+           latitude + 42 * Math.sin(angle) / 111_320]
+        end
+
+        expect(described_class.break_indexes(samples, [1800, 300])).to be_empty
+      end
+
+      it 'keeps the shorter walking leg after one repeated fix near the end of a recording' do
+        offsets = circle.take(31) + [circle[30]] + circle.drop(31).take(9)
+
+        expect(compact_breaks(offsets)).to be_empty
+        expect(compact_breaks(offsets.reverse)).to be_empty
+      end
+
+      it 'keeps successive short legs until a full visit separates them from a sustained walk' do
+        offsets = circle.take(25) + [circle[24]] + circle[25..32] + [circle[32]] * 2 + circle[33..]
+
+        expect(compact_breaks(offsets)).to be_empty
+        expect(compact_breaks(offsets.reverse)).to be_empty
+      end
+
+      it 'retains only the ten-minute stop between two walks at the same place' do
+        offsets = circle.take(21) + [circle[20]] * 20 + circle.drop(21)
+
+        expect(compact_breaks(offsets)).to eq((21..40).to_set)
+      end
+
+      it 'keeps the walk even when the recorder starts or ends at rest' do
+        before = [circle.first] * 20 + circle
+        after = circle + [circle.last] * 20
+
+        expect(compact_breaks(before)).to eq((1..20).to_set)
+        expect(compact_breaks(after)).to eq((41..60).to_set)
+      end
+
+      it 'recognizes a short circuit as soon as stop detection has enough history' do
+        samples = Array.new(6) do |i|
+          angle = i * 61.0 / 40
+          [i * 61, -140 + 40 * Math.cos(angle) / meters_per_lon_degree, latitude + 40 * Math.sin(angle) / 111_320]
+        end
+
+        expect(described_class.break_indexes(samples, [1800, 300])).to be_empty
+      end
+
+      it 'distinguishes a moving phone from a stationary one with the same GPS noise' do
+        [5, 10, 15, 30].each do |interval|
+          random = Random.new(4003)
+          noise = Array.new(1200 / interval) { [random.rand(-5..5), random.rand(-5..5)] }
+          moving = noise.each_with_index.map do |(x, y), i|
+            angle = interval * i / 40.0
+            [x + 40 * Math.cos(angle), y + 40 * Math.sin(angle)]
+          end
+
+          expect(compact_breaks(moving, interval:)).to be_empty, "missing steps at #{interval}s cadence"
+          expect(compact_breaks(noise, interval:)).to eq((1...noise.size).to_set)
+        end
+      end
+
+      it 'respects the five-minute stop threshold even when smoothing frequent fixes' do
+        interval = 5
+        walk = Array.new(241) { |i| [40 * Math.cos(i / 8.0), 40 * Math.sin(i / 8.0)] }
+        arrival = walk.take(121)
+        departure = walk.drop(121)
+
+        expect(compact_breaks(arrival + [arrival.last] * 54 + departure, interval:)).to be_empty
+        expect(compact_breaks(arrival + [arrival.last] * 60 + departure, interval:)).to eq((121..180).to_set)
+      end
+
+      it 'keeps a five-minute visit with GPS jitter at every sampling window offset' do
+        walk = Array.new(241) { |i| [40 * Math.cos(i / 8.0), 40 * Math.sin(i / 8.0)] }
+        (120..125).each do |stop|
+          east, north = walk[stop]
+          arrival = walk.take(stop + 1)
+          departure = walk.drop(stop + 1)
+          random = Random.new(2026)
+          pauses = [1, 2].map { |drift| Array.new(60) { |i| [east + (i.even? ? drift : -drift), north] } }
+          pauses << Array.new(60) { [east + random.rand(-3..3), north + random.rand(-3..3)] }
+
+          pauses.each do |pause|
+            expect(compact_breaks(arrival + pause.take(59) + departure, interval: 5)).to be_empty
+            expect(compact_breaks(arrival + pause + departure, interval: 5)).to eq(((stop + 1)..(stop + 60)).to_set)
+          end
+        end
+      end
+
+      it 'keeps sparse fixes at the edge of a five-minute visit despite a tighter cluster inside' do
+        walk = Array.new(61) { |i| [40 * Math.cos(i / 2.0), 40 * Math.sin(i / 2.0)] }
+        east, north = walk[30]
+        random = Random.new(2026)
+        pause = Array.new(15) { [east + random.rand(-3..3), north + random.rand(-3..3)] }
+
+        expect(compact_breaks(walk.take(31) + pause.take(14) + walk.drop(31), interval: 20)).to be_empty
+        expect(compact_breaks(walk.take(31) + pause + walk.drop(31), interval: 20)).to eq((31..45).to_set)
+      end
+
+      it 'does not promote a chance sequence of plausible steps inside sparse GPS scatter' do
+        # Every pair is within the stop radius. Five consecutive steps
+        # happen to look like a walk despite an hour of scatter.
+        random = Random.new(2026)
+        offsets = Array.new(60) do
+          angle = random.rand * 2 * Math::PI
+          radius = random.rand(0..49)
+          [radius * Math.cos(angle), radius * Math.sin(angle)]
+        end
+
+        expect(compact_breaks(offsets, interval: 60)).to eq((1..59).to_set)
+      end
+
+      it 'does not use scatter before a recording gap to disqualify a later walk' do
+        noise = Array.new(80) { |i| sample(i, i.even? ? -30 : 30) }
+        walk = circle.map.with_index do |(east, north), i|
+          [(150 * 60) + i * 30, -140 + east / meters_per_lon_degree, latitude + north / 111_320.0]
+        end
+
+        breaks = described_class.break_indexes(noise + walk, [1800, 300])
+
+        expect(breaks).to include(1, 40, 79)
+        expect(breaks.max).to be <= noise.size
+      end
+
+      it 'keeps a stationary cloud of noisy fixes out of tracks' do
+        random = Random.new(4003)
+        offsets = Array.new(240) { [random.rand(-30..30), random.rand(-30..30)] }
+
+        expect(compact_breaks(offsets)).to eq((1..239).to_set)
+      end
     end
 
     it 'takes a normal walk for movement when the stop radius is large' do
