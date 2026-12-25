@@ -54,7 +54,7 @@ zh:
       active_digest: "你的年度报告已有公开链接。所有持有链接的人都能看到这里的更改。"
       unconfirmed: "无法确认更改。链接可能仍然公开。请刷新页面以检查分享设置。"
       reload: "刷新"
-      enabled_hint: "任何拥有链接的人都能看到你这一年的公开版本。"
+      enabled_hint: "开启后会生成年度报告的公开链接。在你撤销链接之前，任何拥有该链接的人都可以查看报告。"
       visibility_heading: "在公开卡片和页面上显示"
       passport_heading: "仅在公开旅行护照中显示"
       visibility:

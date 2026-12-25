@@ -814,23 +814,117 @@ RSpec.describe 'Shared::Digests', type: :request do
             end
           end
 
-          it 'offers no new link button on self-hosted, where the panel shows the dawarich.app link' do
+          it 'offers the new link button on self-hosted while the link is public' do
             allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
             wrapped_digest.enable_sharing!(expiration: 'never')
 
             get users_digest_wrapped_path(2025)
 
-            expect(Nokogiri::HTML(response.body).at('[data-testid="wrapped-new-link"]')).to be_nil
+            page = Nokogiri::HTML(response.body)
+            expect(page.at('[data-testid="wrapped-new-link"]')).to be_present
+            expect(page.at('#wrapped_link')['value']).to eq(shared_users_digest_url(wrapped_digest.sharing_uuid))
           end
 
-          it 'hides the public link switch on self-hosted and keeps the visibility switches' do
+          it 'shows the public link switch on self-hosted and keeps the visibility switches' do
             allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
 
             get users_digest_wrapped_path(2025)
 
             panel = Nokogiri::HTML(response.body).at('[data-testid="wrapped-share-panel"]')
-            expect(panel.at('input[name="enabled"]')).to be_nil
+            expect(panel.at('input[name="enabled"]')).to be_present
             expect(panel.at('input[name="visibility[map]"]')).to be_present
+          end
+
+          it 'refreshes the public access warning when the owner enables and revokes a link' do
+            allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+            target = 'turbo-stream[action="update"][target="wrapped-sharing-notice"] template'
+
+            patch sharing_users_digest_path(year: 2025),
+                  params: { source: 'wrapped', enabled: '1' }, as: :turbo_stream
+
+            notice = Nokogiri::HTML.fragment(response.body).at_css(target)
+            expect(notice).to be_present
+            expect(notice.text).to include(I18n.t('wrapped.panel.active_digest'))
+            expect(notice.at_css('a')['href']).to eq(users_digest_path(year: 2025))
+
+            patch sharing_users_digest_path(year: 2025),
+                  params: { source: 'wrapped', enabled: '0' }, as: :turbo_stream
+
+            notice = Nokogiri::HTML.fragment(response.body).at_css(target)
+            expect(notice).to be_present
+            expect(notice.inner_html.strip).to be_empty
+          end
+
+          it 'enables and disables the instance link through self-hosted Wrapped saves' do
+            allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+
+            patch sharing_users_digest_path(year: 2025),
+                  params: { source: 'wrapped', enabled: '1' }, as: :turbo_stream
+
+            expect(response).to have_http_status(:ok)
+            digest = wrapped_digest.reload
+            expect(digest.public_accessible?).to be(true)
+            url = shared_users_digest_url(digest.sharing_uuid)
+            expect(response.body).to include(url)
+            expect(response.body).not_to include('dawarich.app')
+            expect(response.body).not_to include('wrapped_2026')
+
+            get url
+            expect(response).to have_http_status(:ok)
+            expect(response.body).to include('data-testid="wrapped-public"')
+
+            patch sharing_users_digest_path(year: 2025),
+                  params: { source: 'wrapped', enabled: '0' }, as: :turbo_stream
+
+            expect(response).to have_http_status(:ok)
+            expect(wrapped_digest.reload.public_accessible?).to be(false)
+            expect(response.body).to include(I18n.t('wrapped.panel.link_disabled'))
+            expect(response.body).not_to include('/shared/digest/')
+          end
+
+          it 'keeps a disabled self-hosted link private when only visibility changes' do
+            allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+
+            patch sharing_users_digest_path(year: 2025),
+                  params: { source: 'wrapped', visibility: { city_names: '1' } }, as: :turbo_stream
+
+            expect(response).to have_http_status(:ok)
+            expect(wrapped_digest.reload.public_accessible?).to be(false)
+            expect(response.body).to include(I18n.t('wrapped.panel.link_disabled'))
+          end
+
+          it 'rotates the self-hosted link and keeps the new instance URL public' do
+            allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+            wrapped_digest.enable_sharing!(expiration: 'never')
+            previous_uuid = wrapped_digest.sharing_uuid
+
+            patch sharing_users_digest_path(year: 2025),
+                  params: { source: 'wrapped', enabled: '1', regenerate: '1' }, as: :turbo_stream
+
+            expect(response).to have_http_status(:ok)
+            digest = wrapped_digest.reload
+            expect(digest.sharing_uuid).not_to eq(previous_uuid)
+            expect(response.body).to include(shared_users_digest_url(digest.sharing_uuid))
+            expect(response.body).not_to include('dawarich.app')
+            expect(response.body).not_to include('wrapped_2026')
+
+            get shared_users_digest_path(previous_uuid)
+            expect(response).to redirect_to(root_path)
+            get shared_users_digest_path(digest.sharing_uuid)
+            expect(response).to have_http_status(:ok)
+          end
+
+          it 'builds the self-hosted sticker link on the request host' do
+            allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+            wrapped_digest.enable_sharing!(expiration: 'never')
+            host! 'dawarich.example.test'
+
+            get users_digest_wrapped_path(2025)
+
+            link = URI.parse(Nokogiri::HTML(response.body).at('#wrapped_link')['value'])
+            expect(link.host).to eq('dawarich.example.test')
+            expect(link.path).to eq("/shared/digest/#{wrapped_digest.sharing_uuid}")
+            expect(link.query).to be_nil
           end
 
           it 'leaves the public link alone when a visibility change carries no switch' do

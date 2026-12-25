@@ -54,7 +54,7 @@ ca:
       active_digest: "El resum anual té un enllaç públic. Tothom qui tingui l’enllaç veurà els canvis."
       unconfirmed: "No s’ha pogut confirmar el canvi. L’enllaç podria continuar sent públic. Torna a carregar la pàgina per comprovar la configuració."
       reload: "Torna a carregar"
-      enabled_hint: "Qualsevol persona amb l’enllaç pot veure la versió pública del teu any."
+      enabled_hint: "En activar aquesta opció es crea un enllaç públic al teu resum anual. Qualsevol persona amb l’enllaç podrà veure el resum fins que revoquis l’enllaç."
       visibility_heading: "Mostra a la targeta i la pàgina públiques"
       passport_heading: "Només al passaport de viatge públic"
       visibility:

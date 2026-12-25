@@ -66,7 +66,7 @@ pl:
       active_digest: "Podsumowanie roczne ma publiczny link. Każdy, kto go ma, zobaczy te zmiany."
       unconfirmed: "Nie udało się potwierdzić zmiany. Link może nadal być publiczny. Odśwież stronę, aby sprawdzić ustawienia udostępniania."
       reload: "Odśwież"
-      enabled_hint: "Każdy, kto ma link, zobaczy publiczną wersję Twojego roku."
+      enabled_hint: "Włączenie tej opcji tworzy publiczny link do podsumowania roku. Każdy, kto ma link, może zobaczyć podsumowanie, dopóki nie unieważnisz linku."
       visibility_heading: "Pokaż na publicznej karcie i stronie"
       passport_heading: "Tylko w publicznym paszporcie podróżniczym"
       visibility:

@@ -131,13 +131,18 @@ class Shared::DigestsController < ApplicationController
   def wrapped_streams
     distance_unit = current_user.safe_settings.distance_unit || 'km'
     shareable = helpers.wrapped_shareable_scene_keys(@digest, distance_unit)
-    scene_streams = Users::Digests::Wrapped::Scenes.new(@digest, distance_unit:).all.map do |scene|
+    streams = Users::Digests::Wrapped::Scenes.new(@digest, distance_unit:).all.map do |scene|
       turbo_stream.replace("wrapped-actions-#{scene[:key]}",
                            partial: 'users/wrapped/scene_actions',
                            locals: { digest: @digest, scene:, shareable: shareable.include?(scene[:key]) })
     end
 
-    [*scene_streams, turbo_stream.replace('wrapped-share-link', partial: 'users/wrapped/share_link',
-                                                                 locals: { digest: @digest })]
+    streams << turbo_stream.replace('wrapped-share-link', partial: 'users/wrapped/share_link',
+                                                          locals: { digest: @digest })
+    if DawarichSettings.self_hosted?
+      streams << turbo_stream.update('wrapped-sharing-notice', partial: 'users/wrapped/sharing_notice',
+                                                              locals: { digest: @digest })
+    end
+    streams
   end
 end

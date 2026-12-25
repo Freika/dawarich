@@ -2,9 +2,6 @@
 
 module Users
   module WrappedHelper
-    SELF_HOSTED_STICKER_URL =
-      'https://dawarich.app/wrapped?utm_source=wrapped&utm_medium=self_hosted&utm_campaign=wrapped_2026'
-
     def wrapped_invitation
       today = Time.current.in_time_zone(current_user.timezone_iana).to_date
       year = if today.month == 12 && today.day >= 24
@@ -19,8 +16,6 @@ module Users
     end
 
     def wrapped_sticker_url(digest)
-      return SELF_HOSTED_STICKER_URL if DawarichSettings.self_hosted?
-
       shared_users_digest_url(digest.sharing_uuid) if digest.public_accessible?
     end
 
