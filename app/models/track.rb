@@ -19,6 +19,15 @@ class Track < ApplicationRecord
     motorcycle: 10
   }.freeze
 
+  MAP_MATCHING_STATUSES = {
+    pending: 0,
+    matched: 1,
+    partial: 2,
+    rejected: 3,
+    skipped: 4,
+    failed: 5
+  }.freeze
+
   belongs_to :user
   has_many :points, dependent: :nullify
   has_many :track_segments, dependent: :destroy
@@ -26,6 +35,7 @@ class Track < ApplicationRecord
            foreign_key: :resource_id, inverse_of: false, dependent: :destroy
 
   enum :dominant_mode, TRANSPORTATION_MODES, prefix: true
+  enum :map_matching_status, MAP_MATCHING_STATUSES, prefix: true
 
   validates :start_at, :end_at, :original_path, presence: true
   validates :distance, :avg_speed, :duration, numericality: { greater_than_or_equal_to: 0 }
@@ -42,6 +52,7 @@ class Track < ApplicationRecord
   # before_update (not read from saved_changes at commit time) because the
   # recalculate_path_and_distance! callback performs a nested save that
   # overwrites saved_changes before after_commit fires.
+  before_update :clear_obsolete_match, if: :will_save_change_to_original_path?
   before_update :collect_tile_epoch_stamps
   after_commit :bump_tile_epoch, on: %i[create destroy]
   after_commit :flush_tile_epoch_stamps, on: :update
@@ -53,6 +64,23 @@ class Track < ApplicationRecord
     where('NOT (dominant_mode = ? AND distance < ?)',
           dominant_modes[:stationary], distance_threshold_m)
   }
+
+  def map_matching_result?
+    matched_path.present? && (map_matching_status_matched? || map_matching_status_partial?)
+  end
+
+  def self.empty_map_matching
+    { matched_path: nil, map_matching_input_digest: nil, map_matching_data: {},
+      map_matching_status: nil, map_matched_at: nil }
+  end
+
+  def write_map_matching!(attributes, broadcast: false)
+    update_columns(attributes)
+    ActiveRecord.after_all_transactions_commit do
+      bump_tile_epoch
+      broadcast_track_update('updated') if broadcast
+    end
+  end
 
   # The snapshot already contains the new path and metrics for these bounds.
   def save_recalculated_snapshot!
@@ -346,6 +374,10 @@ class Track < ApplicationRecord
   end
 
   private
+
+  def clear_obsolete_match
+    assign_attributes(Track.empty_map_matching)
+  end
 
   def bump_tile_epoch
     Tracks::TileEpoch.bump_range(user_id, start_at.to_i, end_at.to_i)

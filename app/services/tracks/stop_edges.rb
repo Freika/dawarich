@@ -125,11 +125,14 @@ class Tracks::StopEdges
   end
 
   # A walk can loop inside the radius between two legs of a journey. Require
-  # both reported and observed walking pace throughout the stay. Alternating
+  # observed walking pace throughout and respect any recorded speed. Alternating
   # fixes on either side of a stationary phone also accumulate distance, but
   # their two-step displacement collapses on each reversal.
   def continuous_walk?(stay)
-    return false unless (stay.first..stay.last).all? { |i| WALKING_SPEED_MPS.cover?(samples[i][3].to_f) }
+    (stay.first..stay.last).each do |index|
+      speed = samples[index][3]
+      return false unless speed.nil? || WALKING_SPEED_MPS.cover?(speed.to_f)
+    end
 
     distance = 0.0
     previous = nil

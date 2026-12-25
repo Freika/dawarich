@@ -835,8 +835,14 @@ test("tile refresh reapplies exclusions and close restores the newest base filte
     ["!=", ["get", "id"], 10],
   ])
 
+  assert.deepEqual(
+    map.filters.get("tracks-mvt-polar"),
+    map.filters.get("tracks-mvt"),
+  )
+
   editor.close()
 
+  assert.deepEqual(map.filters.get("tracks-mvt-polar"), refreshedTrackFilter)
   assert.deepEqual(map.filters.get("tracks-mvt"), refreshedTrackFilter)
   assert.deepEqual(map.filters.get("points-mvt"), refreshedPointFilter)
   assert.equal(map.listenerCount("mousedown", "track-points"), 0)

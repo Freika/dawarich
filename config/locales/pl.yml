@@ -6,11 +6,14 @@ pl:
         intro: "Te ustawienia dotyczą całej instancji. Ustawienie pochodzące ze zmiennej środowiskowej jest wyświetlane tylko do odczytu: usuń zmienną, aby edytować je tutaj."
         save: "Zapisz ustawienia"
         saving: "Zapisywanie…"
+        automatic_provider: "Automatycznie (%{provider})"
+        inherited_from: "Używane są ustawienia z sekcji „%{section}”"
         secret_set: "Wartość jest zapisana"
         pinned_hint: "Ustalone przez %{variable}"
         clear_secret: "Usuń zapisaną wartość"
         unreadable_secret: "Zapisanej wartości nie da się odszyfrować kluczami tej instancji. Wprowadź ją ponownie."
         sections_nav: "Sekcje ustawień instancji"
+        maps: "Mapy"
         nav_pinned: "Ustawione zmienną środowiskową"
         nav_attention: "Wymaga uwagi"
         geocoding:
@@ -38,9 +41,22 @@ pl:
           locationiq: "Usługa hostowana. Wymaga klucza API."
         points:
           title: "Punkty"
+        map_matching:
+          title: "Dopasowanie do mapy"
+          description: "Dopasowuje niedokładne zapisane trasy do pobliskich dróg i ścieżek. Zmienia tylko sposób rysowania kwalifikujących się tras; zapisane punkty i oryginalna ścieżka pozostają bez zmian."
+          example_alt: "Niedokładna oryginalna ścieżka obok tej samej ścieżki dopasowanej do ulic"
+          original_label: "Oryginalna ścieżka"
+          matched_label: "Dopasowana ścieżka"
+          example_caption: "Oryginał zachowuje zapisany kształt. Dopasowana ścieżka podąża pobliską siecią i zawsze może wrócić do oryginału."
+          provider_privacy: "Wybrana usługa otrzyma współrzędne GPS, czas, dokładność i sposób przemieszczania się również dla punktów w strefach prywatności."
+          test_hint: "Udany test ChibiGeo zużywa jedno zapytanie."
+          test: "Testuj połączenie"
+          testing: "Testowanie…"
         imports:
           title: "Importy"
         fields:
+          geocoding_use_map_matching: "Używaj ustawień dopasowania tras, jeśli nie wybrano geokodera"
+          geocoding_use_map_matching_hint: "Zezwól Atlas lub ChibiGeo na wyszukiwanie adresów i miejsc. Współrzędne historyczne i importowane mogą być wysyłane poza limitem zapytań dopasowywania tras."
           photon_api_host: "Host"
           photon_api_key: "Klucz API"
           photon_api_use_https: "Używaj HTTPS"
@@ -52,11 +68,21 @@ pl:
           locationiq_api_key: "Klucz API"
           reverse_geocoding_rps: "Zapytania na sekundę"
           store_geodata: "Geokoduj nowe punkty od razu"
+          map_matching_provider: "Dostawca dopasowania tras"
+          map_matching_api_key: "Klucz API ChibiGeo"
+          atlas_url: "Adres URL Atlas"
+          valhalla_url: "Adres URL Valhalla"
+          map_matching_enabled: "Włącz dopasowanie do mapy"
           host_hint: "Sama nazwa hosta z opcjonalnym portem, np. photon.example.com:2322"
           rps_hint: "Pozostaw puste, aby nie stosować limitu. Ustaw wartość, na jaką pozwala Twój serwer lub plan."
           photon_api_language_hint: "Dwuliterowy kod języka dla nazw miejsc albo default dla nazw w języku lokalnym. Twój indeks Photon musi zawierać ten język. Zmiana dotyczy tylko nowych zapytań, a to samo miasto może wtedy pojawić się w statystykach dwa razy."
           api_key_keep_hint: "Pozostaw puste, aby zachować zapisany klucz."
           store_geodata_hint: "Ustala miasto i kraj przy dodawaniu nowych punktów. Nocne wyszukiwania nadal działają, gdy dostawca jest skonfigurowany, nawet po wyłączeniu tej opcji."
+          map_matching_provider_hint: "Tryb automatyczny używa Atlas lub ChibiGeo z ustawień Photon. Możesz wybrać innego dostawcę. Aby używać tego połączenia do wyszukiwania adresów, włącz udostępnianie w sekcji Photon."
+          map_matching_api_key_hint: "Pozostaw puste, aby zachować zapisany klucz."
+          atlas_url_hint: "Pełny bazowy adres HTTP lub HTTPS prywatnej usługi Dawarich Atlas."
+          valhalla_url_hint: "Pełny bazowy adres HTTP lub HTTPS prywatnej usługi Valhalla."
+          map_matching_enabled_hint: "Dla wszystkich użytkowników. Tylko nowe punkty GPS w czasie rzeczywistym uruchamiają automatyczne dopasowanie. Dla historii i importów wybierz „Dopasuj starsze trasy” i ustaw limit zapytań."
           import_max_file_size_mb: "Największy plik wczytywany w całości (MB)"
           kml_max_file_size_mb: "Największy plik KML (MB)"
           import_max_file_size_mb_hint: "Pliki JSON, GeoJSON, TCX i podobne są wczytywane do pamięci w całości i zajmują w niej około trzy razy więcej niż ich rozmiar. Zwiększ tę wartość tylko wtedy, gdy proces importu ma dość pamięci. Domyślnie: 512."
@@ -66,7 +92,14 @@ pl:
         pinned: "Odrzucono: ustalone przez %{variables}."
         host_invalid: "Host musi być samą nazwą hosta z opcjonalnym portem lub ścieżką, bez spacji."
         language_invalid: "Język musi być dwuliterowym kodem, np. en lub nl, albo default."
+        photon_key_needs_host: "Podaj host Photon, aby zapisać osobny klucz API."
         chibigeo_key_required: "ChibiGeo wymaga klucza API. Darmowy plan Hobby obejmuje 2500 zapytań dziennie — odbierz swój klucz na chibigeo.com."
+        atlas_url_invalid: "Adres URL Atlas musi być pełnym adresem HTTP lub HTTPS bez danych logowania, zapytania ani fragmentu."
+        valhalla_url_invalid: "Adres URL Valhalla musi być pełnym adresem HTTP lub HTTPS bez danych logowania, zapytania ani fragmentu."
+        map_matching_provider_invalid: "Wybierz Atlas, ChibiGeo lub Valhalla."
+        map_matching_api_key_required: "Najpierw ustaw klucz API ChibiGeo."
+        atlas_url_required: "Ustaw adres URL Atlas przed włączeniem dopasowania do mapy."
+        valhalla_url_required: "Ustaw adres URL Valhalla przed włączeniem dopasowania do mapy."
       test_geocoding:
         not_configured: "Nie skonfigurowano dostawcy geokodowania. Najpierw zapisz dostawcę."
         success: "Udało się! Twój dostawca rozpoznał testowe współrzędne jako: %{place}."
@@ -74,6 +107,19 @@ pl:
         failure: "Test nie powiódł się: %{error}"
         rate_limited: "Limit zapytań dostawcy jest w tej chwili wyczerpany — spróbuj ponownie za chwilę."
         paused: "Dostawca odrzucił zapytania z powodu przekroczenia limitu. Pozostaną wstrzymane jeszcze przez %{seconds} s, więc test nie został wysłany."
+      backfill_map_matching:
+        title: "Dopasuj starsze trasy"
+        hint: "Wyślij nieprzetworzone trasy jednego użytkownika do %{provider}. Każdy obsługiwany odcinek wymaga jednego zapytania i może zużyć część limitu. Trasy przekraczające pozostały limit zostaną pominięte."
+        user: "ID użytkownika"
+        limit: "Limit zapytań (1–1000)"
+        start: "Rozpocznij dopasowanie"
+        queued: "Dodano zadanie do kolejki z limitem %{limit} zapytań."
+        invalid: "Sprawdź użytkownika, limit i zapisane ustawienia dostawcy."
+      test_map_matching:
+        not_configured: "Zapisz adres URL serwera Atlas lub Valhalla albo klucz API ChibiGeo."
+        success: "Serwer %{version} jest gotowy do dopasowania do mapy."
+        routing_unavailable: "Serwer %{version} odpowiedział, ale jego funkcja routingu nie jest jeszcze gotowa."
+        failure: "Połączenie nie powiodło się (%{error})."
   activerecord:
     errors:
       models:
@@ -196,7 +242,7 @@ pl:
         cancel_my_account: Usuń moje konto
         delete_your_account: Usuń konto
         this_is_permanent_and_removes_all_your_data_this_cannot: To działanie jest nieodwracalne i usuwa wszystkie Twoje dane. Nie można go cofnąć.
-        this_is_permanent_and_removes_all_your_data_this_cannot_2: To działanie jest nieodwracalne i usuwa wszystkie Twoje dane. Nie można go cofnąć. Wyślemy e-mail z linkiem potwierdzającym - konto zostanie usunięte dopiero po kliknięciu.
+        this_is_permanent_and_removes_all_your_data_this_cannot_2: To działanie jest nieodwracalne i usuwa wszystkie Twoje dane. Nie można go cofnąć. Wyślemy e-mail z linkiem do strony potwierdzenia - konto zostanie usunięte dopiero po naciśnięciu przycisku na tej stronie.
         type_your_email: Wpisz swój e-mail (
         to_confirm: ") aby potwierdzić"
         enter_your_current_password_to_confirm: Wpisz aktualne hasło, aby potwierdzić
@@ -1417,6 +1463,18 @@ pl:
         track: 'Trasa #'
         dist: Dyst.
         avg: Śr.
+        map_matching_pending: Ulepszanie trasy…
+        map_matching_matched: Dopasowano do dróg
+        map_matching_partial: Dopasowano częściowo
+        map_matching_partial_hint: Niektóre odcinki używają oryginalnie zapisanej trasy.
+        geometry_mode: Geometria trasy
+        geometry_original: Oryginalna
+        geometry_matched: Dopasowana
+        geometry_compare: Porównaj
+        geometry_original_hint: "Twój zapis GPS."
+        geometry_matched_hint: "Biegnie wzdłuż dróg i ścieżek."
+        geometry_loading: "Wczytywanie trasy…"
+        geometry_error: "Nie udało się wyświetlić trasy. Spróbuj ponownie."
         show_points: Pokaż punkty
         replay: Odtwórz
         share: Udostępnij

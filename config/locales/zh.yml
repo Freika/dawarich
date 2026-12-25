@@ -8,11 +8,14 @@ zh:
         intro: "这些设置作用于整个实例。由环境变量提供的设置显示为只读：删除该变量后才能在此编辑。"
         save: "保存设置"
         saving: "正在保存…"
+        automatic_provider: "自动（%{provider}）"
+        inherited_from: "使用「%{section}」中的设置"
         secret_set: "已存储一个值"
         pinned_hint: "由 %{variable} 固定"
         clear_secret: "清除已存储的值"
         unreadable_secret: "已存储的值无法用本实例的密钥解密。请重新输入。"
         sections_nav: "实例设置分区"
+        maps: "地图"
         nav_pinned: "由环境变量设置"
         nav_attention: "需要处理"
         geocoding:
@@ -40,9 +43,22 @@ zh:
           locationiq: "托管服务。需要 API 密钥。"
         points:
           title: "轨迹点"
+        map_matching:
+          title: "地图匹配"
+          description: "将有噪声的记录轨迹对齐到附近的道路和路径。它只改变符合条件的轨迹的绘制方式；记录点和原始路径保持不变。"
+          example_alt: "有噪声的原始路径与对齐到街道后的同一路径"
+          original_label: "原始路径"
+          matched_label: "匹配路径"
+          example_caption: "原始路径保留记录形状。匹配路径沿附近的可通行网络绘制，并可随时回退到原始路径。"
+          provider_privacy: "所选服务会收到 GPS 坐标、时间戳、定位精度和出行方式，包括隐私区域内的定位点。"
+          test_hint: "成功测试 ChibiGeo 会消耗一次请求。"
+          test: "测试连接"
+          testing: "正在测试…"
         imports:
           title: "导入"
         fields:
+          geocoding_use_map_matching: "未配置地理编码服务时使用轨迹匹配设置"
+          geocoding_use_map_matching_hint: "允许 Atlas 或 ChibiGeo 查询地址和搜索地点。这可能会发送历史坐标和导入的坐标，不受轨迹匹配请求上限的限制。"
           photon_api_host: "主机"
           photon_api_key: "API 密钥"
           photon_api_use_https: "使用 HTTPS"
@@ -54,11 +70,21 @@ zh:
           locationiq_api_key: "API 密钥"
           reverse_geocoding_rps: "每秒请求数"
           store_geodata: "立即对新轨迹点进行地理编码"
+          map_matching_provider: "地图匹配服务商"
+          map_matching_api_key: "ChibiGeo API 密钥"
+          atlas_url: "Atlas URL"
+          valhalla_url: "Valhalla URL"
+          map_matching_enabled: "启用地图匹配"
           host_hint: "仅主机名，可附带端口，例如 photon.example.com:2322"
           rps_hint: "留空表示不限制。请设置为您的服务器或套餐允许的值。"
           photon_api_language_hint: "地名使用的两字母语言代码，或填 default 以使用当地语言的名称。您的 Photon 索引必须包含该语言。更改只影响新的查询，之后同一城市可能在统计中出现两次。"
           api_key_keep_hint: "留空则保留已保存的密钥。"
           store_geodata_hint: "添加新轨迹点时查询所在城市和国家。只要配置了地理编码服务，关闭此选项后仍会在夜间进行查询。"
+          map_matching_provider_hint: "自动模式沿用 Photon 中的 Atlas 或 ChibiGeo。你也可以选择其他服务商。如需使用此连接查询地址，请在 Photon 中开启共享。"
+          map_matching_api_key_hint: "留空以保留已保存的密钥。"
+          atlas_url_hint: "您的私有 Dawarich Atlas 服务的完整 HTTP 或 HTTPS 基础 URL。"
+          valhalla_url_hint: "您的私有 Valhalla 服务的完整 HTTP 或 HTTPS 基础 URL。"
+          map_matching_enabled_hint: "适用于所有用户。仅新收到的实时 GPS 点会触发自动匹配。对于历史轨迹和导入的轨迹，请使用“匹配历史轨迹”并设置请求上限。"
           import_max_file_size_mb: "整体读取的最大文件（MB）"
           kml_max_file_size_mb: "最大 KML 文件（MB）"
           import_max_file_size_mb_hint: "JSON、GeoJSON、TCX 等文件会被完整读入内存，占用约为文件大小的三倍。只有在导入进程内存充足时才调高此值。默认：512。"
@@ -68,7 +94,14 @@ zh:
         pinned: "已拒绝：由 %{variables} 固定。"
         host_invalid: "主机必须是单纯的主机名，可附带端口或路径，不能包含空格。"
         language_invalid: "语言必须是两字母代码（如 en 或 nl）或 default。"
+        photon_key_needs_host: "请先填写 Photon 主机，再保存单独的 API 密钥。"
         chibigeo_key_required: "ChibiGeo 需要 API 密钥。免费的 Hobby 套餐每天包含 2,500 次查询——请在 chibigeo.com 获取密钥。"
+        atlas_url_invalid: "Atlas URL 必须是完整的 HTTP 或 HTTPS URL，且不能包含凭据、查询参数或片段。"
+        valhalla_url_invalid: "Valhalla URL 必须是完整的 HTTP 或 HTTPS URL，且不能包含凭据、查询参数或片段。"
+        map_matching_provider_invalid: "请选择 Atlas、ChibiGeo 或 Valhalla。"
+        map_matching_api_key_required: "请先设置 ChibiGeo API 密钥。"
+        atlas_url_required: "启用地图匹配前请先设置 Atlas URL。"
+        valhalla_url_required: "启用地图匹配前请先设置 Valhalla URL。"
       test_geocoding:
         not_configured: "尚未配置地理编码提供商。请先保存一个提供商。"
         success: "您的提供商将测试坐标解析为 %{place}。"
@@ -76,6 +109,19 @@ zh:
         failure: "测试失败：%{error}"
         rate_limited: "提供商的速率限制当前繁忙——请稍后再试。"
         paused: "提供商因超出限额拒绝了查询。查询还将暂停 %{seconds} 秒，因此未发送测试。"
+      backfill_map_matching:
+        title: "匹配历史轨迹"
+        hint: "将一位用户尚未处理的轨迹发送至 %{provider}。每个符合条件的路段使用一次请求，可能会消耗配额。超过剩余请求限制的轨迹将被跳过。"
+        user: "用户 ID"
+        limit: "请求上限（1–1000）"
+        start: "开始匹配"
+        queued: "任务已加入队列，最多发送 %{limit} 次匹配请求。"
+        invalid: "请检查用户、请求上限和已保存的服务商设置。"
+      test_map_matching:
+        not_configured: "请先保存 Atlas 或 Valhalla 网址，或 ChibiGeo API 密钥。"
+        success: "服务 %{version} 已准备好进行地图匹配。"
+        routing_unavailable: "服务 %{version} 已响应，但其路由功能尚未就绪。"
+        failure: "连接失败（%{error}）。"
   auth:
     account_links:
       challenge:
@@ -187,7 +233,7 @@ zh:
         cancel_my_account: 注销我的帐户
         delete_your_account: 删除您的帐户
         this_is_permanent_and_removes_all_your_data_this_cannot: 此操作是永久性的，将删除您的所有数据，且无法撤销。
-        this_is_permanent_and_removes_all_your_data_this_cannot_2: 此操作是永久性的，将删除您的所有数据，且无法撤销。我们会向您的邮箱发送确认链接 — 只有点击该链接后，您的帐户才会被删除。
+        this_is_permanent_and_removes_all_your_data_this_cannot_2: 此操作是永久性的，将删除您的所有数据，且无法撤销。我们会向您的邮箱发送确认页面的链接 — 只有点击该页面上的按钮后，您的帐户才会被删除。
         type_your_email: 输入您的邮箱（
         to_confirm: ）进行确认
         enter_your_current_password_to_confirm: 输入您当前的密码进行确认
@@ -1402,6 +1448,18 @@ zh:
         track: "轨迹 #"
         dist: 距离
         avg: 平均
+        map_matching_pending: 正在改善路线…
+        map_matching_matched: 已匹配道路
+        map_matching_partial: 部分匹配
+        map_matching_partial_hint: 部分路段使用原始记录路线。
+        geometry_mode: 路线几何
+        geometry_original: 原始
+        geometry_matched: 已匹配
+        geometry_compare: 对比
+        geometry_original_hint: "原始 GPS 记录。"
+        geometry_matched_hint: "沿道路和小径显示。"
+        geometry_loading: "正在加载路线…"
+        geometry_error: "无法显示此路线。请重试。"
         show_points: 显示轨迹点
         replay: 重播
         share: 共享

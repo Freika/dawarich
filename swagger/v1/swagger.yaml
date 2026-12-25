@@ -6762,6 +6762,21 @@ paths:
         description: Leave out data inside the user's privacy zones
         schema:
           type: boolean
+      - name: geometry
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - original
+          - display
+          - matched
+          - compare
+          default: original
+        description: original returns recorded points. display prefers the matched
+          path and falls back to original. matched returns null geometry when unavailable.
+          compare returns the recorded path and adds original_geometry and matched_geometry
+          to the feature properties.
       - name: start_at
         in: query
         required: false
@@ -6788,8 +6803,7 @@ paths:
           type: integer
       tags:
       - Tracks
-      description: Returns paginated tracks as a GeoJSON FeatureCollection with LineString
-        geometries
+      description: Returns paginated tracks as a GeoJSON FeatureCollection
       security:
       - bearer_auth: []
       responses:
@@ -6803,10 +6817,8 @@ paths:
                   type:
                     type: string
                     example: FeatureCollection
-                    description: GeoJSON type
                   features:
                     type: array
-                    description: Array of GeoJSON Feature objects
                     items:
                       type: object
                       properties:
@@ -6815,18 +6827,29 @@ paths:
                           example: Feature
                         geometry:
                           type: object
+                          nullable: true
                           properties:
                             type:
                               type: string
-                              example: LineString
+                              enum:
+                              - LineString
+                              - MultiLineString
                             coordinates:
-                              type: array
-                              description: Array of [longitude, latitude] coordinate
-                                pairs
-                              items:
-                                type: array
+                              description: A line or array of lines, with positions
+                                in [longitude, latitude] order.
+                              oneOf:
+                              - type: array
                                 items:
-                                  type: number
+                                  type: array
+                                  items:
+                                    type: number
+                              - type: array
+                                items:
+                                  type: array
+                                  items:
+                                    type: array
+                                    items:
+                                      type: number
                         properties:
                           type: object
                           properties:
@@ -6859,6 +6882,64 @@ paths:
                               type: string
                               nullable: true
                               description: Emoji for transportation mode
+                            map_matching_status:
+                              type: string
+                              nullable: true
+                            map_matching_available:
+                              type: boolean
+                            original_geometry:
+                              type: object
+                              nullable: true
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                  - LineString
+                                  - MultiLineString
+                                coordinates:
+                                  description: A line or array of lines, with positions
+                                    in [longitude, latitude] order.
+                                  oneOf:
+                                  - type: array
+                                    items:
+                                      type: array
+                                      items:
+                                        type: number
+                                  - type: array
+                                    items:
+                                      type: array
+                                      items:
+                                        type: array
+                                        items:
+                                          type: number
+                              description: Recorded path in compare mode.
+                            matched_geometry:
+                              type: object
+                              nullable: true
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                  - LineString
+                                  - MultiLineString
+                                coordinates:
+                                  description: A line or array of lines, with positions
+                                    in [longitude, latitude] order.
+                                  oneOf:
+                                  - type: array
+                                    items:
+                                      type: array
+                                      items:
+                                        type: number
+                                  - type: array
+                                    items:
+                                      type: array
+                                      items:
+                                        type: array
+                                        items:
+                                          type: number
+                              description: Matched path in compare mode, or null when
+                                unavailable.
         '401':
           description: unauthorized
   "/api/v1/tracks/{id}":
@@ -6878,10 +6959,25 @@ paths:
         description: Leave out data inside the user's privacy zones
         schema:
           type: boolean
+      - name: geometry
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - original
+          - display
+          - matched
+          - compare
+          default: original
+        description: original returns recorded points. display prefers the matched
+          path and falls back to original. matched returns null geometry when unavailable.
+          compare returns the recorded path and adds original_geometry and matched_geometry
+          to the feature properties.
       tags:
       - Tracks
-      description: Returns a single track as a GeoJSON FeatureCollection, including
-        track segment details
+      description: Returns one GeoJSON track with segment details. Clipped requests
+        return recorded geometry only.
       security:
       - bearer_auth: []
       responses:
@@ -6899,6 +6995,125 @@ paths:
                     type: array
                     items:
                       type: object
+                      properties:
+                        type:
+                          type: string
+                          example: Feature
+                        geometry:
+                          type: object
+                          nullable: true
+                          properties:
+                            type:
+                              type: string
+                              enum:
+                              - LineString
+                              - MultiLineString
+                            coordinates:
+                              description: A line or array of lines, with positions
+                                in [longitude, latitude] order.
+                              oneOf:
+                              - type: array
+                                items:
+                                  type: array
+                                  items:
+                                    type: number
+                              - type: array
+                                items:
+                                  type: array
+                                  items:
+                                    type: array
+                                    items:
+                                      type: number
+                        properties:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              description: Track ID
+                            color:
+                              type: string
+                              description: Display color for the track
+                            start_at:
+                              type: string
+                              description: Track start time (ISO 8601)
+                            end_at:
+                              type: string
+                              description: Track end time (ISO 8601)
+                            distance:
+                              type: number
+                              description: Distance in meters
+                            avg_speed:
+                              type: number
+                              description: Average speed in km/h
+                            duration:
+                              type: number
+                              description: Duration in seconds
+                            dominant_mode:
+                              type: string
+                              nullable: true
+                              description: Primary transportation mode
+                            dominant_mode_emoji:
+                              type: string
+                              nullable: true
+                              description: Emoji for transportation mode
+                            map_matching_status:
+                              type: string
+                              nullable: true
+                            map_matching_available:
+                              type: boolean
+                            original_geometry:
+                              type: object
+                              nullable: true
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                  - LineString
+                                  - MultiLineString
+                                coordinates:
+                                  description: A line or array of lines, with positions
+                                    in [longitude, latitude] order.
+                                  oneOf:
+                                  - type: array
+                                    items:
+                                      type: array
+                                      items:
+                                        type: number
+                                  - type: array
+                                    items:
+                                      type: array
+                                      items:
+                                        type: array
+                                        items:
+                                          type: number
+                              description: Recorded path in compare mode.
+                            matched_geometry:
+                              type: object
+                              nullable: true
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                  - LineString
+                                  - MultiLineString
+                                coordinates:
+                                  description: A line or array of lines, with positions
+                                    in [longitude, latitude] order.
+                                  oneOf:
+                                  - type: array
+                                    items:
+                                      type: array
+                                      items:
+                                        type: number
+                                  - type: array
+                                    items:
+                                      type: array
+                                      items:
+                                        type: array
+                                        items:
+                                          type: number
+                              description: Matched path in compare mode, or null when
+                                unavailable.
         '404':
           description: track not found
         '401':
@@ -7554,8 +7769,9 @@ paths:
       tags:
       - Users
       description: On Cloud, sends a confirmation email and returns 202; the account
-        is only deleted after the user clicks the confirmation link. On self-hosted,
-        deletes the account immediately when the correct password is supplied.
+        is only deleted after the user opens the emailed link and presses the button
+        on that page. On self-hosted, deletes the account immediately when the correct
+        password is supplied.
       security:
       - bearer_auth: []
       parameters: []

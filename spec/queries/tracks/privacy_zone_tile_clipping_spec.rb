@@ -50,6 +50,18 @@ RSpec.describe 'Track tiles around privacy zones' do
       expect(parts(row)).to eq(2)
     end
 
+    it 'cuts accepted matched paths at privacy zones' do
+      track = track_with_points([13.40, 52.60], [13.60, 52.60])
+      track.update_columns(matched_path: 'MULTILINESTRING((13.40 52.444, 13.60 52.444))',
+                           map_matching_status: Track.map_matching_statuses.fetch('matched'),
+                           map_matching_input_digest: 'current')
+
+      row = rows(**tile_for(zone_lon, zone_lat, 10), use_matched_path: true).sole
+
+      expect(row['id']).to eq(track.id)
+      expect(parts(row)).to eq(2)
+    end
+
     it 'cuts tracks in the date-clipped branch too' do
       track_with_points([13.40, 52.444], [13.45, 52.444], [13.55, 52.444], [13.60, 52.444])
 

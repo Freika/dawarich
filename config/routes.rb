@@ -34,6 +34,8 @@ Rails.application.routes.draw do
     namespace :admin do
       resource :settings, only: %i[show update] do
         post :test_geocoding
+        post :test_map_matching
+        post :backfill_map_matching
       end
     end
   end
@@ -127,6 +129,7 @@ Rails.application.routes.draw do
   post 'auth/account_link/email',     to: 'auth/account_links#email_fallback', as: :email_fallback_auth_account_link
 
   get 'users/me/destroy/confirm', to: 'users/destroy_confirmations#show', as: :user_destroy_confirmation
+  post 'users/me/destroy/confirm', to: 'users/destroy_confirmations#create'
 
   get 'trial/upgrade', to: 'trial/upgrades#show', as: :trial_upgrade
   get 'trial/resume', to: 'trial/resume#show', as: :trial_resume

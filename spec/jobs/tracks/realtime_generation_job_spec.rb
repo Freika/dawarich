@@ -131,8 +131,8 @@ RSpec.describe Tracks::RealtimeGenerationJob, type: :job do
       end
 
       it 'retries with the same API arrivals' do
-        expect { described_class.perform_now(user.id, [42]) }
-          .to have_enqueued_job(described_class).with(user.id, [42])
+        expect { described_class.perform_now(user.id, [42], [43]) }
+          .to have_enqueued_job(described_class).with(user.id, [42], [43])
       end
 
       it 'reports the failure once after three attempts' do
@@ -190,6 +190,11 @@ RSpec.describe Tracks::RealtimeGenerationJob, type: :job do
 
       it 'does not raise the error' do
         expect { described_class.perform_now(user.id) }.not_to raise_error
+      end
+
+      it 'preserves separate sharing and matching permissions on retry' do
+        described_class.perform_now(user.id, [1], [1, 2])
+        expect(debouncer).to have_received(:trigger).with(incoming_ids: [1], matching_ids: [1, 2])
       end
 
       it 're-arms the debouncer so the points are retried after the holder releases' do

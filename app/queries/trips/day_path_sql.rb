@@ -3,9 +3,9 @@
 module Trips
   class DayPathSql
     def initialize(points_scope:, timezone:, gap_seconds:, excluded_sql: nil, segment_sql: nil,
-                   split_tracks_at_gaps: false)
+                   track_points: nil)
       @points_scope = points_scope
-      @split_tracks_at_gaps = split_tracks_at_gaps
+      @track_points = track_points
       @timezone = timezone
       @gap_seconds = gap_seconds.to_i
       @excluded_sql = excluded_sql.presence || 'false'
@@ -31,9 +31,10 @@ module Trips
           FROM (
             SELECT points.id, points.timestamp, points.lonlat::geometry AS position,
               (to_timestamp(points.timestamp) AT TIME ZONE #{quoted_timezone})::date AS day,
-              ROW_NUMBER() OVER (ORDER BY points.timestamp, points.id) AS sequence,
+              #{sequence_sql(track_id_sql)} AS sequence,
               (#{@excluded_sql}) AS excluded
             FROM (#{points_sql}) AS points
+            #{track_order_join(track_id_sql)}
             WHERE #{track_predicate(track_id_sql)}
           ) AS ordered
           WHERE NOT ordered.excluded
@@ -46,13 +47,31 @@ module Trips
 
     private
 
-    # A points scope that drops another device's window leaves no point behind
-    # to break the track on, so such a caller keeps the gap check for tracks.
-    # ponytail: a window shorter than the route gap is still drawn straight;
-    # numbering the track's own points before the device filter would fix it.
+    # Number each candidate's observations before device selection. A gap in
+    # those numbers means a point was dropped, even if the pause was short.
+    # Only the caller's filtered scope ever supplies coordinates.
+    def track_order_join(track_id_sql)
+      return unless track_id_sql && @track_points
+
+      observations = @track_points.route_observations.where.not(lonlat: nil).reorder(nil)
+      <<~SQL.squish
+        JOIN (
+          SELECT id, ROW_NUMBER() OVER (ORDER BY timestamp, id) AS sequence
+          FROM (#{observations.select(:id, :timestamp, :track_id).to_sql}) AS observations
+          WHERE track_id = #{track_id_sql}
+        ) AS track_order ON track_order.id = points.id
+      SQL
+    end
+
+    def sequence_sql(track_id_sql)
+      return 'track_order.sequence' if track_id_sql && @track_points
+
+      'ROW_NUMBER() OVER (ORDER BY points.timestamp, points.id)'
+    end
+
     def segment_conditions(tracked:)
       conditions = ['previous_position IS NOT NULL', 'sequence - previous_sequence = 1', @segment_sql]
-      conditions << "timestamp - previous_timestamp <= #{@gap_seconds}" if !tracked || @split_tracks_at_gaps
+      conditions << "timestamp - previous_timestamp <= #{@gap_seconds}" unless tracked
       conditions << 'previous_day = day' unless tracked
       conditions
     end

@@ -7,12 +7,15 @@ RSpec.describe 'Admin::Settings' do
   let(:non_admin) { create(:user) }
 
   around do |example|
-    saved = ENV.fetch('PHOTON_API_HOST', nil)
+    saved = %w[PHOTON_API_HOST ATLAS_URL VALHALLA_URL MAP_MATCHING_ENABLED].index_with { |key| ENV.fetch(key, nil) }
     ENV['PHOTON_API_HOST'] = nil
+    ENV['ATLAS_URL'] = nil
+    ENV['VALHALLA_URL'] = nil
+    ENV['MAP_MATCHING_ENABLED'] = nil
     InstanceSettings::Resolver.reset!
     example.run
   ensure
-    ENV['PHOTON_API_HOST'] = saved
+    saved.each { |key, value| ENV[key] = value }
     InstanceSettings::Resolver.reset!
   end
 
@@ -48,6 +51,45 @@ RSpec.describe 'Admin::Settings' do
       get '/admin/settings'
 
       expect(response).not_to have_http_status(:ok)
+    end
+  end
+
+  describe 'Cloud configuration access' do
+    before do
+      allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
+      sign_in admin
+    end
+
+    %w[photon map_matching].each do |section|
+      it "blocks direct access to the #{section} settings" do
+        get '/admin/settings', params: { section: section }
+
+        expect(response).to have_http_status(:see_other)
+        expect(response.body).not_to include('instance_settings[')
+      end
+    end
+
+    it 'refuses geocoding and matching writes even from a Cloud admin' do
+      InstanceSetting.create!(key: 'photon_api_host', value: 'saved.example.com')
+      InstanceSetting.create!(key: 'map_matching_enabled', value: false)
+
+      patch '/admin/settings', params: {
+        instance_settings: { photon_api_host: 'changed.example.com', map_matching_enabled: 'true',
+                             map_matching_api_key: 'attempted-key' }
+      }
+
+      expect(response).to have_http_status(:see_other)
+      expect(InstanceSetting.find_by!(key: 'photon_api_host').value).to eq('saved.example.com')
+      expect(InstanceSetting.find_by!(key: 'map_matching_enabled').value).to be(false)
+      expect(InstanceSetting.find_by(key: 'map_matching_api_key')).to be_nil
+    end
+
+    %w[test_geocoding test_map_matching].each do |action|
+      it "blocks the #{action} action on Cloud" do
+        post "/admin/settings/#{action}"
+
+        expect(response).to have_http_status(:see_other)
+      end
     end
   end
 
@@ -113,7 +155,7 @@ RSpec.describe 'Admin::Settings' do
     it 'lists every section in the navigation' do
       get '/admin/settings'
 
-      %w[photon geoapify nominatim locationiq rate_limit points imports].each do |name|
+      %w[photon geoapify nominatim locationiq rate_limit points imports map_matching].each do |name|
         expect(section_link(name)).to be_present, "missing #{name} in the section navigation"
       end
     end
@@ -141,6 +183,19 @@ RSpec.describe 'Admin::Settings' do
       expect(response.body).to include('id="instance_settings_store_geodata"')
       expect(response.body).not_to include('id="instance_settings_photon_api_host"')
       expect(response.body).not_to include('id="instance_settings_reverse_geocoding_rps"')
+    end
+
+    it 'shows map matching as an instance-wide setting with a visual example and privacy disclosure' do
+      get '/admin/settings', params: { section: 'map_matching' }
+
+      expect(response.body).to include('id="instance_settings_atlas_url"')
+      expect(response.body).to include('id="instance_settings_map_matching_enabled"')
+      expect(response.body).to include('data-testid="map-matching-example"')
+      expect(response.body).to include('data-controller="map-matching-demo"')
+      expect(response.body).to include('data-testid="map-matching-demo-map"')
+      expect(response.body).to include('data-testid="map-matching-demo-source"')
+      expect(response.body).to include('Berlin · 2.8 km · Valhalla')
+      expect(response.body).to include(ERB::Util.html_escape(I18n.t('admin.settings.show.map_matching.provider_privacy')))
     end
 
     it 'falls back to the default section for an unknown one' do
@@ -344,6 +399,238 @@ kml_max_file_size_mb: '128' } }
       get '/admin/settings', params: { section: 'photon' }
 
       expect(response.body).to include('https://chibigeo.com/docs/guides/dawarich-self-hosted-geocoding?')
+    end
+  end
+
+  describe 'map matching input' do
+    before { sign_in admin }
+
+    it 'displays the inherited key without exposing or storing it, including after an automatic save' do
+      configure_instance_geocoding(photon_api_host: 'app.chibigeo.com/v1/photon', photon_api_key: 'geo-only-secret')
+      get '/admin/settings', params: { section: 'map_matching' }
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css('#instance_settings_map_matching_provider option[selected]').text).to include('ChibiGeo')
+      expect(page.at_css('#instance_settings_map_matching_api_key')['placeholder']).to include('Photon')
+      expect(page.at_css('#instance_settings_map_matching_api_key_clear')).to be_nil
+      expect(response.body).not_to include('geo-only-secret')
+
+      patch '/admin/settings', params: { section: 'map_matching', instance_settings: {
+        map_matching_provider: 'auto', map_matching_api_key: '', atlas_url: '', map_matching_enabled: 'true'
+      } }
+      expect(MapMatching::Provider).to be_enabled
+      expect(MapMatching::Provider.name).to eq('chibigeo')
+      expect(InstanceSetting.exists?(key: 'map_matching_api_key')).to be(false)
+      expect(InstanceSetting.find_by(key: 'map_matching_provider')&.value).to be_nil
+    end
+
+    it 'keeps matching on ChibiGeo when an admin configures an independent Photon server' do
+      patch '/admin/settings', params: { section: 'map_matching', instance_settings: {
+        map_matching_provider: 'chibigeo', map_matching_api_key: 'matching-only-secret', map_matching_enabled: 'true'
+      } }
+      expect(Geocoding::Config.for).not_to be_enabled
+      patch '/admin/settings', params: { section: 'photon', instance_settings: { geocoding_use_map_matching: 'true' } }
+      expect(Geocoding::Config.for).to be_enabled
+      get '/admin/settings', params: { section: 'photon' }
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css('#instance_settings_photon_api_host')['placeholder']).to eq('app.chibigeo.com/v1/photon')
+      expect(page.at_css('#instance_settings_photon_api_key')['placeholder']).to include('Map matching')
+      expect(response.body).not_to include('matching-only-secret')
+      patch '/admin/settings', params: { section: 'photon', instance_settings: {
+        photon_api_host: 'photon:2322', photon_api_key: '', photon_api_use_https: 'false'
+      } }
+      expect(Geocoding::Config.for).to have_attributes(host: 'photon:2322', api_key: nil, use_https: false)
+      expect(MapMatching::Provider.name).to eq('chibigeo')
+      expect(DawarichSettings.map_matching_api_key).to eq('matching-only-secret')
+      expect(MapMatching::Provider).to be_enabled
+    end
+
+    it 'lets an admin keep HTTPS on for a private Photon server on the first save' do
+      InstanceSettings::Resolver.set(:geocoding_use_map_matching, true)
+      ENV['MAP_MATCHING_API_KEY'] = 'matching-key'
+      get '/admin/settings', params: { section: 'photon' }
+      page = Nokogiri::HTML(response.body)
+      toggle = page.at_css('#instance_settings_photon_api_use_https')
+      expect(toggle['disabled']).to be_nil
+      expect(toggle['checked']).to be_present
+
+      patch '/admin/settings', params: { section: 'photon', instance_settings: {
+        photon_api_host: 'secure.test', photon_api_key: 'private-key', photon_api_use_https: toggle['value']
+      } }
+      expect(Geocoding::Config.for).to have_attributes(host: 'secure.test', api_key: 'private-key', use_https: true)
+    end
+
+    it 'honors an explicit HTTPS URL even when replacing an HTTP Atlas connection' do
+      InstanceSettings::Resolver.set(:geocoding_use_map_matching, true)
+      ENV['ATLAS_URL'] = 'http://atlas.test'
+      patch '/admin/settings', params: { section: 'photon', instance_settings: {
+        photon_api_host: 'https://secure.test', photon_api_key: 'private-key', photon_api_use_https: 'false'
+      } }
+      expect(Geocoding::Config.for).to have_attributes(host: 'secure.test', api_key: 'private-key', use_https: true)
+    end
+
+    [true, false].each do |pinned_https|
+      it "keeps the custom Photon HTTPS flag pinned to #{pinned_https} independently of Atlas" do
+        InstanceSettings::Resolver.set(:geocoding_use_map_matching, true)
+        ENV['ATLAS_URL'] = pinned_https ? 'http://atlas.test' : 'https://atlas.test'
+        ENV['PHOTON_API_USE_HTTPS'] = pinned_https.to_s
+        expect(Geocoding::Config.for.use_https).to eq(!pinned_https)
+        get '/admin/settings', params: { section: 'photon' }
+        toggle = Nokogiri::HTML(response.body).at_css('#instance_settings_photon_api_use_https')
+        expect(toggle['disabled']).to be_present
+        expect(toggle['checked'].present?).to eq(pinned_https)
+        patch '/admin/settings', params: { section: 'photon', instance_settings: {
+          photon_api_host: 'private.test', photon_api_use_https: (!pinned_https).to_s
+        } }
+        expect(InstanceSetting.exists?(key: 'photon_api_use_https')).to be(false)
+        expect(Geocoding::Config.for).to have_attributes(host: 'private.test', use_https: pinned_https)
+      end
+    end
+
+    it 'can opt out of automatic geocoding without disabling the matching service' do
+      InstanceSettings::Resolver.set(:geocoding_use_map_matching, true)
+      ENV['ATLAS_URL'] = 'http://atlas:4567'
+      ENV['MAP_MATCHING_ENABLED'] = 'true'
+      patch '/admin/settings', params: { section: 'photon', instance_settings: {
+        geocoding_use_map_matching: 'false', photon_api_host: ''
+      } }
+      expect(Geocoding::Config.for).not_to be_enabled
+      expect(MapMatching::Provider).to be_enabled
+    end
+
+    it 'lets the admin override an inferred Atlas URL, then restore it by clearing the override' do
+      configure_instance_geocoding(photon_api_host: 'atlas:4567/api/v1/photon')
+      get '/admin/settings', params: { section: 'map_matching' }
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css('#instance_settings_atlas_url')['placeholder']).to eq('http://atlas:4567')
+      patch '/admin/settings', params: { instance_settings: { atlas_url: 'https://other.test', map_matching_enabled: 'true' } }
+      expect(DawarichSettings.atlas_url).to eq('https://other.test')
+      patch '/admin/settings', params: { instance_settings: { atlas_url: '' } }
+      expect(DawarichSettings.atlas_url).to eq('http://atlas:4567')
+      expect(MapMatching::Provider).to be_enabled
+    end
+
+    it 'sends no previously saved ChibiGeo key to a replacement Photon host' do
+      configure_instance_geocoding(photon_api_host: 'app.chibigeo.com/v1/photon', photon_api_key: 'old-key')
+      patch '/admin/settings', params: { instance_settings: { photon_api_host: 'local:2322', photon_api_key: '' } }
+      expect(Geocoding::Config.for).to have_attributes(host: 'local:2322', api_key: nil)
+    end
+
+    it 'saves unrelated settings when a pinned matching setup lacks its endpoint' do
+      ENV['MAP_MATCHING_ENABLED'] = 'true'
+      patch '/admin/settings', params: { section: 'imports', instance_settings: { kml_max_file_size_mb: '48' } }
+      expect(InstanceSettings::Resolver.value(:kml_max_file_size_mb)).to eq(48)
+
+      patch '/admin/settings', params: { section: 'map_matching', instance_settings: { atlas_url: '' } }
+      expect(flash[:alert]).to include(I18n.t('admin.settings.update.atlas_url_required'))
+    end
+
+    it 'selects standalone Valhalla and tests the saved server without Atlas or a key' do
+      patch '/admin/settings', params: {
+        section: 'map_matching',
+        instance_settings: { map_matching_provider: 'valhalla', valhalla_url: 'http://router.test:8002/',
+                             map_matching_enabled: 'true' }
+      }
+      expect(MapMatching::Provider).to be_enabled
+      expect(DawarichSettings.valhalla_url).to eq('http://router.test:8002')
+      get '/admin/settings', params: { section: 'map_matching' }
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css('#instance_settings_map_matching_provider option[selected]').text).to eq('Valhalla')
+      expect(page.at_css('#instance_settings_valhalla_url')['value']).to eq('http://router.test:8002')
+      stub_host_addresses('router.test', '10.0.0.5')
+      stub_request(:get, 'http://router.test:8002/status').to_return(body: { version: '3.6.1' }.to_json)
+      post '/admin/settings/test_map_matching'
+      expect(flash[:notice]).to include('3.6.1')
+    end
+
+    it 'requires a dedicated Valhalla endpoint without credentials' do
+      ['', 'https://user:pass@router.test', 'http://router.test?token=hidden'].each do |url|
+        patch '/admin/settings', params: {
+          instance_settings: { map_matching_provider: 'valhalla', valhalla_url: url,
+                               atlas_url: 'http://atlas:4567', map_matching_enabled: 'true' }
+        }
+        expect(flash[:alert]).to include('Valhalla')
+        expect(MapMatching::Provider).not_to be_enabled
+      end
+    end
+
+    it 'stores a valid Atlas URL and enables map matching' do
+      patch '/admin/settings', params: {
+        section: 'map_matching',
+        instance_settings: { atlas_url: 'http://atlas:4567/', map_matching_enabled: 'true' }
+      }
+
+      expect(InstanceSettings::Resolver.value(:atlas_url)).to eq('http://atlas:4567')
+      expect(InstanceSettings::Resolver.value(:map_matching_enabled)).to be(true)
+    end
+
+    it 'stores an encrypted ChibiGeo key, keeps it on blank save and never echoes it in the form' do
+      patch '/admin/settings', params: {
+        section: 'map_matching', instance_settings: { map_matching_provider: 'chibigeo',
+          map_matching_api_key: 'private-matching-test-key', atlas_url: '', map_matching_enabled: 'true' }
+      }
+
+      expect(InstanceSettings::Resolver.value(:map_matching_provider)).to eq('chibigeo')
+      expect(InstanceSettings::Resolver.value(:map_matching_enabled)).to be(true)
+      row = InstanceSetting.find_by!(key: 'map_matching_api_key')
+      expect(row[:value]).to be_nil
+      expect(row.ciphertext_for(:encrypted_value)).not_to include('private-matching-test-key')
+
+      patch '/admin/settings', params: {
+        section: 'map_matching', instance_settings: { map_matching_api_key: '' }
+      }
+      expect(InstanceSettings::Resolver.value(:map_matching_api_key)).to eq('private-matching-test-key')
+      get '/admin/settings', params: { section: 'map_matching' }
+      expect(response.body).to include('id="instance_settings_map_matching_provider"')
+      expect(response.body).to include('type="password"')
+      expect(response.body).not_to include('private-matching-test-key')
+    end
+
+    it 'submits connection tests through a separate POST form rather than the settings PATCH form' do
+      InstanceSetting.create!(key: 'map_matching_provider', value: 'chibigeo')
+      InstanceSetting.create!(key: 'map_matching_api_key', value: 'connection-test-key')
+      InstanceSettings::Resolver.reset!
+
+      get '/admin/settings', params: { section: 'map_matching' }
+
+      document = Nokogiri::HTML5(response.body)
+      button = document.at_css('button[form="map-matching-connection-test"]')
+      form = document.at_css('form#map-matching-connection-test')
+      expect(button).to be_present
+      expect(form['action']).to eq('/admin/settings/test_map_matching')
+      expect(form['method']).to eq('post')
+      expect(form.ancestors('form')).to be_empty
+      expect(form.css('input[name="_method"]')).to be_empty
+    end
+
+    it 'does not enable map matching without an Atlas URL' do
+      patch '/admin/settings', params: {
+        section: 'map_matching',
+        instance_settings: { atlas_url: '', map_matching_enabled: 'true' }
+      }
+
+      expect(InstanceSettings::Resolver.value(:map_matching_enabled)).to be(false)
+      expect(flash[:alert]).to eq(I18n.t('admin.settings.update.atlas_url_required'))
+    end
+
+    it 'rejects credentials embedded in the Atlas URL' do
+      patch '/admin/settings', params: {
+        section: 'map_matching',
+        instance_settings: { atlas_url: 'https://user:secret@atlas.example.com' }
+      }
+
+      expect(InstanceSetting.find_by(key: 'atlas_url')).to be_nil
+      expect(flash[:alert]).to eq(I18n.t('admin.settings.update.atlas_url_invalid'))
+    end
+
+    it 'renders environment-pinned settings as disabled' do
+      ENV['ATLAS_URL'] = 'https://atlas.example.com'
+      ENV['MAP_MATCHING_ENABLED'] = 'true'
+      InstanceSettings::Resolver.reset!
+
+      get '/admin/settings', params: { section: 'map_matching' }
+
+      expect(response.body).to match(/<input[^>]*id="instance_settings_atlas_url"[^>]*\sdisabled[\s>]/)
+      expect(response.body).to match(/<input[^>]*id="instance_settings_map_matching_enabled"[^>]*\sdisabled[\s>]/)
     end
   end
 
@@ -652,6 +939,56 @@ kml_max_file_size_mb: '128' } }
           end
         end
       end
+    end
+  end
+
+  describe 'POST backfill_map_matching' do
+    before { allow(DawarichSettings).to receive_messages(map_matching_enabled?: true, atlas_url: 'http://atlas:4567') }
+
+    it 'queues a bounded history scan only for an admin using the saved provider' do
+      sign_in admin
+      get '/admin/settings', params: { section: 'map_matching' }
+      expect(response.body).to include('action="/admin/settings/backfill_map_matching"')
+      expect do
+        post '/admin/settings/backfill_map_matching',
+             params: { user_id: non_admin.id, request_limit: '12', provider: MapMatching::Provider.destination }
+      end.to have_enqueued_job(Tracks::MapMatchingBackfillJob).with(non_admin.id, MapMatching::Provider.destination, 12)
+    end
+
+    it 'rejects invalid limits, stale provider forms and non-admin callers' do
+      sign_in admin
+      expect do
+        [0, 1001, '1.9'].each do |limit|
+          post '/admin/settings/backfill_map_matching',
+               params: { user_id: admin.id, request_limit: limit, provider: MapMatching::Provider.destination }
+        end
+        post '/admin/settings/backfill_map_matching',
+             params: { user_id: admin.id, request_limit: 1, provider: 'valhalla' }
+        sign_in non_admin
+        post '/admin/settings/backfill_map_matching', params: { user_id: admin.id, request_limit: 1, provider: MapMatching::Provider.destination }
+      end.not_to have_enqueued_job(Tracks::MapMatchingBackfillJob)
+    end
+  end
+
+  describe 'POST test_map_matching' do
+    it 'is refused for a non-admin without contacting Atlas' do
+      allow(MapMatching::Atlas::ConnectionTest).to receive(:call)
+      sign_in non_admin
+
+      post '/admin/settings/test_map_matching'
+
+      expect(response).not_to have_http_status(:ok)
+      expect(MapMatching::Atlas::ConnectionTest).not_to have_received(:call)
+    end
+
+    it 'returns the operator to map matching settings with the result' do
+      allow(MapMatching::Atlas::ConnectionTest).to receive(:call).and_return([:notice, 'Atlas is ready'])
+      sign_in admin
+
+      post '/admin/settings/test_map_matching'
+
+      expect(response).to redirect_to(admin_settings_path(section: 'map_matching'))
+      expect(flash[:notice]).to eq('Atlas is ready')
     end
   end
 

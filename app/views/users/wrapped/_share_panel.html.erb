@@ -5,11 +5,9 @@
     </h2>
 
     <%= render 'users/wrapped/save_error' %>
-    <% if DawarichSettings.self_hosted? && digest.public_accessible? %>
-      <div class="alert alert-warning" data-testid="wrapped-active-digest">
-        <span><%= t('wrapped.panel.active_digest') %>
-          <%= link_to t('users.digests.show.sharing_settings'), users_digest_path(year: digest.year), class: 'link' %>
-        </span>
+    <% if DawarichSettings.self_hosted? %>
+      <div id="wrapped-sharing-notice" class="contents" role="status">
+        <%= render 'users/wrapped/sharing_notice', digest: digest %>
       </div>
     <% end %>
 
@@ -18,19 +16,16 @@
       <%= hidden_field_tag :source, 'wrapped', id: nil %>
       <%= hidden_field_tag :sharing_version, digest.sharing_version, id: nil %>
 
-      <%# Self-hosted shares the dawarich.app link instead; an instance page would have no link to show. %>
-      <% unless DawarichSettings.self_hosted? %>
-        <label class="flex items-start justify-between gap-4 cursor-pointer py-2" for="wrapped_enabled">
-          <span class="min-w-0 [overflow-wrap:anywhere]">
-            <span class="block font-medium"><%= t('wrapped.panel.enabled') %></span>
-            <span class="block text-sm text-base-content/70"><%= t('wrapped.panel.enabled_hint') %></span>
-          </span>
-          <%= hidden_field_tag :enabled, '0', id: nil %>
-          <%= check_box_tag :enabled, '1', digest.public_accessible?, id: 'wrapped_enabled',
-                            class: 'toggle toggle-primary shrink-0',
-                            data: { wrapped_target: 'enabled', action: 'change->wrapped#save' } %>
-        </label>
-      <% end %>
+      <label class="flex items-start justify-between gap-4 cursor-pointer py-2" for="wrapped_enabled">
+        <span class="min-w-0 [overflow-wrap:anywhere]">
+          <span class="block font-medium"><%= t('wrapped.panel.enabled') %></span>
+          <span class="block text-sm text-base-content/70"><%= t('wrapped.panel.enabled_hint') %></span>
+        </span>
+        <%= hidden_field_tag :enabled, '0', id: nil %>
+        <%= check_box_tag :enabled, '1', digest.public_accessible?, id: 'wrapped_enabled',
+                          class: 'toggle toggle-primary shrink-0',
+                          data: { wrapped_target: 'enabled', action: 'change->wrapped#save' } %>
+      </label>
 
       <% visibility = digest.wrapped_visibility %>
       <% passport_keys = Users::Digest::PASSPORT_ONLY_DEFAULTS.keys %>

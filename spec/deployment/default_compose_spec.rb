@@ -17,6 +17,20 @@ RSpec.describe 'Default Compose deployment' do
       .to eq('${BACKGROUND_PROCESSING_CONCURRENCY:-2}')
   end
 
+  it 'leaves map matching editable unless the operator supplies an explicit value' do
+    expect(app.fetch('environment')).to include(
+      'MAP_MATCHING_ENABLED' => '${MAP_MATCHING_ENABLED:-}',
+      'MAP_MATCHING_PROVIDER' => '${MAP_MATCHING_PROVIDER:-}'
+    )
+  end
+
+  it 'passes explicit geocoders through without pinning empty defaults' do
+    %w[GEOCODING_USE_MAP_MATCHING PHOTON_API_HOST PHOTON_API_KEY PHOTON_API_USE_HTTPS
+       GEOAPIFY_API_KEY LOCATIONIQ_API_KEY NOMINATIM_API_HOST NOMINATIM_API_KEY NOMINATIM_API_USE_HTTPS].each do |name|
+      expect(app.fetch('environment')[name]).to eq("${#{name}:-}")
+    end
+  end
+
   it 'allows embedded jobs sixty seconds to drain' do
     expect(app['stop_grace_period']).to eq('60s')
   end

@@ -3,7 +3,7 @@
 module Geocoding
   class Search
     # Sources that name a provider directly, as opposed to the gem fallback.
-    DIRECT_SOURCES = %i[stored env].freeze
+    DIRECT_SOURCES = %i[stored env inherited].freeze
 
     # With a max_wait budget, a lookup the rate limiter cannot grant in time
     # returns nil instead of results — distinct from [] so callers can tell a

@@ -1,3 +1,5 @@
+const TRACK_LAYERS = ["tracks-mvt", "tracks-mvt-polar"]
+
 // Range changes replace MapLibre sources and discard their filters, and flight
 // toggles swap the base filter. apply() re-captures the current base filter
 // (unless it is still the one this instance set) and puts the focused edit
@@ -28,7 +30,7 @@ export class TileExclusions {
         ["get", "id"],
         trackId,
       ])
-      this.map.setFilter("tracks-mvt", this.appliedTrackFilter)
+      this._filterTracks(this.appliedTrackFilter)
     }
     if (this.map.getLayer("points-mvt")) {
       this.appliedPointFilter = this._combine(this.previousPointFilter, [
@@ -41,20 +43,45 @@ export class TileExclusions {
 
   restore() {
     if (!this.active) return
+    // Selection, flight or range changes may already have replaced our filter.
+    for (const id of TRACK_LAYERS) {
+      this._restore(id, this.appliedTrackFilter, this.previousTrackFilter)
+    }
+    this._restore(
+      "points-mvt",
+      this.appliedPointFilter,
+      this.previousPointFilter,
+    )
     this.active = false
-    if (this.map.getLayer("tracks-mvt"))
-      this.map.setFilter("tracks-mvt", this.previousTrackFilter)
-    if (this.map.getLayer("points-mvt"))
-      this.map.setFilter("points-mvt", this.previousPointFilter)
+  }
+
+  _restore(layerId, applied, previous) {
+    if (!applied || !this.map.getLayer(layerId)) return
+    if (this.map.getFilter && !this._owns(layerId, applied)) return
+    this.map.setFilter(layerId, previous)
+  }
+
+  _owns(layerId, applied) {
+    return (
+      JSON.stringify(this.map.getFilter(layerId)) === JSON.stringify(applied)
+    )
+  }
+
+  _filterTracks(filter) {
+    for (const id of TRACK_LAYERS) {
+      if (this.map.getLayer(id)) this.map.setFilter(id, filter)
+    }
   }
 
   _base(layerId, applied, previous) {
-    const current = this.map.getFilter?.(layerId) || null
-    const stillOurs =
+    if (
       this.active &&
       applied &&
-      JSON.stringify(current) === JSON.stringify(applied)
-    return stillOurs ? previous : current
+      this.map.getFilter &&
+      this._owns(layerId, applied)
+    )
+      return previous
+    return this.map.getFilter?.(layerId) || null
   }
 
   _combine(base, exclusion) {

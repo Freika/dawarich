@@ -67,6 +67,7 @@ module Tracks
         )
         create_segments(track, detector.call)
         recompute_dominant_mode(track)
+        Tracks::MapMatching::Enqueuer.invalidate_if_changed(track)
       end
     end
 

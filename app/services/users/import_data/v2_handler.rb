@@ -39,6 +39,7 @@ class Users::ImportData::V2Handler
   BATCH_SIZE = 5000
 
   def initialize(user, import_directory, import_stats)
+    @track_points = Users::ImportData::TrackPoints.new(user)
     @user = user
     @import_directory = import_directory
     @import_stats = import_stats
@@ -77,7 +78,7 @@ class Users::ImportData::V2Handler
 
   private
 
-  attr_reader :user, :import_directory, :import_stats
+  attr_reader :track_points, :user, :import_directory, :import_stats
 
   def load_manifest
     manifest_path = import_directory.join('manifest.json')
@@ -254,7 +255,7 @@ class Users::ImportData::V2Handler
 
     if tracks_files.empty?
       import_jsonl_file('tracks.jsonl') do |tracks_data|
-        tracks_created = Users::ImportData::Tracks.new(user, tracks_data).call.to_i
+        tracks_created = Users::ImportData::Tracks.new(user, tracks_data).call(&track_points.method(:register)).to_i
         import_stats[:tracks_created] += tracks_created
       end
       return
@@ -267,7 +268,7 @@ class Users::ImportData::V2Handler
       batch = read_jsonl_file(file_path)
       next if batch.empty?
 
-      tracks_created = Users::ImportData::Tracks.new(user, batch).call.to_i
+      tracks_created = Users::ImportData::Tracks.new(user, batch).call(&track_points.method(:register)).to_i
       import_stats[:tracks_created] += tracks_created
       Rails.logger.debug "Imported #{tracks_created} tracks from #{relative_path}"
     end
@@ -339,7 +340,7 @@ class Users::ImportData::V2Handler
       # Fallback: check for points.jsonl in root
       points_path = import_directory.join('points.jsonl')
       if File.exist?(points_path)
-        importer = Users::ImportData::Points.new(user, nil, batch_size: BATCH_SIZE)
+        importer = Users::ImportData::Points.new(user, nil, batch_size: BATCH_SIZE, track_points:)
         File.foreach(points_path) do |line|
           line = line.strip
           next if line.blank?
@@ -352,7 +353,7 @@ class Users::ImportData::V2Handler
     end
 
     # Process monthly points files in sorted order
-    importer = Users::ImportData::Points.new(user, nil, batch_size: BATCH_SIZE)
+    importer = Users::ImportData::Points.new(user, nil, batch_size: BATCH_SIZE, track_points:)
 
     points_files.sort.each do |relative_path|
       file_path = safe_manifest_path(relative_path)
