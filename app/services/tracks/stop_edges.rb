@@ -112,7 +112,8 @@ class Tracks::StopEdges
 
     arriving = journey?(stay, before, -1)
     leaving = journey?(stay, after, 1)
-    return if arriving && leaving && continuous_walk?(stay)
+    return if arriving && leaving &&
+              (continuous_walk?(stay) || @compact_walks.brief_pause?(stay, core_meters: CORE_METERS))
 
     arrival = arriving ? arrival_index(stay) : stay.first - 1
     departure = leaving ? departure_index(stay) : stay.last
