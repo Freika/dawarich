@@ -26,8 +26,8 @@ class Api::InsightsDetailsSerializer
       previousYear: year - 1,
       distanceChangePercent: comparison.distance_change,
       countriesChange: comparison.countries_change,
-      citiesChange: comparison.cities_change,
-      daysChange: comparison.days_change
+      citiesChange: comparison.cities_difference,
+      daysChange: comparison.days_difference
     }
   end
 
