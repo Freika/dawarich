@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.26.4] - 2026-12-25, Berlin
+
+### Fixed
+
+- A short stop during a walk could cut off the path to and from the stop. Dawarich now keeps both parts of the walk together when GPS points show that the pause was shorter than the minimum visit duration (#4003).
+
+### Upgrade notes
+
+- No database migrations or new settings are required when upgrading from 1.26.3. The fix applies to newly generated tracks. Existing tracks stay unchanged until you recalculate them.
+- To rebuild older walks, go to **Settings → Data processing**, select **Tracks only** and the affected year, then choose **Recalculate tracks & stats**. **This replaces all tracks in the selected year and removes their share links and manual edits.** Your original GPS points are preserved.
+
 ## [1.26.3] - 2026-12-25, Berlin
 
 ### Fixed
