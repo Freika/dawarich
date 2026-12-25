@@ -7,12 +7,12 @@ class Users::ImportDataJob < ApplicationJob
 
   sidekiq_options retry: false
 
-  def perform(import_id)
+  def perform(import_id, retry_failed: false)
     user_id = Import.where(id: import_id).pick(:user_id)
     return unless user_id
 
     Users::DataLock.with_shared(user_id) do
-      @import = claim_archive(import_id, user_id)
+      @import = claim_archive(import_id, user_id, retry_failed:)
       return unless import
 
       I18n.with_locale(import.user.locale) { process_import(import.user) }
@@ -24,12 +24,14 @@ class Users::ImportDataJob < ApplicationJob
   attr_reader :import
 
   # DataLock allows concurrent readers. Only one delivery may start this archive.
-  def claim_archive(import_id, user_id)
+  def claim_archive(import_id, user_id, retry_failed:)
     Import.transaction do
-      archive = Import.lock.find_by(id: import_id, user_id:, source: :user_data_archive, status: %i[created failed])
+      status = retry_failed ? :failed : :created
+      archive = Import.lock.find_by(id: import_id, user_id:, source: :user_data_archive, status:)
       next unless archive&.user
 
-      archive.update!(status: :processing, error_message: nil)
+      archive.assign_attributes(status: :processing, error_message: nil)
+      archive.save!(validate: false)
       archive
     end
   end
@@ -59,7 +61,8 @@ class Users::ImportDataJob < ApplicationJob
   end
 
   def complete_archive(user, stats)
-    User.where(id: user.id).update_all(points_count: user.points.count)
+    user.lock!('FOR NO KEY UPDATE')
+    user.update_columns(points_count: user.points.count)
 
     # Restored points retain their original import references. Set the counter
     # cache explicitly and never overwrite a deletion or a newer attempt.

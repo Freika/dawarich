@@ -73,6 +73,10 @@ RSpec.describe 'Account archive import', type: :request do
       row = Nokogiri::HTML(response.body).at_css("#import_#{archive.id}")
       expect(row['data-import-status']).to eq('completed')
       expect(row['data-points-total']).to eq('2')
+      expect(row.css('a').pluck('href').grep(/import_id=/)).to be_empty
+      expect(rows.last.css('a').pluck('href').grep(/import_id=/)).to be_empty
+      original_id = user.imports.find_by!(name: 'walk.gpx').id
+      expect(response.body).to include(points_path(import_id: original_id))
 
       expect { Import::ProcessJob.perform_now(archive.id) }.not_to have_enqueued_job(Users::ImportDataJob)
       expect { Users::ImportDataJob.perform_now(archive.id) }.not_to(change { user.notifications.count })
@@ -94,6 +98,8 @@ RSpec.describe 'Account archive import', type: :request do
     expect(archive.error_message).to eq(I18n.t('services.users.import_data.unknown_export_format'))
     expect(rows.pluck('data-import-status')).to eq(%w[processing failed])
     expect(rows.last.at_css('[data-status-display]').text).to include(I18n.t('statuses.failed'))
+    expect { Import::ProcessJob.perform_now(archive.id) }.not_to have_enqueued_job(Users::ImportDataJob)
+    expect { Users::ImportDataJob.perform_now(archive.id) }.not_to(change { archive.reload.updated_at })
     expect(user.notifications.where(kind: :error).count).to eq(1)
     expect(Rails.logger).not_to have_received(:info).with(/Import completed successfully/)
     expect(user.points.count).to eq(0)
@@ -141,7 +147,7 @@ RSpec.describe 'Account archive import', type: :request do
     expect(user.notifications.where(kind: :error).count).to eq(1)
 
     allow_any_instance_of(Users::ImportData).to receive(:create_success_notification).and_call_original
-    expect { Users::ImportDataJob.perform_now(archive.id) }.to change { user.points.count }.by(3)
+    expect { Users::ImportDataJob.perform_now(archive.id, retry_failed: true) }.to change { user.points.count }.by(3)
     expect(archive.reload).to have_attributes(status: 'completed', error_message: nil, processed: 3)
   end
 end

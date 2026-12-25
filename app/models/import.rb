@@ -91,7 +91,7 @@ class Import < ApplicationRecord
   end
 
   def process_user_data_archive!
-    Users::ImportDataJob.perform_later(id) if created? || failed?
+    Users::ImportDataJob.perform_later(id) if created?
   end
 
   def years_and_months_tracked
