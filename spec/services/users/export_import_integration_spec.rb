@@ -719,10 +719,33 @@ RSpec.describe 'Users Export-Import Integration', type: :service do
       expect(restored_user.points.find_by(timestamp: base_time + 3600).track_id).to be_nil
     end
 
-    it 'queues map matching for restored tracks when it is enabled' do
+    context 'when restoring a recent native recording' do
+      let(:base_time) { 10.minutes.ago.to_i }
+
+      it 'does not automatically send restored points when the trip continues live' do
+        allow(DawarichSettings).to receive_messages(map_matching_enabled?: true, atlas_url: 'http://atlas:4567')
+        restore
+        track = restored_user.tracks.sole
+        expect(track.points.pluck(:import_id)).to all(be_nil)
+        payload = { timestamp: base_time + 300, lonlat: 'POINT(13.406 52.521)' }
+        rows = Points::Intake.call(user_id: restored_user.id, payloads: [payload])
+        ids = rows.pluck('id')
+        restored_user.points.where(id: ids).update_all(track_id: track.id)
+
+        expect { Tracks::MapMatching::Enqueuer.for_arrivals(restored_user, ids) }
+          .not_to have_enqueued_job(Tracks::MapMatchJob)
+        expect(track.reload.map_matching_status).to be_nil
+      end
+    end
+
+    it 'keeps restored tracks local until an explicit matching scan' do
       allow(DawarichSettings).to receive_messages(map_matching_enabled?: true, atlas_url: 'http://atlas:4567')
 
-      expect { restore }.to have_enqueued_job(Tracks::MapMatchJob).once
+      expect { restore }.not_to have_enqueued_job(Tracks::MapMatchJob)
+      expect(restored_user.tracks.sole.map_matching_status).to be_nil
+      expect do
+        Tracks::MapMatchingBackfillJob.perform_now(restored_user.id, MapMatching::Provider.destination, 1)
+      end.to have_enqueued_job(Tracks::MapMatchJob).once
       expect(restored_user.tracks.sole).to be_map_matching_status_pending
     end
 

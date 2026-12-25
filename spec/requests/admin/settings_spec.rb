@@ -427,6 +427,9 @@ kml_max_file_size_mb: '128' } }
       patch '/admin/settings', params: { section: 'map_matching', instance_settings: {
         map_matching_provider: 'chibigeo', map_matching_api_key: 'matching-only-secret', map_matching_enabled: 'true'
       } }
+      expect(Geocoding::Config.for).not_to be_enabled
+      patch '/admin/settings', params: { section: 'photon', instance_settings: { geocoding_use_map_matching: 'true' } }
+      expect(Geocoding::Config.for).to be_enabled
       get '/admin/settings', params: { section: 'photon' }
       page = Nokogiri::HTML(response.body)
       expect(page.at_css('#instance_settings_photon_api_host')['placeholder']).to eq('app.chibigeo.com/v1/photon')
@@ -442,6 +445,7 @@ kml_max_file_size_mb: '128' } }
     end
 
     it 'lets an admin keep HTTPS on for a private Photon server on the first save' do
+      InstanceSettings::Resolver.set(:geocoding_use_map_matching, true)
       ENV['MAP_MATCHING_API_KEY'] = 'matching-key'
       get '/admin/settings', params: { section: 'photon' }
       page = Nokogiri::HTML(response.body)
@@ -456,6 +460,7 @@ kml_max_file_size_mb: '128' } }
     end
 
     it 'honors an explicit HTTPS URL even when replacing an HTTP Atlas connection' do
+      InstanceSettings::Resolver.set(:geocoding_use_map_matching, true)
       ENV['ATLAS_URL'] = 'http://atlas.test'
       patch '/admin/settings', params: { section: 'photon', instance_settings: {
         photon_api_host: 'https://secure.test', photon_api_key: 'private-key', photon_api_use_https: 'false'
@@ -465,6 +470,7 @@ kml_max_file_size_mb: '128' } }
 
     [true, false].each do |pinned_https|
       it "keeps the custom Photon HTTPS flag pinned to #{pinned_https} independently of Atlas" do
+        InstanceSettings::Resolver.set(:geocoding_use_map_matching, true)
         ENV['ATLAS_URL'] = pinned_https ? 'http://atlas.test' : 'https://atlas.test'
         ENV['PHOTON_API_USE_HTTPS'] = pinned_https.to_s
         expect(Geocoding::Config.for.use_https).to eq(!pinned_https)
@@ -481,6 +487,7 @@ kml_max_file_size_mb: '128' } }
     end
 
     it 'can opt out of automatic geocoding without disabling the matching service' do
+      InstanceSettings::Resolver.set(:geocoding_use_map_matching, true)
       ENV['ATLAS_URL'] = 'http://atlas:4567'
       ENV['MAP_MATCHING_ENABLED'] = 'true'
       patch '/admin/settings', params: { section: 'photon', instance_settings: {

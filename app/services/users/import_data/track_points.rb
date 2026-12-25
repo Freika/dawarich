@@ -21,12 +21,4 @@ class Users::ImportData::TrackPoints
     id, window = @tracks[point['track_reference']]
     id if window&.cover?(point['timestamp'].to_i)
   end
-
-  def enqueue
-    return unless MapMatching::Provider.enabled?
-
-    @tracks.values.compact.map(&:first).each_slice(500) do |ids|
-      @user.tracks.where(id: ids).find_each { |track| Tracks::MapMatching::Enqueuer.call(track) }
-    end
-  end
 end

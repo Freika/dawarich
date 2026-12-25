@@ -9,12 +9,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### ⚠️ Upgrade notes
 
 - Back up PostgreSQL and uploads. Run both migrations before restarting workers. They add map matching fields to tracks and build a partial spatial index concurrently. No new environment variables are required.
-- Map matching is off by default. When enabled, workers send coordinates, timestamps, GPS accuracy and travel mode to the configured Atlas, ChibiGeo or Valhalla service. Custom Sidekiq deployments must consume the `map_matching` queue.
-- Without an explicit geocoder, address and place lookups can reuse the selected Atlas or ChibiGeo service. To keep lookups local, choose a local geocoder or turn off sharing under Photon before saving the connection.
+- Map matching is off by default. When enabled, workers send coordinates (including points inside privacy zones), timestamps, GPS accuracy and travel mode to the configured Atlas, ChibiGeo or Valhalla service. Custom Sidekiq deployments must consume the `map_matching` queue.
+- To reuse Atlas or ChibiGeo for address lookups, opt in under Photon or set `GEOCODING_USE_MAP_MATCHING=true`. This can send historical and imported coordinates for reverse geocoding independently of the matching budget. Configure a local geocoder for local-only lookups. Without one, place searches can use public Nominatim.
 
 ### Added
 
-- Compare a recorded track with a route matched to roads and paths. Recorded points and distances stay unchanged. The tracks API returns both paths with privacy zones applied when you request `geometry=compare` (#3680).
+- Compare a recorded track with a route matched to roads and paths. Recorded points and distances stay unchanged. Use `geometry=compare&mask_privacy_zones=true` to apply privacy zones to both paths in the tracks API (#3680).
+- Only new live GPS points trigger automatic matching. Tracks must fall entirely within the last six hours and contain no imported points. Matching waits five minutes after the latest point.
+- Use **Match past tracks** with a request limit for older tracks, imports and restored routes. Rebuilding history, rechecking GPS noise and editing tracks or transport modes do not send routes to a matching provider. A new scan can retry requests left pending for over an hour.
 - Configure Atlas or ChibiGeo once for map matching and reverse geocoding. Instance settings shows which connection is shared and warns before a change would leave a service without its required connection.
 
 ### Changed

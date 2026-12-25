@@ -15,7 +15,11 @@ class Tracks::MapMatchingBackfillJob < ApplicationJob
     # A redelivered scan must not allocate the same page's budget again.
     return unless Sidekiq.redis { |r| r.set("map_matching:scan:#{job_id}", 1, nx: true, ex: 1.day.to_i) }
 
-    scope = user.tracks.where(demo: false, map_matching_status: nil)
+    scope = user.tracks.where(demo: false)
+    abandoned = scope.map_matching_status_pending.where(
+      "(map_matching_data->>'claimed_at')::timestamptz <= ?", Tracks::MapMatching::Enqueuer::STALE_CLAIM_AFTER.ago
+    )
+    scope = scope.where(map_matching_status: nil).or(abandoned)
     scope = scope.where(id: ...before_id) if before_id
     tracks = scope.reorder(id: :desc).limit(BATCH_SIZE).to_a
     tracks.each do |track|

@@ -38,8 +38,6 @@ require 'oj'
 class Users::ImportData::V2Handler
   BATCH_SIZE = 5000
 
-  attr_reader :track_points
-
   def initialize(user, import_directory, import_stats)
     @track_points = Users::ImportData::TrackPoints.new(user)
     @user = user
@@ -80,7 +78,7 @@ class Users::ImportData::V2Handler
 
   private
 
-  attr_reader :user, :import_directory, :import_stats
+  attr_reader :track_points, :user, :import_directory, :import_stats
 
   def load_manifest
     manifest_path = import_directory.join('manifest.json')

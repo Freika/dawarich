@@ -4,8 +4,9 @@ require 'rails_helper'
 
 RSpec.describe Tracks::MapMatchJob do
   let(:user) { create(:user) }
+  let(:from) { 15.minutes.ago.to_i }
   let(:track) do
-    create(:track, user:, start_at: Time.zone.at(100), end_at: Time.zone.at(110),
+    create(:track, user:, start_at: Time.zone.at(from), end_at: Time.zone.at(from + 10),
                    original_path: 'LINESTRING(13.4 52.5, 13.41 52.51)',
                    map_matching_status: :pending)
   end
@@ -17,10 +18,11 @@ RSpec.describe Tracks::MapMatchJob do
 
   before do
     allow(DawarichSettings).to receive_messages(map_matching_enabled?: true, atlas_url: 'http://atlas:4567')
-    create(:point, user:, track:, timestamp: 100, longitude: 13.4, latitude: 52.5)
-    create(:point, user:, track:, timestamp: 110, longitude: 13.41, latitude: 52.51)
+    create(:point, user:, track:, timestamp: from, longitude: 13.4, latitude: 52.5)
+    create(:point, user:, track:, timestamp: from + 10, longitude: 13.41, latitude: 52.51)
+    Tracks::MapMatching::LivePoints.record(user.id, track.points.ids)
     create(:track_segment, :anchored, track:, transportation_mode: :walking,
-                                      start_at: Time.zone.at(100), end_at: Time.zone.at(110))
+                                      start_at: Time.zone.at(from), end_at: Time.zone.at(from + 10))
   end
 
   it 'publishes a standalone Valhalla match and never forwards queued points to a changed endpoint' do
@@ -94,9 +96,10 @@ RSpec.describe Tracks::MapMatchJob do
   it 'resumes at the failed ChibiGeo portion and discards the checkpoint on success' do
     allow(DawarichSettings).to receive_messages(map_matching_provider: 'chibigeo',
                                                 map_matching_api_key: 'job-matching-key', atlas_url: nil)
-    create(:point, user:, track:, timestamp: 120, longitude: 13.42, latitude: 52.52)
+    create(:point, user:, track:, timestamp: from + 20, longitude: 13.42, latitude: 52.52)
+    Tracks::MapMatching::LivePoints.record(user.id, track.points.ids)
     create(:track_segment, :anchored, track:, transportation_mode: :cycling,
-                                      start_at: Time.zone.at(110), end_at: Time.zone.at(120))
+                                      start_at: Time.zone.at(from + 10), end_at: Time.zone.at(from + 20))
     stub_host_addresses('app.chibigeo.com', '93.184.216.34')
     stub_request(:get, 'https://app.chibigeo.com/v1/version')
       .to_return(status: 200, body: { data: { version: '0.6.1' } }.to_json)
@@ -288,6 +291,18 @@ body: match_response([[13.41, 52.51], [13.42, 52.52]]) })
     let!(:digest) do
       MapMatching::Fingerprint.call(MapMatching::Input.new(track)).tap do |value|
         track.update!(map_matching_input_digest: value)
+      end
+    end
+
+    [ActiveJob::EnqueueError, RedisClient::CannotConnectError].each do |error|
+      it "records a failed match if #{error} prevents a rate-limit retry" do
+        allow_any_instance_of(MapMatching::Processor).to receive(:call)
+          .and_raise(MapMatching::Atlas::Client::RateLimited.new('busy', code: 'capacity', status: 429))
+        allow(described_class.queue_adapter).to receive(:enqueue_at).and_raise(error, 'queue unavailable')
+        allow(ExceptionReporter).to receive(:call)
+        described_class.perform_now(track.id, digest)
+        expect(track.reload).to be_map_matching_status_failed
+        expect(track.map_matching_data.dig('error', 'code')).to eq('enqueue_failed')
       end
     end
 

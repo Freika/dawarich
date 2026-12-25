@@ -4,6 +4,7 @@ require 'rails_helper'
 
 RSpec.describe Tracks::MapMatchingBackfillJob do
   include ActiveJob::TestHelper
+  include ActiveSupport::Testing::TimeHelpers
 
   let(:user) { create(:user) }
   let(:endpoint) { 'https://app.chibigeo.com/v1/map-match' }
@@ -55,6 +56,20 @@ RSpec.describe Tracks::MapMatchingBackfillJob do
     expect(request).to have_been_requested.once
     expect(track.reload).to be_map_matching_status_failed
     expect(track.map_matching_data.dig('error', 'code')).to eq('connection_failed')
+  end
+
+  it 'reclaims an abandoned history request only on a fresh budget and fences off the old job' do
+    track = recorded
+    described_class.perform_now(user.id, 'chibigeo', 1)
+    first = enqueued_jobs.last
+    expect { described_class.perform_now(user.id, 'chibigeo', 1) }.not_to have_enqueued_job(Tracks::MapMatchJob)
+
+    travel 2.hours do
+      expect { described_class.perform_now(user.id, 'chibigeo', 1) }.to have_enqueued_job(Tracks::MapMatchJob).once
+      expect(MapMatching::Processor).not_to receive(:new)
+      ActiveJob::Base.execute(first)
+      expect(track.reload).to be_map_matching_status_pending
+    end
   end
 
   it 'does not allocate another track if a scan is redelivered' do

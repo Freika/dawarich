@@ -17,6 +17,9 @@ class Tracks::MapMatchJob < ApplicationJob
     input = ::MapMatching::Input.new(track, provider:)
     return release_claim(track, digest) unless ::MapMatching::Fingerprint.call(input) == digest
 
+    # A queue delay or a retry can outlive the live window.
+    return release_claim(track, digest) unless backfill || Tracks::MapMatching::LivePoints.cover?(input)
+
     # Each historical chunk has exactly one reserved request. Avoid a second
     # charge if Sidekiq delivers the same job twice or a gateway times out.
     return if backfill && !Sidekiq.redis { |r| r.set("map_matching:history:#{job_id}", 1, nx: true, ex: 1.day.to_i) }
@@ -27,24 +30,23 @@ class Tracks::MapMatchJob < ApplicationJob
   rescue ::MapMatching::Atlas::Client::RetryableError => e
     if !backfill && executions < MAX_ATTEMPTS
       checkpoint(track, digest, processor)
-      retry_job(wait: e.retry_after.presence || polynomial_wait)
+      schedule_retry(track_id, digest, e.retry_after.presence || polynomial_wait)
     else
-      self.class.publish_failure(track_id, digest, e, attempt: executions, provider_name: provider.name)
+      self.class.publish_failure(track_id, digest, e, attempt: executions, provider_name: provider.name, job_id:)
     end
   rescue ::MapMatching::Atlas::Client::Error => e
     raise if e.transient?
 
-    self.class.publish_failure(track_id, digest, e, attempt: executions, provider_name: provider.name)
+    self.class.publish_failure(track_id, digest, e, attempt: executions, provider_name: provider.name, job_id:)
   end
 
-  def self.publish_failure(track_id, digest, error, attempt:, provider_name:)
+  def self.publish_failure(track_id, digest, error, attempt:, provider_name:, job_id:)
     track = Track.find_by(id: track_id)
     return unless track
 
     track.with_lock do
       track.reload
-      next unless track.map_matching_status_pending?
-      next unless track.map_matching_input_digest == digest
+      next unless current_claim?(track, digest, job_id)
 
       code = error.respond_to?(:code) ? error.code : 'enqueue_failed'
       status = error.respond_to?(:status) ? error.status : nil
@@ -71,6 +73,11 @@ class Tracks::MapMatchJob < ApplicationJob
     end
   end
 
+  def self.current_claim?(track, digest, job_id)
+    track&.map_matching_status_pending? && track.map_matching_input_digest == digest &&
+      track.map_matching_data.fetch('job_id', job_id) == job_id
+  end
+
   private
 
   attr_reader :provider
@@ -86,7 +93,7 @@ class Tracks::MapMatchJob < ApplicationJob
   end
 
   def current?(track, digest)
-    track&.map_matching_status_pending? && track.map_matching_input_digest == digest
+    self.class.current_claim?(track, digest, job_id)
   end
 
   # A gateway retry must not resubmit successful, billable ChibiGeo requests.
@@ -107,6 +114,15 @@ class Tracks::MapMatchJob < ApplicationJob
 
       track.update_columns(map_matching_data: track.map_matching_data.merge('completed_portions' => processor.outcomes))
     end
+  end
+
+  def schedule_retry(track_id, digest, wait)
+    return if retry_job(wait:)
+
+    raise enqueue_error || ActiveJob::EnqueueError.new('Could not retry map matching')
+  rescue StandardError => e
+    self.class.publish_failure(track_id, digest, e, attempt: executions, provider_name: provider.name, job_id:)
+    ExceptionReporter.call(e, "Failed to retry map matching for track #{track_id}")
   end
 
   def polynomial_wait

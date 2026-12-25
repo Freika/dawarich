@@ -269,7 +269,7 @@ module Tracks::TrackBuilder
       TrackSegments::BulkInserter.call(track, segment_data)
       update_dominant_mode(track, segment_data)
     end
-    Tracks::MapMatching::Enqueuer.call(track)
+    Tracks::MapMatching::Enqueuer.invalidate_if_changed(track) unless track.previously_new_record?
   rescue StandardError => e
     Rails.logger.error "Failed to detect transportation modes for track #{track.id}: #{e.message}"
   end

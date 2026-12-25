@@ -22,6 +22,7 @@ RSpec.describe 'Shared geocoding credentials', type: :request do
   end
 
   it 'allows removing a connection when both the host and key are inherited' do
+    InstanceSettings::Resolver.set(:geocoding_use_map_matching, true)
     InstanceSettings::Resolver.set(:map_matching_api_key, 'shared')
     expect(Geocoding::Config.for).to be_enabled
     clear_matching_key
@@ -31,6 +32,7 @@ RSpec.describe 'Shared geocoding credentials', type: :request do
   end
 
   it 'requires a destination before saving a private key alongside a shared host' do
+    InstanceSettings::Resolver.set(:geocoding_use_map_matching, true)
     ENV['MAP_MATCHING_API_KEY'] = 'shared'
     patch '/admin/settings', params: { section: 'photon', instance_settings: {
       photon_api_host: '', photon_api_key: 'private', geocoding_use_map_matching: 'true'

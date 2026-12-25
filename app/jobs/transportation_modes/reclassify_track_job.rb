@@ -36,8 +36,8 @@ module TransportationModes
         TrackSegments::BulkInserter.call(track, segment_data) if segment_data.any?
 
         recompute_dominant_mode(track)
+        Tracks::MapMatching::Enqueuer.invalidate_if_changed(track)
       end
-      Tracks::MapMatching::Enqueuer.call(track)
     end
 
     def enabled_modes(user)

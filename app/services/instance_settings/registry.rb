@@ -46,7 +46,7 @@ module InstanceSettings
     end
 
     DEFINITIONS = [
-      Definition.new(key: :geocoding_use_map_matching, kind: :boolean, default: true,
+      Definition.new(key: :geocoding_use_map_matching, kind: :boolean, default: false,
                      env_var: 'GEOCODING_USE_MAP_MATCHING'),
       Definition.new(key: :photon_api_host, env_var: 'PHOTON_API_HOST', kind: :string),
       Definition.new(key: :photon_api_key, env_var: 'PHOTON_API_KEY', kind: :secret),

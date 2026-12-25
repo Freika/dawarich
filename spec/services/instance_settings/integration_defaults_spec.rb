@@ -12,6 +12,15 @@ RSpec.describe 'Shared map service defaults' do
     allow_any_instance_of(Geocoder::Lookup::Base).to receive(:cache).and_return(nil)
   end
 
+  it 'keeps historical lookups off after saving only a matching connection' do
+    InstanceSettings::Resolver.set(:map_matching_api_key, 'matching-only')
+    expect(Geocoding::Config.resolved_config).not_to be_enabled
+    expect(ReverseGeocodingJob).not_to receive(:enqueue_points)
+    Points::NightlyReverseGeocodingJob.perform_now
+    InstanceSettings::Resolver.set(:geocoding_use_map_matching, true)
+    expect(Geocoding::Config.resolved_config).to be_enabled
+  end
+
   it 'publishes a change of destination only after clearing the previous credential' do
     store(photon_api_host: 'app.chibigeo.com/v1/photon', photon_api_key: 'old-key')
     observations = []
@@ -38,6 +47,7 @@ RSpec.describe 'Shared map service defaults' do
   end
 
   it 'uses ChibiGeo on Cloud over HTTPS, but never lends its key to a custom Photon host' do
+    ENV['GEOCODING_USE_MAP_MATCHING'] = 'true'
     allow(DawarichSettings).to receive(:self_hosted?).and_return(false)
     ENV['MAP_MATCHING_PROVIDER'] = 'chibigeo'
     ENV['MAP_MATCHING_API_KEY'] = 'matching-key'
@@ -51,6 +61,7 @@ RSpec.describe 'Shared map service defaults' do
   end
 
   it 'only sends the shared credential to ChibiGeo' do
+    store(geocoding_use_map_matching: true)
     use_uncached_lookups
     ENV['MAP_MATCHING_API_KEY'] = 'matching-key'
     response = { body: '{"features":[]}', headers: { 'Content-Type' => 'application/json' } }
@@ -67,6 +78,7 @@ RSpec.describe 'Shared map service defaults' do
   end
 
   it 'makes a real geocoder lookup through the Atlas Photon proxy and respects the explicit chain' do
+    store(geocoding_use_map_matching: true)
     use_uncached_lookups
     ENV['ATLAS_URL'] = 'https://atlas.test:4567/prefix/'
     expect(Geocoding::Config.for).to have_attributes(host: 'atlas.test:4567/prefix/api/v1/photon', use_https: true)
@@ -93,6 +105,7 @@ RSpec.describe 'Shared map service defaults' do
   end
 
   it 'does not treat an ordinary Photon key or an invalid Atlas URL as a shared service' do
+    store(geocoding_use_map_matching: true)
     store(photon_api_host: 'photon.local', photon_api_key: 'internal')
     expect(DawarichSettings.map_matching_api_key).to be_nil
     expect(DawarichSettings.atlas_url).to be_nil

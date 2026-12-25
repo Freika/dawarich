@@ -218,7 +218,13 @@ export class TimelineMapBridge {
     const selectionVersion = this._selectionVersion + 1
     this._selectionVersion = selectionVersion
     let feature = this._findTrackFeature(trackId, startedAt)
-    if (!feature && trackId) {
+    const pending = frame?.querySelector?.("[data-matching-pending]")
+    if (
+      trackId &&
+      (!feature ||
+        pending ||
+        feature.properties?.map_matching_status === "pending")
+    ) {
       try {
         feature = await this.api.fetchTrackWithSegments(trackId, {
           ...this.layerManager?.pointTileRange,
@@ -246,6 +252,11 @@ export class TimelineMapBridge {
       // day's frame even when its controls have not arrived yet.
       const available = feature.properties?.map_matching_available !== false
       if (frame) frame.dataset.matchingAvailable = String(available)
+      if (pending && feature.properties?.map_matching_status !== "pending") {
+        await frame.loaded
+        if (selectionVersion === this._selectionVersion) frame.reload()
+        return
+      }
       const controls = (frame ?? this.controller.element)?.querySelector?.(
         `#track-path-controls-${trackId}`,
       )
