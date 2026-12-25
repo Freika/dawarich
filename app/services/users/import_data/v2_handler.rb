@@ -346,7 +346,7 @@ class Users::ImportData::V2Handler
 
           importer.add(Oj.load(line, mode: :strict))
         end
-        import_stats[:points_created] = importer.finalize.to_i
+        importer.finalize(import_stats)
       end
       return
     end
@@ -368,7 +368,7 @@ class Users::ImportData::V2Handler
       Rails.logger.debug "Processed points from #{relative_path}"
     end
 
-    import_stats[:points_created] = importer.finalize.to_i
+    importer.finalize(import_stats)
   end
 
   # Helper to read a JSONL file and collect all records

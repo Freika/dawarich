@@ -15,7 +15,6 @@ class Users::ImportData::Points
     @total_created = 0
     @processed_count = 0
     @skipped_count = 0
-    @failed_count = 0
     @preloaded = false
 
     @imports_lookup = {}
@@ -56,7 +55,7 @@ class Users::ImportData::Points
     end
   end
 
-  def finalize
+  def finalize(import_stats = nil)
     preload_reference_data unless @preloaded
     flush_batch
 
@@ -65,10 +64,10 @@ class Users::ImportData::Points
       "Processed #{@processed_count} valid points, skipped #{@skipped_count}."
     )
 
-    if @failed_count.positive?
-      logger.error(
-        "Points import had failures. Failed to insert #{@failed_count} of #{@processed_count} prepared points."
-      )
+    if import_stats
+      import_stats[:points_created] = @total_created
+      import_stats[:raw_points] = @processed_count
+      import_stats[:doubles] = @processed_count - @total_created
     end
     @total_created
   end
@@ -99,35 +98,26 @@ class Users::ImportData::Points
     # key uniformly, as upsert_all requires.
     dimension_resolver.stamp(normalized_batch)
 
-    begin
-      result = Point.upsert_all(
-        normalized_batch,
-        unique_by: %i[user_id timestamp lonlat],
-        returning: %w[id],
-        on_duplicate: :skip
-      )
-      # rubocop:enable Rails/SkipsModelValidations
+    result = Point.upsert_all(
+      normalized_batch,
+      unique_by: %i[user_id timestamp lonlat],
+      returning: %w[id],
+      on_duplicate: :skip
+    )
 
-      batch_created = result&.count.to_i
-      @total_created += batch_created
+    batch_created = result.count
+    @total_created += batch_created
 
-      if batch_created.positive?
-        timestamps = normalized_batch.map { |row| row['timestamp'] || row[:timestamp] }
-        Points::TileEpoch.bump(user.id, timestamps: timestamps)
-      end
-
-      logger.debug(
-        "Processed batch of #{@buffer.size} points, created #{batch_created}, total created: #{@total_created}"
-      )
-    rescue StandardError => e
-      @failed_count += @buffer.size
-      logger.error "Failed to process point batch: #{e.message}"
-      logger.error "Batch size: #{@buffer.size}"
-      logger.error "Backtrace: #{e.backtrace.first(5).join('\n')}"
-      ExceptionReporter.call(e, 'Failed to process point batch')
-    ensure
-      @buffer.clear
+    if batch_created.positive?
+      timestamps = normalized_batch.map { |row| row['timestamp'] || row[:timestamp] }
+      Points::TileEpoch.bump(user.id, timestamps: timestamps)
     end
+
+    logger.debug(
+      "Processed batch of #{@buffer.size} points, created #{batch_created}, total created: #{@total_created}"
+    )
+  ensure
+    @buffer.clear
   end
 
   def dimension_resolver
