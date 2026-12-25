@@ -17,7 +17,8 @@ class StatsController < ApplicationController
     @year = params[:year].to_i
     @month = params[:month].to_i
     @stat = current_user.scoped_stats.find_by(year: @year, month: @month)
-    @previous_stat = current_user.scoped_stats.find_by(year: @year, month: @month - 1) if @month > 1
+    previous_month = Date.new(@year, @month, 1).prev_month
+    @previous_stat = current_user.scoped_stats.find_by(year: previous_month.year, month: previous_month.month)
     @average_distance_this_year = current_user.scoped_stats.where(year: @year).average(:distance).to_i / 1000
     @sharing_allowed = current_user.full_access?
   end

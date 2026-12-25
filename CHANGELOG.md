@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Updated rubyzip to 3.9.0 to enforce entry size limits when reading ZIP archives ([GHSA-fmhr-2h97-2qjq](https://github.com/rubyzip/rubyzip/security/advisories/GHSA-fmhr-2h97-2qjq)).
 - Instance settings now warns before a change would leave Photon or enabled map matching without a required connection. Track lists now return both privacy-masked paths when requested with `geometry=compare` (#3680).
 - You can save other instance settings even when map matching is missing a server URL or API key. Queued tracks keep their selected destination, and interrupted uploads no longer leave tracks pending.
+- The January statistics page now compares active days and countries with December of the year before.
 
 ## [1.26.1] - 2026-12-21, Berlin
 
