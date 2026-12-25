@@ -3,6 +3,8 @@
 require 'rails_helper'
 
 RSpec.describe 'Visited island country achievements' do
+  before { create(:region) }
+
   let(:user) { create(:user, settings: { 'min_minutes_spent_in_city' => 60 }) }
   # Reuse a flat achievement's code, but invent its name and its entire geometry
   # in open ocean. These coordinates do not represent New Caledonia or a real visit.

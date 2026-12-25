@@ -46,6 +46,18 @@ RSpec.describe Achievements::CheckJob do
     expect(checker).to have_received(:call)
   end
 
+  it 'retains pending changes until both boundary tables have been seeded' do
+    create(:point, user:, timestamp: 100)
+    create(:country)
+    described_class.defer(user.id, oldest_timestamp: 100)
+    described_class.perform_now(user.id)
+    expect(described_class.pending_timestamps(user.id)).to eq([100])
+
+    create(:region)
+    described_class.perform_now(user.id)
+    expect(described_class.pending_timestamps(user.id)).to be_empty
+  end
+
   it 'discards a cancelled check and keeps the pending timestamps for the next run' do
     with_current_progress
     described_class.defer(user.id, oldest_timestamp: 123)
@@ -72,6 +84,8 @@ RSpec.describe Achievements::CheckJob do
   end
 
   it 'takes back the given awards before checking, so only a complete set earns them again' do
+    create(:country)
+    create(:region)
     create(:point, user:, longitude: 13.4, latitude: 52.5, timestamp: 1_767_225_600)
     france = create(:user_achievement, user:, achievement_key: 'country_fr')
     germany = create(:user_achievement, user:, achievement_key: 'country_de')
@@ -97,11 +111,13 @@ RSpec.describe Achievements::CheckJob do
 
   it 'computes even if a legacy installation left its flag disabled' do
     Flipper.disable(:achievements)
+    create(:country)
+    create(:region)
     create(:point, user: user, timestamp: 1)
 
     described_class.perform_now(user.id, notify: true)
 
-    expect(Achievements::Progress.where(user: user)).to be_present
+    expect(Achievements::Progress.current_exploration.where(user: user)).to be_present
   ensure
     Flipper.remove(:achievements)
   end

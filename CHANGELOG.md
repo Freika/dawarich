@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Flight tracks stay connected over the poles when you zoom in on the globe. (#3261)
 - Visit detection retries a day affected by a persistent database deadlock without rerunning the rest of the import. (#4161)
 - Continuous walks in a small area stay in one track when the recorder omits speed but the positions show a steady walking pace. (#4003)
+- Achievements wait for country and region boundaries to load before marking location history as processed. (#4158)
 - The trip map keeps pauses inside a recorded track even when another device or imported photos are present. It still breaks the line where device selection removed points. (#4026)
 
 ## [1.26.1] - 2026-12-21, Berlin

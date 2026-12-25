@@ -33,6 +33,10 @@ module Achievements
         break if @cursor.nil?
         break if settled?(previous, previous_inserted, state)
 
+        # db:seed loads countries and regions separately. Advancing either
+        # watermark before both are available would skip historical points.
+        return :boundaries_pending if Country.none? || Region.none?
+
         @country_calculator = nil
         replace = recompute?(previous, previous_inserted) || calculation_changed?(state)
         deltas = if threshold_changed?(state) && @cursor <= previous && !replace
