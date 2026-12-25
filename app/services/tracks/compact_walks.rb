@@ -6,9 +6,11 @@ class Tracks::CompactWalks
   Observation = Data.define(:from, :to, :time, :position)
 
   SAMPLE_SECONDS = 30
+  EDGE_STEP_SECONDS = 15
   MAX_EDGE_ALLOWANCE_METERS = 5
   # Allow slow walks where the chord between sparse fixes understates speed.
   WALKING_SPEED_MPS = (0.4..3.0)
+  MAX_REST_RADIUS_METERS = SAMPLE_SECONDS * WALKING_SPEED_MPS.min
   MIN_STEPS = 3
 
   def initialize(samples, radius_meters:, minimum_seconds:)
@@ -36,9 +38,89 @@ class Tracks::CompactWalks
     end
   end
 
+  # The visit radius includes part of each walking leg. When both legs
+  # are visible, measure the pause between them, including GPS scatter.
+  def brief_pause?(stay, core_meters:)
+    arrival = walking_edge(stay.first, stay.last, 1)
+    return false unless arrival
+
+    departure = walking_edge(stay.last, stay.first, -1)
+    return false unless departure && departure > arrival
+
+    elapsed = time(departure) - time(arrival)
+    return false if possible_pause_duration(arrival, departure) >= minimum_seconds
+    return false unless distance_between(stay.first, arrival) > core_meters &&
+                        distance_between(departure, stay.last) > core_meters
+
+    # Some phones send no fixes indoors. Both ends of the gap must be
+    # at the same place and the whole gap shorter than a visit.
+    return distance_between(arrival, departure) <= core_meters if departure == arrival + 1
+    return false if departure - arrival < MIN_STEPS
+
+    # With GPS scatter either end can be off by one sample. Require a
+    # tighter cluster if those two intervals could make this a full visit.
+    near_threshold = elapsed + 2 * EDGE_STEP_SECONDS >= minimum_seconds ||
+                     time(departure + 1) - time(arrival - 1) >= minimum_seconds
+    tolerance = near_threshold ? MAX_EDGE_ALLOWANCE_METERS : core_meters
+    (arrival...departure).all? do |i|
+      (time(i + 1) - time(i)).between?(1, 60) && distance_between(arrival, i + 1)&.<=(tolerance)
+    end
+  end
+
   private
 
   attr_reader :samples, :radius_meters, :minimum_seconds, :evidence_seconds
+
+  def possible_pause_duration(arrival, departure)
+    time(rest_edge(departure, 1)) - time(rest_edge(arrival, -1))
+  end
+
+  def rest_edge(index, direction)
+    edge = index
+    while (edge + direction).between?(0, samples.size - 1)
+      neighbor = edge + direction
+      break if samples[[edge, neighbor].max][3]
+      break unless distance_between(index, neighbor)&.<=(MAX_REST_RADIUS_METERS + 0.1)
+
+      edge = neighbor
+    end
+    edge
+  end
+
+  # Walk inwards from either end. A single GPS jump is not a walking leg.
+  def walking_edge(start, limit, direction)
+    index = start
+    before = previous = nil
+    steps = 0
+    (start + direction).step(limit, direction) do |following|
+      # Check every reported speed, but let movement accumulate beyond
+      # the GPS noise floor before testing distance and direction.
+      break unless walking_speed?(direction.positive? ? following : following + 1)
+
+      seconds = (time(following) - time(index)).abs
+      next if seconds < EDGE_STEP_SECONDS && following != limit
+      break unless seconds.between?(1, 60)
+
+      step = distance_between(index, following)
+      break unless step && WALKING_SPEED_MPS.cover?(step / seconds)
+      break if previous && distance_between(before, following) <= [previous, step].max
+
+      steps += 1
+      previous = step
+      before = index
+      index = following
+    end
+    return if steps < 2
+
+    edge = boundary(index, -direction)
+    edge if (edge - start) * direction >= 2
+  end
+
+  def distance_between(first, last)
+    return unless samples[first][1] && samples[first][2]
+
+    Tracks::StationaryStops.meters_between(samples[first][1..], samples[last][1..])
+  end
 
   def walking_intervals(first, last)
     # The first break excludes the step from the preceding fix. Include
@@ -58,7 +140,7 @@ class Tracks::CompactWalks
     groups.flat_map do |group|
       next [] unless group.any? { |start, finish| time(finish.to) - time(start.from) >= evidence_seconds }
 
-      group.map { |start, finish| [boundary(start, :departure), boundary(finish, :arrival)] }
+      group.map { |start, finish| [boundary(start.from, 1), boundary(finish.to, -1)] }
     end
   end
 
@@ -101,8 +183,7 @@ class Tracks::CompactWalks
 
   # Scan from the stop towards the walk, allowing for the scatter of
   # the surrounding stationary fixes rather than a single GPS reading.
-  def boundary(observation, side)
-    index, step = side == :arrival ? [observation.to, -1] : [observation.from, 1]
+  def boundary(index, step)
     center, radius = rest_area(index, -step)
     while (index + step).between?(0, samples.size - 1)
       neighbor = index + step
@@ -134,7 +215,7 @@ class Tracks::CompactWalks
     bounds = fixes.transpose.map(&:minmax)
     center = bounds.map { |low, high| (low + high) / 2.0 }
     radius = Tracks::StationaryStops.meters_between(center, bounds.map(&:last))
-    return fallback if radius > SAMPLE_SECONDS * WALKING_SPEED_MPS.min
+    return fallback if radius > MAX_REST_RADIUS_METERS
 
     [center, radius + 0.1]
   end

@@ -59,6 +59,65 @@ RSpec.describe 'Tracks split at visits shorter than the route gap' do
     end
   end
 
+  context 'when a walker turns off the street for a brief stop at a doorway' do
+    let(:user) { stop_user('visit_min_duration_minutes' => 5, 'visit_radius_meters' => 100) }
+    let(:pause_minutes) { 4 }
+
+    # Synthetic offsets in metres, sampled every 15 seconds at 1 m/s. Turn
+    # east to the door, pause, return to the street and keep walking north.
+    let(:positions) do
+      approach = (-40..0).map { |step| [0, step * 15, 1] }
+      rest = Array.new(pause_minutes * 4, [15, 0, 0])
+      departure = (0..40).map { |step| [0, step * 15, 1] }
+      approach + [[15, 0, 1]] + rest + departure
+    end
+
+    def record_walk
+      meters_per_lon_degree = 111_320 * Math.cos(-40 * Math::PI / 180)
+      positions.each_with_index.each_slice(8).flat_map do |batch|
+        points = batch.map do |(east, north, speed), index|
+          lon = -140 + east / meters_per_lon_degree
+          lat = -40 + north / 111_320.0
+          create(:point, user:, tracker_id: 'synthetic-doorway', timestamp: start_timestamp + index * 15,
+                         lonlat: "POINT(#{lon} #{lat})", velocity: speed, accuracy: 5, anomaly: false)
+        end
+        yield points if block_given?
+        points
+      end
+    end
+
+    def expect_walk_preserved
+      walking_seconds = positions.each_with_index.filter_map { |(_, _, speed), i| i * 15 if speed.positive? }
+      tracked_seconds = user.points.where.not(track_id: nil).pluck(:timestamp).map { |time| time - start_timestamp }
+      expect(walking_seconds - tracked_seconds).to eq([])
+      expect(user.tracks.count).to eq(1)
+    end
+
+    it 'keeps the approach and departure in generated tracks after a bulk rebuild' do
+      process_bulk(user, record_walk)
+
+      expect_walk_preserved
+    end
+
+    it 'keeps the approach and departure when new points arrive every two minutes' do
+      record_walk do |batch|
+        travel_to(Time.zone.at(batch.last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+      end
+
+      expect_walk_preserved
+    end
+
+    context 'with a one-minute pause' do
+      let(:pause_minutes) { 1 }
+
+      it 'keeps the entire detour in one track' do
+        process_bulk(user, record_walk)
+
+        expect(user.points.distinct.pluck(:track_id)).to match([be_present])
+      end
+    end
+  end
+
   context 'with a logger that reports every 15 minutes while stationary' do
     let(:user) { stop_user }
     let(:rows) do

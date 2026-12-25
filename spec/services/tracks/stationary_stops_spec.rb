@@ -47,6 +47,86 @@ RSpec.describe Tracks::StationaryStops do
   describe '.break_indexes' do
     let(:threshold_seconds) { 10 * 60 }
 
+    [5, 15].each do |interval|
+      it "keeps a full visit when GPS drifts at either edge with fixes every #{interval} seconds" do
+        approach = (-600...0).step(interval).map { |t| sample(t / 60.0, t) }
+        stop = (0..300).step(interval).map { |t| sample(t / 60.0, t < 15 ? 0 : 8) }
+        departure = (interval..600).step(interval).map { |t| sample(5 + t / 60.0, 8 + t) }
+        walk = approach + stop + departure
+
+        [walk, walk.reverse.map { |t, lon, lat| [-t, lon, lat] }].each do |samples|
+          expect(described_class.break_indexes(samples, [1800, 300])).not_to be_empty
+        end
+      end
+    end
+
+    it 'keeps a straight walk sampled twice a minute through a four-minute pause' do
+      approach = (-20..0).map { |i| sample(i / 2.0, i * 30) + [1] }
+      rest = (1..8).map { |i| sample(i / 2.0, 0) + [0] }
+      departure = (1..20).map { |i| sample(4 + i / 2.0, i * 30) + [1] }
+
+      expect(described_class.break_indexes(approach + rest + departure, [1800, 300])).to be_empty
+    end
+
+    context 'when a walk pauses just off the street without reported speed' do
+      def doorstep_breaks(seconds, interval: 15, drift: 0, noise: 0)
+        approach = (-600 / interval..0).map { |i| [i * interval, 0] }
+        pause = Array.new(seconds / interval) { |i| [0, 15 + (i.even? ? drift : -drift)] }
+        offsets = approach + [[0, 15]] + pause + approach.reverse.map { |east, _| [-east, 0] }
+        random = Random.new(30)
+        samples = offsets.each_with_index.map do |(east, north), i|
+          x = east + random.rand(-noise..noise)
+          y = north + random.rand(-noise..noise)
+          [i * interval, -140 + x / meters_per_lon_degree, latitude + y / 111_320.0]
+        end
+
+        described_class.break_indexes(samples, [1800, 300])
+      end
+
+      it 'keeps walking through a pause shorter than the minimum visit' do
+        [10, 15, 30].each do |interval|
+          expect(doorstep_breaks(300 - interval, interval:)).to be_empty
+        end
+      end
+
+      it 'distinguishes short pauses from visits when frequent fixes drift by a few metres' do
+        expect(doorstep_breaks(240, interval: 5, noise: 3)).to be_empty
+        expect(doorstep_breaks(300, interval: 5, noise: 3)).to include(151)
+      end
+
+      it 'preserves a full visit with noise on both the street and the stop' do
+        expect(doorstep_breaks(300, interval: 20, noise: 5)).to include(38)
+      end
+
+      it 'uses the whole indoor gap when the phone only reports on entry and exit' do
+        approach = (-20..0).map { |i| sample(i / 4.0, i * 15) }
+        doorway = [15, -140.0, latitude + 15 / 111_320.0]
+        breaks = lambda do |gap|
+          departure = (0..20).map { |i| sample((15 + gap + i * 15) / 60.0, i * 15) }
+          described_class.break_indexes(approach + [doorway] + departure, [1800, 300])
+        end
+
+        expect(breaks.call(255)).to be_empty
+        expect(breaks.call(300)).not_to be_empty
+      end
+
+      it 'does not treat a single jump into the stop as a walking approach' do
+        approach = (-16..0).map { |i| sample(i / 2.0 - 1, i * 45 - 45) }
+        rest = (0..16).map { |i| sample(i / 4.0, 0) }
+        departure = (1..20).map { |i| sample(4 + i / 4.0, i * 15) }
+
+        expect(described_class.break_indexes(approach + rest + departure, [1800, 300])).to include(25)
+      end
+
+      it 'still splits the walk for a full visit, including when the fixes drift' do
+        [10, 15, 30].each do |interval|
+          [0, 3].each do |drift|
+            expect(doorstep_breaks(300, interval:, drift:)).to include(1 + 750 / interval)
+          end
+        end
+      end
+    end
+
     it 'keeps the approach to a five-minute stop before a long recording gap' do
       arrival = (0..10).map { |i| sample(i, i * 50) }
       stop = (11..15).map { |i| sample(i, 500) }
