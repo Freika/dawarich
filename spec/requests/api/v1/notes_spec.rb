@@ -166,23 +166,35 @@ RSpec.describe '/api/v1/notes', type: :request do
       let(:other_user) { create(:user) }
       let(:other_trip) { create(:trip, user: other_user) }
 
-      it 'rejects note attached to another user trip' do
-        params = {
-          note: {
-            body: 'Sneaky note',
-            noted_at: other_trip.started_at.to_date.to_datetime.noon.iso8601,
-            attachable_type: 'Trip',
-            attachable_id: other_trip.id
-          }
-        }
+      it 'returns the same rejection for occupied, empty, out-of-range and missing trip days' do
+        day = other_trip.started_at.utc.to_date.to_datetime.noon
+        create(:note, user: other_user, attachable: other_trip, noted_at: day)
+        cases = [[other_trip.id, day], [other_trip.id, day + 1.day],
+                 [other_trip.id, day - 1.day], [-1, day]]
 
-        expect do
-          post api_v1_notes_url, headers: headers, params: params
-        end.not_to change(Note, :count)
+        errors = cases.map do |id, time|
+          attributes = { body: 'Note', noted_at: time.iso8601, attachable_type: 'Trip', attachable_id: id }
+          expect do
+            post api_v1_notes_url, headers: headers, params: { note: attributes }, as: :json
+          end.not_to change(Note, :count)
+          expect(response).to have_http_status(:unprocessable_content)
+          response.parsed_body.fetch('errors')
+        end
+        expect(errors.uniq).to eq([['Attachable must belong to the same user']])
+      end
 
-        expect(response).to have_http_status(:unprocessable_content)
-        json = JSON.parse(response.body)
-        expect(json['errors']).to include('Attachable must belong to the same user')
+      %i[area visit place].each do |type|
+        it "does not report occupied days on another user's #{type}" do
+          record = create(type, user: other_user)
+          note = create(:note, user: other_user, attachable: record)
+          attributes = { body: 'Note', noted_at: note.noted_at.iso8601,
+                         attachable_type: record.class.name, attachable_id: record.id }
+
+          post api_v1_notes_url, headers: headers, params: { note: attributes }, as: :json
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(response.parsed_body['errors']).to eq(['Attachable must belong to the same user'])
+        end
       end
     end
 
@@ -196,6 +208,18 @@ RSpec.describe '/api/v1/notes', type: :request do
 
   describe 'PATCH /update' do
     let(:note) { create(:note, user: user, body: 'Original', noted_at: Time.current) }
+
+    it 'checks ownership before validating a partial reassignment' do
+      trip = create(:trip, user: user)
+      note.update!(attachable: trip, noted_at: trip.started_at)
+      other = create(:trip, started_at: trip.started_at + 1.month, ended_at: trip.ended_at + 1.month)
+
+      patch api_v1_note_url(note), headers: headers, params: { note: { attachable_id: other.id } }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['errors']).to eq(['Attachable must belong to the same user'])
+      expect(note.reload.attachable).to eq(trip)
+    end
 
     context 'with valid parameters' do
       it 'updates the note' do

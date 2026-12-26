@@ -16,6 +16,13 @@ RSpec.describe SharedLinks::TripDays do
     create(:point, user: user, timestamp: Time.utc(2025, 6, 15, 9, 0).to_i,  latitude: 53.0, longitude: 14.0)
   end
 
+  it 'limits a long trip to one page even when called without a presenter' do
+    trip.ended_at = trip.started_at + 1.year
+    rows = described_class.new(trip, timezone: 'Etc/UTC', unit: 'km').call
+
+    expect(rows.size).to eq(90)
+  end
+
   it 'returns one row per calendar day in the trip range (owner timezone)' do
     rows = described_class.new(trip, timezone: 'Etc/UTC', unit: 'km').call
     expect(rows.map { |r| r[:date] }).to eq([Date.new(2025, 6, 14), Date.new(2025, 6, 15)])

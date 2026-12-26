@@ -20,10 +20,9 @@ export function selectDayFromMap(controller, dayKey) {
   const target = controller.daysAccordionTarget.querySelector(
     `details[data-day-key="${dayKey}"]`,
   )
-  if (!target) return
 
   openDay(controller, target, dayKey)
-  target.scrollIntoView({ behavior: "smooth", block: "nearest" })
+  target?.scrollIntoView({ behavior: "smooth", block: "nearest" })
   controller.replayPanel?.syncToDay(dayKey)
 }
 
@@ -84,7 +83,7 @@ function openDay(controller, details, dayKey) {
       d.removeAttribute("open")
     }
   }
-  details.setAttribute("open", "")
+  details?.setAttribute("open", "")
 
   controller.selectedDay = dayKey
 

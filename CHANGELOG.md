@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - File uploads now explain when a file is too large or the daily limit has been reached. Expired accounts are stopped before uploading.
 - Visit detection retries a day affected by a persistent database deadlock without rerunning the rest of the import. (#4161)
 - Continuous walks in a small area stay in one track when the recorder omits speed but the positions show a steady walking pace. (#4003)
+- Selecting a route on a long trip now zooms the map and updates replay even when the day is on another calendar page.
 - The trip map keeps pauses inside a recorded track even when another device or imported photos are present. It still breaks the line where device selection removed points. (#4026)
 
 ## [1.26.1] - 2026-12-21, Berlin
