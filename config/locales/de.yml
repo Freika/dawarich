@@ -3956,6 +3956,8 @@ de:
         unconfirmed: "Noch nicht bestätigte Standortaktualisierungen: %{count}. Immich verarbeitet die Änderungen möglicherweise noch. Prüfe die Metadatenaufträge und die Berechtigung asset.read deines API-Schlüssels. Bei externen Bibliotheken muss Immich XMP-Begleitdateien schreiben können: Schreibgeschützte Einbindungen oder Dateiberechtigungen können das Speichern verhindern. Suche nach der Behebung erneut, bevor du es noch einmal versuchst."
         http_code_message: 'HTTP %{code}: %{message}'
       enrich_scan:
+        busy: Ein Immich-Scan läuft bereits.
+        limit_reached: Scanlimit erreicht. Wähle einen kürzeren Zeitraum und versuche es erneut.
         failed_to_fetch_photos_from_immich: Fehler beim Abrufen der Fotos von Immich
       import_geodata:
         import_was_not_created: Import wurde nicht erstellt

@@ -4943,6 +4943,8 @@ fr:
         unconfirmed: "Mises à jour de localisation non confirmées : %{count}. Immich traite peut-être encore les modifications. Vérifiez ses tâches de métadonnées et l’autorisation asset.read de votre clé API. Pour les bibliothèques externes, Immich doit pouvoir écrire les fichiers annexes XMP : un montage en lecture seule ou les permissions des fichiers peuvent empêcher l’enregistrement. Après correction, relancez la recherche avant de réessayer."
         http_code_message: 'HTTP %{code} : %{message}'
       enrich_scan:
+        busy: Une analyse Immich est déjà en cours.
+        limit_reached: Limite atteinte. Choisissez une période plus courte et réessayez.
         failed_to_fetch_photos_from_immich: Impossible de récupérer les photos d'Immich
       import_geodata:
         import_was_not_created: L'importation n'a pas été créée

@@ -4031,6 +4031,8 @@ pl:
         unconfirmed: "Niepotwierdzone aktualizacje lokalizacji: %{count}. Immich może nadal przetwarzać zmiany. Sprawdź zadania metadanych i uprawnienie asset.read klucza API. W bibliotekach zewnętrznych Immich musi mieć możliwość zapisywania plików pomocniczych XMP: montowanie tylko do odczytu lub uprawnienia plików mogą uniemożliwić zapis. Po rozwiązaniu problemu wyszukaj zdjęcia ponownie przed kolejną próbą."
         http_code_message: 'HTTP %{code}: %{message}'
       enrich_scan:
+        busy: Skanowanie Immich już trwa.
+        limit_reached: Osiągnięto limit skanowania. Wybierz krótszy zakres dat i spróbuj ponownie.
         failed_to_fetch_photos_from_immich: Nie udało się pobrać zdjęć z Immich
       import_geodata:
         import_was_not_created: Import nie został utworzony
