@@ -125,6 +125,22 @@ RSpec.describe Fit::Importer do
       end
     end
 
+    context 'with a FIT activity that only records the enhanced altitude' do
+      let(:file_path) do
+        path = Rails.root.join('tmp', "test_enhanced_altitude_#{SecureRandom.hex(4)}.fit").to_s
+        generate_fit_fixture_with_enhanced_altitude(path)
+        path
+      end
+
+      after { File.delete(file_path) if File.exist?(file_path) }
+
+      it 'imports the altitude of every point' do
+        described_class.new(import, user.id, file_path).call
+
+        expect(user.points.order(:timestamp).map { |point| point.altitude.to_f }).to eq([34.0, 35.0, 36.0])
+      end
+    end
+
     context 'with ActiveStorage file (nil file_path)' do
       let(:temp_path) { fit_fixture_path }
       let(:downloader) { instance_double(Imports::SecureFileDownloader, download_to_temp_file: temp_path) }

@@ -93,7 +93,7 @@ class Fit::Importer
     motion_data = {}
     motion_data['activity_type'] = activity_type if activity_type
 
-    altitude_value = record.altitude&.to_f
+    altitude_value = extract_altitude(record)
 
     attrs = {
       lonlat: "POINT(#{lon} #{lat})",
@@ -118,6 +118,17 @@ class Fit::Importer
               record.speed
             end
     speed&.to_f&.round(1)
+  end
+
+  # Recent Garmin watches only write the enhanced_altitude field,
+  # which fit4ruby exposes as enhanced_elevation.
+  def extract_altitude(record)
+    altitude = if record.respond_to?(:enhanced_elevation) && record.enhanced_elevation
+                 record.enhanced_elevation
+               else
+                 record.altitude
+               end
+    altitude&.to_f
   end
 
   def importer_name
