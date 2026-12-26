@@ -150,8 +150,7 @@ module Integrations
     end
 
     def open_connection(uri, addresses)
-      # Behind a proxy the target is resolved by the proxy, so there is nothing to pin.
-      return connection(uri).tap(&:start) if connection(uri).proxy?
+      refuse_unpinned_proxy(uri, addresses)
 
       # The connect timeout is shared between the addresses, so a host with
       # several dead records cannot multiply the wait.
@@ -169,9 +168,24 @@ module Integrations
       raise last_error
     end
 
+    # A proxy can resolve the hostname independently. Respect the operator's
+    # egress policy by refusing the request unless every destination is exempt.
+    # URI#find_proxy does a fresh DNS lookup, so match the validated IPs here.
+    def refuse_unpinned_proxy(uri, addresses)
+      proxy = ENV['http_proxy'].presence || ENV['HTTP_PROXY'].presence
+      proxy ||= ENV['https_proxy'].presence || ENV['HTTPS_PROXY'].presence if uri.scheme == 'https'
+      return unless proxy
+
+      exemptions = ENV['no_proxy'] || ENV['NO_PROXY'] || ''
+      return if addresses.none? { |ip| URI::Generic.use_proxy?(uri.hostname, ip, uri.port, exemptions) }
+
+      raise Error.new('This integration requires a direct connection to a validated address. ' \
+                      'Check the server proxy and NO_PROXY settings.', blocked: true)
+    end
+
     def connection(uri)
-      # Two-argument form keeps HTTP_PROXY / NO_PROXY from the environment.
-      Net::HTTP.new(uri.hostname, uri.port).tap do |http|
+      # Disable implicit proxy selection, including on address fallback.
+      Net::HTTP.new(uri.hostname, uri.port, nil).tap do |http|
         http.use_ssl = uri.scheme == 'https'
         http.verify_mode = OpenSSL::SSL::VERIFY_NONE if http.use_ssl? && @skip_ssl_verification
         http.open_timeout = @timeout
