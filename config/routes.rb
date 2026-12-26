@@ -523,6 +523,7 @@ Rails.application.routes.draw do
 
       namespace :immich do
         post 'enrich/scan', to: 'enrich#scan'
+        get 'enrich/scan/:scan_id', to: 'enrich#scan_status'
         post 'enrich', to: 'enrich#create'
       end
 

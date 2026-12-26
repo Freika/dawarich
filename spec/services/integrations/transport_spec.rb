@@ -110,6 +110,28 @@ RSpec.describe Integrations::Transport do
     end
   end
 
+  describe 'response byte limit' do
+    it 'allows an exact fit' do
+      with_local_server do |port|
+        stub_host_addresses('pinned.test', '127.0.0.1')
+        allowing_real_connection do
+          expect(described_class.request(:get, "http://pinned.test:#{port}", max_response_bytes: 2).body).to eq('ok')
+        end
+      end
+    end
+
+    it 'stops reading an oversized response' do
+      with_local_server do |port|
+        stub_host_addresses('pinned.test', '127.0.0.1')
+        allowing_real_connection do
+          expect do
+            described_class.request(:get, "http://pinned.test:#{port}", max_response_bytes: 1)
+          end.to raise_error(described_class::ResponseTooLarge)
+        end
+      end
+    end
+  end
+
   describe 'address pinning' do
     it 'connects to the validated address and keeps the hostname in the Host header' do
       received = with_local_server do |port|

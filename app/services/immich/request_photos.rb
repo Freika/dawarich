@@ -14,54 +14,57 @@ class Immich::RequestPhotos
     @raise_on_connection_error = raise_on_connection_error
   end
 
+  class LimitExceeded < StandardError; end
+
+  PAGE_SIZE = 1000
+
   def call
+    data = []
+    success = each_page { |items| data.concat(items) }
+    data if success
+  end
+
+  def each_page(max_pages: 10_000, max_response_bytes: nil)
     raise ArgumentError, I18n.t('services.immich.configuration.api_key_missing') if immich_api_key.blank?
     raise ArgumentError, I18n.t('services.immich.configuration.url_missing') if user.safe_settings.immich_url.blank?
 
-    data = retrieve_immich_data
-    return nil if data.nil?
+    1.upto(max_pages) do |page|
+      assets = fetch_page(page, max_response_bytes)
+      return false unless assets
 
-    time_framed_data(data)
-  end
+      items = assets['items']
+      return false unless items.is_a?(Array)
+      return true if items.empty?
+      raise LimitExceeded if items.size > PAGE_SIZE
 
-  private
-
-  def retrieve_immich_data
-    page = 1
-    data = []
-    max_pages = 10_000 # Prevent infinite loop
-
-    # TODO: Handle pagination using nextPage
-    while page <= max_pages
-      response = Integrations::Transport.request(
-        :post, immich_api_base_url,
-        headers: headers, body: request_body(page).to_json,
-        skip_ssl_verification: user.safe_settings.immich_skip_ssl_verification
-      )
-
-      result = Immich::ResponseValidator.validate_and_parse(response)
-
-      unless result[:success]
-        Rails.logger.error("Immich photo fetch failed: #{result[:error]}")
-        return nil
-      end
-
-      Rails.logger.debug('==== IMMICH RESPONSE ====')
-      Rails.logger.debug(result[:data])
-      items = result[:data].dig('assets', 'items')
-
-      break if items.blank?
-
-      data << items
-
-      page += 1
+      visible = items.reject { |photo| photo['isArchived'] == true || photo['visibility'] == 'archive' }
+      yield time_framed_data(visible)
+      # Older Immich releases omit nextPage and signal completion with an empty page.
+      return true if assets.key?('nextPage') && assets['nextPage'].blank?
     end
 
-    data.flatten.reject { |photo| photo['isArchived'] == true || photo['visibility'] == 'archive' }
+    raise LimitExceeded
+  rescue Integrations::Transport::ResponseTooLarge
+    raise LimitExceeded
   rescue *Photos::ConnectionErrors::HANDLED => e
     Rails.logger.error("Immich photo fetch failed: #{e.message}")
     raise if @raise_on_connection_error && Photos::ConnectionErrors.reportable?(e)
 
+    false
+  end
+
+  private
+
+  def fetch_page(page, max_response_bytes)
+    response = Integrations::Transport.request(
+      :post, immich_api_base_url,
+      headers: headers, body: request_body(page).to_json, max_response_bytes:,
+      skip_ssl_verification: user.safe_settings.immich_skip_ssl_verification
+    )
+    result = Immich::ResponseValidator.validate_and_parse(response)
+    return result[:data]['assets'] if result[:success]
+
+    Rails.logger.error("Immich photo fetch failed: #{result[:error]}")
     nil
   end
 
@@ -76,7 +79,7 @@ class Immich::RequestPhotos
   def request_body(page)
     body = {
       takenAfter: normalize_date(start_date),
-      size: 1000,
+      size: PAGE_SIZE,
       page: page,
       order: 'asc',
       withExif: true,

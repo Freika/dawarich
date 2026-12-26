@@ -3946,6 +3946,8 @@ zh:
         checking_title: 正在检查 Immich 位置更新
         http_code_message: HTTP %{code}：%{message}
       enrich_scan:
+        busy: Immich 扫描正在进行中。
+        limit_reached: 已达到扫描上限。请选择更短的日期范围并重试。
         failed_to_fetch_photos_from_immich: 无法从 Immich 获取照片
       import_geodata:
         import_was_not_created: 未创建导入

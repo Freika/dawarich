@@ -66,6 +66,7 @@ async function buildPanel({ start, end, mapController }) {
   }
   globalThis.document = Object.assign(new EventTarget(), {
     querySelector: () => ({}),
+    getElementById: () => null,
   })
   globalThis.window = {
     location: { href: "http://localhost/map/v2" },
@@ -258,7 +259,49 @@ test("Immich asset IDs are single URL components and never enter the HTML templa
     0,
   )
   assert.ok(!item.innerHTML.includes(id))
-  assert.equal(image.src, "/api/v1/photos/a%20%22quoted%22%20photo%2F1%3F%23/thumbnail?source=immich")
+  assert.equal(
+    image.src,
+    "/api/v1/photos/a%20%22quoted%22%20photo%2F1%3F%23/thumbnail?source=immich",
+  )
   assert.equal(wrapper.dataset.thumbUrl, image.src)
-  assert.equal(link.href, "https://photos.example.com/library/photos/a%20%22quoted%22%20photo%2F1%3F%23")
+  assert.equal(
+    link.href,
+    "https://photos.example.com/library/photos/a%20%22quoted%22%20photo%2F1%3F%23",
+  )
+})
+
+test("the scan panel polls pending results before rendering matches", async (t) => {
+  const panel = await buildPanel({ start: "2026-04-12", end: "2026-04-15" })
+  const paths = []
+  const result = { matches: [{ immich_asset_id: "asset-1" }] }
+  panel.waitForScan = async () => {}
+  let rendered
+  panel.renderResults = (data) => {
+    rendered = data
+  }
+  t.mock.method(globalThis, "fetch", async (path) => {
+    paths.push(path)
+    if (paths.length <= 2)
+      return Response.json({ scan_id: "scan-1" }, { status: 202 })
+    return Response.json(result)
+  })
+  await panel.scan()
+  assert.deepEqual(paths, [
+    "/api/v1/immich/enrich/scan",
+    "/api/v1/immich/enrich/scan/scan-1",
+    "/api/v1/immich/enrich/scan/scan-1",
+  ])
+  assert.deepEqual(rendered, result)
+  panel.disconnect()
+})
+
+test("leaving the map stops scan polling", async (t) => {
+  const panel = await buildPanel({ start: "2026-04-12", end: "2026-04-15" })
+  panel.waitForScan = async () => panel.disconnect()
+  const request = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ scan_id: "scan-1" }, { status: 202 }),
+  )
+  await panel.scan()
+  assert.equal(request.mock.callCount(), 1)
+  assert.ok(panel.scanRequest.signal.aborted)
 })

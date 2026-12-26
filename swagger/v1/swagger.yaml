@@ -2418,9 +2418,8 @@ paths:
       summary: Scans Immich for photos missing geodata
       tags:
       - Immich
-      description: Calls the configured Immich instance and returns photos that lack
-        location data along with candidate points from Dawarich within the configured
-        time tolerance.
+      description: Queues one scan per user. Poll GET /api/v1/immich/enrich/scan/{scan_id}
+        for results. Use a shorter date range if a scan exceeds its limits.
       security:
       - bearer_auth: []
       parameters:
@@ -2443,6 +2442,45 @@ paths:
         schema:
           type: integer
       responses:
+        '202':
+          description: scan queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - scan_id
+                properties:
+                  scan_id:
+                    type: string
+        '400':
+          description: scan parameter longer than 64 bytes
+        '503':
+          description: scan could not be queued
+        '429':
+          description: scan already in progress
+        '401':
+          description: unauthorized
+  "/api/v1/immich/enrich/scan/{scan_id}":
+    get:
+      summary: Returns the status or results of an Immich scan
+      tags:
+      - Immich
+      description: Only the latest completed result is retained, for up to two minutes.
+        Check error before using matches.
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: scan_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: scan pending
+        '404':
+          description: scan not found or expired
         '200':
           description: scan completed
           content:
