@@ -23,7 +23,7 @@ class ReplayHost extends Controller {}
       env.tileLayers.push(this)
     }
     setExcludedWindows(windows) { this.excluded = windows }
-    setupInteractions() {}
+    setupInteractions(handlers) { this.handlers = handlers }
     getDayColor() { return "#000" }
     getDayKeys() { return this.options.dayKeys }
     getFullBounds() { return this.options.fullBounds }
@@ -293,4 +293,30 @@ test("loading points leaves buttons the server disabled switched off", async (t)
 
   assert.equal(controller.posterBtnTarget.disabled, true)
   assert.equal(controller.replayToggleBtnTarget.disabled, false)
+})
+
+test("selecting a route outside the calendar page zooms and syncs replay", async (t) => {
+  const { controller } = await connected(t)
+  const day = "2026-04-02"
+  const bounds = [
+    [11, 51],
+    [12, 52],
+  ]
+  controller.hasDaysAccordionTarget = true
+  controller.daysAccordionTarget = {
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  }
+  const layer = controller.dayRoutesLayer
+  layer.getDayBounds = () => bounds
+  const select = t.mock.method(layer, "selectDay")
+  const fit = t.mock.method(controller.map, "fitBounds")
+  controller.replayPanel = { syncToDay: t.mock.fn() }
+  layer.handlers.onDayClick(day)
+  assert.equal(controller.selectedDay, day)
+  assert.deepEqual(select.mock.calls[0].arguments, [day])
+  assert.deepEqual(fit.mock.calls[0].arguments[0], bounds)
+  assert.deepEqual(controller.replayPanel.syncToDay.mock.calls[0].arguments, [
+    day,
+  ])
 })
