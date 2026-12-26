@@ -45,6 +45,16 @@ RSpec.describe Users::ImportData::Visits, type: :service do
         ]
       end
 
+      it 'does not attach existing points or suggested places by ID' do
+        point = create(:point)
+        place = create(:place)
+        visits_data.first.merge!('point_ids' => [point.id], 'suggested_place_ids' => [place.id])
+
+        expect(described_class.new(user, visits_data).call).to eq(2)
+        expect(point.reload.visit_id).to be_nil
+        expect(user.visits.order(:started_at).first.suggested_places).to be_empty
+      end
+
       it 'creates the visits' do
         service = described_class.new(user, visits_data)
 

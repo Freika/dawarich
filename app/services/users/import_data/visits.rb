@@ -1,6 +1,11 @@
 # frozen_string_literal: true
 
 class Users::ImportData::Visits
+  IMPORTABLE_ATTRIBUTES = %w[
+    name location_label started_at ended_at duration status confidence confidence_breakdown
+    detection_version deleted_at created_at updated_at
+  ].freeze
+
   def initialize(user, visits_data, legacy_area_place_references: {}, legacy_area_places_by_name: {})
     @user = user
     @visits_data = visits_data
@@ -71,7 +76,7 @@ class Users::ImportData::Visits
   end
 
   def prepare_visit_attributes(visit_data)
-    attributes = visit_data.except('place_reference', 'area_id', 'place_id', 'import_id', 'id', 'user_id')
+    attributes = visit_data.slice(*IMPORTABLE_ATTRIBUTES)
     normalize_pre_places_labels(attributes) unless visit_data.key?('location_label')
 
     reference = visit_data['place_reference'] || legacy_place_reference(visit_data)
