@@ -17,6 +17,7 @@ async function loadImmichEnrichController() {
     class Controller {}
     const formatDateTime = (value) => value
     const translate = (key) => key
+    const escapeHtml = (value) => value
     const maplibregl = {}
     const Flash = { show() {} }
   `
@@ -226,4 +227,38 @@ test("reconnecting after a Turbo visit takes the dates of the new map", async ()
 
   assert.equal(panel.startDateTarget.value, "2026-04-20")
   assert.equal(panel.endDateTarget.value, "2026-04-20")
+})
+
+test("Immich asset IDs are single URL components and never enter the HTML template", async () => {
+  const panel = await buildPanel({
+    start: "2026-04-12",
+    end: "2026-04-15",
+    mapController: mapShowing("2026-04-12", "2026-04-15"),
+  })
+  const wrapper = { dataset: {} }
+  const image = {}
+  const link = {}
+  const item = {
+    dataset: {},
+    querySelector: (selector) =>
+      ({ ".enrich-thumb-wrapper": wrapper, img: image, a: link })[selector],
+  }
+  document.createElement = () => item
+  panel.immichUrlValue = "https://photos.example.com/library/"
+  const id = 'a "quoted" photo/1?#'
+  panel.buildMatchItem(
+    {
+      immich_asset_id: id,
+      filename: "image.jpg",
+      match_method: "nearest",
+      time_delta_seconds: 10,
+      latitude: 12,
+      longitude: 34,
+    },
+    0,
+  )
+  assert.ok(!item.innerHTML.includes(id))
+  assert.equal(image.src, "/api/v1/photos/a%20%22quoted%22%20photo%2F1%3F%23/thumbnail?source=immich")
+  assert.equal(wrapper.dataset.thumbUrl, image.src)
+  assert.equal(link.href, "https://photos.example.com/library/photos/a%20%22quoted%22%20photo%2F1%3F%23")
 })

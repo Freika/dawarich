@@ -235,7 +235,7 @@ export default class ImmichEnrichController extends Controller {
   }
 
   thumbnailUrl(assetId) {
-    return `/api/v1/photos/${assetId}/thumbnail?source=immich`
+    return `/api/v1/photos/${encodeURIComponent(assetId)}/thumbnail?source=immich`
   }
 
   formatDatetime(isoString) {
