@@ -82,7 +82,7 @@ RSpec.describe Immich::EnrichScan do
 
     shared_examples 'a bounded scan' do
       it 'reports the limit instead of presenting partial results' do
-        expect(service.call).to include(matches: [], total_matched: 0,
+        expect(service.call).to include(matches: [], total_matched: 0, error_code: 'limit_reached',
                                         error: I18n.t('services.immich.enrich_scan.limit_reached'))
       end
     end

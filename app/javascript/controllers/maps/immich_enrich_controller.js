@@ -164,7 +164,11 @@ export default class ImmichEnrichController extends Controller {
       if (signal.aborted) return
 
       if (data.error) {
-        Flash.show("error", data.error)
+        let message = data.error
+        if (response.status === 429) message = translate("immich_scan.busy")
+        if (data.error_code === "limit_reached")
+          message = translate("immich_scan.limit_reached")
+        Flash.show("error", message)
         this.showScanForm()
         return
       }

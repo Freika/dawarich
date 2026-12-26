@@ -92,7 +92,8 @@ describe 'Immich Enrich API', type: :request do
                  matches: { type: :array, items: { type: :object } },
                  total_without_geodata: { type: :integer },
                  total_matched: { type: :integer },
-                 error: { type: :string, nullable: true }
+                 error: { type: :string, nullable: true },
+                 error_code: { type: :string, enum: ['limit_reached'] }
                }
 
         before do

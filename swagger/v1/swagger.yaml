@@ -2499,6 +2499,10 @@ paths:
                   error:
                     type: string
                     nullable: true
+                  error_code:
+                    type: string
+                    enum:
+                    - limit_reached
         '401':
           description: unauthorized
   "/api/v1/immich/enrich":

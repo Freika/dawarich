@@ -19,7 +19,7 @@ async function loadImmichEnrichController() {
     const translate = (key) => key
     const escapeHtml = (value) => value
     const maplibregl = {}
-    const Flash = { show() {} }
+    const Flash = { show(type, message) { globalThis.scanFlash = message } }
   `
   const url = `data:text/javascript;base64,${Buffer.from(`${dependencies}\n${withoutImports}`).toString("base64")}`
 
@@ -304,4 +304,23 @@ test("leaving the map stops scan polling", async (t) => {
   await panel.scan()
   assert.equal(request.mock.callCount(), 1)
   assert.ok(panel.scanRequest.signal.aborted)
+})
+
+test("scan rejections use the interface translations for busy and limit messages", async (t) => {
+  const panel = await buildPanel({ start: "2026-04-12", end: "2026-04-15" })
+  panel.waitForScan = async () => {}
+  const responses = [
+    Response.json({ error: "busy" }, { status: 429 }),
+    Response.json({ scan_id: "scan-1" }, { status: 202 }),
+    Response.json({ error: "limit", error_code: "limit_reached" }),
+  ]
+  t.mock.method(globalThis, "fetch", async () => responses.shift())
+  await panel.scan()
+  assert.equal(globalThis.scanFlash, "immich_scan.busy")
+  panel.disconnect()
+  panel.connect()
+  await panel.scan()
+  assert.equal(globalThis.scanFlash, "immich_scan.limit_reached")
+  panel.disconnect()
+  delete globalThis.scanFlash
 })

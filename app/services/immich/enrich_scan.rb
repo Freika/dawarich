@@ -30,7 +30,7 @@ class Immich::EnrichScan
     matches = match_photos_to_points(photos)
     { matches:, total_without_geodata: photos.size, total_matched: matches.size }
   rescue Immich::RequestPhotos::LimitExceeded, Timeout::Error
-    error_result(I18n.t('services.immich.enrich_scan.limit_reached'))
+    error_result(I18n.t('services.immich.enrich_scan.limit_reached')).merge(error_code: 'limit_reached')
   end
 
   private
