@@ -29,7 +29,7 @@ module FitFixtureHelper
     Fit4Ruby.write(path, a)
   end
 
-  def generate_fit_fixture(path, include_device_info: true)
+  def generate_fit_fixture(path, include_device_info: true, altitude_field: :altitude)
     require 'fit4ruby'
 
     ts = Time.utc(2024, 6, 15, 10, 30, 0)
@@ -41,7 +41,7 @@ module FitFixtureHelper
     end
     3.times do |i|
       a.new_record({ timestamp: ts + (i * 60), position_lat: 52.52 + i * 0.001,
-                     position_long: 13.405 + i * 0.001, altitude: (34 + i).to_f,
+                     position_long: 13.405 + i * 0.001, altitude_field => (34 + i).to_f,
                      speed: 5.0 + i * 0.5, heart_rate: 140 + i * 5,
                      cadence: 80 + i, distance: 100.0 * (i + 1) })
     end
@@ -65,6 +65,12 @@ module FitFixtureHelper
 
   def generate_fit_fixture_without_device_info(path)
     generate_fit_fixture(path, include_device_info: false)
+  end
+
+  # Recent Garmin watches write field 78 (enhanced_elevation in fit4ruby)
+  # and leave the original altitude field out.
+  def generate_fit_fixture_with_enhanced_altitude(path)
+    generate_fit_fixture(path, altitude_field: :enhanced_elevation)
   end
 end
 
