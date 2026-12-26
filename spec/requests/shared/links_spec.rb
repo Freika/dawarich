@@ -41,6 +41,21 @@ RSpec.describe 'Shared::Links', type: :request do
       expect(response.body).to include('Norway 2026')
     end
 
+    it 'pages the calendar while keeping recorded days from the entire trip on the map' do
+      trip.update!(started_at: Time.utc(2025, 1, 1, 12), ended_at: Time.utc(2025, 4, 2, 12))
+      create(:point, user: owner, timestamp: Time.utc(2025, 4, 2, 10).to_i, lonlat: 'POINT(11 61)')
+
+      get public_shared_link_path(link)
+      html = Nokogiri::HTML(response.body)
+      expect(html.css('[data-day-dot]').size).to eq(90)
+      expect(html.at_css('[data-shared-trip-map-day-keys-value]')['data-shared-trip-map-day-keys-value'])
+        .to include('2025-04-02')
+      get html.at_css('a[rel="next"]')['href']
+      last_page = Nokogiri::HTML(response.body)
+      expect(last_page.css('[data-day-dot]').map { |dot| dot['data-day-dot'] }).to eq(%w[2025-04-01 2025-04-02])
+      expect(last_page.at_css('a[rel="prev"]')).to be_present
+    end
+
     it 'increments view_count' do
       expect { get "/s/#{link.id}" }.to change { link.reload.view_count }.by(1)
     end

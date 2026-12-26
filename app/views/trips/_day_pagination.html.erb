@@ -1,0 +1,6 @@
+<% if dates.total_pages > 1 %>
+  <div class="flex flex-col items-center gap-2 py-2">
+    <span class="text-sm"><%= l(dates.first) %> – <%= l(dates.last) %></span>
+    <%= paginate dates, param_name: :days_page, window: 1, params: { anchor: 'trip-days' } %>
+  </div>
+<% end %>
