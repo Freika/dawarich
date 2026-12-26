@@ -47,6 +47,13 @@ RSpec.describe Users::ImportData::Digests, type: :service do
         ]
       end
 
+      it 'discards archive-supplied primary keys' do
+        digests_data.first['id'] = -42
+
+        expect(described_class.new(user, digests_data).call).to eq(2)
+        expect(user.digests.ids).not_to include(-42)
+      end
+
       it 'creates the digests' do
         service = described_class.new(user, digests_data)
 

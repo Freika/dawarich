@@ -29,6 +29,18 @@ RSpec.describe 'Users::Sessions OTP Challenge', type: :request do
       end
     end
 
+    it 'requires OTP before signing in with a case and whitespace variant of the email' do
+      post user_session_path, params: { user: { email: "  #{user.email.upcase}  ", password: password } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(session[:otp_user_id]).to eq(user.id)
+      expect(controller.current_user).to be_nil
+
+      post user_otp_challenge_path, params: { otp_attempt: user.current_otp }
+
+      expect(controller.current_user).to eq(user)
+    end
+
     context 'with a stashed pending-import ticket' do
       let!(:pending) { create(:pending_import, :with_file) }
 
