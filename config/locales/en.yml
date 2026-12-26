@@ -4559,6 +4559,8 @@ en:
         other: "%{count} files uploaded successfully. Ready to submit."
       compression_failed: Could not compress %{name}, uploading as-is.
       error: 'Error uploading %{name}: %{error}'
+      too_large: This file is too large. Choose a smaller file.
+      daily_limit: Daily upload limit reached. Try again later.
       file_size_limit: File size limit exceeded. Trial users can only upload files up to 10MB.
       import_limit: Import limit reached. Trial users can only create up to %{count} imports.
       none_uploaded: No files were successfully uploaded. Please try again.

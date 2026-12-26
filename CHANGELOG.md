@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Immich scan limits and ongoing scans are now explained in the interface language.
 - Walking tracks keep loops at the start or end of a recording, even when the entire walk stays inside the visit radius. A skipped GPS fix or a brief stop at a doorway can now stay in the same track, including the walk to and from the door. Recalculate tracks to apply this to older recordings. (#4003, #4034)
 - Flight tracks stay connected over the poles when you zoom in on the globe. (#3261)
+- File uploads now explain when a file is too large or the daily limit has been reached. Expired accounts are stopped before uploading.
 - Visit detection retries a day affected by a persistent database deadlock without rerunning the rest of the import. (#4161)
 - Continuous walks in a small area stay in one track when the recorder omits speed but the positions show a steady walking pace. (#4003)
 - The trip map keeps pauses inside a recorded track even when another device or imported photos are present. It still breaks the line where device selection removed points. (#4026)

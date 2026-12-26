@@ -4571,6 +4571,8 @@ ca:
         other: "%{count} arxius pujats correctament. Llestos per enviar."
       compression_failed: "No s'ha pogut comprimir %{name}, es pujarà tal qual."
       error: 'Error en pujar %{name}: %{error}'
+      too_large: Aquest fitxer és massa gran. Tria un fitxer més petit.
+      daily_limit: Has arribat al límit diari de càrregues. Torna-ho a provar més tard.
       file_size_limit: S'ha superat el límit de mida d'arxiu. Els usuaris de prova només poden pujar arxius de fins a 10 MB.
       import_limit: "S'ha assolit el límit d'importacions. Els usuaris de prova només poden crear fins a %{count} importacions."
       none_uploaded: No s'ha pujat cap arxiu correctament. Torna-ho a provar.
