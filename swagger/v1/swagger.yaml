@@ -476,19 +476,12 @@ paths:
       summary: Sign in with Apple
       tags:
       - Auth
-      description: 'Exchanges an Apple `id_token` for a Dawarich API key. Creates
-        a new account on first use (returns 201) or returns the existing account (returns
-        200). A client that sends `X-Dawarich-Client-Capabilities: otp_challenge`
-        gets a `202` with a challenge token for an account with 2FA, as from `POST
-        /api/v1/auth/login`; it then calls `POST /api/v1/auth/otp_challenge`.'
-      parameters:
-      - name: X-Dawarich-Client-Capabilities
-        in: header
-        required: false
-        description: Comma-separated client capabilities; `otp_challenge` asks for
-          the 2FA challenge
-        schema:
-          type: string
+      description: Exchanges an Apple `id_token` for a Dawarich API key. Returns 201
+        for a new account or 200 for an existing account. Accounts requiring 2FA receive
+        202 with a challenge token and no API key, regardless of client capabilities.
+        Submit the token and code to `POST /api/v1/auth/otp_challenge` to complete
+        sign-in.
+      parameters: []
       responses:
         '201':
           description: new user created
@@ -592,19 +585,12 @@ paths:
       summary: Sign in with Google
       tags:
       - Auth
-      description: 'Exchanges a Google `id_token` for a Dawarich API key. Creates
-        a new account on first use (returns 201) or returns the existing account (returns
-        200). A client that sends `X-Dawarich-Client-Capabilities: otp_challenge`
-        gets a `202` with a challenge token for an account with 2FA, as from `POST
-        /api/v1/auth/login`; it then calls `POST /api/v1/auth/otp_challenge`.'
-      parameters:
-      - name: X-Dawarich-Client-Capabilities
-        in: header
-        required: false
-        description: Comma-separated client capabilities; `otp_challenge` asks for
-          the 2FA challenge
-        schema:
-          type: string
+      description: Exchanges a Google `id_token` for a Dawarich API key. Returns 201
+        for a new account or 200 for an existing account. Accounts requiring 2FA receive
+        202 with a challenge token and no API key, regardless of client capabilities.
+        Submit the token and code to `POST /api/v1/auth/otp_challenge` to complete
+        sign-in.
+      parameters: []
       responses:
         '201':
           description: new user created
@@ -2418,9 +2404,8 @@ paths:
       summary: Scans Immich for photos missing geodata
       tags:
       - Immich
-      description: Calls the configured Immich instance and returns photos that lack
-        location data along with candidate points from Dawarich within the configured
-        time tolerance.
+      description: Queues one scan per user. Poll GET /api/v1/immich/enrich/scan/{scan_id}
+        for results. Use a shorter date range if a scan exceeds its limits.
       security:
       - bearer_auth: []
       parameters:
@@ -2443,6 +2428,45 @@ paths:
         schema:
           type: integer
       responses:
+        '202':
+          description: scan queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - scan_id
+                properties:
+                  scan_id:
+                    type: string
+        '400':
+          description: scan parameter longer than 64 bytes
+        '503':
+          description: scan could not be queued
+        '429':
+          description: scan already in progress
+        '401':
+          description: unauthorized
+  "/api/v1/immich/enrich/scan/{scan_id}":
+    get:
+      summary: Returns the status or results of an Immich scan
+      tags:
+      - Immich
+      description: Only the latest completed result is retained, for up to two minutes.
+        Check error before using matches.
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: scan_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: scan pending
+        '404':
+          description: scan not found or expired
         '200':
           description: scan completed
           content:
@@ -2461,6 +2485,10 @@ paths:
                   error:
                     type: string
                     nullable: true
+                  error_code:
+                    type: string
+                    enum:
+                    - limit_reached
         '401':
           description: unauthorized
   "/api/v1/immich/enrich":

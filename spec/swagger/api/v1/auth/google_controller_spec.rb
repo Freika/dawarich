@@ -16,15 +16,12 @@ describe 'Auth Google API', type: :request do
   path '/api/v1/auth/google' do
     post 'Sign in with Google' do
       tags 'Auth'
-      description 'Exchanges a Google `id_token` for a Dawarich API key. Creates a new account on first use ' \
-                  '(returns 201) or returns the existing account (returns 200). A client that sends ' \
-                  '`X-Dawarich-Client-Capabilities: otp_challenge` gets a `202` with a challenge token for an ' \
-                  'account with 2FA, as from `POST /api/v1/auth/login`; it then calls ' \
-                  '`POST /api/v1/auth/otp_challenge`.'
+      description 'Exchanges a Google `id_token` for a Dawarich API key. Returns 201 for a new account ' \
+                  'or 200 for an existing account. Accounts requiring 2FA receive 202 with a challenge ' \
+                  'token and no API key, regardless of client capabilities. Submit the token and code ' \
+                  'to `POST /api/v1/auth/otp_challenge` to complete sign-in.'
       consumes 'application/json'
       produces 'application/json'
-      parameter name: 'X-Dawarich-Client-Capabilities', in: :header, type: :string, required: false,
-                description: 'Comma-separated client capabilities; `otp_challenge` asks for the 2FA challenge'
       parameter name: :payload, in: :body, schema: {
         type: :object,
         properties: {
@@ -66,7 +63,6 @@ describe 'Auth Google API', type: :request do
                         otp_secret: User.generate_otp_secret, otp_required_for_login: true)
         end
 
-        let(:'X-Dawarich-Client-Capabilities') { 'otp_challenge' }
         let(:payload) { { id_token: 'fake_token' } }
 
         run_test! do |response|

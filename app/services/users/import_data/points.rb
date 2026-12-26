@@ -57,6 +57,12 @@ class Users::ImportData::Points
     end
   end
 
+  # A byte-limited JSONL batch can be smaller than the normal row limit.
+  def add_batch(batch)
+    batch.each { |point| add(point) }
+    flush_batch
+  end
+
   def finalize
     preload_reference_data unless @preloaded
     flush_batch

@@ -47,7 +47,6 @@ export const matchList = {
     const timeDelta = this.formatTimeDelta(match.time_delta_seconds)
     const badgeClass = this.confidenceBadgeClass(match.time_delta_seconds)
     const thumbUrl = this.thumbnailUrl(match.immich_asset_id)
-    const immichPhotoUrl = `${this.immichUrlValue}/photos/${match.immich_asset_id}`
 
     const item = document.createElement("div")
     item.className =
@@ -61,9 +60,8 @@ export const matchList = {
              data-action="change->maps--immich-enrich#updateSelection"
              onclick="event.stopPropagation()">
       <div class="flex-shrink-0 enrich-thumb-wrapper"
-           data-thumb-url="${thumbUrl}"
            data-filename="${escapeHtml(match.filename)}">
-        <img src="${thumbUrl}" alt=""
+        <img alt=""
              class="w-10 h-10 rounded-md object-cover ring-1 ring-base-300"
              loading="lazy"
              onerror="this.parentElement.style.display='none'">
@@ -73,7 +71,7 @@ export const matchList = {
         <div class="text-xs text-base-content/50 leading-tight mt-0.5">
           ${this.formatDatetime(match.photo_timestamp)}
           <span class="mx-0.5">&middot;</span>
-          <span class="badge badge-xs ${badgeClass}">${match.match_method}</span>
+          <span class="badge badge-xs ${badgeClass}">${escapeHtml(match.match_method)}</span>
           <span class="mx-0.5">&middot;</span>
           ${timeDelta}
         </div>
@@ -81,13 +79,22 @@ export const matchList = {
           ${match.latitude.toFixed(4)}, ${match.longitude.toFixed(4)}
         </div>
       </div>
-      <a href="${immichPhotoUrl}" target="_blank" rel="noopener noreferrer"
+      <a target="_blank" rel="noopener noreferrer"
          class="btn btn-ghost btn-xs btn-square flex-shrink-0 opacity-40 hover:opacity-100"
          title="${translate("immich.open_in_immich")}"
          onclick="event.stopPropagation()">
         ${EXTERNAL_LINK_SVG}
       </a>
     `
+    item.querySelector(".enrich-thumb-wrapper").dataset.thumbUrl = thumbUrl
+    item.querySelector("img").src = thumbUrl
+    const link = item.querySelector("a")
+    const base = this.immichUrlValue.replace(/\/+$/, "")
+    if (/^https?:\/\//i.test(base)) {
+      link.href = `${base}/photos/${encodeURIComponent(match.immich_asset_id)}`
+    } else {
+      link.remove()
+    }
     return item
   },
 

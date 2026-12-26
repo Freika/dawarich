@@ -1,6 +1,11 @@
 # frozen_string_literal: true
 
 class Users::ImportData::Exports
+  IMPORTABLE_ATTRIBUTES = %w[
+    name file_format file_type status start_at end_at created_at updated_at processing_started_at
+    error_message url
+  ].freeze
+
   def initialize(user, exports_data, files_directory)
     @user = user
     @exports_data = exports_data
@@ -69,17 +74,9 @@ class Users::ImportData::Exports
   end
 
   def prepare_export_attributes(export_data)
-    export_data.except(
-      'file_name',
-      'original_filename',
-      'file_size',
-      'content_type',
-      'file_error',
-      'import_id',
-      'import_scope',
-      'import_scope_unavailable',
-      'skip_background_processing'
-    ).merge(restored_import_scope(export_data)).merge(user: user, skip_background_processing: true)
+    export_data.slice(*IMPORTABLE_ATTRIBUTES)
+               .merge(restored_import_scope(export_data))
+               .merge(skip_background_processing: true)
   end
 
   # Numeric database IDs from an archive are never portable or authoritative.

@@ -33,6 +33,7 @@ class TripsController < ApplicationController
     @photo_sources = @trip.photo_sources
     @distance_unit = current_user.safe_settings.distance_unit
     @timezone = current_user.timezone_iana
+    @calendar_dates = Trips::CalendarPage.call(@trip, timezone: @timezone, page: params[:days_page])
     @photos_by_day = @trip.photos_by_day(@timezone)
     @day_notes = @trip.notes.index_by(&:date)
     @day_stats = compute_day_stats

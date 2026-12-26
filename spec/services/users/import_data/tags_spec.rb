@@ -33,6 +33,13 @@ RSpec.describe Users::ImportData::Tags, type: :service do
         ]
       end
 
+      it 'leaves place associations to the user-scoped tagging importer' do
+        tags_data.first['place_ids'] = [create(:place).id]
+
+        expect(described_class.new(user, tags_data).call).to eq(2)
+        expect(user.tags.find_by!(name: 'Home').places).to be_empty
+      end
+
       it 'creates the tags' do
         service = described_class.new(user, tags_data)
 

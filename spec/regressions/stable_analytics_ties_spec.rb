@@ -63,7 +63,7 @@ RSpec.describe 'Stable analytics tie ordering' do
   it 'uses point IDs to break Immich GPS timestamp ties across query plans' do
     older = create(:point, user: user, timestamp: Time.utc(2026, 4, 1).to_i, lonlat: 'POINT(13 52)')
     newer = create(:point, user: user, timestamp: older.timestamp, lonlat: 'POINT(14 53)')
-    photo = { 'id' => 'synthetic-photo', 'fileCreatedAt' => Time.utc(2026, 4, 1).iso8601 }
+    photo = { 'id' => 'synthetic-photo', 'timestamp' => older.timestamp }
     scan = Immich::EnrichScan.new(user)
     original = Point.connection.select_value('SHOW enable_sort')
     begin

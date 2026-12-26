@@ -3959,6 +3959,8 @@ es:
         unconfirmed: "Actualizaciones de ubicación aún sin confirmar: %{count}. Es posible que Immich siga procesando los cambios. Comprueba sus tareas de metadatos y el permiso asset.read de tu clave API. En las bibliotecas externas, Immich debe poder escribir archivos auxiliares XMP: los montajes de solo lectura o los permisos de archivos pueden impedir que se guarden. Una vez resuelto, vuelve a buscar antes de reintentarlo."
         http_code_message: 'HTTP %{code}: %{message}'
       enrich_scan:
+        busy: Ya hay un análisis de Immich en curso.
+        limit_reached: Se alcanzó el límite de análisis. Elige un período más corto e inténtalo de nuevo.
         failed_to_fetch_photos_from_immich: Falló obtener fotos desde Immich
       import_geodata:
         import_was_not_created: No se creó la importación
@@ -4623,6 +4625,8 @@ es:
         other: "%{count} archivos subidos con éxito. Listo para enviar."
       compression_failed: No se pudo comprimir %{name}, subiendo como está.
       error: 'Error al subir %{name}: %{error}'
+      too_large: Este archivo es demasiado grande. Elige uno más pequeño.
+      daily_limit: Has alcanzado el límite diario de subidas. Vuelve a intentarlo más tarde.
       file_size_limit: El tamaño del archivo supera el límite. Los usuarios de prueba solo pueden subir archivos de hasta 10 MB.
       import_limit: Se ha alcanzado el límite de importación. Los usuarios de prueba solo pueden crear hasta %{count} importaciones.
       none_uploaded: No se subieron archivos con éxito. Intenta de nuevo.

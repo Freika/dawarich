@@ -4014,6 +4014,8 @@ de:
         unconfirmed: "Noch nicht bestätigte Standortaktualisierungen: %{count}. Immich verarbeitet die Änderungen möglicherweise noch. Prüfe die Metadatenaufträge und die Berechtigung asset.read deines API-Schlüssels. Bei externen Bibliotheken muss Immich XMP-Begleitdateien schreiben können: Schreibgeschützte Einbindungen oder Dateiberechtigungen können das Speichern verhindern. Suche nach der Behebung erneut, bevor du es noch einmal versuchst."
         http_code_message: 'HTTP %{code}: %{message}'
       enrich_scan:
+        busy: Ein Immich-Scan läuft bereits.
+        limit_reached: Scanlimit erreicht. Wähle einen kürzeren Zeitraum und versuche es erneut.
         failed_to_fetch_photos_from_immich: Fehler beim Abrufen der Fotos von Immich
       import_geodata:
         import_was_not_created: Import wurde nicht erstellt
@@ -4679,6 +4681,8 @@ de:
         other: "%{count} Dateien wurden erfolgreich hochgeladen. Bereit zum Absenden."
       compression_failed: Konnte %{name} nicht komprimieren, wird als-is hochgeladen.
       error: 'Fehler beim Hochladen von %{name}: %{error}'
+      too_large: Diese Datei ist zu groß. Wähle eine kleinere Datei.
+      daily_limit: Tägliches Upload-Limit erreicht. Versuche es später erneut.
       file_size_limit: Dateigröße überschreitet den Limit. Testbenutzer können nur Dateien bis zu 10MB hochladen.
       import_limit: Importlimit erreicht. Testbenutzer können nur bis zu %{count} Importe erstellen.
       none_uploaded: Keine Dateien wurden erfolgreich hochgeladen. Bitte versuche es erneut.

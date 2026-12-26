@@ -110,6 +110,28 @@ RSpec.describe Integrations::Transport do
     end
   end
 
+  describe 'response byte limit' do
+    it 'allows an exact fit' do
+      with_local_server do |port|
+        stub_host_addresses('pinned.test', '127.0.0.1')
+        allowing_real_connection do
+          expect(described_class.request(:get, "http://pinned.test:#{port}", max_response_bytes: 2).body).to eq('ok')
+        end
+      end
+    end
+
+    it 'stops reading an oversized response' do
+      with_local_server do |port|
+        stub_host_addresses('pinned.test', '127.0.0.1')
+        allowing_real_connection do
+          expect do
+            described_class.request(:get, "http://pinned.test:#{port}", max_response_bytes: 1)
+          end.to raise_error(described_class::ResponseTooLarge)
+        end
+      end
+    end
+  end
+
   describe 'address pinning' do
     it 'connects to the validated address and keeps the hostname in the Host header' do
       received = with_local_server do |port|
@@ -161,23 +183,49 @@ RSpec.describe Integrations::Transport do
 
   describe 'proxy environment' do
     around do |example|
-      saved = ENV.to_h.slice('http_proxy', 'HTTP_PROXY', 'no_proxy', 'NO_PROXY')
+      keys = %w[http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY]
+      saved = ENV.to_h.slice(*keys)
+      keys.each { |key| ENV.delete(key) }
       example.run
     ensure
-      %w[http_proxy HTTP_PROXY no_proxy NO_PROXY].each { |key| ENV.delete(key) }
+      keys.each { |key| ENV.delete(key) }
       ENV.update(saved)
     end
 
-    it 'sends the request through the proxy from the environment' do
-      stub_host_addresses('behind-proxy.test', '203.0.113.20')
-      received = with_local_server do |port|
-        ENV['http_proxy'] = "http://127.0.0.1:#{port}"
-        allowing_real_connection do
-          described_class.request(:get, 'http://behind-proxy.test/data')
-        end
-      end
+    %w[http_proxy HTTP_PROXY https_proxy HTTPS_PROXY].each do |key|
+      it "refuses a request requiring #{key} before opening a connection" do
+        ENV[key] = 'http://127.0.0.1:1'
+        scheme = key.downcase.split('_').first
+        stub_host_addresses('behind-proxy.test', '203.0.113.20')
+        expect(Net::HTTP).not_to receive(:new)
 
-      expect(received).to include('GET http://behind-proxy.test/data HTTP/1.1')
+        expect { described_class.request(:get, "#{scheme}://behind-proxy.test/data") }
+          .to raise_error(described_class::Error, /NO_PROXY/) { |error|
+            expect(error).to be_blocked
+            expect(error).not_to be_retryable
+          }
+      end
+    end
+
+    it 'honors the HTTP proxy setting for TLS and requires every address to be exempt' do
+      ENV['HTTP_PROXY'] = 'http://127.0.0.1:1'
+      ENV['NO_PROXY'] = '192.0.2.0/24'
+      stub_host_addresses('dual.test', '192.0.2.10', '203.0.113.20')
+      expect(Net::HTTP).not_to receive(:new)
+
+      expect { described_class.request(:get, 'https://dual.test/') }
+        .to raise_error(described_class::Error, /NO_PROXY/)
+    end
+
+    it 'matches NO_PROXY against the validated address without another DNS lookup' do
+      ENV['http_proxy'] = 'http://127.0.0.1:1'
+      ENV['NO_PROXY'] = '192.0.2.0/24'
+      stub_host_addresses('api.test', '192.0.2.10')
+      stub_request(:get, 'https://api.test/').to_return(json_ok)
+      expect(IPSocket).not_to receive(:getaddress).with('api.test')
+      expect(Net::HTTP).to receive(:new).with('api.test', 443, nil).and_call_original
+
+      expect(described_class.request(:get, 'https://api.test/')).to be_success
     end
 
     it 'connects directly when no_proxy matches the host' do
