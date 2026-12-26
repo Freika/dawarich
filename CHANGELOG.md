@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 - Selecting a route on a long trip zooms the map and updates replay even when the day is on another calendar page.
 - File uploads distinguish an oversized file from an exhausted daily quota. Immich scan messages use the interface language.
+- Immich now waits for scan results even when a worker takes nearly two minutes to start.
 
 ### Upgrade notes
 
@@ -29,7 +30,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Clients using Apple or Google sign-in must handle the HTTP 202 challenge for accounts with two-factor authentication. Immich clients should use the scan ID returned by `POST /api/v1/immich/enrich/scan` and poll `GET /api/v1/immich/enrich/scan/{scan_id}` until completion.
 - If you use an outbound proxy, review `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY`. Only exempt destinations approved for direct access.
 - Direct uploads default to 2 GiB per file and 4 GiB or 1,000 reservations per account per 24 hours, including canceled uploads. The daily byte limit is twice the per-file limit set by `DIRECT_UPLOAD_MAX_BYTES`.
-- Account restores default to 2 GiB of extracted data per archive. Check temporary disk space on workers before raising `ZIP_MAX_EXTRACTED_SIZE`. The upload and extraction limits are independent.
+- Account restores default to 2 GiB of extracted data per archive. Check temporary disk space on workers before raising `ZIP_MAX_EXTRACTED_SIZE`. Each JSONL line, including its line ending, must fit within 8 MiB. Raising the extraction limit does not change the per-line or upload limits.
 
 ## [1.26.4] - 2026-12-25, Berlin
 

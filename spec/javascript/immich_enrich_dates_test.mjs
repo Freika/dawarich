@@ -270,7 +270,7 @@ test("Immich asset IDs are single URL components and never enter the HTML templa
   )
 })
 
-test("the scan panel polls pending results before rendering matches", async (t) => {
+test("the scan panel keeps polling the same scan through both queue and worker leases", async (t) => {
   const panel = await buildPanel({ start: "2026-04-12", end: "2026-04-15" })
   const paths = []
   const result = { matches: [{ immich_asset_id: "asset-1" }] }
@@ -281,15 +281,14 @@ test("the scan panel polls pending results before rendering matches", async (t) 
   }
   t.mock.method(globalThis, "fetch", async (path) => {
     paths.push(path)
-    if (paths.length <= 2)
+    if (paths.length <= 240)
       return Response.json({ scan_id: "scan-1" }, { status: 202 })
     return Response.json(result)
   })
   await panel.scan()
   assert.deepEqual(paths, [
     "/api/v1/immich/enrich/scan",
-    "/api/v1/immich/enrich/scan/scan-1",
-    "/api/v1/immich/enrich/scan/scan-1",
+    ...Array(240).fill("/api/v1/immich/enrich/scan/scan-1"),
   ])
   assert.deepEqual(rendered, result)
   panel.disconnect()
@@ -297,6 +296,8 @@ test("the scan panel polls pending results before rendering matches", async (t) 
 
 test("leaving the map stops scan polling", async (t) => {
   const panel = await buildPanel({ start: "2026-04-12", end: "2026-04-15" })
+  panel.hasScanButtonTarget = true
+  panel.scanButtonTarget = { disabled: false }
   panel.waitForScan = async () => panel.disconnect()
   const request = t.mock.method(globalThis, "fetch", async () =>
     Response.json({ scan_id: "scan-1" }, { status: 202 }),
@@ -304,6 +305,11 @@ test("leaving the map stops scan polling", async (t) => {
   await panel.scan()
   assert.equal(request.mock.callCount(), 1)
   assert.ok(panel.scanRequest.signal.aborted)
+  panel.connect()
+  assert.equal(panel.scanButtonTarget.disabled, false)
+  assert.equal(panel.scanFormTarget.classList.contains("hidden"), false)
+  assert.equal(panel.loadingTarget.classList.contains("hidden"), true)
+  panel.disconnect()
 })
 
 test("scan rejections use the interface translations for busy and limit messages", async (t) => {

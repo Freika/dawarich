@@ -5,6 +5,8 @@ import { matchMarkers } from "controllers/maps/immich_enrich/match_markers"
 import { formatDateTime, translate } from "i18n"
 
 const SCAN_DEBOUNCE_MS = 2000
+const SCAN_LEASE_SECONDS = 120
+const MAX_SCAN_POLLS = 2 * SCAN_LEASE_SECONDS
 
 export default class ImmichEnrichController extends Controller {
   static targets = [
@@ -197,7 +199,7 @@ export default class ImmichEnrichController extends Controller {
     }
 
     const path = `/api/v1/immich/enrich/scan/${encodeURIComponent(data.scan_id)}`
-    for (let attempt = 0; attempt < 120; attempt++) {
+    for (let attempt = 0; attempt < MAX_SCAN_POLLS; attempt++) {
       await this.waitForScan()
       signal.throwIfAborted()
       const status = await fetch(path, { signal, cache: "no-store" })
