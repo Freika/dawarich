@@ -35,6 +35,24 @@ RSpec.describe 'Active Storage direct uploads', type: :request do
     expect(response).to have_http_status(:forbidden)
   end
 
+  %i[active trial].each do |status|
+    it "rejects expired #{status} accounts before reserving quota" do
+      user.update!(status: status, active_until: 1.day.ago)
+      sign_in user
+      expect(DirectUploads::Quota).not_to receive(:reserve)
+      expect { request_upload }.not_to change(ActiveStorage::Blob, :count)
+      expect(response).to have_http_status(:forbidden)
+    end
+  end
+
+  it 'allows a self-hosted account without an expiry' do
+    allow(DawarichSettings).to receive(:self_hosted?).and_return(true)
+    user.update!(active_until: nil)
+    sign_in user
+    request_upload
+    expect(response).to have_http_status(:ok)
+  end
+
   context 'with a signed-in user' do
     before { sign_in user }
 

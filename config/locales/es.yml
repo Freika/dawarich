@@ -4565,6 +4565,8 @@ es:
         other: "%{count} archivos subidos con éxito. Listo para enviar."
       compression_failed: No se pudo comprimir %{name}, subiendo como está.
       error: 'Error al subir %{name}: %{error}'
+      too_large: Este archivo es demasiado grande. Elige uno más pequeño.
+      daily_limit: Has alcanzado el límite diario de subidas. Vuelve a intentarlo más tarde.
       file_size_limit: El tamaño del archivo supera el límite. Los usuarios de prueba solo pueden subir archivos de hasta 10 MB.
       import_limit: Se ha alcanzado el límite de importación. Los usuarios de prueba solo pueden crear hasta %{count} importaciones.
       none_uploaded: No se subieron archivos con éxito. Intenta de nuevo.

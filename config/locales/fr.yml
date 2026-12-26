@@ -5774,6 +5774,8 @@ fr:
       compression_failed: Impossible de compresser %{name}, téléversement en tant
         que tel.
       error: 'Erreur lors du téléversement de %{name}: %{error}'
+      too_large: Ce fichier est trop volumineux. Choisissez un fichier plus petit.
+      daily_limit: Limite quotidienne de téléversement atteinte. Réessayez plus tard.
       file_size_limit: La taille maximale autorisée pour les fichiers a été dépassée.
         Les utilisateurs d'essai ne peuvent téléverser que des fichiers jusqu'à 10Mo.
       import_limit: Le nombre maximal d'importations atteint. Les utilisateurs d'essai

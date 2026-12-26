@@ -3,7 +3,7 @@
 module DirectUploadProtection
   def create
     return head :unauthorized unless current_user
-    return head :forbidden if current_user.inactive? || current_user.pending_payment?
+    return head :forbidden unless current_user.in_good_standing?
 
     size = blob_args[:byte_size]
     return head :bad_request unless size.to_s.match?(/\A[1-9][0-9]{0,18}\z/)

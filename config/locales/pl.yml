@@ -4758,6 +4758,8 @@ pl:
         other: "%{count} plików przesłano pomyślnie. Gotowe do wysłania."
       compression_failed: Nie udało się skompresować %{name}, wysyłanie bez kompresji.
       error: 'Błąd podczas wysyłania %{name}: %{error}'
+      too_large: Ten plik jest za duży. Wybierz mniejszy plik.
+      daily_limit: Osiągnięto dzienny limit przesyłania. Spróbuj ponownie później.
       file_size_limit: Przekroczono limit rozmiaru pliku. W okresie próbnym można przesyłać pliki do 10 MB.
       import_limit: Osiągnięto limit importów. W okresie próbnym można utworzyć do %{count} importów.
       none_uploaded: Żaden plik nie został pomyślnie przesłany. Spróbuj ponownie.
