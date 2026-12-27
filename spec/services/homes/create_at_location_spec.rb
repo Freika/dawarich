@@ -20,6 +20,14 @@ RSpec.describe Homes::CreateAtLocation do
     expect(home.place).to eq(existing)
   end
 
+  it 'uses the specific named place inside a broad manual area' do
+    create(:place, user:, latitude: 52.52, longitude: 13.405, visit_radius: 5000, source: :manual)
+    flat = create(:place, user:, latitude: 52.52, longitude: 13.405, visit_radius: 50,
+                          source: :photon, name: 'My flat', user_named: true)
+
+    expect(home.place).to eq(flat)
+  end
+
   it 'adopts a reused demo place' do
     existing = create(:place, user:, latitude: 52.52, longitude: 13.405, demo: true)
     expect(home.place).to eq(existing)
