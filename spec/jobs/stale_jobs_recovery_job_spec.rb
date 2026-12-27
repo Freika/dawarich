@@ -106,6 +106,45 @@ RSpec.describe StaleJobsRecoveryJob do
       end
     end
 
+    context 'with an abandoned account restore' do
+      include ActionCable::TestHelper
+      include Turbo::Streams::StreamName
+
+      let(:archive) { create(:import, user:, source: :user_data_archive, status: :processing) }
+
+      before { archive.update_column(:processing_started_at, 7.hours.ago) }
+
+      it 'marks it failed and notifies the owner only once' do
+        messages = capture_broadcasts(stream_name_from([user, :imports])) { 2.times { described_class.perform_now } }
+
+        expect(messages.sole).to include(%(target="import_#{archive.id}"), 'data-import-status="failed"')
+
+        expect(archive.reload).to be_failed
+        expect(user.notifications.where(kind: :error).sole.content).to include(archive.name)
+      end
+
+      it 'recovers an abandoned restore when advisory locks are disabled' do
+        allow(Users::DataLock).to receive(:enabled?).and_return(false)
+
+        2.times { described_class.perform_now }
+
+        expect(archive.reload).to be_failed
+        expect(user.notifications.where(kind: :error).sole.content).to include(archive.name)
+      end
+
+      %i[completed processing].each do |status|
+        it "leaves a newer #{status} state untouched after the scan" do
+          allow(Users::DataLock).to receive(:with_exclusive).and_wrap_original do |method, id, &block|
+            archive.update_columns(status:, processing_started_at: Time.current)
+            method.call(id, &block)
+          end
+
+          expect { described_class.perform_now }.not_to change(Notification, :count)
+          expect(archive.reload.status).to eq(status.to_s)
+        end
+      end
+    end
+
     context 'with no stale jobs' do
       it 'does not create any notifications' do
         expect { described_class.new.perform }.not_to(change { Notification.count })

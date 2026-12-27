@@ -229,7 +229,7 @@ class Users::ImportData::V1Handler
       importer.add(Oj.load(line, mode: :strict))
     end
 
-    import_stats[:points_created] = importer.finalize.to_i
+    importer.finalize(import_stats)
   end
 
   def import_settings(settings_data)

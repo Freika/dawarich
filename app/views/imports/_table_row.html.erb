@@ -51,16 +51,18 @@
           <% end %>
         </div>
       <% else %>
-        <div class="tooltip" data-tip="<%= t('.view_on_map') %>">
-          <%= link_to preferred_map_path(import_id: import.id), aria: { label: t('.view_on_map') }, class: 'btn btn-ghost btn-xs' do %>
-            <%= icon 'map', class: 'w-4 h-4' %>
-          <% end %>
-        </div>
-        <div class="tooltip" data-tip="<%= t('.view_points') %>">
-          <%= link_to points_path(import_id: import.id), aria: { label: t('.view_points') }, class: 'btn btn-ghost btn-xs' do %>
-            <%= icon 'grid-3x3', class: 'w-4 h-4' %>
-          <% end %>
-        </div>
+        <% unless import.user_data_archive? %>
+          <div class="tooltip" data-tip="<%= t('.view_on_map') %>">
+            <%= link_to preferred_map_path(import_id: import.id), aria: { label: t('.view_on_map') }, class: 'btn btn-ghost btn-xs' do %>
+              <%= icon 'map', class: 'w-4 h-4' %>
+            <% end %>
+          </div>
+          <div class="tooltip" data-tip="<%= t('.view_points') %>">
+            <%= link_to points_path(import_id: import.id), aria: { label: t('.view_points') }, class: 'btn btn-ghost btn-xs' do %>
+              <%= icon 'grid-3x3', class: 'w-4 h-4' %>
+            <% end %>
+          </div>
+        <% end %>
         <% if import.file.present? %>
           <div class="tooltip" data-tip="<%= t('.download_file') %>">
             <%= link_to download_import_path(import), aria: { label: t('.download_file') }, class: "btn btn-ghost btn-xs", data: { turbo: false } do %>

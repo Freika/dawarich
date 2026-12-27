@@ -15,10 +15,12 @@ RSpec.describe EnqueueBalkansAchievementsBackfill do
     create(:point, user:)
     earned = Achievements::Registry.find('thematic_balkans_v1').region_codes.index_with { '2025-06-01T10:00:00Z' }
     version = Achievements::RegionSetChecker::CALCULATION_VERSION
-    create(:achievement_progress, user:, achievement_key: 'exploration',
-                                  state: { 'earned' => earned, 'calculation_version' => version })
+    state = { 'earned' => earned, 'calculation_version' => version }
+    progress = create(:achievement_progress, user:, achievement_key: 'exploration', state:)
 
     perform_enqueued_jobs { migration.up }
+
+    expect(progress.reload.state).to eq(state)
 
     expect(user.user_achievements.pluck(:achievement_key)).to include('thematic_balkans_v1')
     expect(user.notifications).to be_empty

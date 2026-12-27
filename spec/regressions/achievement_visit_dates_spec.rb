@@ -151,6 +151,7 @@ RSpec.describe 'Historical achievement visit dates' do
   end
 
   it 'preserves an earlier ungeocoded visit when a later ID-tagged visit earns the country' do
+    create(:region)
     france = create(:country, name: 'France', iso_a2: 'FR', iso_a3: 'FRA', geom: wide_geometry)
     3.times do |index|
       create(:point, user: user, longitude: 11.5, latitude: 48.5, timestamp: first_at + index * 600)

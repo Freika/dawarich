@@ -3,7 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe 'Achievements after a flight' do
-  # Both countries, the region and the entire trace are synthetic, in the open South Pacific.
+  before { create(:region) }
+
+  # Both countries, the flight region and the entire trace are synthetic, in the open South Pacific.
   let(:user) { create(:user, settings: { 'min_minutes_spent_in_city' => 60 }) }
   let(:base_timestamp) { Time.utc(2026, 1, 1).to_i }
   let!(:visited) do

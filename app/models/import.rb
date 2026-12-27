@@ -68,6 +68,9 @@ class Import < ApplicationRecord
   end
 
   def refresh_points_count!
+    # Archive totals span multiple restored imports and points with no import_id.
+    return if user_data_archive?
+
     count = points.count
     update_columns(processed: count, points_count: count)
   end
@@ -88,7 +91,7 @@ class Import < ApplicationRecord
   end
 
   def process_user_data_archive!
-    Users::ImportDataJob.perform_later(id)
+    Users::ImportDataJob.perform_later(id) if created?
   end
 
   def years_and_months_tracked

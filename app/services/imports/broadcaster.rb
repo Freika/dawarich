@@ -23,7 +23,7 @@ module Imports::Broadcaster
     @last_broadcast_index = index
   end
 
-  def broadcast_status_update
+  def broadcast_status_update(import = self.import)
     return unless reload_import(import)
 
     broadcast_replace_to(

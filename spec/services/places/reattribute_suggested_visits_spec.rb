@@ -84,6 +84,17 @@ RSpec.describe Places::ReattributeSuggestedVisits do
     expect(visit.reload).to have_attributes(place_id: specific.id, location_label: 'Cafe')
   end
 
+  it 'moves a Suggested Visit to a manual Place even when an automatic Place of equal radius is closer' do
+    address = create(:place, user:, source: :photon, latitude: lat, longitude: lon, visit_radius: 50)
+    visit = visit_at(5, place: address, location_label: address.name)
+    home = create(:place, user:, source: :manual, name: 'Home', latitude: lat + north(30), longitude: lon,
+                          visit_radius: 50)
+
+    described_class.new(user:, changed_place: home).call
+
+    expect(visit.reload).to have_attributes(place_id: home.id, location_label: 'Home')
+  end
+
   it 'skips a Visit whose move would duplicate another Visit at that Place and start' do
     broad = create(:place, user: user, name: 'Campus', latitude: lat, longitude: lon, visit_radius: 200)
     started_at = 2.days.ago.change(usec: 0)

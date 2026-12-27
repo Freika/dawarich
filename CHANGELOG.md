@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- Visits inside a saved place now prefer it over an automatic address when their radii overlap. (#4104)
+- Achievements wait for country and region boundaries to load before marking location history as processed. (#4158)
+- Account archive imports now show their progress, final status and restored point count in Imports. Large restores can run past six hours, and unsupported archives report failure once. An upgrade repairs older stuck archive entries when a single matching result notification is available and the upload can be identified.
 - Tracks keep the first points when recording resumes in motion after a stop. A short walking pause with GPS drift can stay in one track when valid speeds confirm both transitions. (#4003)
 - Selecting a route on a long trip zooms the map and updates replay even when the day is on another calendar page.
 - File uploads distinguish an oversized file from an exhausted daily quota. Immich scan messages use the interface language.
@@ -27,7 +30,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Upgrade notes
 
-- From 1.26.4, update the web app, workers and frontend assets together. No database migrations or new required settings. Existing trips and share links remain available.
+- From 1.26.4, run `bin/rails db:migrate` and update the web app, workers and frontend assets together. No new settings are required. Existing trips and share links remain available.
+- One data migration repairs older account archive uploads when a single matching notification identifies the outcome. It leaves ambiguous uploads unchanged and never reimports points. Rolling back leaves repaired statuses in place to prevent duplicate restores.
 - Clients using Apple or Google sign-in must handle the HTTP 202 challenge for accounts with two-factor authentication. Immich clients should use the scan ID returned by `POST /api/v1/immich/enrich/scan` and poll `GET /api/v1/immich/enrich/scan/{scan_id}` until completion.
 - If you use an outbound proxy, review `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY`. Only exempt destinations approved for direct access.
 - Direct uploads default to 2 GiB per file and 4 GiB or 1,000 reservations per account per 24 hours, including canceled uploads. The daily byte limit is twice the per-file limit set by `DIRECT_UPLOAD_MAX_BYTES`.
