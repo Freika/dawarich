@@ -35,6 +35,11 @@ RSpec.describe UrlValidatable do
     # (scheme, host, blank-skip, DNS) and the always-blocked tier
     # (cloud metadata, multicast, reserved, link-local).
     shared_examples 'baseline checks' do
+      it 'rejects the IPv6 metadata literal even in expanded form' do
+        expect { validator.validate_integration_url!('http://[fd00:0ec2:0:0:0:0:0:0254]') }
+          .to raise_error(UrlValidatable::BlockedUrlError, /blocked address/)
+      end
+
       it 'allows blank URLs' do
         expect { validator.validate_integration_url!('') }.not_to raise_error
       end
@@ -63,7 +68,8 @@ RSpec.describe UrlValidatable do
           'IPv4 multicast 224/4'      => '224.0.0.5',
           'IPv4 reserved 240/4'       => '240.0.0.5',
           'IPv6 link-local fe80::/10' => 'fe80::1',
-          'IPv6 multicast ff00::/8'   => 'ff02::1'
+          'IPv6 multicast ff00::/8'   => 'ff02::1',
+          'IPv6 cloud metadata'       => 'fd00:ec2::254'
         }.each do |label, ip|
           it "rejects #{label} (#{ip})" do
             stub_host_addresses('host.example', ip)
@@ -106,6 +112,13 @@ RSpec.describe UrlValidatable do
         stub_host_addresses('nas.lan', '192.168.1.5', '169.254.169.254')
 
         expect { validator.validate_integration_url!('http://nas.lan') }
+          .to raise_error(UrlValidatable::BlockedUrlError, /blocked address/)
+      end
+
+      it 'rejects a host with both a local and an IPv6 metadata address' do
+        stub_host_addresses('mixed.lan', 'fd00:ec2::253', 'fd00:ec2::254')
+
+        expect { validator.validate_integration_url!('http://mixed.lan') }
           .to raise_error(UrlValidatable::BlockedUrlError, /blocked address/)
       end
 

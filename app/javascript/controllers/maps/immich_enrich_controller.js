@@ -5,6 +5,8 @@ import { matchMarkers } from "controllers/maps/immich_enrich/match_markers"
 import { formatDateTime, translate } from "i18n"
 
 const SCAN_DEBOUNCE_MS = 2000
+const SCAN_LEASE_SECONDS = 120
+const MAX_SCAN_POLLS = 2 * SCAN_LEASE_SECONDS
 
 export default class ImmichEnrichController extends Controller {
   static targets = [
@@ -40,6 +42,12 @@ export default class ImmichEnrichController extends Controller {
   }
 
   disconnect() {
+    this.scanRequest?.abort()
+    clearTimeout(this.scanDebounce)
+    if (this.scanning) {
+      this.showScanForm()
+      if (this.hasScanButtonTarget) this.scanButtonTarget.disabled = false
+    }
     this.removeMarkers()
     this.unbindToggleButton()
     this.hideThumbTooltip()
@@ -135,6 +143,8 @@ export default class ImmichEnrichController extends Controller {
     // Sync the map's date range and reload map data
     this.syncMapDateRange(startDate, endDate)
 
+    this.scanRequest = new AbortController()
+    const { signal } = this.scanRequest
     this.scanning = true
     if (this.hasScanButtonTarget) this.scanButtonTarget.disabled = true
     this.showLoading(translate("immich.scanning"))
@@ -143,6 +153,7 @@ export default class ImmichEnrichController extends Controller {
     try {
       const response = await fetch("/api/v1/immich/enrich/scan", {
         method: "POST",
+        signal,
         headers: this.apiHeaders(),
         body: JSON.stringify({
           start_date: startDate,
@@ -151,10 +162,15 @@ export default class ImmichEnrichController extends Controller {
         }),
       })
 
-      const data = await response.json()
+      const data = await this.scanResult(response, signal)
+      if (signal.aborted) return
 
       if (data.error) {
-        Flash.show("error", data.error)
+        let message = data.error
+        if (response.status === 429) message = translate("immich_scan.busy")
+        if (data.error_code === "limit_reached")
+          message = translate("immich_scan.limit_reached")
+        Flash.show("error", message)
         this.showScanForm()
         return
       }
@@ -162,15 +178,40 @@ export default class ImmichEnrichController extends Controller {
       this.matches = data.matches || []
       this.renderResults(data)
     } catch (error) {
+      if (signal.aborted) return
       console.error("[Immich Enrich] Scan failed:", error)
       Flash.show("error", translate("messages.failed_to_scan_photos"))
       this.showScanForm()
     } finally {
-      setTimeout(() => {
-        this.scanning = false
-        if (this.hasScanButtonTarget) this.scanButtonTarget.disabled = false
-      }, SCAN_DEBOUNCE_MS)
+      if (!signal.aborted)
+        this.scanDebounce = setTimeout(() => {
+          this.scanning = false
+          if (this.hasScanButtonTarget) this.scanButtonTarget.disabled = false
+        }, SCAN_DEBOUNCE_MS)
     }
+  }
+
+  async scanResult(response, signal) {
+    const data = await response.json()
+    if (response.status !== 202) {
+      if (!response.ok && !data.error) throw new Error("Scan request failed")
+      return data
+    }
+
+    const path = `/api/v1/immich/enrich/scan/${encodeURIComponent(data.scan_id)}`
+    for (let attempt = 0; attempt < MAX_SCAN_POLLS; attempt++) {
+      await this.waitForScan()
+      signal.throwIfAborted()
+      const status = await fetch(path, { signal, cache: "no-store" })
+      if (status.status === 202) continue
+      if (!status.ok) throw new Error("Scan unavailable")
+      return status.json()
+    }
+    throw new Error("Scan timed out")
+  }
+
+  waitForScan() {
+    return new Promise((resolve) => setTimeout(resolve, 1000))
   }
 
   syncMapDateRange(startDate, endDate) {
@@ -235,7 +276,7 @@ export default class ImmichEnrichController extends Controller {
   }
 
   thumbnailUrl(assetId) {
-    return `/api/v1/photos/${assetId}/thumbnail?source=immich`
+    return `/api/v1/photos/${encodeURIComponent(assetId)}/thumbnail?source=immich`
   }
 
   formatDatetime(isoString) {

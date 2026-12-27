@@ -41,6 +41,8 @@ module Integrations
       def retryable? = true
     end
 
+    class ResponseTooLarge < Error; end
+
     # Case-insensitive view of the response headers.
     class Headers
       def initialize(http_response)
@@ -67,7 +69,7 @@ module Integrations
     end
 
     def initialize(method, url, headers: {}, query: nil, body: nil, skip_ssl_verification: false,
-                   timeout: DEFAULT_TIMEOUT)
+                   timeout: DEFAULT_TIMEOUT, max_response_bytes: nil)
       @request_class = REQUEST_CLASSES.fetch(method) { raise ArgumentError, "Unsupported HTTP method: #{method}" }
       @url = url.to_s
       @headers = headers
@@ -75,22 +77,40 @@ module Integrations
       @body = body
       @skip_ssl_verification = ActiveModel::Type::Boolean.new.cast(skip_ssl_verification) || false
       @timeout = timeout
+      @max_response_bytes = max_response_bytes
     end
 
     def call
       refuse_unsafe_headers
       addresses = validated_addresses
       uri = request_uri
-      response = connect(uri, addresses) { |http| http.request(build_request(uri)) }
+      response, body = connect(uri, addresses) { |http| read_response(http, build_request(uri)) }
       refuse_redirect(response) if response.is_a?(Net::HTTPRedirection) && response['location'].present?
 
-      Response.new(response.code.to_i, response.body.to_s, Headers.new(response))
+      Response.new(response.code.to_i, body, Headers.new(response))
     rescue OpenSSL::SSL::SSLError, SystemCallError, IOError, Timeout::Error, SocketError, Resolv::ResolvError,
            Net::HTTPBadResponse, Net::HTTPHeaderSyntaxError, Net::ProtocolError, Zlib::Error => e
       raise RetryableError, e.message
     end
 
     private
+
+    def read_response(http, request)
+      unless @max_response_bytes
+        response = http.request(request)
+        return [response, response.body.to_s]
+      end
+
+      body = +''.b
+      response = http.request(request) do |incoming|
+        incoming.read_body do |chunk|
+          raise ResponseTooLarge if body.bytesize + chunk.bytesize > @max_response_bytes
+
+          body << chunk
+        end
+      end
+      [response, body]
+    end
 
     def validated_addresses
       resolve_integration_addresses!(@url) || raise(Error.new('Integration URL is missing', blocked: true))
@@ -130,8 +150,7 @@ module Integrations
     end
 
     def open_connection(uri, addresses)
-      # Behind a proxy the target is resolved by the proxy, so there is nothing to pin.
-      return connection(uri).tap(&:start) if connection(uri).proxy?
+      refuse_unpinned_proxy(uri, addresses)
 
       # The connect timeout is shared between the addresses, so a host with
       # several dead records cannot multiply the wait.
@@ -149,9 +168,24 @@ module Integrations
       raise last_error
     end
 
+    # A proxy can resolve the hostname independently. Respect the operator's
+    # egress policy by refusing the request unless every destination is exempt.
+    # URI#find_proxy does a fresh DNS lookup, so match the validated IPs here.
+    def refuse_unpinned_proxy(uri, addresses)
+      proxy = ENV['http_proxy'].presence || ENV['HTTP_PROXY'].presence
+      proxy ||= ENV['https_proxy'].presence || ENV['HTTPS_PROXY'].presence if uri.scheme == 'https'
+      return unless proxy
+
+      exemptions = ENV['no_proxy'] || ENV['NO_PROXY'] || ''
+      return if addresses.none? { |ip| URI::Generic.use_proxy?(uri.hostname, ip, uri.port, exemptions) }
+
+      raise Error.new('This integration requires a direct connection to a validated address. ' \
+                      'Check the server proxy and NO_PROXY settings.', blocked: true)
+    end
+
     def connection(uri)
-      # Two-argument form keeps HTTP_PROXY / NO_PROXY from the environment.
-      Net::HTTP.new(uri.hostname, uri.port).tap do |http|
+      # Disable implicit proxy selection, including on address fallback.
+      Net::HTTP.new(uri.hostname, uri.port, nil).tap do |http|
         http.use_ssl = uri.scheme == 'https'
         http.verify_mode = OpenSSL::SSL::VERIFY_NONE if http.use_ssl? && @skip_ssl_verification
         http.open_timeout = @timeout

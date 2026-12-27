@@ -1,192 +1,168 @@
 # frozen_string_literal: true
 
 require 'rails_helper'
+require 'zip'
 
 RSpec.describe Users::ImportDataJob, type: :job do
   let(:user) { create(:user) }
-  let(:import) { create(:import, user: user, source: :user_data_archive, name: 'test_export.zip') }
-  let(:archive_path) { Rails.root.join("tmp/test_export_#{SecureRandom.hex(4)}.zip") }
-  let(:job) { described_class.new }
+  let(:import) { create(:import, user:, source: :user_data_archive, name: 'backup.zip') }
 
-  before do
-    FileUtils.touch(archive_path)
-
-    allow(import).to receive(:file).and_return(
-      double('ActiveStorage::Attached::One',
-             download: proc { |&block|
-               File.read(archive_path).each_char { |c| block.call(c) }
-             })
-    )
+  def attach_archive(archive = import, points: [])
+    io = Zip::OutputStream.write_buffer do |zip|
+      zip.put_next_entry('data.json')
+      zip.write({ points: }.to_json)
+    end
+    io.rewind
+    archive.file.attach(io:, filename: archive.name, content_type: 'application/zip')
   end
 
-  after do
-    FileUtils.rm_f(archive_path) if File.exist?(archive_path)
+  it 'is queued in the imports queue' do
+    expect(described_class.queue_name).to eq('imports')
   end
 
-  describe '#perform' do
-    context 'when import is successful' do
-      before do
-        import_service = instance_double(Users::ImportData)
-        allow(Users::ImportData).to receive(:new).and_return(import_service)
-        allow(import_service).to receive(:import).and_return({
-                                                               settings_updated: true,
-          areas_created: 2,
-          places_created: 3,
-          imports_created: 1,
-          exports_created: 1,
-          trips_created: 2,
-          stats_created: 1,
-          notifications_created: 2,
-          visits_created: 4,
-          points_created: 1000,
-          files_restored: 7
-                                                             })
-
-        allow(File).to receive(:exist?).and_return(true)
-        allow(File).to receive(:delete)
-        allow(Rails.logger).to receive(:info)
-      end
-
-      it 'calls the import service with correct parameters' do
-        expect(Users::ImportData).to receive(:new).with(user, anything)
-
-        job.perform(import.id)
-      end
-
-      it 'calls import on the service' do
-        import_service = instance_double(Users::ImportData)
-        allow(Users::ImportData).to receive(:new).and_return(import_service)
-        expect(import_service).to receive(:import)
-
-        job.perform(import.id)
-      end
-
-      it 'completes successfully without updating import status' do
-        expect(import).not_to receive(:update!)
-
-        job.perform(import.id)
-      end
-
-      it 'does not create error notifications when successful' do
-        expect(::Notifications::Create).not_to receive(:new)
-
-        job.perform(import.id)
-      end
-
-      it 'holds a shared user-data lock while importing' do
-        expect(Users::DataLock).to receive(:with_shared).with(user.id).and_call_original
-
-        job.perform(import.id)
-      end
+  it 'starts processing inside the shared lock and timestamps each new attempt' do
+    attach_archive
+    import.update!(status: :failed, processing_started_at: 1.day.ago, error_message: 'old error')
+    expect(Users::DataLock).to receive(:with_shared).with(user.id).ordered.and_call_original
+    expect(Users::ImportData).to receive(:new).with(user, anything).ordered.and_wrap_original do |method, *args|
+      expect(import.reload).to have_attributes(status: 'processing', error_message: nil)
+      expect(import.processing_started_at).to be_within(1.second).of(Time.current)
+      method.call(*args)
     end
 
-    context 'when import fails' do
-      let(:error_message) { 'Import failed due to invalid archive' }
-      let(:error) { StandardError.new(error_message) }
+    described_class.perform_now(import.id, retry_failed: true)
 
-      before do
-        import_service = instance_double(Users::ImportData)
-        allow(Users::ImportData).to receive(:new).and_return(import_service)
-        allow(import_service).to receive(:import).and_raise(error)
+    expect(import.reload).to have_attributes(status: 'completed', processed: 0, raw_points: 0, points_count: 0)
+    expect(user.notifications.where(kind: :error)).not_to exist
+  end
 
-        notification_service = instance_double(::Notifications::Create, call: true)
-        allow(::Notifications::Create).to receive(:new).and_return(notification_service)
+  it 'does not revalidate the accepted upload when the account changes before processing' do
+    attach_archive
+    import.file.blob.update_column(:byte_size, 12.megabytes)
+    user.update!(status: :trial)
 
-        allow(File).to receive(:exist?).and_return(true)
-        allow(File).to receive(:delete)
-        allow(Rails.logger).to receive(:info)
+    described_class.perform_now(import.id)
 
-        allow(ExceptionReporter).to receive(:call)
-      end
+    expect(import.reload).to be_completed
+    expect(import.processing_started_at).to be_present
+  end
 
-      it 'reports the error to ExceptionReporter' do
-        expect(ExceptionReporter).to receive(:call).with(error, "Import job failed for user #{user.id}")
-
-        expect { job.perform(import.id) }.to raise_error(StandardError, error_message)
-      end
-
-      it 'does not update import status on failure' do
-        expect(import).not_to receive(:update!)
-
-        expect { job.perform(import.id) }.to raise_error(StandardError, error_message)
-      end
-
-      it 'creates a failure notification for the user' do
-        expect(::Notifications::Create).to receive(:new).with(
-          user: user,
-          title: 'Data import failed',
-          content: "Your data import failed with error: #{error_message}. " \
-                   'Please check the archive format and try again.',
-          kind: :error
-        )
-
-        expect { job.perform(import.id) }.to raise_error(StandardError, error_message)
-      end
-
-      it 're-raises the error' do
-        expect { job.perform(import.id) }.to raise_error(StandardError, error_message)
-      end
+  it 'skips an archive deleted while waiting for the shared lock' do
+    allow(Users::DataLock).to receive(:with_shared) do |_, &block|
+      import.destroy!
+      block.call
     end
+    expect(Users::ImportData).not_to receive(:new)
 
-    context 'when the import owner is soft-deleted' do
-      before { user.mark_as_deleted! }
+    described_class.perform_now(import.id)
+  end
 
-      it 'skips the import without notifying' do
-        expect(Users::ImportData).not_to receive(:new)
-        expect(::Notifications::Create).not_to receive(:new)
+  it 'skips soft-deleted owners' do
+    import_id = import.id
+    user.mark_as_deleted!
 
-        job.perform(import.id)
-      end
-    end
+    expect { described_class.perform_now(import_id) }.not_to change(Notification, :count)
+    expect(import.reload).to be_created
+  end
 
-    context 'when import does not exist' do
-      let(:non_existent_import_id) { 999_999 }
+  it 'ignores missing imports' do
+    expect { described_class.perform_now(-1) }.not_to change(Notification, :count)
+  end
 
-      it 'skips processing' do
-        expect { job.perform(non_existent_import_id) }.not_to raise_error
-      end
+  %i[processing completed deleting].each do |status|
+    it "does not restart a #{status} archive" do
+      import.update!(status:)
+      expect(Users::ImportData).not_to receive(:new)
 
-      it 'does not create a notification when import is not found' do
-        expect(::Notifications::Create).not_to receive(:new)
-
-        job.perform(non_existent_import_id)
-      end
-    end
-
-    context 'when archive file download fails' do
-      let(:error_message) { 'File download error' }
-      let(:error) { StandardError.new(error_message) }
-
-      before do
-        allow(import).to receive(:file).and_return(
-          double('ActiveStorage::Attached::One', download: proc { raise error })
-        )
-
-        notification_service = instance_double(::Notifications::Create, call: true)
-        allow(::Notifications::Create).to receive(:new).and_return(notification_service)
-      end
-
-      it 'creates notification with the correct user object' do
-        notification_service = instance_double(::Notifications::Create, call: true)
-        expect(::Notifications::Create).to receive(:new).with(
-          user: user,
-          title: 'Data import failed',
-          content: a_string_matching(
-            /Your data import failed with error:.*Please check the archive format and try again\./
-          ),
-          kind: :error
-        ).and_return(notification_service)
-
-        expect(notification_service).to receive(:call)
-
-        expect { job.perform(import.id) }.to raise_error(StandardError)
-      end
+      expect { described_class.perform_now(import.id) }.not_to(change { import.reload.updated_at })
     end
   end
 
-  describe 'job configuration' do
-    it 'is queued in the imports queue' do
-      expect(described_class.queue_name).to eq('imports')
+  it 'reports a download error, records it and notifies the owner once' do
+    attach_archive
+    import.file.blob.delete
+    expect(ExceptionReporter).to receive(:call).with(instance_of(ActiveStorage::FileNotFoundError),
+                                                     "Import job failed for user #{user.id}")
+
+    expect { described_class.perform_now(import.id) }.to raise_error(ActiveStorage::FileNotFoundError)
+
+    expect(import.reload).to be_failed
+    expect(import.error_message).to be_present
+    expect(user.notifications.where(kind: :error).sole.content).to include(import.error_message)
+  end
+
+  context 'with concurrent workers', :non_transactional do
+    include RevisionLockHelpers
+    include ActiveSupport::Testing::TimeHelpers
+
+    after { user.destroy! }
+
+    it 'counts both archives when the first restore commits during the second' do
+      attach_archive(points: [{ timestamp: 1_735_689_600, lonlat: 'POINT(2 1)' }])
+      other = create(:import, user:, source: :user_data_archive, name: 'other.zip')
+      attach_archive(other, points: [{ timestamp: 1_735_689_601, tracker_id: 'bike', lonlat: 'POINT(4 3)' }])
+      pid = Queue.new
+      worker = nil
+
+      User.transaction do
+        described_class.perform_now(import.id)
+        worker = in_thread do |connection|
+          pid << backend_pid(connection)
+          described_class.perform_now(other.id)
+        end
+        wait_for_lock_wait(Timeout.timeout(5) { pid.pop })
+      end
+      worker.value
+
+      expect([import.reload, other.reload]).to all(have_attributes(status: 'completed', processed: 1))
+      expect(user.points.count).to eq(2)
+      expect(user.reload.points_count).to eq(2)
+    ensure
+      worker&.join(5)
+    end
+
+    [true, false].each do |enabled|
+      it "keeps a live restore running past the recovery timeout with advisory_locks=#{enabled}" do
+        config = ActiveRecord::Base.connection_pool.db_config
+        allow(config).to receive(:configuration_hash)
+          .and_return(config.configuration_hash.merge(advisory_locks: enabled))
+
+        attach_archive(points: [{ timestamp: 1_735_689_600, lonlat: 'POINT(2 1)' }])
+        allow(Users::ImportData).to receive(:new).and_wrap_original do |method, *args|
+          travel 7.hours do
+            in_thread { StaleJobsRecoveryJob.perform_now }.value
+            expect(import.reload).to be_processing
+          end
+          method.call(*args)
+        end
+
+        described_class.perform_now(import.id)
+
+        expect(import.reload).to be_completed
+        expect(user.points.count).to eq(1)
+        expect(user.notifications.where(kind: :error)).not_to exist
+      end
+    end
+
+    it 'allows only one restore and blocks exclusive access until the worker returns' do
+      attach_archive
+      id = import.id
+      user_id = user.id
+      expect(Users::ImportData).to receive(:new).once.and_wrap_original do |method, *args|
+        Thread.new do
+          ActiveRecord::Base.connection_pool.with_connection do
+            expect { Users::DataLock.with_exclusive(user_id) { nil } }.to raise_error(Users::DataLock::Busy)
+            described_class.perform_now(id)
+          end
+        end.value
+        method.call(*args)
+      end
+
+      described_class.perform_now(id)
+
+      expect(import.reload).to be_completed
+      expect(user.notifications.where(kind: :info).count).to eq(1)
+      expect(Thread.new { Users::DataLock.with_exclusive(user_id) { true } }.value).to be(true)
     end
   end
 end

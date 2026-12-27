@@ -70,8 +70,12 @@ module Achievements
       pending = self.class.pending_members(user_id)
       notify &&= Progress.current_exploration.exists?(user_id: user_id)
       oldest_timestamp = [oldest_timestamp, *pending.map(&:to_i)].compact.min
-      Achievements::RegionSetChecker.new(user, notify:, oldest_timestamp:, **({ revoke: } if revoke.any?)).call
+      checker = Achievements::RegionSetChecker.new(user, notify:, oldest_timestamp:, **({ revoke: } if revoke.any?))
+      result = checker.call
       Achievements::CollectionSchedule.call(user, notify: notify)
+
+      # Keep pending edits for the next check if the geographic calculation had to wait.
+      return if result == :boundaries_pending
 
       Sidekiq.redis { |redis| redis.zrem(self.class.pending_key(user_id), pending) } if pending.any?
     end

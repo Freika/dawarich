@@ -9,8 +9,12 @@ module Users
 
     class Busy < StandardError; end
 
+    def self.enabled?
+      advisory_locks_enabled?
+    end
+
     def self.with_shared(user_id, &)
-      return yield unless advisory_locks_enabled?
+      return yield unless enabled?
 
       key = lock_key(user_id)
       ActiveRecord::Base.connection_pool.with_connection do |connection|
@@ -20,7 +24,7 @@ module Users
     end
 
     def self.with_exclusive(user_id, &)
-      return yield unless advisory_locks_enabled?
+      return yield unless enabled?
 
       key = lock_key(user_id)
       ActiveRecord::Base.connection_pool.with_connection do |connection|

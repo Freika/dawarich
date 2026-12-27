@@ -17,8 +17,9 @@ async function loadImmichEnrichController() {
     class Controller {}
     const formatDateTime = (value) => value
     const translate = (key) => key
+    const escapeHtml = (value) => value
     const maplibregl = {}
-    const Flash = { show() {} }
+    const Flash = { show(type, message) { globalThis.scanFlash = message } }
   `
   const url = `data:text/javascript;base64,${Buffer.from(`${dependencies}\n${withoutImports}`).toString("base64")}`
 
@@ -65,6 +66,7 @@ async function buildPanel({ start, end, mapController }) {
   }
   globalThis.document = Object.assign(new EventTarget(), {
     querySelector: () => ({}),
+    getElementById: () => null,
   })
   globalThis.window = {
     location: { href: "http://localhost/map/v2" },
@@ -226,4 +228,105 @@ test("reconnecting after a Turbo visit takes the dates of the new map", async ()
 
   assert.equal(panel.startDateTarget.value, "2026-04-20")
   assert.equal(panel.endDateTarget.value, "2026-04-20")
+})
+
+test("Immich asset IDs are single URL components and never enter the HTML template", async () => {
+  const panel = await buildPanel({
+    start: "2026-04-12",
+    end: "2026-04-15",
+    mapController: mapShowing("2026-04-12", "2026-04-15"),
+  })
+  const wrapper = { dataset: {} }
+  const image = {}
+  const link = {}
+  const item = {
+    dataset: {},
+    querySelector: (selector) =>
+      ({ ".enrich-thumb-wrapper": wrapper, img: image, a: link })[selector],
+  }
+  document.createElement = () => item
+  panel.immichUrlValue = "https://photos.example.com/library/"
+  const id = 'a "quoted" photo/1?#'
+  panel.buildMatchItem(
+    {
+      immich_asset_id: id,
+      filename: "image.jpg",
+      match_method: "nearest",
+      time_delta_seconds: 10,
+      latitude: 12,
+      longitude: 34,
+    },
+    0,
+  )
+  assert.ok(!item.innerHTML.includes(id))
+  assert.equal(
+    image.src,
+    "/api/v1/photos/a%20%22quoted%22%20photo%2F1%3F%23/thumbnail?source=immich",
+  )
+  assert.equal(wrapper.dataset.thumbUrl, image.src)
+  assert.equal(
+    link.href,
+    "https://photos.example.com/library/photos/a%20%22quoted%22%20photo%2F1%3F%23",
+  )
+})
+
+test("the scan panel keeps polling the same scan through both queue and worker leases", async (t) => {
+  const panel = await buildPanel({ start: "2026-04-12", end: "2026-04-15" })
+  const paths = []
+  const result = { matches: [{ immich_asset_id: "asset-1" }] }
+  panel.waitForScan = async () => {}
+  let rendered
+  panel.renderResults = (data) => {
+    rendered = data
+  }
+  t.mock.method(globalThis, "fetch", async (path) => {
+    paths.push(path)
+    if (paths.length <= 240)
+      return Response.json({ scan_id: "scan-1" }, { status: 202 })
+    return Response.json(result)
+  })
+  await panel.scan()
+  assert.deepEqual(paths, [
+    "/api/v1/immich/enrich/scan",
+    ...Array(240).fill("/api/v1/immich/enrich/scan/scan-1"),
+  ])
+  assert.deepEqual(rendered, result)
+  panel.disconnect()
+})
+
+test("leaving the map stops scan polling", async (t) => {
+  const panel = await buildPanel({ start: "2026-04-12", end: "2026-04-15" })
+  panel.hasScanButtonTarget = true
+  panel.scanButtonTarget = { disabled: false }
+  panel.waitForScan = async () => panel.disconnect()
+  const request = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ scan_id: "scan-1" }, { status: 202 }),
+  )
+  await panel.scan()
+  assert.equal(request.mock.callCount(), 1)
+  assert.ok(panel.scanRequest.signal.aborted)
+  panel.connect()
+  assert.equal(panel.scanButtonTarget.disabled, false)
+  assert.equal(panel.scanFormTarget.classList.contains("hidden"), false)
+  assert.equal(panel.loadingTarget.classList.contains("hidden"), true)
+  panel.disconnect()
+})
+
+test("scan rejections use the interface translations for busy and limit messages", async (t) => {
+  const panel = await buildPanel({ start: "2026-04-12", end: "2026-04-15" })
+  panel.waitForScan = async () => {}
+  const responses = [
+    Response.json({ error: "busy" }, { status: 429 }),
+    Response.json({ scan_id: "scan-1" }, { status: 202 }),
+    Response.json({ error: "limit", error_code: "limit_reached" }),
+  ]
+  t.mock.method(globalThis, "fetch", async () => responses.shift())
+  await panel.scan()
+  assert.equal(globalThis.scanFlash, "immich_scan.busy")
+  panel.disconnect()
+  panel.connect()
+  await panel.scan()
+  assert.equal(globalThis.scanFlash, "immich_scan.limit_reached")
+  panel.disconnect()
+  delete globalThis.scanFlash
 })

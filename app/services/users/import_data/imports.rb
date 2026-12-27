@@ -1,6 +1,12 @@
 # frozen_string_literal: true
 
 class Users::ImportData::Imports
+  # Archive keys must never invoke association writers. Resolve relationships through user-scoped references.
+  IMPORTABLE_ATTRIBUTES = %w[
+    name source status created_at processing_started_at processed doubles raw_points points_count
+    error_message additional_data_extraction additional_data_extraction_status
+  ].freeze
+
   def initialize(user, imports_data, files_directory)
     @user = user
     @imports_data = imports_data
@@ -61,14 +67,7 @@ class Users::ImportData::Imports
   end
 
   def prepare_import_attributes(import_data)
-    import_data.except(
-      'file_name',
-      'original_filename',
-      'file_size',
-      'content_type',
-      'file_error',
-      'updated_at'
-    ).merge(user: user)
+    import_data.slice(*IMPORTABLE_ATTRIBUTES)
   end
 
   def restore_import_file(import_record, import_data)

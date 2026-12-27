@@ -37,6 +37,7 @@ require 'oj'
 
 class Users::ImportData::V2Handler
   BATCH_SIZE = 5000
+  MAX_BATCH_BYTES = 8.megabytes
 
   def initialize(user, import_directory, import_stats)
     @track_points = Users::ImportData::TrackPoints.new(user)
@@ -97,52 +98,30 @@ class Users::ImportData::V2Handler
     settings_path = import_directory.join('settings.jsonl')
     return unless File.exist?(settings_path)
 
-    File.foreach(settings_path) do |line|
-      line = line.strip
-      next if line.blank?
+    line = each_jsonl_line(settings_path).first
+    return unless line
 
-      settings_data = Oj.load(line, mode: :strict)
-      Users::ImportData::Settings.new(user, settings_data).call
-      import_stats[:settings_updated] = true
-      break # Only one line expected
-    end
-
+    Users::ImportData::Settings.new(user, Oj.load(line, mode: :strict)).call
+    import_stats[:settings_updated] = true
     Rails.logger.debug 'Imported settings'
   end
 
   def import_areas
-    import_jsonl_file('areas.jsonl') do |areas_data|
-      importer = Users::ImportData::Areas.new(user, areas_data)
-      areas_created = importer.call.to_i
-      @legacy_area_place_references = importer.place_references_by_id
-      @legacy_area_places_by_name = importer.place_references_by_name
-      import_stats[:areas_created] += areas_created
-    end
+    path = import_directory.join('areas.jsonl')
+    return unless path.file?
+
+    # Keep one reference map for visits, including ambiguous names across batches.
+    areas = each_jsonl_line(path).lazy.map { |line| Oj.load(line, mode: :strict) }
+    importer = Users::ImportData::Areas.new(user, areas)
+    import_stats[:areas_created] += importer.call
+    @legacy_area_place_references = importer.place_references_by_id
+    @legacy_area_places_by_name = importer.place_references_by_name
   end
 
   def import_places
-    places_path = import_directory.join('places.jsonl')
-    return unless File.exist?(places_path)
-
-    batch = []
-    File.foreach(places_path) do |line|
-      line = line.strip
-      next if line.blank?
-
-      batch << Oj.load(line, mode: :strict)
-      if batch.size >= BATCH_SIZE
-        places_created = Users::ImportData::Places.new(user, batch).call.to_i
-        import_stats[:places_created] += places_created
-        batch = []
-      end
+    import_jsonl_file('places.jsonl') do |batch|
+      import_stats[:places_created] += Users::ImportData::Places.new(user, batch).call.to_i
     end
-
-    if batch.any?
-      places_created = Users::ImportData::Places.new(user, batch).call.to_i
-      import_stats[:places_created] += places_created
-    end
-
-    Rails.logger.debug "Imported places: #{import_stats[:places_created]}"
   end
 
   def import_tags
@@ -201,76 +180,21 @@ class Users::ImportData::V2Handler
   end
 
   def import_stats_from_files
-    stats_files = @manifest.dig('files', 'stats') || []
-
-    if stats_files.empty?
-      # Fallback: check for stats.jsonl in root (shouldn't happen in v2, but be safe)
-      import_jsonl_file('stats.jsonl') do |stats_data|
-        stats_created = Users::ImportData::Stats.new(user, stats_data).call.to_i
-        import_stats[:stats_created] += stats_created
-      end
-      return
-    end
-
-    # Process monthly stats files in sorted order
-    stats_files.sort.each do |relative_path|
-      file_path = safe_manifest_path(relative_path)
-      next unless file_path && File.exist?(file_path)
-
-      batch = read_jsonl_file(file_path)
-      next if batch.empty?
-
-      stats_created = Users::ImportData::Stats.new(user, batch).call.to_i
-      import_stats[:stats_created] += stats_created
-      Rails.logger.debug "Imported #{stats_created} stats from #{relative_path}"
+    import_section('stats') do |batch|
+      import_stats[:stats_created] += Users::ImportData::Stats.new(user, batch).call.to_i
     end
   end
 
   def import_digests_from_files
-    digests_files = @manifest.dig('files', 'digests') || []
-
-    if digests_files.empty?
-      import_jsonl_file('digests.jsonl') do |digests_data|
-        digests_created = Users::ImportData::Digests.new(user, digests_data).call.to_i
-        import_stats[:digests_created] += digests_created
-      end
-      return
-    end
-
-    digests_files.sort.each do |relative_path|
-      file_path = safe_manifest_path(relative_path)
-      next unless file_path && File.exist?(file_path)
-
-      batch = read_jsonl_file(file_path)
-      next if batch.empty?
-
-      digests_created = Users::ImportData::Digests.new(user, batch).call.to_i
-      import_stats[:digests_created] += digests_created
-      Rails.logger.debug "Imported #{digests_created} digests from #{relative_path}"
+    import_section('digests') do |batch|
+      import_stats[:digests_created] += Users::ImportData::Digests.new(user, batch).call.to_i
     end
   end
 
   def import_tracks_from_files
-    tracks_files = @manifest.dig('files', 'tracks') || []
-
-    if tracks_files.empty?
-      import_jsonl_file('tracks.jsonl') do |tracks_data|
-        tracks_created = Users::ImportData::Tracks.new(user, tracks_data).call(&track_points.method(:register)).to_i
-        import_stats[:tracks_created] += tracks_created
-      end
-      return
-    end
-
-    tracks_files.sort.each do |relative_path|
-      file_path = safe_manifest_path(relative_path)
-      next unless file_path && File.exist?(file_path)
-
-      batch = read_jsonl_file(file_path)
-      next if batch.empty?
-
-      tracks_created = Users::ImportData::Tracks.new(user, batch).call(&track_points.method(:register)).to_i
-      import_stats[:tracks_created] += tracks_created
-      Rails.logger.debug "Imported #{tracks_created} tracks from #{relative_path}"
+    import_section('tracks') do |batch|
+      tracks = Users::ImportData::Tracks.new(user, batch)
+      import_stats[:tracks_created] += tracks.call(&track_points.method(:register)).to_i
     end
   end
 
@@ -285,42 +209,7 @@ class Users::ImportData::V2Handler
   end
 
   def import_visits_from_files
-    visits_files = @manifest.dig('files', 'visits') || []
-
-    if visits_files.empty?
-      # Fallback: check for visits.jsonl in root
-      import_jsonl_file('visits.jsonl') do |visits_data|
-        visits_data.each_slice(BATCH_SIZE) do |batch|
-          import_visits_batch(batch)
-        end
-      end
-      return
-    end
-
-    # Process monthly visits files in sorted order
-    visits_files.sort.each do |relative_path|
-      import_visits_from_monthly_file(relative_path)
-    end
-  end
-
-  def import_visits_from_monthly_file(relative_path)
-    file_path = safe_manifest_path(relative_path)
-    return unless file_path && File.exist?(file_path)
-
-    batch = []
-    File.foreach(file_path) do |line|
-      line = line.strip
-      next if line.blank?
-
-      batch << Oj.load(line, mode: :strict)
-      if batch.size >= BATCH_SIZE
-        import_visits_batch(batch)
-        batch = []
-      end
-    end
-
-    import_visits_batch(batch) if batch.any?
-    Rails.logger.debug "Imported visits from #{relative_path}"
+    import_section('visits') { |batch| import_visits_batch(batch) }
   end
 
   def import_visits_batch(batch)
@@ -334,62 +223,56 @@ class Users::ImportData::V2Handler
   end
 
   def import_points_from_files
-    points_files = @manifest.dig('files', 'points') || []
-
-    if points_files.empty?
-      # Fallback: check for points.jsonl in root
-      points_path = import_directory.join('points.jsonl')
-      if File.exist?(points_path)
-        importer = Users::ImportData::Points.new(user, nil, batch_size: BATCH_SIZE, track_points:)
-        File.foreach(points_path) do |line|
-          line = line.strip
-          next if line.blank?
-
-          importer.add(Oj.load(line, mode: :strict))
-        end
-        import_stats[:points_created] = importer.finalize.to_i
-      end
-      return
+    importer = nil
+    import_section('points') do |batch|
+      importer ||= Users::ImportData::Points.new(user, nil, batch_size: BATCH_SIZE, track_points:)
+      importer.add_batch(batch)
     end
-
-    # Process monthly points files in sorted order
-    importer = Users::ImportData::Points.new(user, nil, batch_size: BATCH_SIZE, track_points:)
-
-    points_files.sort.each do |relative_path|
-      file_path = safe_manifest_path(relative_path)
-      next unless file_path && File.exist?(file_path)
-
-      File.foreach(file_path) do |line|
-        line = line.strip
-        next if line.blank?
-
-        importer.add(Oj.load(line, mode: :strict))
-      end
-
-      Rails.logger.debug "Processed points from #{relative_path}"
-    end
-
-    import_stats[:points_created] = importer.finalize.to_i
+    importer&.finalize(import_stats)
   end
 
-  # Helper to read a JSONL file and collect all records
-  def import_jsonl_file(filename)
-    file_path = import_directory.join(filename)
-    return unless File.exist?(file_path)
+  def import_section(section, &block)
+    files = @manifest.dig('files', section)
+    return import_jsonl_file("#{section}.jsonl", &block) if files.blank?
 
-    data = read_jsonl_file(file_path)
-    yield(data) if data.any?
+    files.sort.each do |relative_path|
+      path = safe_manifest_path(relative_path)
+      next unless path&.file?
+
+      each_jsonl_batch(path, &block)
+    end
   end
 
-  def read_jsonl_file(file_path)
-    data = []
-    File.foreach(file_path) do |line|
-      line = line.strip
+  def import_jsonl_file(filename, &block)
+    path = import_directory.join(filename)
+    each_jsonl_batch(path, &block) if path.file?
+  end
+
+  def each_jsonl_batch(path)
+    batch = []
+    bytes = 0
+    each_jsonl_line(path) do |line|
+      if batch.size >= BATCH_SIZE || bytes + line.bytesize > MAX_BATCH_BYTES
+        yield batch
+        batch = []
+        bytes = 0
+      end
+      batch << Oj.load(line, mode: :strict)
+      bytes += line.bytesize
+    end
+    yield batch if batch.any?
+  end
+
+  def each_jsonl_line(path)
+    return enum_for(__method__, path) unless block_given?
+
+    # Limit the read itself so a missing newline cannot allocate a whole file.
+    File.foreach(path, MAX_BATCH_BYTES + 1) do |line|
+      raise 'JSONL record exceeds maximum allowed size' if line.bytesize > MAX_BATCH_BYTES
       next if line.blank?
 
-      data << Oj.load(line, mode: :strict)
+      yield line
     end
-    data
   end
 
   def safe_manifest_path(relative_path)

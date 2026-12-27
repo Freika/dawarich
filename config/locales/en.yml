@@ -3940,6 +3940,8 @@ en:
         unconfirmed: "Location updates still unconfirmed: %{count}. Immich may still be processing the updates. Check its metadata jobs and your API key's asset.read permission. For external libraries, check that Immich can write XMP sidecar files: read-only mounts or file permissions can prevent saving. Once resolved, scan again before retrying."
         http_code_message: 'HTTP %{code}: %{message}'
       enrich_scan:
+        busy: An Immich scan is already in progress.
+        limit_reached: Scan limit reached. Select a shorter date range and try again.
         failed_to_fetch_photos_from_immich: Failed to fetch photos from Immich
       import_geodata:
         import_was_not_created: Import was not created
@@ -4615,6 +4617,8 @@ en:
         other: "%{count} files uploaded successfully. Ready to submit."
       compression_failed: Could not compress %{name}, uploading as-is.
       error: 'Error uploading %{name}: %{error}'
+      too_large: This file is too large. Choose a smaller file.
+      daily_limit: Daily upload limit reached. Try again later.
       file_size_limit: File size limit exceeded. Trial users can only upload files up to 10MB.
       import_limit: Import limit reached. Trial users can only create up to %{count} imports.
       none_uploaded: No files were successfully uploaded. Please try again.

@@ -51,9 +51,54 @@ RSpec.describe 'Api::V1::Immich::Enrich', type: :request do
                timestamp: Time.utc(2024, 1, 15, 10, 25).to_i)
       end
 
-      it 'returns scan results' do
+      def start_scan
         post '/api/v1/immich/enrich/scan', params: scan_params.merge(api_key: user.api_key)
+        expect(response).to have_http_status(:accepted)
+        "/api/v1/immich/enrich/scan/#{response.parsed_body.fetch('scan_id')}"
+      end
 
+      it 'releases the slot after a failed scan and returns a safe error' do
+        allow(Immich::EnrichScan).to receive(:new).and_raise(StandardError, 'internal detail')
+        path = start_scan
+        perform_enqueued_jobs(only: Immich::EnrichScanJob)
+        get path, params: { api_key: user.api_key }
+        message = I18n.t('services.immich.enrich_scan.failed_to_fetch_photos_from_immich')
+        expect(response.parsed_body['error']).to eq(message)
+        start_scan
+        perform_enqueued_jobs(only: Immich::EnrichScanJob)
+      end
+
+      it 'ignores expired jobs without releasing a newer scan' do
+        path = start_scan
+        Sidekiq.redis { |redis| redis.del(Immich::EnrichScanJob.key(user.id)) }
+        replacement = start_scan
+        perform_enqueued_jobs(only: Immich::EnrichScanJob)
+        get path, params: { api_key: user.api_key }
+        expect(response).to have_http_status(:not_found)
+        get replacement, params: { api_key: user.api_key }
+        expect(response.parsed_body['total_matched']).to eq(1)
+        expect(WebMock).to have_requested(:post, 'http://immich.app/api/search/metadata').twice
+      end
+
+      it 'queues a single scan and returns results only to the requesting user' do
+        other = create(:user)
+        path = start_scan
+        expect(WebMock).not_to have_requested(:post, 'http://immich.app/api/search/metadata')
+        get path, params: { api_key: user.api_key }
+        expect(response).to have_http_status(:accepted)
+        get path, params: { api_key: other.api_key }
+        expect(response).to have_http_status(:not_found)
+
+        expect do
+          post '/api/v1/immich/enrich/scan', params: scan_params.merge(api_key: user.api_key)
+        end.not_to have_enqueued_job(Immich::EnrichScanJob)
+        expect(response).to have_http_status(:too_many_requests)
+
+        perform_enqueued_jobs(only: Immich::EnrichScanJob)
+        get path, params: { api_key: other.api_key }
+        expect(response).to have_http_status(:not_found)
+        get path, params: { api_key: user.api_key }
+        expect(response.headers['Cache-Control']).to include('no-store')
         expect(response).to have_http_status(:ok)
         body = response.parsed_body
         expect(body['total_without_geodata']).to eq(1)

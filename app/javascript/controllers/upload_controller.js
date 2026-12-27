@@ -96,7 +96,11 @@ export default class extends Controller {
     prepared.forEach((preparedUpload, index) => {
       const { file } = preparedUpload
       this.fileProgress[index] = 0
+      let reservation
       const upload = new DirectUpload(file, this.urlValue, {
+        directUploadWillCreateBlobWithXHR: (request) => {
+          reservation = request
+        },
         directUploadWillStoreFileWithXHR: (request) => {
           request.upload.addEventListener("progress", (event) => {
             this.fileProgress[index] = event.loaded
@@ -110,8 +114,8 @@ export default class extends Controller {
           Flash.show(
             "error",
             translate("upload.error", {
-              name: file.name,
-              error: error.message || translate("common.unknown_error"),
+              name: preparedUpload.originalFilename,
+              error: this.uploadError(error, reservation?.status),
             }),
           )
         } else {
@@ -121,6 +125,12 @@ export default class extends Controller {
         if (completed === prepared.length) this.uploadComplete()
       })
     })
+  }
+
+  uploadError(error, status) {
+    if (status === 413) return translate("upload.too_large")
+    if (status === 429) return translate("upload.daily_limit")
+    return error.message || translate("common.unknown_error")
   }
 
   async prepareForUpload(files) {

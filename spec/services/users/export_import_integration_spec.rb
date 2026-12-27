@@ -696,7 +696,8 @@ RSpec.describe 'Users Export-Import Integration', type: :service do
       Users::ImportData.new(restored_user, archive_path).import
     end
 
-    it 'preserves explicit membership across devices, leaving unrelated points alone' do
+    it 'preserves explicit membership across devices and batches, leaving unrelated points alone' do
+      stub_const('Users::ImportData::V2Handler::BATCH_SIZE', 1)
       orphan = create(:point, user: restored_user, timestamp: base_time + 25, lonlat: 'POINT(13.405 52.52)')
       other = create(:track, user: source_user, tracker_id: 'bike', start_at: Time.zone.at(base_time),
                             end_at: Time.zone.at(base_time + 240), distance: source_user.tracks.sole.distance)

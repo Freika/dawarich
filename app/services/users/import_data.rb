@@ -32,7 +32,12 @@ class Users::ImportData
 
   STREAM_BATCH_SIZE = 5000
   STREAMED_SECTIONS = %w[places visits points].freeze
-  MAX_ENTRY_SIZE = 10.gigabytes # Maximum size for a single file in the archive
+  MAX_ENTRY_SIZE = 10.gigabytes
+  MAX_ENTRIES = 25_000
+  MAX_TOTAL_SIZE = ENV.fetch('ZIP_MAX_EXTRACTED_SIZE', 2.gigabytes).to_i
+  MAX_EXPANSION_RATIO = 200
+  EXPANSION_ALLOWANCE = 16.megabytes
+  MAX_MANIFEST_SIZE = 2.megabytes
 
   def initialize(user, archive_path)
     @user = user
@@ -53,31 +58,43 @@ class Users::ImportData
       visits_created: 0,
       tracks_created: 0,
       points_created: 0,
+      raw_points: 0,
+      doubles: 0,
       raw_data_archives_created: 0,
       files_restored: 0
     }
   end
 
   def import
-    @import_directory = Rails.root.join('tmp', "import_#{user.id}_#{Time.current.to_i}")
-    FileUtils.mkdir_p(@import_directory)
-
-    Revisions::ImportTransaction.call(user.id) do
-      extract_archive
-      process_archive_data
-      create_success_notification
-    end
-
-    filter_restored_anomalies
-
-    @import_stats
+    import!
   rescue UnsupportedFormatError => e
     create_failure_notification(e)
     nil
   rescue StandardError => e
     ExceptionReporter.call(e, 'Data import failed')
     create_failure_notification(e)
-    raise e
+    raise
+  end
+
+  # Callers managing an Import record handle failures and notifications themselves.
+  # Persist their result in the same transaction as the restored data.
+  def import!
+    @import_directory = Rails.root.join('tmp', "import_#{user.id}_#{SecureRandom.hex(8)}")
+    FileUtils.mkdir_p(@import_directory)
+
+    restored = Revisions::ImportTransaction.call(user.id) do
+      extract_archive
+      process_archive_data
+      yield import_stats if block_given?
+      create_success_notification
+      import_stats
+    end
+    # ActiveRecord::Rollback ends the transaction without raising to the caller.
+    raise 'Archive restore rolled back' unless restored
+
+    ActiveRecord.after_all_transactions_commit { filter_restored_anomalies }
+
+    @import_stats
   ensure
     cleanup_temporary_files(@import_directory) if @import_directory&.exist?
   end
@@ -89,6 +106,20 @@ class Users::ImportData
   def extract_archive
     Rails.logger.info "Extracting archive: #{archive_path}"
 
+    # Count before rubyzip allocates an object for every directory entry.
+    entries = Zip::File.count_entries(archive_path.to_s)
+    raise "Too many entries in archive (max #{MAX_ENTRIES})" if entries > MAX_ENTRIES
+
+    # Use the actual upload size, independent of the compressed sizes in the ZIP headers.
+    expansion_limit = [File.size(archive_path) * MAX_EXPANSION_RATIO, EXPANSION_ALLOWANCE].max
+    total_limit = [MAX_TOTAL_SIZE, expansion_limit].min
+    total_error = if total_limit == MAX_TOTAL_SIZE
+                    "Archive exceeds maximum total size (#{MAX_TOTAL_SIZE} bytes)"
+                  else
+                    "Archive exceeds maximum expansion ratio (#{MAX_EXPANSION_RATIO}x)"
+                  end
+
+    remaining = total_limit
     Zip::File.open(archive_path) do |zip_file|
       zip_file.each do |entry|
         next if entry.directory?
@@ -105,25 +136,26 @@ class Users::ImportData
           next
         end
 
-        Rails.logger.debug "Extracting #{entry.name} to #{extraction_path}"
+        remaining -= extract_entry(entry, extraction_path, remaining, total_error)
+      end
+    end
+  end
 
-        # Validate entry size before extraction
-        if entry.size > MAX_ENTRY_SIZE
-          Rails.logger.error \
-            "Skipping oversized entry: #{entry.name} (#{entry.size} bytes exceeds #{MAX_ENTRY_SIZE} bytes)"
-          raise "Archive entry #{entry.name} exceeds maximum allowed size"
-        end
+  def extract_entry(entry, path, remaining, total_error)
+    entry_limit = MAX_ENTRY_SIZE
+    entry_limit = [entry_limit, MAX_MANIFEST_SIZE].min if path.casecmp?(@import_directory.join('manifest.json').to_s)
+    limit = [entry_limit, remaining].min
+    error = limit == entry_limit ? "Archive entry #{entry.name} exceeds maximum allowed size" : total_error
+    raise error if entry.size > limit
 
-        FileUtils.mkdir_p(File.dirname(extraction_path))
+    FileUtils.mkdir_p(File.dirname(path))
+    entry.get_input_stream do |input|
+      File.open(path, 'wb') do |output|
+        # Enforce both budgets on actual output, including when the declared size is understated.
+        written = IO.copy_stream(input, output, limit)
+        raise error if input.read(1)
 
-        # The directory size is untrusted. Bound decompressed output too;
-        # checking one extra byte detects overflow without writing past the cap.
-        entry.get_input_stream do |input|
-          File.open(extraction_path, 'wb') do |output|
-            IO.copy_stream(input, output, MAX_ENTRY_SIZE)
-            raise "Archive entry #{entry.name} exceeds maximum allowed size" if input.read(1)
-          end
-        end
+        return written
       end
     end
   end
@@ -208,7 +240,8 @@ class Users::ImportData
     when 2
       Users::ImportData::V2Handler.new(user, @import_directory, @import_stats)
     else
-      raise StandardError, I18n.t('services.users.import_data.unsupported_format_version', version: format_version)
+      raise UnsupportedFormatError,
+            I18n.t('services.users.import_data.unsupported_format_version', version: format_version)
     end
   end
 

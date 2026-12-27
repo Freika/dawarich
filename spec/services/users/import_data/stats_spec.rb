@@ -32,6 +32,13 @@ RSpec.describe Users::ImportData::Stats, type: :service do
   end
   let(:service) { described_class.new(user, stats_data) }
 
+  it 'discards archive-supplied primary keys' do
+    stats_data.first['id'] = -42
+
+    expect(service.call).to eq(2)
+    expect(user.stats.ids).not_to include(-42)
+  end
+
   describe '#call' do
     context 'with valid stats data' do
       it 'creates new stats for the user' do

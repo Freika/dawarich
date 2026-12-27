@@ -4004,6 +4004,8 @@ zh:
         checking_title: 正在检查 Immich 位置更新
         http_code_message: HTTP %{code}：%{message}
       enrich_scan:
+        busy: Immich 扫描正在进行中。
+        limit_reached: 已达到扫描上限。请选择更短的日期范围并重试。
         failed_to_fetch_photos_from_immich: 无法从 Immich 获取照片
       import_geodata:
         import_was_not_created: 未创建导入
@@ -4692,6 +4694,8 @@ zh:
         other: "%{count} 个文件上传成功。准备提交。"
       compression_failed: 无法压缩 %{name}，按原样上传。
       error: 上传 %{name} 时出错：%{error}
+      too_large: 文件过大。请选择较小的文件。
+      daily_limit: 已达到每日上传上限。请稍后再试。
       file_size_limit: 超出文件大小限制。试用用户最多只能上传 10MB 的文件。
       import_limit: 试用用户最多只能创建 %{count} 次导入。
       none_uploaded: 没有文件上传成功。请重试。

@@ -11,6 +11,11 @@ class Users::ImportData::Tracks
     elevation_gain elevation_loss elevation_max elevation_min dominant_mode
   ].freeze
 
+  SEGMENT_ATTRIBUTES = %w[
+    transportation_mode start_at end_at start_index end_index path distance duration avg_speed max_speed
+    avg_acceleration confidence confidence_score source corrected_at created_at updated_at
+  ].freeze
+
   # Refresh deliberately excludes start_at/end_at: by the time we're in the
   # refresh path we've already matched the existing row by those columns via
   # the unique index, and letting the import payload shift them on a precision
@@ -159,7 +164,7 @@ class Users::ImportData::Tracks
     segments_data.each do |segment_data|
       next unless segment_data.is_a?(Hash)
 
-      track.track_segments.create!(segment_data)
+      track.track_segments.create!(segment_data.slice(*SEGMENT_ATTRIBUTES))
     end
   end
 end

@@ -24,6 +24,55 @@ RSpec.describe Achievements::RegionSetChecker do
     user.points.update_all(country_id: germany.id) if with_country_id
   end
 
+  it 'counts existing points when boundaries are seeded after the first check' do
+    create_dwell_points
+    described_class.new(user, notify: false).call
+    expect(Achievements::Progress.current_exploration.where(user: user)).to be_empty
+
+    create(:country, name: 'Germany', iso_a2: 'DE', iso_a3: 'DEU', geom: bavaria)
+    create(:region, code: 'DE-BY', geom: bavaria)
+    described_class.new(user, notify: false).call
+
+    expect(exploration.state['earned'].keys).to include('DE', 'DE-BY')
+  end
+
+  it 'waits for the regions loaded after countries during seeding' do
+    create_dwell_points
+    create(:country, name: 'Germany', iso_a2: 'DE', iso_a3: 'DEU', geom: bavaria)
+    described_class.new(user, notify: false).call
+    expect(Achievements::Progress.current_exploration.where(user:)).to be_empty
+
+    create(:region, code: 'DE-BY', geom: bavaria)
+    described_class.new(user, notify: false).call
+    expect(exploration.state['earned'].keys).to include('DE', 'DE-BY')
+  end
+
+  it 'keeps earlier progress stale until a full recalculation can use both catalogs' do
+    state = { 'cursor' => base_ts, 'calculation_version' => 5, 'dwell' => {}, 'earned' => {} }
+    create(:achievement_progress, user:, achievement_key: 'exploration', state:)
+    create_dwell_points
+    described_class.new(user, notify: false).call
+    expect(exploration.state).to eq(state)
+
+    create(:region, code: 'DE-BY', geom: bavaria)
+    described_class.new(user, notify: false).call
+    expect(exploration.state).to eq(state)
+
+    create(:country, name: 'Germany', iso_a2: 'DE', iso_a3: 'DEU', geom: bavaria)
+    described_class.new(user, notify: false).call
+    expect(exploration.state['earned'].keys).to include('DE', 'DE-BY')
+  end
+
+  it 'does not advance a migrated progress row before boundaries are seeded' do
+    state = { 'earned' => { 'DE' => Time.at(base_ts).utc.iso8601 }, 'cursor' => 0, 'dwell' => {} }
+    create(:achievement_progress, user:, achievement_key: 'exploration', state:)
+    create_dwell_points
+
+    described_class.new(user, notify: false).call
+
+    expect(exploration.state).to eq(state)
+  end
+
   describe 'the two mechanisms' do
     before { seed_germany }
 
@@ -94,6 +143,7 @@ RSpec.describe Achievements::RegionSetChecker do
     let(:luxembourg_geom) { 'MULTIPOLYGON (((5.8 49.4, 5.8 50.2, 6.5 50.2, 6.5 49.4, 5.8 49.4)))' }
 
     before do
+      create(:region)
       luxembourg = create(:country, name: 'Luxembourg', iso_a2: 'LU', iso_a3: 'LUX', geom: luxembourg_geom)
       create_dwell_points(lon: 6.1, lat: 49.6)
       user.points.update_all(country_id: luxembourg.id)
@@ -386,6 +436,7 @@ RSpec.describe Achievements::RegionSetChecker do
   describe 'when dwell stays below the threshold' do
     before do
       create(:region, code: 'DE-BY', geom: bavaria)
+      create(:country)
       create_dwell_points(count: 2)
     end
 

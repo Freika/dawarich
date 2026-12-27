@@ -11,6 +11,7 @@ class Tracks::CompactWalks
   # Allow slow walks where the chord between sparse fixes understates speed.
   WALKING_SPEED_MPS = (0.4..3.0)
   MAX_REST_RADIUS_METERS = SAMPLE_SECONDS * WALKING_SPEED_MPS.min
+  REST_EDGE_TOLERANCE_METERS = MAX_REST_RADIUS_METERS + 0.1
   MIN_STEPS = 3
 
   def initialize(samples, radius_meters:, minimum_seconds:)
@@ -61,7 +62,7 @@ class Tracks::CompactWalks
     # tighter cluster if those two intervals could make this a full visit.
     near_threshold = elapsed + 2 * EDGE_STEP_SECONDS >= minimum_seconds ||
                      time(departure + 1) - time(arrival - 1) >= minimum_seconds
-    tolerance = near_threshold ? MAX_EDGE_ALLOWANCE_METERS : core_meters
+    tolerance = near_threshold ? pause_tolerance(arrival, departure) : core_meters
     (arrival...departure).all? do |i|
       (time(i + 1) - time(i)).between?(1, 60) && distance_between(arrival, i + 1)&.<=(tolerance)
     end
@@ -70,6 +71,19 @@ class Tracks::CompactWalks
   private
 
   attr_reader :samples, :radius_meters, :minimum_seconds, :evidence_seconds
+
+  # When speed confirms both transitions, ordinary stationary GPS drift
+  # does not make the walking intervals part of the pause.
+  def pause_tolerance(arrival, departure)
+    moving_edges = [arrival, departure + 1].all? do |i|
+      WALKING_SPEED_MPS.cover?(Float(samples[i][3], exception: false))
+    end
+    still_edges = [arrival + 1, departure].all? do |i|
+      (0...WALKING_SPEED_MPS.min).cover?(Float(samples[i][3], exception: false))
+    end
+
+    moving_edges && still_edges ? REST_EDGE_TOLERANCE_METERS : MAX_EDGE_ALLOWANCE_METERS
+  end
 
   def possible_pause_duration(arrival, departure)
     time(rest_edge(departure, 1)) - time(rest_edge(arrival, -1))
@@ -80,7 +94,7 @@ class Tracks::CompactWalks
     while (edge + direction).between?(0, samples.size - 1)
       neighbor = edge + direction
       break if samples[[edge, neighbor].max][3]
-      break unless distance_between(index, neighbor)&.<=(MAX_REST_RADIUS_METERS + 0.1)
+      break unless distance_between(index, neighbor)&.<=(REST_EDGE_TOLERANCE_METERS)
 
       edge = neighbor
     end

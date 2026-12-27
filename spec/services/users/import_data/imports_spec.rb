@@ -45,6 +45,15 @@ RSpec.describe Users::ImportData::Imports, type: :service do
   end
 
   describe '#call' do
+    it 'ignores archive association IDs and legacy raw data' do
+      point = create(:point)
+      imports_data.first.merge!('point_ids' => [point.id], 'raw_data' => 'legacy')
+
+      expect(service.call.first).to eq(2)
+      expect(point.reload.import_id).to be_nil
+      expect(user.imports.find_by!(name: imports_data.first['name']).raw_data).to be_blank
+    end
+
     context 'with valid imports data' do
       it 'creates new imports for the user' do
         expect { service.call }.to change { user.imports.count }.by(2)

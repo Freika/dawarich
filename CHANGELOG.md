@@ -4,6 +4,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.26.5] - 2026-12-26, Berlin
+
+### Security
+
+- Account restores now accept only portable fields. The optional legacy import migration handles supported inline JSON only.
+- Sign-in now consistently requires a second factor when two-factor authentication is enabled.
+- Direct uploads require an account in good standing. Dawarich removes newly uploaded files that remain unattached after 24 hours.
+- Integrations check the destination address before connecting. Immich photo links are handled more safely.
+- Long trips now show 90 days per calendar page, including on shared links. Notes check ownership before validating dates.
+
+### Changed
+
+- Immich photo scans now run in the background, one at a time per account. If a scan reaches a limit, select a shorter date range and try again. The scan API returns HTTP 202 with a `scan_id`. Clients can poll `GET /api/v1/immich/enrich/scan/{scan_id}` for results.
+- Direct uploads default to 2 GiB per file. Each account can reserve up to 4 GiB or 1,000 uploads per 24 hours, whichever comes first. Canceled uploads count toward both limits. The daily byte limit is twice the per-file limit set by `DIRECT_UPLOAD_MAX_BYTES`.
+- Account restores default to 2 GiB of extracted data per archive (`ZIP_MAX_EXTRACTED_SIZE`). Each JSONL line, including its line ending, has a separate 8 MiB limit.
+- Integrations reject outbound requests that require a forward proxy. If you use `HTTP_PROXY` or `HTTPS_PROXY`, add only destinations approved for direct access to `NO_PROXY`.
+
+### Fixed
+
+- Visits inside a saved place now prefer it over an automatic address when their radii overlap. (#4104)
+- Achievements wait for country and region boundaries to load before marking location history as processed. (#4158)
+- Account archive imports now show their progress, final status and restored point count in Imports. Large restores can run past six hours, and unsupported archives report failure once. An upgrade repairs older stuck archive entries when a single matching result notification is available and the upload can be identified.
+- Tracks keep the first points when recording resumes in motion after a stop. A short walking pause with GPS drift can stay in one track when valid speeds confirm both transitions. (#4003)
+- Selecting a route on a long trip zooms the map and updates replay even when the day is on another calendar page.
+- File uploads distinguish an oversized file from an exhausted daily quota. Immich scan messages use the interface language.
+- Immich now waits for scan results even when a worker takes nearly two minutes to start.
+
 ## [1.26.4] - 2026-12-25, Berlin
 
 ### Fixed
