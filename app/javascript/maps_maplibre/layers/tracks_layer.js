@@ -17,11 +17,15 @@ const TILE_SIZE_PIXELS = 512
 export class TracksLayer extends BaseLayer {
   constructor(map, options = {}) {
     super(map, { id: "tracks", ...options })
+    this.onRouteSelection = options.onRouteSelection
+    this.controlsRoot = options.controlsRoot
     this.segmentSourceId = "tracks-segments-source"
     this.segmentLayerId = "tracks-segments"
     this.selectionSourceId = "tracks-selection-source"
+    this.compareSourceId = "tracks-compare-original-source"
+    this.compareLayerId = "tracks-compare-original"
 
-    // Selection layer IDs (3-layer stack: main + border + flow gradient)
+    // Focused route: border, route stroke, then the comparison overlay.
     this.selectionBorderLayerId = "tracks-selection-border"
     this.flowLayerId = "tracks-selection-flow"
 
@@ -29,8 +33,10 @@ export class TracksLayer extends BaseLayer {
     this.animationFrame = null
     this.animationActive = false
     this.segmentsActive = false
+    this.setSpeedColoring(options.speedColoring === true)
     this.selectedTrackLength = 0 // meters
     this.selectedFeature = null
+    this.compareGeometry = null
     this.selectionRevision = 0
     this.flowTrackColor = "#ff0000"
 
@@ -69,6 +75,19 @@ export class TracksLayer extends BaseLayer {
           "line-gradient": this._buildFlowGradient(0),
         },
       },
+      // Compare mode: the recorded route, drawn above the thin matched route
+      {
+        id: this.compareLayerId,
+        type: "line",
+        source: this.compareSourceId,
+        layout: { "line-join": "round", "line-cap": "round" },
+        paint: {
+          "line-color": "#64748B",
+          "line-width": 3,
+          "line-opacity": 0.8,
+          "line-dasharray": [2, 1.5],
+        },
+      },
     ]
   }
 
@@ -84,6 +103,12 @@ export class TracksLayer extends BaseLayer {
         lineMetrics: true,
       })
     }
+    if (!this.map.getSource(this.compareSourceId)) {
+      this.map.addSource(this.compareSourceId, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      })
+    }
 
     // Add layers
     const layers = this.getLayerConfigs()
@@ -96,18 +121,52 @@ export class TracksLayer extends BaseLayer {
     this.setVisibility(this.visible)
   }
 
+  setSpeedColoring(enabled) {
+    if (this.speedColoring === enabled) return
+    this.speedColoring = enabled
+    if (this.segmentsActive) this._syncSegmentVisibility()
+    this.controlsRoot?.toggleAttribute?.("data-speed-colored-routes", enabled)
+    if (this.selectedFeature?.properties?.map_matching_available) {
+      this.setSelectedTrack(this.selectedFeature, {
+        preserveSegments: true,
+        compareGeometry: this.compareGeometry,
+      })
+    }
+  }
+
   /**
    * Set selected track for highlighting
    * @param {Object|null} feature - Track feature or null to clear
    */
-  setSelectedTrack(feature, { preserveSegments = false } = {}) {
+  setSelectedTrack(
+    feature,
+    {
+      preserveSegments = false,
+      compareGeometry = null,
+      animate = feature?.properties?.map_matching_available !== true &&
+        !compareGeometry,
+    } = {},
+  ) {
     if (!this.map) return
 
     const selectionSource = this.map.getSource(this.selectionSourceId)
     if (!selectionSource) return
 
     this.selectedFeature = feature || null
+    // Speed tiles use recorded segments. Keep the chosen mode for when
+    // speed coloring is switched back off, without painting over those tiles.
+    const useSpeedTiles =
+      this.speedColoring && feature?.properties?.map_matching_available === true
+    if (useSpeedTiles) feature = null
+    // The selection overlay owns the whole route, including Recorded mode.
+    this.onRouteSelection?.(
+      feature?.properties?.map_matching_available === true
+        ? feature.properties.id
+        : null,
+    )
     this.selectionRevision += 1
+    this._setCompareGeometry(feature ? compareGeometry : null)
+    if (useSpeedTiles) this.compareGeometry = compareGeometry
 
     if (feature) {
       this.flowTrackColor = feature.properties?.color || "#ff0000"
@@ -126,7 +185,7 @@ export class TracksLayer extends BaseLayer {
         features: [this._withGreatCircles(feature, lines)],
       })
       this._raiseSelectionAboveBaseTracks()
-      this._startFlowAnimation()
+      this._setSelectionAppearance(animate)
     } else {
       this._stopFlowAnimation()
       if (!preserveSegments) this.hideSegments()
@@ -135,10 +194,30 @@ export class TracksLayer extends BaseLayer {
     }
   }
 
+  _setCompareGeometry(geometry) {
+    this.compareGeometry = geometry
+    this.map.getSource(this.compareSourceId)?.setData({
+      type: "FeatureCollection",
+      features: geometry
+        ? [
+            this._withGreatCircles({
+              type: "Feature",
+              geometry,
+              properties: {},
+            }),
+          ]
+        : [],
+    })
+  }
+
   /** Timeline-fetched GeoJSON is raw; draw its long gaps like the tiles do. */
-  _withGreatCircles(feature, lines) {
+  _withGreatCircles(feature, lines = null) {
     if (!feature.geometry?.type?.endsWith("LineString")) return feature
 
+    lines ??=
+      feature.geometry.type === "MultiLineString"
+        ? feature.geometry.coordinates
+        : [feature.geometry.coordinates]
     const greatCircles = lines.flatMap((line) => greatCircleLines(line))
     return {
       ...feature,
@@ -155,10 +234,39 @@ export class TracksLayer extends BaseLayer {
     if (baseIndex === -1) return
 
     const layerAboveBase = ids[baseIndex + 1]
-    for (const id of [this.selectionBorderLayerId, this.flowLayerId]) {
+    for (const id of [
+      this.selectionBorderLayerId,
+      this.flowLayerId,
+      this.compareLayerId,
+    ]) {
       const index = ids.indexOf(id)
       if (index !== -1 && index < baseIndex)
         this.map.moveLayer(id, layerAboveBase)
+    }
+  }
+
+  // A moving six-pixel stroke and ten-pixel halo obscure small differences.
+  // Inspect accepted matches as a thin, steady route instead.
+  _setSelectionAppearance(animate) {
+    if (!animate) this._stopFlowAnimation()
+    this.map.setPaintProperty(
+      this.selectionBorderLayerId,
+      "line-width",
+      animate ? 10 : 5,
+    )
+    this.map.setPaintProperty(this.flowLayerId, "line-width", animate ? 6 : 3)
+    if (animate) {
+      this._startFlowAnimation()
+    } else {
+      this.map.setPaintProperty(this.flowLayerId, "line-gradient", [
+        "interpolate",
+        ["linear"],
+        ["line-progress"],
+        0,
+        this.flowTrackColor,
+        1,
+        this.flowTrackColor,
+      ])
     }
   }
 
@@ -362,14 +470,10 @@ export class TracksLayer extends BaseLayer {
   }
 
   /**
-   * Show segment highlighting for a track (debug mode)
-   * @param {Object} trackFeature - The track GeoJSON feature
-   * @param {Array} segments - Array of segment data with mode, color, start_index, end_index
-   */
-  /**
    * Override remove to also clean up segment and selection layers
    */
   remove() {
+    this.onRouteSelection?.(null)
     // Stop animation first
     this._stopFlowAnimation()
 
@@ -386,16 +490,21 @@ export class TracksLayer extends BaseLayer {
       this.map.removeSource(this.segmentSourceId)
     }
     // Remove selection layers (border + flow)
-    ;[this.flowLayerId, this.selectionBorderLayerId].forEach((layerId) => {
+    ;[
+      this.flowLayerId,
+      this.selectionBorderLayerId,
+      this.compareLayerId,
+    ].forEach((layerId) => {
       if (this.map.getLayer(layerId)) {
         this.map.removeLayer(layerId)
       }
     })
 
-    // Remove selection source
-    if (this.map.getSource(this.selectionSourceId)) {
-      this.map.removeSource(this.selectionSourceId)
-    }
+    ;[this.selectionSourceId, this.compareSourceId].forEach((sourceId) => {
+      if (this.map.getSource(sourceId)) {
+        this.map.removeSource(sourceId)
+      }
+    })
 
     // Call parent remove
     super.remove()

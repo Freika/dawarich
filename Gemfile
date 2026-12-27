@@ -64,7 +64,7 @@ gem 'rswag-api'
 gem 'rswag-ui'
 # rswag-ui requires ostruct, no longer a default gem in Ruby 4.0, and oj stopped depending on it.
 gem 'ostruct'
-gem 'rubyzip', '~> 3.7'
+gem 'rubyzip', '~> 3.9'
 gem 'sentry-rails', '>= 5.27.0'
 gem 'sentry-ruby'
 # 8.1.8 raises on a second `config.redis =`, which embedded Sidekiq in a clustered

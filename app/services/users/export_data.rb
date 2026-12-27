@@ -62,6 +62,7 @@ class Users::ExportData
 
   def initialize(user)
     @user = user
+    @track_references = Hash.new { |refs, id| refs[id] = SecureRandom.uuid }
     @monthly_files = { points: [], visits: [], stats: [], tracks: [], digests: [] }
     @entity_counts = nil
   end
@@ -293,7 +294,7 @@ class Users::ExportData
     points_dir = export_directory.join('points')
     FileUtils.mkdir_p(points_dir)
 
-    exporter = Users::ExportData::Points.new(user, points_dir)
+    exporter = Users::ExportData::Points.new(user, points_dir, track_references: @track_references)
     @monthly_files[:points] = exporter.call
     Rails.logger.info "Exported points to #{@monthly_files[:points].size} monthly files"
   end
@@ -320,7 +321,7 @@ class Users::ExportData
     tracks_dir = export_directory.join('tracks')
     FileUtils.mkdir_p(tracks_dir)
 
-    exporter = Users::ExportData::Tracks.new(user, tracks_dir)
+    exporter = Users::ExportData::Tracks.new(user, tracks_dir, track_references: @track_references)
     @monthly_files[:tracks] = exporter.call
     Rails.logger.info "Exported tracks to #{@monthly_files[:tracks].size} monthly files"
   end

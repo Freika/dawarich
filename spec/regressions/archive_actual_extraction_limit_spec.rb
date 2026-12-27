@@ -48,7 +48,7 @@ RSpec.describe 'User archive actual extraction size' do
     path = archive(4096, declared_size: 1)
     Zip::File.open(path) { |zip| expect(zip.entries.sole.size).to eq(1) }
 
-    expect { extractor(path).send(:extract_archive) }.to raise_error(/exceeds maximum allowed size/)
+    expect { extractor(path).send(:extract_archive) }.to raise_error(Zip::EntrySizeError)
     expect(File.size(@directory.join('extracted/payload.txt'))).to be <= 1024
   end
 
@@ -63,7 +63,7 @@ RSpec.describe 'User archive actual extraction size' do
   it 'cleans up the restore directory after detecting a forged size' do
     service = Users::ImportData.new(user, archive(4096, declared_size: 1))
 
-    expect { service.import }.to raise_error(/exceeds maximum allowed size/)
+    expect { service.import }.to raise_error(Zip::EntrySizeError)
     expect(service.instance_variable_get(:@import_directory)).not_to exist
     expect(user.notifications.where(kind: :error)).to exist
   end
@@ -87,14 +87,23 @@ RSpec.describe 'User archive actual extraction size' do
     expect(@directory.join('extracted/c').size).to eq(0)
   end
 
-  it 'stops at the remaining byte budget even when the last entry understates its size' do
+  it 'rejects a valid entry that would exceed the total archive budget' do
+    stub_const('Users::ImportData::MAX_TOTAL_SIZE', 8)
+    path = multi_entry_archive('a' => '1234', 'b' => '56789')
+
+    expect { extractor(path).send(:extract_archive) }.to raise_error(/maximum total size/)
+    expect(@directory.join('extracted/a').read).to eq('1234')
+    expect(@directory.join('extracted/b')).not_to exist
+  end
+
+  it 'rejects an understated final entry without exceeding the remaining budget' do
     stub_const('Users::ImportData::MAX_TOTAL_SIZE', 8)
     path = multi_entry_archive('a' => '1234', 'b' => '56789')
     bytes = File.binread(path)
     bytes[bytes.rindex("PK\x01\x02".b) + 24, 4] = [1].pack('V')
     File.binwrite(path, bytes)
 
-    expect { extractor(path).send(:extract_archive) }.to raise_error(/maximum total size/)
+    expect { extractor(path).send(:extract_archive) }.to raise_error(Zip::EntrySizeError)
     expect(@directory.join('extracted/b').size).to be <= 4
   end
 

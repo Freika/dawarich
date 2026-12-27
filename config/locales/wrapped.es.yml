@@ -54,7 +54,7 @@ es:
       active_digest: "Tu resumen anual tiene un enlace público. Cualquier persona con el enlace verá los cambios."
       unconfirmed: "No se pudo confirmar el cambio. El enlace podría seguir siendo público. Recarga la página para comprobar la configuración."
       reload: "Recargar"
-      enabled_hint: "Cualquiera con el enlace puede ver la versión pública de tu año."
+      enabled_hint: "Al activar esta opción se crea un enlace público a tu resumen anual. Cualquier persona con el enlace podrá ver el resumen hasta que revoques el enlace."
       visibility_heading: "Mostrar en la tarjeta y la página públicas"
       passport_heading: "Solo en el pasaporte de viaje público"
       visibility:
@@ -89,6 +89,7 @@ es:
       cta_heading: "Crea tu propio Wrapped"
       cta_body: "Dawarich convierte tu historial de ubicaciones en un año que puedes recordar y compartir."
       cta_button: "Empieza en dawarich.app"
+      cta_button_self_hosted: "Abrir Dawarich"
     nudge:
       reminder: "Recordatorio anual de Wrapped"
       subject: "Dawarich Wrapped · Tu pasaporte de viaje de %{year} está listo"

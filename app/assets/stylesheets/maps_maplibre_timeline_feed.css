@@ -296,6 +296,120 @@
   border-top: 1px solid oklch(var(--bc) / 0.1);
 }
 
+/* The route view is a choice about the map, separate from track actions. */
+.track-path {
+  margin-top: 0.75rem;
+  padding-block: 0.625rem;
+  border-top: 1px solid oklch(var(--bc) / 0.1);
+}
+
+[data-speed-colored-routes] .track-path,
+turbo-frame[data-matching-available="false"] .track-path,
+.track-path [hidden] {
+  display: none;
+}
+
+.track-path__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.track-path__title {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.track-path__partial {
+  font-size: 0.65rem;
+  color: oklch(var(--bc) / 0.65);
+}
+
+.track-path__options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border: 1px solid oklch(var(--bc) / 0.12);
+  border-radius: 0.5rem;
+  background: oklch(var(--b2));
+}
+
+.track-path__option {
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: oklch(var(--bc) / 0.7);
+}
+
+.track-path__option:hover:not(:disabled) {
+  background: oklch(var(--bc) / 0.05);
+}
+
+.track-path__option[aria-pressed="true"] {
+  background: oklch(var(--b1));
+  border-color: oklch(var(--bc) / 0.15);
+  color: oklch(var(--bc));
+  font-weight: 600;
+}
+
+.track-path__option:focus-visible {
+  outline: 2px solid oklch(var(--p));
+  outline-offset: 2px;
+}
+
+.track-path__option:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.track-path__feedback {
+  min-height: 1rem;
+  margin-top: 0.45rem;
+  font-size: 0.6875rem;
+  color: oklch(var(--bc) / 0.65);
+}
+
+.track-path__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+}
+
+.track-path__legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.track-path__line {
+  width: 1rem;
+  border-top: 3px solid var(--track-path-color);
+}
+
+.track-path__line--original {
+  border-top: 2px dashed #64748b;
+}
+
+.track-path__error {
+  margin-top: 0.4rem;
+  color: oklch(var(--er));
+  font-size: 0.6875rem;
+}
+
+@media (max-width: 640px) {
+  .track-path__option {
+    min-height: 2.75rem;
+  }
+}
+
 .track-info-toggle {
   display: inline-flex;
   align-items: center;

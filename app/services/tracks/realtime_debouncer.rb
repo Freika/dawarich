@@ -30,13 +30,14 @@ class Tracks::RealtimeDebouncer
     @user_id = user_id
   end
 
-  def trigger(incoming_ids: [])
+  def trigger(incoming_ids: [], matching_ids: [])
     redis_pool.with do |redis|
       key = redis_key
       scheduled = redis.multi do |batch|
         batch.set(key, 1, nx: true, ex: REDIS_KEY_TTL.to_i)
         batch.expire(key, REDIS_KEY_TTL.to_i)
         hold(batch, incoming_ids)
+        hold(batch, matching_ids, matching_key) if matching_ids.any?
       end.first
       Tracks::RealtimeGenerationJob.set(wait: DEBOUNCE_DELAY).perform_later(@user_id) if scheduled
     end
@@ -49,18 +50,25 @@ class Tracks::RealtimeDebouncer
 
   def clear
     redis_pool.with do |redis|
-      redis.multi do |batch|
+      arrivals, matching = redis.multi do |batch|
         batch.smembers(arrivals_key)
-        batch.del(redis_key, arrivals_key)
-      end.first.map!(&:to_i)
+        batch.smembers(matching_key)
+        batch.del(redis_key, arrivals_key, matching_key)
+      end
+      yield matching.map!(&:to_i) if block_given?
+      arrivals.map!(&:to_i)
     end
   end
 
   private
 
-  def hold(batch, incoming_ids)
-    incoming_ids.each_slice(1000) { |ids| batch.sadd(arrivals_key, *ids) }
-    batch.expire(arrivals_key, ARRIVALS_TTL.to_i)
+  def hold(batch, incoming_ids, key = arrivals_key)
+    incoming_ids.each_slice(1000) { |ids| batch.sadd(key, *ids) }
+    batch.expire(key, ARRIVALS_TTL.to_i)
+  end
+
+  def matching_key
+    "#{redis_key}:matching"
   end
 
   def arrivals_key

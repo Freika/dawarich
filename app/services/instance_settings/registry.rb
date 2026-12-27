@@ -46,6 +46,8 @@ module InstanceSettings
     end
 
     DEFINITIONS = [
+      Definition.new(key: :geocoding_use_map_matching, kind: :boolean, default: false,
+                     env_var: 'GEOCODING_USE_MAP_MATCHING'),
       Definition.new(key: :photon_api_host, env_var: 'PHOTON_API_HOST', kind: :string),
       Definition.new(key: :photon_api_key, env_var: 'PHOTON_API_KEY', kind: :secret),
       Definition.new(key: :photon_api_use_https, env_var: 'PHOTON_API_USE_HTTPS', kind: :boolean,
@@ -60,6 +62,11 @@ module InstanceSettings
       # Blank means unlimited, so nil is a meaningful default rather than a missing one.
       Definition.new(key: :reverse_geocoding_rps, env_var: 'REVERSE_GEOCODING_RPS', kind: :float),
       Definition.new(key: :store_geodata, env_var: 'STORE_GEODATA', kind: :boolean, default: true),
+      Definition.new(key: :valhalla_url, env_var: 'VALHALLA_URL', kind: :string),
+      Definition.new(key: :atlas_url, env_var: 'ATLAS_URL', kind: :string),
+      Definition.new(key: :map_matching_provider, env_var: 'MAP_MATCHING_PROVIDER', kind: :string, default: 'atlas'),
+      Definition.new(key: :map_matching_api_key, env_var: 'MAP_MATCHING_API_KEY', kind: :secret),
+      Definition.new(key: :map_matching_enabled, env_var: 'MAP_MATCHING_ENABLED', kind: :boolean, default: false),
       # Whole-file importers hold the parsed file in memory: a 256 MiB JSON parses
       # to ~690 MiB with Oj, so 512 fits a 4 GiB worker. A KML DOM amplifies far
       # more, hence its lower bound.

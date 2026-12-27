@@ -118,7 +118,7 @@ module EnhancedImport
     def write_track(item, track_writer, segment_writer, counts, trust_source)
       Track.transaction do
         source_segments_take_over = trust_source && item.segments.any?
-        track, = track_writer.upsert(
+        track, created = track_writer.upsert(
           item,
           skip_segment_detection: source_segments_take_over
         )
@@ -129,6 +129,7 @@ module EnhancedImport
             counts[:segments] += 1 if written_segment
           end
           track.update_dominant_mode!
+          Tracks::MapMatching::Enqueuer.invalidate_if_changed(track) unless created
         end
       end
     end

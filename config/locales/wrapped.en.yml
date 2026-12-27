@@ -54,7 +54,7 @@ en:
       active_digest: "Your annual digest has a public link. Changes here are visible to anyone with that link."
       unconfirmed: "Could not confirm the change. The link may still be public. Reload to check your sharing settings."
       reload: "Reload"
-      enabled_hint: "Anyone with the link can see the public version of your year."
+      enabled_hint: "Turning this on creates a public link to your annual digest. Anyone with the link can view it until you revoke it."
       visibility_heading: "Show on the public card and page"
       passport_heading: "Public travel passport only"
       visibility:
@@ -89,6 +89,7 @@ en:
       cta_heading: "Make your own Wrapped"
       cta_body: "Dawarich turns your location history into a year you can look back on and share."
       cta_button: "Start at dawarich.app"
+      cta_button_self_hosted: "Open Dawarich"
     nudge:
       reminder: "Yearly Wrapped reminder"
       subject: "Dawarich Wrapped · Your %{year} travel passport is ready"

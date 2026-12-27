@@ -4,6 +4,23 @@ require 'rails_helper'
 
 RSpec.describe FeatureFlags do
   describe '.apply_defaults!' do
+    it 'registers shadow mode disabled by default' do
+      Flipper.remove(:map_matching_shadow_mode)
+
+      described_class.apply_defaults!
+
+      expect(Flipper.exist?(:map_matching_shadow_mode)).to be true
+      expect(Flipper.enabled?(:map_matching_shadow_mode)).to be false
+    end
+
+    it 'keeps shadow mode enabled on an instance that turned it on' do
+      Flipper.enable(:map_matching_shadow_mode)
+
+      described_class.apply_defaults!
+
+      expect(Flipper.enabled?(:map_matching_shadow_mode)).to be true
+    end
+
     it 'removes the retired poster ordering flag even when it was disabled' do
       Flipper.add(:poster_ordering)
       Flipper.disable(:poster_ordering)

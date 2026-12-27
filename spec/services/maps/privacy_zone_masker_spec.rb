@@ -234,11 +234,15 @@ RSpec.describe Maps::PrivacyZoneMasker do
       masker = described_class.new(user)
       crossing = [[13.40, 52.444], [13.60, 52.444]]
       features = (1..5).map { |id| feature(id, crossing, segments: [{ id:, coordinates: crossing }]) }
+      features.each do |item|
+        item[:properties].merge!(original_geometry: item[:geometry], matched_geometry: item[:geometry].dup)
+      end
       result = nil
 
       expect(clip_queries { result = masker.mask_track_features(type: 'FeatureCollection', features:) }).to eq(1)
       expect(result[:features].map { |f| f[:geometry][:type] }).to all(eq('MultiLineString'))
       expect(result[:features].map { |f| f[:properties][:segments].first[:coordinates].size }).to all(eq(2))
+      expect(result[:features].map { |f| f.dig(:properties, :matched_geometry, :type) }).to all(eq('MultiLineString'))
     end
 
     it 'clips tracks at two far-apart zones in the same query' do

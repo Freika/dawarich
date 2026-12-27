@@ -40,6 +40,7 @@ class Users::ImportData::V2Handler
   MAX_BATCH_BYTES = 8.megabytes
 
   def initialize(user, import_directory, import_stats)
+    @track_points = Users::ImportData::TrackPoints.new(user)
     @user = user
     @import_directory = import_directory
     @import_stats = import_stats
@@ -78,7 +79,7 @@ class Users::ImportData::V2Handler
 
   private
 
-  attr_reader :user, :import_directory, :import_stats
+  attr_reader :track_points, :user, :import_directory, :import_stats
 
   def load_manifest
     manifest_path = import_directory.join('manifest.json')
@@ -192,7 +193,8 @@ class Users::ImportData::V2Handler
 
   def import_tracks_from_files
     import_section('tracks') do |batch|
-      import_stats[:tracks_created] += Users::ImportData::Tracks.new(user, batch).call.to_i
+      tracks = Users::ImportData::Tracks.new(user, batch)
+      import_stats[:tracks_created] += tracks.call(&track_points.method(:register)).to_i
     end
   end
 
@@ -223,7 +225,7 @@ class Users::ImportData::V2Handler
   def import_points_from_files
     importer = nil
     import_section('points') do |batch|
-      importer ||= Users::ImportData::Points.new(user, nil, batch_size: BATCH_SIZE)
+      importer ||= Users::ImportData::Points.new(user, nil, batch_size: BATCH_SIZE, track_points:)
       importer.add_batch(batch)
     end
     import_stats[:points_created] = importer.finalize.to_i if importer

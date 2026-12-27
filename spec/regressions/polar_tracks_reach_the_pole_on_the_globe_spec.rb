@@ -46,6 +46,23 @@ RSpec.describe 'Polar tracks on the globe', type: :request do
     expect(response).to have_http_status(:no_content)
   end
 
+  it 'uses the displayed path on the globe and invalidates the polar tile when matching changes' do
+    create(:track, user:, start_at: start, end_at: start + 1.hour,
+                   original_path: 'LINESTRING(10 86, 11 86)', matched_path: 'MULTILINESTRING((10 84, 11 84))',
+                   map_matching_status: :matched, map_matching_input_digest: 'current')
+    allow(Tracks::DisplayPath).to receive(:enabled?).and_return(false)
+    get(world, params:)
+    expect(response).to have_http_status(:ok)
+    etag = response.headers.fetch('ETag')
+
+    allow(Tracks::DisplayPath).to receive(:enabled?).and_return(true)
+    get world, params:, headers: { 'If-None-Match' => etag }
+    expect(response).to have_http_status(:no_content)
+
+    get world, params: params.merge(speed_coloring: 'true')
+    expect(response).to have_http_status(:ok)
+  end
+
   it 'limits the extra tile to the account, date range and chosen import' do
     track = flight(83)
     get world, params: params.merge(speed_coloring: 'true')
