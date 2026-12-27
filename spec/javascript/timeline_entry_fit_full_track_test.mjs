@@ -121,3 +121,45 @@ test("opening a track from the timeline fetches it within the map's date range",
 
   assert.deepEqual(fetches, [[39, range]])
 })
+
+test("a clipped track hides comparison even when its Turbo frame loads later", async () => {
+  const { controller } = buildController({})
+  const frame = { dataset: {}, querySelector: () => null }
+  controller.controller.api.fetchTrackWithSegments = async () => ({
+    ...fullTrack,
+    properties: { ...fullTrack.properties, map_matching_available: false },
+  })
+  await controller.handleEntryClick({ detail: { trackId: 39, frame } })
+  assert.equal(frame.dataset.matchingAvailable, "false")
+})
+
+test("reopening a pending card loads the completed route and its comparison controls", async () => {
+  const { controller, selections } = buildController({
+    selectedFeature: {
+      ...fullTrack,
+      properties: { ...fullTrack.properties, map_matching_status: "pending" },
+    },
+  })
+  let reloads = 0
+  const frame = {
+    dataset: {},
+    querySelector: (selector) =>
+      selector === "[data-matching-pending]" ? {} : null,
+    reload: () => reloads++,
+  }
+  controller.api.fetchTrackWithSegments = async () => ({
+    ...fullTrack,
+    properties: {
+      ...fullTrack.properties,
+      map_matching_status: "matched",
+      map_matching_available: true,
+    },
+  })
+  await controller.handleEntryClick({ detail: { trackId: 39, frame } })
+  assert.equal(reloads, 1)
+  assert.equal(frame.dataset.matchingAvailable, "true")
+  assert.equal(
+    selections.at(-1).feature.properties.map_matching_status,
+    "matched",
+  )
+})

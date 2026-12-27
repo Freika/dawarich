@@ -7,15 +7,16 @@ module SharedLinks
       #F97316 #14B8A6 #EC4899 #84CC16 #06B6D4 #D946EF
     ].freeze
 
-    def initialize(trip, timezone:, unit:)
+    def initialize(trip, timezone:, unit:, page: nil)
       @trip = trip
+      @page = page
       @timezone = timezone.presence || 'UTC'
       @unit = unit.presence || 'km'
     end
 
     def call
       stats = day_stats
-      date_range.each_with_index.map do |date, index|
+      dates.map.with_index(dates.offset_value) do |date, index|
         row = stats[date]
         {
           date: date,
@@ -33,17 +34,15 @@ module SharedLinks
       end
     end
 
-    private
-
-    def date_range
-      start_date = @trip.started_at.in_time_zone(@timezone).to_date
-      end_date   = @trip.ended_at.in_time_zone(@timezone).to_date
-      (start_date..end_date).to_a
+    def dates
+      @dates ||= Trips::CalendarPage.call(@trip, timezone: @timezone, page: @page)
     end
 
     def day_stats
-      @trip.day_stats(@timezone, points_scope: points_outside_privacy_zones)
+      @day_stats ||= @trip.day_stats(@timezone, points_scope: points_outside_privacy_zones)
     end
+
+    private
 
     def points_outside_privacy_zones
       points = @trip.plan_scoped_route_points

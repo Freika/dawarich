@@ -34,13 +34,14 @@ class Tracks::VectorTileQuery
 
   # rubocop:disable Naming/MethodParameterName
   def initialize(scope:, z:, x:, y:, privacy_zone_masker:, clip_points_scope: nil, clip_import_id: nil,
-                 clip_start_at: nil, clip_end_at: nil)
+                 clip_start_at: nil, clip_end_at: nil, use_matched_path: false)
     @scope = scope
     @privacy_zone_masker = privacy_zone_masker
     @clip_points_scope = clip_points_scope
     @clip_import_id = clip_import_id
     @clip_start_at = clip_start_at&.to_i
     @clip_end_at = clip_end_at&.to_i
+    @use_matched_path = use_matched_path
     @z = parse_integer(z)
     @x = parse_integer(x)
     @y = parse_integer(y)
@@ -98,6 +99,7 @@ class Tracks::VectorTileQuery
 
   def with_clauses
     return clipped_with_clauses if @clip_points_scope
+    return displayed_with_clauses if @use_matched_path
 
     <<~SQL
       WITH features AS (
@@ -110,10 +112,48 @@ class Tracks::VectorTileQuery
     SQL
   end
 
+  def displayed_with_clauses
+    <<~SQL
+      WITH features AS (
+        SELECT * FROM (
+          SELECT #{property_columns},
+            #{mvt_geom_expression('tracks.matched_path')} AS geom
+          FROM (#{tile_scope.to_sql}) AS tracks
+          WHERE #{matched_path_predicate}
+            AND #{tile_intersects('tracks.matched_path')}
+          UNION ALL
+          SELECT #{property_columns},
+            #{mvt_geom_expression} AS geom
+          FROM (#{tile_scope.to_sql}) AS tracks
+          WHERE #{original_path_predicate}
+            AND #{tile_intersects('tracks.original_path')}
+        ) AS display_features
+        LIMIT #{TRACKS_PER_TILE_LIMIT}
+      )
+    SQL
+  end
+
+  def matched_path_predicate
+    statuses = Track.map_matching_statuses.values_at('matched', 'partial').join(', ')
+    <<~SQL.squish
+      tracks.matched_path IS NOT NULL AND tracks.map_matching_input_digest IS NOT NULL
+      AND tracks.map_matching_status IN (#{statuses})
+    SQL
+  end
+
+  def original_path_predicate
+    statuses = Track.map_matching_statuses.values_at('matched', 'partial').join(', ')
+    <<~SQL.squish
+      (tracks.matched_path IS NULL OR tracks.map_matching_input_digest IS NULL
+      OR tracks.map_matching_status IS NULL OR tracks.map_matching_status NOT IN (#{statuses}))
+    SQL
+  end
+
   def clipped_with_clauses
+    path = match_whole_tracks? ? 'tracks.display_path' : 'tracks.original_path'
     <<~SQL
       WITH #{candidates_cte}, features AS (
-        SELECT #{property_columns}, #{mvt_geom_expression} AS geom
+        SELECT #{property_columns}, #{mvt_geom_expression(path)} AS geom
         FROM candidates AS tracks
         WHERE NOT tracks.clipped
         UNION ALL
@@ -129,7 +169,31 @@ class Tracks::VectorTileQuery
     SQL
   end
 
+  def match_whole_tracks?
+    @use_matched_path && !@clip_import_id && @clip_start_at && @clip_end_at
+  end
+
+  # Keep both spatial indexes usable. A matched path can cross a different tile
+  # from its source, but only recorded points can represent a clipped range.
+  def display_candidates_cte
+    <<~SQL
+      candidates AS MATERIALIZED (
+        SELECT tracks.*, false AS clipped, tracks.matched_path AS display_path
+        FROM (#{tile_scope.to_sql}) AS tracks
+        WHERE #{matched_path_predicate} AND NOT (#{clipped_track_predicate})
+          AND #{tile_intersects('tracks.matched_path')}
+        UNION ALL
+        SELECT tracks.*, #{clipped_track_predicate} AS clipped, tracks.original_path AS display_path
+        FROM (#{tile_scope.to_sql}) AS tracks
+        WHERE (#{original_path_predicate} OR (#{clipped_track_predicate}))
+          AND #{tile_intersects('tracks.original_path')}
+      )
+    SQL
+  end
+
   def candidates_cte
+    return display_candidates_cte if match_whole_tracks?
+
     <<~SQL
       candidates AS MATERIALIZED (
         SELECT tracks.*, #{clipped_track_predicate} AS clipped
@@ -249,7 +313,8 @@ class Tracks::VectorTileQuery
   def tile_scope
     scope.except(:select, :order, :includes, :preload, :eager_load)
          .select(:id, :start_at, :end_at, :distance, :avg_speed, :duration,
-                 :dominant_mode, :original_path, :lock_version)
+                 :dominant_mode, :original_path, :matched_path, :map_matching_status,
+                 :map_matching_input_digest, :lock_version)
   end
 
   def with_statement_timeout(&)

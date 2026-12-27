@@ -123,6 +123,15 @@ RSpec.describe StaleJobsRecoveryJob do
         expect(user.notifications.where(kind: :error).sole.content).to include(archive.name)
       end
 
+      it 'recovers an abandoned restore when advisory locks are disabled' do
+        allow(Users::DataLock).to receive(:enabled?).and_return(false)
+
+        2.times { described_class.perform_now }
+
+        expect(archive.reload).to be_failed
+        expect(user.notifications.where(kind: :error).sole.content).to include(archive.name)
+      end
+
       %i[completed processing].each do |status|
         it "leaves a newer #{status} state untouched after the scan" do
           allow(Users::DataLock).to receive(:with_exclusive).and_wrap_original do |method, id, &block|

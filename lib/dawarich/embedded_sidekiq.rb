@@ -19,6 +19,8 @@ module Dawarich
           selector.prepend(Dawarich::IdleQueueCheck) unless selector < Dawarich::IdleQueueCheck
           configured = ENV['REVERSE_GEOCODING_CONCURRENCY'].presence&.to_i
           Sidekiq::Queue['reverse_geocoding'].limit = [configured || config.concurrency / 3, 1].max
+          matching = ENV['MAP_MATCHING_CONCURRENCY'].presence&.to_i || 2
+          Sidekiq::Queue['map_matching'].limit = [matching, 1].max
         end
       end
 

@@ -80,6 +80,53 @@ RSpec.describe Immich::EnrichScan do
         )
     end
 
+    shared_examples 'a bounded scan' do
+      it 'reports the limit instead of presenting partial results' do
+        expect(service.call).to include(matches: [], total_matched: 0, error_code: 'limit_reached',
+                                        error: I18n.t('services.immich.enrich_scan.limit_reached'))
+      end
+    end
+
+    context 'when the fetch deadline expires' do
+      before do
+        allow(Timeout).to receive(:timeout).and_call_original
+        allow(Timeout).to receive(:timeout).with(described_class::FETCH_TIMEOUT).and_raise(Timeout::Error)
+      end
+
+      include_examples 'a bounded scan'
+    end
+
+    context 'when a page exceeds the byte limit' do
+      before { stub_const('Immich::EnrichScan::MAX_PAGE_BYTES', immich_response_body.bytesize - 1) }
+
+      include_examples 'a bounded scan'
+    end
+
+    context 'when a provider sends more assets than requested' do
+      before { stub_const('Immich::RequestPhotos::PAGE_SIZE', 2) }
+
+      include_examples 'a bounded scan'
+    end
+
+    context 'when pagination does not finish within the page budget' do
+      before { stub_const('Immich::EnrichScan::MAX_PAGES', 1) }
+
+      include_examples 'a bounded scan'
+
+      it 'accepts an explicit last page at the limit' do
+        body = { assets: { items: [photo_without_geodata], nextPage: nil } }.to_json
+        stub_request(:post, 'http://immich.app/api/search/metadata')
+          .to_return(status: 200, body:, headers: { 'content-type' => 'application/json' })
+
+        expect(service.call).to include(total_without_geodata: 1)
+      end
+
+      it 'makes no further requests' do
+        service.call
+        expect(WebMock).to have_requested(:post, 'http://immich.app/api/search/metadata').once
+      end
+    end
+
     context 'when photos without geodata match Dawarich points' do
       let!(:point_before) do
         create(:point, user:,
@@ -100,6 +147,18 @@ RSpec.describe Immich::EnrichScan do
                latitude: 52.53, longitude: 13.42,
                lonlat: 'POINT(13.42 52.53)',
                timestamp: Time.utc(2024, 1, 15, 10, 44).to_i) # 10:44
+      end
+
+      context 'when the point budget is exceeded' do
+        before { stub_const('Immich::EnrichScan::MAX_POINTS', 1) }
+
+        include_examples 'a bounded scan'
+      end
+
+      context 'when the match budget is exceeded' do
+        before { stub_const('Immich::EnrichScan::MAX_MATCHES', 1) }
+
+        include_examples 'a bounded scan'
       end
 
       it 'returns matches only for photos without geodata' do

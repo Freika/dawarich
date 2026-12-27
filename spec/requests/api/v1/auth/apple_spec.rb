@@ -252,5 +252,14 @@ RSpec.describe 'POST /api/v1/auth/apple', type: :request do
       expect(body['two_factor_required']).to be(true)
       expect(body).not_to have_key('api_key')
     end
+
+    it 'requires OTP when the client announces only unrelated capabilities' do
+      post '/api/v1/auth/apple', params: { id_token: 'fake_token' },
+                                 headers: { 'X-Dawarich-Client-Capabilities' => 'other' }
+
+      expect(response).to have_http_status(:accepted)
+      expect(response.parsed_body).to include('two_factor_required' => true, 'challenge_token' => be_present)
+      expect(response.parsed_body).not_to have_key('api_key')
+    end
   end
 end

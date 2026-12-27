@@ -34,6 +34,8 @@ Rails.application.routes.draw do
     namespace :admin do
       resource :settings, only: %i[show update] do
         post :test_geocoding
+        post :test_map_matching
+        post :backfill_map_matching
       end
     end
   end
@@ -523,6 +525,7 @@ Rails.application.routes.draw do
 
       namespace :immich do
         post 'enrich/scan', to: 'enrich#scan'
+        get 'enrich/scan/:scan_id', to: 'enrich#scan_status'
         post 'enrich', to: 'enrich#create'
       end
 

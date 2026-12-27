@@ -71,6 +71,23 @@ RSpec.describe 'Import deletion cleans up tracks left without points' do
     expect([track.start_at.to_i, track.end_at.to_i]).to eq(track.points.order(:timestamp).pluck(:timestamp).minmax)
   end
 
+  it 'keeps remaining points local during import deletion' do
+    allow(DawarichSettings).to receive_messages(map_matching_enabled?: true, atlas_url: 'http://atlas:4567')
+    import = create(:import, user:)
+    track = create(:track, user:)
+    point_on(import:, track:, offset: 0)
+    first = point_on(import: nil, track:, offset: 60)
+    last = point_on(import: nil, track:, offset: 120)
+    create(:track_segment, :anchored, track:, transportation_mode: :walking,
+                                      start_at: Time.zone.at(first.timestamp), end_at: Time.zone.at(last.timestamp))
+
+    expect do
+      perform_enqueued_jobs(only: Tracks::RecalculateJob) { Imports::Destroy.new(user, import).call }
+    end.not_to have_enqueued_job(Tracks::MapMatchJob)
+    expect(track.reload.original_path.num_points).to eq(2)
+    expect(track.map_matching_status).to be_nil
+  end
+
   it 'resumes after the queue fails with no import points left' do
     import = create(:import, user:)
     track = create(:track, user:)

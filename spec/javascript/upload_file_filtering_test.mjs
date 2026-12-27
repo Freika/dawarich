@@ -42,7 +42,10 @@ const source = (
     'import { Controller } from "@hotwired/stimulus"',
     "class Controller {}",
   )
-  .replace('import { DirectUpload } from "@rails/activestorage"', "")
+  .replace(
+    'import { DirectUpload } from "@rails/activestorage"',
+    "const DirectUpload = globalThis.DirectUpload",
+  )
   .replace(
     'import { translate } from "i18n"',
     "const translate = (key, options) => ({ key, ...options })",
@@ -52,6 +55,18 @@ const source = (
     'import Flash from "controllers/flash_controller"',
     "const Flash = { show: (...args) => globalThis.uploadFlashes.push(args) }",
   )
+const uploadRequests = []
+globalThis.DirectUpload = class {
+  constructor(file, _url, delegate) {
+    this.file = file
+    this.delegate = delegate
+  }
+  create(callback) {
+    const xhr = {}
+    this.delegate.directUploadWillCreateBlobWithXHR?.(xhr)
+    uploadRequests.push({ xhr, callback })
+  }
+}
 const { default: UploadController } = await import(moduleUrl(source))
 const extensions = [
   "json",
@@ -211,4 +226,32 @@ test("a form without analytics reports nothing", () => {
   controller.validateFiles([new File(["notes"], "notes.txt")])
 
   assert.deepEqual(queuedEvents, [])
+})
+
+test("concurrent direct uploads report each file's own rejection", async () => {
+  const controller = fixture()
+  controller.multipleValue = true
+  controller.inputTarget.files = ["big.gpx", "extra.gpx"].map(
+    (name) => new File(["track"], name),
+  )
+  controller.disableSubmit = controller.createProgressBar = () => {}
+  controller.clearExistingHiddenFields = controller.uploadComplete = () => {}
+  await controller.upload()
+  for (const [index, status] of [
+    [1, 429],
+    [0, 413],
+  ]) {
+    const { xhr, callback } = uploadRequests[index]
+    xhr.status = status
+    callback("Blob creation failed")
+  }
+  assert.deepEqual(
+    globalThis.uploadFlashes
+      .slice(-2)
+      .map(([, message]) => [message.name, message.error.key]),
+    [
+      ["extra.gpx", "upload.daily_limit"],
+      ["big.gpx", "upload.too_large"],
+    ],
+  )
 })

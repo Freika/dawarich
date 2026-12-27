@@ -4,6 +4,15 @@ require 'rails_helper'
 
 RSpec.describe ApplicationHelper, type: :helper do
   describe '#javascript_translations' do
+    it 'includes Immich scan messages in the interface language' do
+      I18n.with_locale(:ru) do
+        script = Nokogiri::HTML.fragment(helper.javascript_translations).at_css('#i18n-translations')
+        messages = JSON.parse(script.text).fetch('immich_scan')
+        expect(messages.fetch('busy')).to eq(I18n.t!('services.immich.enrich_scan.busy'))
+        expect(messages.fetch('limit_reached')).to eq(I18n.t!('services.immich.enrich_scan.limit_reached'))
+      end
+    end
+
     it 'forces a Turbo reload when the locale-dependent payload changes' do
       script = Nokogiri::HTML.fragment(helper.javascript_translations).at_css('#i18n-translations')
 

@@ -55,6 +55,7 @@ RSpec.describe 'Account archive import', type: :request do
 
   %i[v1 v2].each do |version|
     it "restores #{version} once and updates the original row on the live stream and on reload" do
+      stub_const('Users::ImportData::V2Handler::BATCH_SIZE', 1) if version == :v2
       create(:point, user:, timestamp: points.last[:timestamp], lonlat: points.last[:lonlat])
       create(:point, user:, timestamp: 1_735_689_700)
       archive = upload(public_send(version))

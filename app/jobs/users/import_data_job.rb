@@ -43,11 +43,14 @@ class Users::ImportDataJob < ApplicationJob
 
   def process_import(user)
     broadcast_status_update
-    stats = import.file.open do |file|
-      Users::ImportData.new(user, file.path).import! do |result|
-        complete_archive(user, result)
+    stats = with_attempt_lock do
+      import.file.open do |file|
+        Users::ImportData.new(user, file.path).import! do |result|
+          complete_archive(user, result)
+        end
       end
     end
+    return unless stats
 
     Rails.logger.info "Import completed successfully for user #{user.id}: #{stats}"
   rescue Users::ImportData::UnsupportedFormatError => e
@@ -58,6 +61,14 @@ class Users::ImportDataJob < ApplicationJob
     raise
   ensure
     broadcast_status_update
+  end
+
+  def with_attempt_lock
+    return yield if Users::DataLock.enabled?
+
+    Import.transaction do
+      yield if active_attempt.lock('FOR NO KEY UPDATE').pick(:id)
+    end
   end
 
   def complete_archive(user, stats)

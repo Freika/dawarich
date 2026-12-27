@@ -105,11 +105,10 @@ class Import < ApplicationRecord
   end
 
   def migrate_to_new_storage
-    return if file.attached?
+    return if file.attached? || !legacy_json_payload?
 
-    raw_file = File.new(raw_data)
-
-    file.attach(io: raw_file, filename: name, content_type: 'application/json')
+    file.attach(io: StringIO.new(JSON.generate(raw_data)), filename: File.basename(name),
+                content_type: 'application/json')
   end
 
   def additional_data_extraction_supported?
@@ -210,6 +209,21 @@ class Import < ApplicationRecord
   end
 
   private
+
+  # Pre-Active Storage imports stored parsed JSON here. Modern rows use the
+  # column for counters and bookkeeping. A string is never a server file path.
+  def legacy_json_payload?
+    return true if google_phone_takeout? && raw_data.is_a?(Array)
+    return false unless raw_data.is_a?(Hash)
+
+    case source
+    when 'geojson' then raw_data['type'] == 'FeatureCollection' && raw_data['features'].is_a?(Array)
+    when 'google_records' then raw_data['locations'].is_a?(Array)
+    when 'google_semantic_history' then raw_data['timelineObjects'].is_a?(Array)
+    when 'google_phone_takeout' then raw_data['semanticSegments'].is_a?(Array) || raw_data['rawSignals'].is_a?(Array)
+    else false
+    end
+  end
 
   def set_processing_started_at
     self.processing_started_at = Time.current

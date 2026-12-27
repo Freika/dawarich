@@ -6,7 +6,7 @@ module InstanceSettings
   # read-only and name the variable holding it rather than accept input it would
   # discard.
   class Value
-    SOURCES = %i[env stored default].freeze
+    SOURCES = %i[env stored default inherited].freeze
 
     attr_reader :key, :value, :source, :env_var
 
@@ -19,6 +19,10 @@ module InstanceSettings
       @value = value
       @source = source
       @env_var = env_var
+    end
+
+    def inherited?
+      source == :inherited
     end
 
     def pinned?

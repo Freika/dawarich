@@ -6,10 +6,11 @@ module SharedLinks
                   'mouseleave->shared-trip-map#leaveDay ' \
                   'click->shared-trip-map#toggleDay'
 
-    def initialize(link, trip)
+    def initialize(link, trip, page: nil)
       @link = link
       @trip = trip
       @ctx = SharedLinkContext.new(link)
+      @trip_days = SharedLinks::TripDays.new(trip, timezone: timezone, unit: unit, page: page)
     end
 
     attr_reader :link, :trip
@@ -48,8 +49,10 @@ module SharedLinks
       }.merge(route_data)
     end
 
+    delegate :dates, to: :@trip_days
+
     def days
-      @days ||= SharedLinks::TripDays.new(@trip, timezone: timezone, unit: unit).call
+      @days ||= @trip_days.call
     end
 
     def days?
@@ -85,8 +88,7 @@ module SharedLinks
     end
 
     def route_data
-      recorded = days.select { |day| day[:has_data] }
-      keyed = recorded.index_by { |day| day[:date].iso8601 }
+      keyed = @trip_days.day_stats.sort.to_h.transform_keys(&:iso8601)
 
       {
         'shared-trip-map-tiles-url-value': "/api/v1/shared/#{@link.id}/tiles/{z}/{x}/{y}.mvt",
@@ -95,7 +97,7 @@ module SharedLinks
         'shared-trip-map-day-endpoints-value': keyed.transform_values do |day|
           { first: day[:first_coordinates], last: day[:last_coordinates] }
         end,
-        'shared-trip-map-full-bounds-value': full_bounds(recorded.map { |day| day[:bounds] })
+        'shared-trip-map-full-bounds-value': full_bounds(keyed.values.pluck(:bounds))
       }
     end
 

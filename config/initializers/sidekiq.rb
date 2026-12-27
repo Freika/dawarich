@@ -66,4 +66,7 @@ end
 if Sidekiq.server?
   require 'dawarich/idle_queue_check'
   Sidekiq::LimitFetch::Global::Selector.singleton_class.prepend(Dawarich::IdleQueueCheck)
+
+  map_matching_concurrency = ENV['MAP_MATCHING_CONCURRENCY'].presence&.to_i || 2
+  Sidekiq::Queue['map_matching'].limit = [map_matching_concurrency, 1].max
 end

@@ -286,6 +286,10 @@ export default class MapController extends Controller {
     }
   }
 
+  setTrackGeometryMode(event) {
+    return this.timelineBridge.setTrackGeometryMode(event)
+  }
+
   /**
    * Called when the timeline-feed tab becomes active.
    * Sets the Turbo Frame src to trigger server-rendered HTML load.

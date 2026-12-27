@@ -39,8 +39,6 @@ class StaleJobsRecoveryJob < ApplicationJob
   def recover_stale_imports
     Import.processing.where(processing_started_at: ...IMPORT_TIMEOUT.ago).find_each do |import|
       if import.user_data_archive?
-        next unless Users::DataLock.enabled?
-
         Users::DataLock.with_exclusive(import.user_id) { fail_stale_import(import) }
       else
         fail_stale_import(import)
@@ -57,7 +55,12 @@ class StaleJobsRecoveryJob < ApplicationJob
       error_message = I18n.t('jobs.stale_jobs_recovery_job.import_timed_out_after_being_stuck_in_processing')
       attempt = Import.processing.where(id: import.id, user_id: import.user_id,
                                         processing_started_at: import.processing_started_at)
-      return if attempt.update_all(status: :failed, error_message:, updated_at: Time.current).zero?
+      updated = Import.transaction do
+        next unless attempt.lock('FOR UPDATE SKIP LOCKED').pick(:id)
+
+        attempt.update_all(status: :failed, error_message:, updated_at: Time.current)
+      end
+      return unless updated&.positive?
 
       broadcast_status_update(import) if import.user_data_archive?
       Notifications::Create.new(

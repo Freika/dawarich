@@ -99,7 +99,8 @@ RSpec.describe 'Observed nature and geographic achievements' do
     place.tags << create(:tag, user:, privacy_radius_meters: 1000)
     record(minutes: 19, at: (boundary - 20.minutes).to_i)
     Achievements::CollectionChecker.new(user).call
-    record(minutes: 10, at: boundary.to_i, lon: 13.38)
+    # Stay inside the park but beyond the shifted 1 km zone's maximum reach (2.22 km).
+    record(minutes: 10, at: boundary.to_i, lon: 13.39)
     Achievements::CollectionChecker.new(user).call
 
     card = user.achievement_collectibles.find_by!(series: 'park')

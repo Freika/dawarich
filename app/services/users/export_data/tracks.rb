@@ -4,7 +4,8 @@ class Users::ExportData::Tracks
   # @param user [User] the user whose tracks to export
   # @param output_directory [Pathname, nil] directory where monthly files will be written (e.g., tmp/export/tracks)
   #   If nil, returns array of track hashes (legacy mode)
-  def initialize(user, output_directory = nil)
+  def initialize(user, output_directory = nil, track_references: nil)
+    @track_references = track_references
     @user = user
     @output_directory = output_directory
     @monthly_writers = {}
@@ -45,7 +46,14 @@ class Users::ExportData::Tracks
   end
 
   def build_track_hash(track)
-    track_hash = track.as_json(except: %w[user_id id])
+    track_hash = track.as_json(
+      except: %w[
+        user_id id matched_path map_matching_status map_matching_input_digest
+        map_matching_data map_matched_at
+      ]
+    )
+
+    track_hash['track_reference'] = @track_references[track.id] if @track_references
 
     # Serialize original_path as WKT string
     track_hash['original_path'] = track.original_path&.as_text

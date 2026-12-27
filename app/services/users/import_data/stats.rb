@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 class Users::ImportData::Stats
+  IMPORTABLE_ATTRIBUTES = %w[
+    year month distance flight_distance daily_distance toponyms h3_hex_ids sharing_settings
+    calculation_version repair_deferred_at
+  ].freeze
   BATCH_SIZE = 1000
 
   def initialize(user, stats_data)
@@ -58,7 +62,7 @@ class Users::ImportData::Stats
   end
 
   def prepare_stat_attributes(stat_data)
-    attributes = stat_data.except('created_at', 'updated_at', 'sharing_uuid')
+    attributes = stat_data.slice(*IMPORTABLE_ATTRIBUTES)
 
     attributes['user_id'] = user.id
     attributes['created_at'] = Time.current

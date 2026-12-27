@@ -80,6 +80,13 @@ RSpec.describe Users::ImportData::Tracks, type: :service do
         expect(track.original_path).to be_present
       end
 
+      it 'discards archive-supplied segment primary keys' do
+        tracks_data.first['segments'].first['id'] = -42
+
+        expect(described_class.new(user, tracks_data).call).to eq(1)
+        expect(user.tracks.first.track_segments.ids).not_to include(-42)
+      end
+
       it 'creates track segments' do
         service = described_class.new(user, tracks_data)
         service.call

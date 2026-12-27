@@ -249,6 +249,11 @@ export class LayerManager {
       "tracksLayer",
       () =>
         new TracksLayer(this.map, {
+          controlsRoot: this.controller?.element,
+          speedColoring:
+            SettingsManager.getSetting("speedColoredRoutes") === true,
+          onRouteSelection: (id) =>
+            this.layers.tracksMvtLayer?.setSelectedTrackId(id),
           visible: this.settings.tracksEnabled || false,
         }),
       tracksGeoJSON,

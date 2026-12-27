@@ -6,7 +6,7 @@
   locked_on = https_locked?(setting, settings)
   # A stored secret is never echoed back into the page; the operator replaces it
   # or leaves it alone.
-  displayed = definition.secret? ? nil : instance_setting_display_value(setting)
+  displayed = definition.secret? || setting.inherited? ? nil : instance_setting_display_value(setting)
 %>
 <div class="grid gap-x-8 gap-y-2 py-4 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] sm:items-start"
      data-testid="instance-setting-<%= setting.key %>">
@@ -37,6 +37,11 @@
                <%= 'disabled' if setting.pinned? || locked_on %>
                <%= "aria-describedby=#{field_id}_hint" if hint %>>
       </div>
+    <% elsif setting.key == :map_matching_provider %>
+      <%= select_tag field_name,
+                     options_for_select(matching_provider_options(@automatic_provider),
+                                        setting.pinned? || setting.stored? ? setting.value : 'auto'),
+                     id: field_id, class: 'select select-bordered w-full', disabled: setting.pinned? %>
     <% else %>
       <input type="<%= definition.secret? ? 'password' : definition.kind.in?(%i[integer float]) ? 'number' : 'text' %>"
              id="<%= field_id %>"
@@ -69,7 +74,7 @@
       <p id="<%= field_id %>_hint" class="text-xs text-base-content/70 [text-wrap:pretty]"><%= hint %></p>
     <% end %>
 
-    <% if definition.secret? && (setting.value.present? || unreadable) && !setting.pinned? %>
+    <% if definition.secret? && (setting.stored? || unreadable) && !setting.pinned? %>
       <label class="flex cursor-pointer items-center gap-2 text-xs text-base-content/70" for="<%= field_id %>_clear">
         <input type="checkbox" id="<%= field_id %>_clear" class="checkbox checkbox-xs"
                name="instance_settings_clear[<%= setting.key %>]" value="1">

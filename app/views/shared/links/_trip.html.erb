@@ -1,4 +1,4 @@
-<% trip = SharedLinks::TripPresenter.new(link, resource) %>
+<% trip = SharedLinks::TripPresenter.new(link, resource, page: params[:days_page]) %>
 
 <%= tag.div class: 'container mx-auto px-4 my-5', data: trip.wrapper_data do %>
   <div class="flex flex-col lg:flex-row gap-6 <%= 'lg:h-[calc(100dvh-9.75rem)]' if trip.show_map? %>">
@@ -52,7 +52,8 @@
       <% end %>
 
       <% if trip.days? %>
-        <div class="space-y-1 mb-6 px-1">
+        <div id="trip-days" class="space-y-1 mb-6 px-1">
+          <%= render 'trips/day_pagination', dates: trip.dates %>
           <% trip.days.each do |day| %>
             <% day_key = day[:date].strftime('%Y-%m-%d') %>
             <% note = trip.note_for(day) %>

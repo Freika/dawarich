@@ -172,14 +172,45 @@ RSpec.describe 'Users::Wrapped', type: :request do
         expect(response.body).not_to include('wrapped-active-digest')
       end
 
-      it 'offers the dawarich.app Wrapped link as the sticker link' do
+      it 'offers the instance public digest link as the sticker link' do
+        digest = create(:users_digest, :with_sharing_enabled, user: user, year: 2025)
+
+        get users_digest_wrapped_path(2025)
+
+        link = Nokogiri::HTML(response.body).at('#wrapped_link')['value']
+        expect(link).to eq(shared_users_digest_url(digest.sharing_uuid))
+        expect(link).not_to include('dawarich.app')
+        expect(response.body).to include(I18n.t('wrapped.panel.sticker_hint'))
+
+        get link
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include('data-testid="wrapped-public"')
+      end
+
+      it 'shows the public-link toggle and new-link button for a public digest' do
         create(:users_digest, :with_sharing_enabled, user: user, year: 2025)
 
         get users_digest_wrapped_path(2025)
 
-        expect(response.body).to include(
-          'https://dawarich.app/wrapped?utm_source=wrapped&amp;utm_medium=self_hosted&amp;utm_campaign=wrapped_2026'
-        )
+        page = Nokogiri::HTML(response.body)
+        expect(page.at('#wrapped_enabled')).to be_present
+        expect(page.at('#wrapped_enabled')['checked']).to be_present
+        expect(page.at('[data-testid="wrapped-new-link"]')).to be_present
+      end
+
+      it 'shows an unchecked public-link toggle when the digest is private' do
+        create(:users_digest, user: user, year: 2025)
+
+        get users_digest_wrapped_path(2025)
+
+        page = Nokogiri::HTML(response.body)
+        expect(page.at('#wrapped_enabled')).to be_present
+        expect(page.at('#wrapped_enabled')['checked']).to be_nil
+        expect(page.at('#wrapped-sharing-notice')).to be_present
+        expect(page.at('label[for="wrapped_enabled"]').text).to include('until you revoke it')
+        expect(page.at('[data-testid="wrapped-new-link"]')).to be_nil
+        expect(page.at('#wrapped_link')).to be_nil
+        expect(response.body).to include(I18n.t('wrapped.panel.link_disabled'))
       end
     end
   end
