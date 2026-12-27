@@ -8,15 +8,18 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Security
 
-- Account restores now accept only portable fields and enforce limits on archive expansion and JSONL records. The optional legacy import migration handles supported inline JSON only.
-- Web, Apple and Google sign-in now apply two-factor checks consistently.
-- Direct uploads require an account in good standing. Dawarich limits upload reservations per account and removes newly uploaded files that remain unattached after 24 hours.
-- Integrations check the destination address before connecting and reject requests that require a forward proxy. Immich photo links are handled more safely.
+- Account restores now accept only portable fields. The optional legacy import migration handles supported inline JSON only.
+- Sign-in now consistently requires a second factor when two-factor authentication is enabled.
+- Direct uploads require an account in good standing. Dawarich removes newly uploaded files that remain unattached after 24 hours.
+- Integrations check the destination address before connecting. Immich photo links are handled more safely.
 - Long trips now show 90 days per calendar page, including on shared links. Notes check ownership before validating dates.
 
 ### Changed
 
-- Immich photo scans now run in the background, one at a time per account. If a scan reaches a limit, select a shorter date range and try again.
+- Immich photo scans now run in the background, one at a time per account. If a scan reaches a limit, select a shorter date range and try again. The scan API returns HTTP 202 with a `scan_id`. Clients can poll `GET /api/v1/immich/enrich/scan/{scan_id}` for results.
+- Direct uploads default to 2 GiB per file. Each account can reserve up to 4 GiB or 1,000 uploads per 24 hours, whichever comes first. Canceled uploads count toward both limits. The daily byte limit is twice the per-file limit set by `DIRECT_UPLOAD_MAX_BYTES`.
+- Account restores default to 2 GiB of extracted data per archive (`ZIP_MAX_EXTRACTED_SIZE`). Each JSONL line, including its line ending, has a separate 8 MiB limit.
+- Integrations reject outbound requests that require a forward proxy. If you use `HTTP_PROXY` or `HTTPS_PROXY`, add only destinations approved for direct access to `NO_PROXY`.
 
 ### Fixed
 
@@ -27,15 +30,6 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Selecting a route on a long trip zooms the map and updates replay even when the day is on another calendar page.
 - File uploads distinguish an oversized file from an exhausted daily quota. Immich scan messages use the interface language.
 - Immich now waits for scan results even when a worker takes nearly two minutes to start.
-
-### Upgrade notes
-
-- From 1.26.4, run `bin/rails db:migrate` and update the web app, workers and frontend assets together. No new settings are required. Existing trips and share links remain available.
-- One data migration repairs older account archive uploads when a single matching notification identifies the outcome. It leaves ambiguous uploads unchanged and never reimports points. Rolling back leaves repaired statuses in place to prevent duplicate restores.
-- Clients using Apple or Google sign-in must handle the HTTP 202 challenge for accounts with two-factor authentication. Immich clients should use the scan ID returned by `POST /api/v1/immich/enrich/scan` and poll `GET /api/v1/immich/enrich/scan/{scan_id}` until completion.
-- If you use an outbound proxy, review `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY`. Only exempt destinations approved for direct access.
-- Direct uploads default to 2 GiB per file and 4 GiB or 1,000 reservations per account per 24 hours, including canceled uploads. The daily byte limit is twice the per-file limit set by `DIRECT_UPLOAD_MAX_BYTES`.
-- Account restores default to 2 GiB of extracted data per archive. Check temporary disk space on workers before raising `ZIP_MAX_EXTRACTED_SIZE`. Each JSONL line, including its line ending, must fit within 8 MiB. Raising the extraction limit does not change the per-line or upload limits.
 
 ## [1.26.4] - 2026-12-25, Berlin
 
