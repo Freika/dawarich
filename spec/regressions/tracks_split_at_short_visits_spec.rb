@@ -34,6 +34,47 @@ RSpec.describe 'Tracks split at visits shorter than the route gap' do
       expect_split_at_stop(feed[0...-10], 10)
     end
 
+    context 'when the phone resumes in motion after a silent visit' do
+      let(:approach) { (0..20).map { |i| create_stop_point(user, i, -140 + i * 0.0015) } }
+
+      def record_departure(pause)
+        start = approach.last.timestamp + pause
+        offsets = [[0, 0, 1], [30, 10, 1], [90, 15, 6]] + (1..20).map { |i| [90 + i * 2, 15 + i * 16, 8] }
+        offsets.each_slice(4).flat_map do |batch|
+          points = batch.map do |seconds, meters, speed|
+            create(:point, user:, tracker_id: 'synthetic-short-visit', timestamp: start + seconds,
+                           lonlat: "POINT(-139.97 #{-40 + meters / 111_320.0})", velocity: speed)
+          end
+          yield points.last if block_given?
+          points
+        end
+      end
+
+      def generated_tracks
+        user.tracks.order(:start_at).map { |track| track.points.order(:timestamp).ids }
+      end
+
+      it 'keeps every moving point in SQL segmentation and bulk generation' do
+        departure = record_departure(480)
+        expected = [approach.map(&:id), departure.map(&:id)]
+
+        segments = Track.segment_points_in_sql(user.id, approach.first.timestamp, departure.last.timestamp, 30)
+        expect(segments.pluck(:point_ids)).to eq(expected)
+
+        process_bulk(user, approach + departure)
+        expect(generated_tracks).to eq(expected)
+      end
+
+      it 'keeps every moving point in realtime at the five-minute visit threshold' do
+        travel_to(Time.zone.at(approach.last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+        departure = record_departure(300) do |last|
+          travel_to(Time.zone.at(last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+        end
+
+        expect(generated_tracks).to eq([approach.map(&:id), departure.map(&:id)])
+      end
+    end
+
     it 'keeps a 3-minute stop inside one track' do
       feed = stop_rows(3).map { |minute, lon| create_stop_point(user, minute, lon) }
 
@@ -61,13 +102,14 @@ RSpec.describe 'Tracks split at visits shorter than the route gap' do
 
   context 'when a walker turns off the street for a brief stop at a doorway' do
     let(:user) { stop_user('visit_min_duration_minutes' => 5, 'visit_radius_meters' => 100) }
-    let(:pause_minutes) { 4 }
+    let(:pause_seconds) { 240 }
+    let(:drift) { 0 }
 
     # Synthetic offsets in metres, sampled every 15 seconds at 1 m/s. Turn
     # east to the door, pause, return to the street and keep walking north.
     let(:positions) do
       approach = (-40..0).map { |step| [0, step * 15, 1] }
-      rest = Array.new(pause_minutes * 4, [15, 0, 0])
+      rest = Array.new(pause_seconds / 15) { |i| [15 + (i.odd? ? drift : 0), 0, 0] }
       departure = (0..40).map { |step| [0, step * 15, 1] }
       approach + [[15, 0, 1]] + rest + departure
     end
@@ -107,8 +149,37 @@ RSpec.describe 'Tracks split at visits shorter than the route gap' do
       expect_walk_preserved
     end
 
+    context 'with eight metres of GPS drift during a pause' do
+      let(:drift) { 8 }
+      let(:pause_seconds) { 270 }
+
+      it 'keeps the walk together just below the visit minimum' do
+        process_bulk(user, record_walk)
+
+        expect_walk_preserved
+      end
+
+      it 'keeps the walk together as the phone reports it' do
+        record_walk do |batch|
+          travel_to(Time.zone.at(batch.last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+        end
+
+        expect_walk_preserved
+      end
+
+      context 'at the visit minimum' do
+        let(:pause_seconds) { 300 }
+
+        it 'still separates the journeys' do
+          process_bulk(user, record_walk)
+
+          expect(user.tracks.count).to eq(2)
+        end
+      end
+    end
+
     context 'with a one-minute pause' do
-      let(:pause_minutes) { 1 }
+      let(:pause_seconds) { 60 }
 
       it 'keeps the entire detour in one track' do
         process_bulk(user, record_walk)
