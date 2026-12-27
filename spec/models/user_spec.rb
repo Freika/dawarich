@@ -909,6 +909,49 @@ RSpec.describe User, type: :model do
           expect(user_without_points.years_tracked).to eq([])
         end
       end
+
+      context 'when years_tracked was cached before points arrived' do
+        let(:user_without_points) { create(:user) }
+        let(:december_2026) { Time.utc(2026, 12, 1, 12).to_i }
+
+        it 'includes years from points created after an empty list was cached' do
+          expect(user_without_points.years_tracked).to eq([])
+
+          Points::Intake.call(
+            user_id: user_without_points.id,
+            payloads: [{ lonlat: 'POINT(8.5417 47.3769)', timestamp: december_2026 }]
+          )
+
+          expect(user_without_points.years_tracked).to eq([{ year: 2026, months: ['Dec'] }])
+        end
+
+        it 'includes a newly imported year that was missing from the cached list' do
+          create(:point, user: user_without_points, timestamp: Time.utc(2024, 5, 1, 12).to_i)
+          expect(user_without_points.years_tracked).to eq([{ year: 2024, months: ['May'] }])
+
+          Points::Intake.call(
+            user_id: user_without_points.id,
+            mode: :bulk,
+            payloads: [{ lonlat: 'POINT(8.5417 47.3769)', timestamp: Time.utc(2023, 11, 2, 9).to_i }]
+          )
+
+          expect(user_without_points.years_tracked).to eq(
+            [
+              { year: 2024, months: ['May'] },
+              { year: 2023, months: ['Nov'] }
+            ]
+          )
+        end
+
+        it 'drops a year after its last points are deleted' do
+          point = create(:point, user: user_without_points, timestamp: december_2026)
+          expect(user_without_points.years_tracked).to eq([{ year: 2026, months: ['Dec'] }])
+
+          Points::Destroyer.new(user_without_points, point.id).call
+
+          expect(user_without_points.years_tracked).to eq([])
+        end
+      end
     end
 
     describe '#can_subscribe?' do

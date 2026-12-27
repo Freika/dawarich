@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- Recalculate, the Data processing year list, tracked months, and the city-stay threshold now include points that arrive after tracked years were first read empty. (#4183)
 - On self-hosted instances, the Wrapped sticker now links to your public annual digest. The sharing panel shows when the link is active and lets you revoke or replace it. (#4169)
 - Updated rubyzip to 3.9.0 to enforce entry size limits when reading ZIP archives ([GHSA-fmhr-2h97-2qjq](https://github.com/rubyzip/rubyzip/security/advisories/GHSA-fmhr-2h97-2qjq)).
 - Instance settings now warns before a change would leave Photon or enabled map matching without a required connection. Track lists now return both privacy-masked paths when requested with `geometry=compare` (#3680).

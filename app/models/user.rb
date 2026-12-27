@@ -258,46 +258,50 @@ class User < ApplicationRecord
 
   def years_tracked
     Rails.cache.fetch(Cache::UserKeys.years_tracked(id), expires_in: 1.day) do
-      sql = <<~SQL
-        WITH RECURSIVE tracked_months AS (
-          SELECT MAX(timestamp) AS timestamp
-          FROM points
-          WHERE user_id = $1
-
-          UNION ALL
-
-          SELECT (
-            SELECT MAX(points.timestamp)
-            FROM points
-            WHERE points.user_id = $1
-              AND points.timestamp < EXTRACT(
-                EPOCH FROM DATE_TRUNC('month', TO_TIMESTAMP(tracked_months.timestamp))
-              )::bigint
-          )
-          FROM tracked_months
-          WHERE tracked_months.timestamp IS NOT NULL
-        )
-        SELECT
-          EXTRACT(YEAR FROM TO_TIMESTAMP(timestamp)) AS year,
-          TO_CHAR(TO_TIMESTAMP(timestamp), 'Mon') AS month,
-          EXTRACT(MONTH FROM TO_TIMESTAMP(timestamp)) AS month_number
-        FROM tracked_months
-        WHERE timestamp IS NOT NULL
-        ORDER BY year DESC, month_number ASC
-      SQL
-
-      binds = [
-        ActiveRecord::Relation::QueryAttribute.new('user_id', id, ActiveRecord::Type::Integer.new)
-      ]
-
-      result = ActiveRecord::Base.connection.exec_query(sql, 'YearsTracked', binds)
-
-      result
-        .map { |r| [r['year'].to_i, r['month']] }
-        .group_by { |year, _| year }
-        .transform_values { |year_data| year_data.map { |_, month| month } }
-        .map { |year, months| { year: year, months: months } }
+      years_tracked_uncached
     end
+  end
+
+  def years_tracked_uncached
+    sql = <<~SQL
+      WITH RECURSIVE tracked_months AS (
+        SELECT MAX(timestamp) AS timestamp
+        FROM points
+        WHERE user_id = $1
+
+        UNION ALL
+
+        SELECT (
+          SELECT MAX(points.timestamp)
+          FROM points
+          WHERE points.user_id = $1
+            AND points.timestamp < EXTRACT(
+              EPOCH FROM DATE_TRUNC('month', TO_TIMESTAMP(tracked_months.timestamp))
+            )::bigint
+        )
+        FROM tracked_months
+        WHERE tracked_months.timestamp IS NOT NULL
+      )
+      SELECT
+        EXTRACT(YEAR FROM TO_TIMESTAMP(timestamp)) AS year,
+        TO_CHAR(TO_TIMESTAMP(timestamp), 'Mon') AS month,
+        EXTRACT(MONTH FROM TO_TIMESTAMP(timestamp)) AS month_number
+      FROM tracked_months
+      WHERE timestamp IS NOT NULL
+      ORDER BY year DESC, month_number ASC
+    SQL
+
+    binds = [
+      ActiveRecord::Relation::QueryAttribute.new('user_id', id, ActiveRecord::Type::Integer.new)
+    ]
+
+    result = ActiveRecord::Base.connection.exec_query(sql, 'YearsTracked', binds)
+
+    result
+      .map { |r| [r['year'].to_i, r['month']] }
+      .group_by { |year, _| year }
+      .transform_values { |year_data| year_data.map { |_, month| month } }
+      .map { |year, months| { year: year, months: months } }
   end
 
   def own_subscription_live?

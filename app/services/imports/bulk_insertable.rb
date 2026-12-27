@@ -28,6 +28,10 @@ module Imports
 
       if inserted.positive?
         Points::TileEpoch.bump(import.user_id, timestamps: unique_batch.map { |record| record[:timestamp] })
+        # GeoJSON and Phone Takeout wrap the whole import in a transaction and
+        # invalidate years_tracked after commit, so a concurrent reader cannot
+        # recache the pre-commit years for a day.
+        Cache::InvalidateUserCaches.new(import.user_id).invalidate_years_tracked unless atomic_bulk_insert?
       end
 
       inserted

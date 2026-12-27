@@ -15,6 +15,14 @@ RSpec.describe Geojson::Importer do
       expect { call_service }.to change { Point.count }.by(10)
     end
 
+    it 'refreshes years_tracked after the import transaction commits' do
+      expect(user.years_tracked).to eq([])
+
+      call_service
+
+      expect(user.years_tracked).to eq([{ year: 2021, months: ['Jan'] }])
+    end
+
     it 'streams without invoking the eager full-document loader' do
       expect(service).not_to receive(:load_json_data)
 

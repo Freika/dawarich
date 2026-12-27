@@ -12,7 +12,7 @@ class Cache::UserPreheatingJob < ApplicationJob
     user = User.find_by(id: user_id)
     return if user.nil?
 
-    write(Cache::UserKeys.years_tracked(user.id), user.years_tracked)
+    write(Cache::UserKeys.years_tracked(user.id), user.years_tracked_uncached)
     write(Cache::UserKeys.points_geocoded_stats(user.id), StatsQuery.new(user).cached_points_geocoded_stats)
     write(Cache::UserKeys.countries_visited(user.id), user.countries_visited_uncached)
     write(Cache::UserKeys.cities_visited(user.id), user.cities_visited_uncached)
