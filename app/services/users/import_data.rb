@@ -58,31 +58,43 @@ class Users::ImportData
       visits_created: 0,
       tracks_created: 0,
       points_created: 0,
+      raw_points: 0,
+      doubles: 0,
       raw_data_archives_created: 0,
       files_restored: 0
     }
   end
 
   def import
-    @import_directory = Rails.root.join('tmp', "import_#{user.id}_#{Time.current.to_i}")
-    FileUtils.mkdir_p(@import_directory)
-
-    Revisions::ImportTransaction.call(user.id) do
-      extract_archive
-      process_archive_data
-      create_success_notification
-    end
-
-    filter_restored_anomalies
-
-    @import_stats
+    import!
   rescue UnsupportedFormatError => e
     create_failure_notification(e)
     nil
   rescue StandardError => e
     ExceptionReporter.call(e, 'Data import failed')
     create_failure_notification(e)
-    raise e
+    raise
+  end
+
+  # Callers managing an Import record handle failures and notifications themselves.
+  # Persist their result in the same transaction as the restored data.
+  def import!
+    @import_directory = Rails.root.join('tmp', "import_#{user.id}_#{SecureRandom.hex(8)}")
+    FileUtils.mkdir_p(@import_directory)
+
+    restored = Revisions::ImportTransaction.call(user.id) do
+      extract_archive
+      process_archive_data
+      yield import_stats if block_given?
+      create_success_notification
+      import_stats
+    end
+    # ActiveRecord::Rollback ends the transaction without raising to the caller.
+    raise 'Archive restore rolled back' unless restored
+
+    ActiveRecord.after_all_transactions_commit { filter_restored_anomalies }
+
+    @import_stats
   ensure
     cleanup_temporary_files(@import_directory) if @import_directory&.exist?
   end
@@ -228,7 +240,8 @@ class Users::ImportData
     when 2
       Users::ImportData::V2Handler.new(user, @import_directory, @import_stats)
     else
-      raise StandardError, I18n.t('services.users.import_data.unsupported_format_version', version: format_version)
+      raise UnsupportedFormatError,
+            I18n.t('services.users.import_data.unsupported_format_version', version: format_version)
     end
   end
 

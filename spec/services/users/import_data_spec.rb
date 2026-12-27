@@ -8,7 +8,6 @@ RSpec.describe Users::ImportData, type: :service do
   let(:user) { create(:user) }
   let(:archive_path) { Rails.root.join("tmp/test_export_#{SecureRandom.hex(4)}.zip") }
   let(:service) { described_class.new(user, archive_path) }
-  let(:import_directory) { Rails.root.join('tmp', "import_#{user.id}_1234567890") }
 
   before do
     allow(Time).to receive(:current).and_return(Time.zone.at(1_234_567_890))
@@ -45,7 +44,7 @@ RSpec.describe Users::ImportData, type: :service do
       end
 
       it 'creates the import directory' do
-        expect(FileUtils).to receive(:mkdir_p).with(import_directory)
+        expect(FileUtils).to receive(:mkdir_p).with(satisfy { |path| path.dirname == Rails.root.join('tmp') })
         service.import
       end
 
@@ -203,6 +202,7 @@ RSpec.describe Users::ImportData, type: :service do
         double(call: batch.size)
       end
 
+      allow(points_importer).to receive(:finalize) { |stats| stats[:points_created] = 2 }
       allow(points_importer).to receive(:add) do |point|
         points_ingested << point
       end

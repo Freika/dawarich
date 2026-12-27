@@ -228,7 +228,7 @@ class Users::ImportData::V2Handler
       importer ||= Users::ImportData::Points.new(user, nil, batch_size: BATCH_SIZE, track_points:)
       importer.add_batch(batch)
     end
-    import_stats[:points_created] = importer.finalize.to_i if importer
+    importer&.finalize(import_stats)
   end
 
   def import_section(section, &block)
