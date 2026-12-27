@@ -208,7 +208,7 @@ RSpec.describe '/api/v1/tracks', type: :request do
                        timestamp: track.start_at.to_i + (index * 10))
       end
 
-      get api_v1_track_url(track), headers:, params: { import_id: selected_import.id }
+      get api_v1_track_url(track), headers:, params: { import_id: selected_import.id, geometry: 'compare' }
 
       expect(response).to have_http_status(:ok)
       feature = JSON.parse(response.body).fetch('features').first
@@ -219,6 +219,8 @@ RSpec.describe '/api/v1/tracks', type: :request do
       expect(feature.dig('properties', 'segments')).to eq([])
       expect(feature.dig('properties', 'distance')).to be < 5000
       expect(feature.dig('properties', 'duration')).to eq(40)
+      expect(feature['properties']).to include('map_matching_available' => false)
+      expect(feature['properties'].keys).not_to include('original_geometry', 'matched_geometry')
     end
 
     it 'clips a Track crossing the requested range to its Points inside that range' do
@@ -231,14 +233,26 @@ RSpec.describe '/api/v1/tracks', type: :request do
       end
 
       get api_v1_track_url(crossing), headers:,
-                                      params: { start_at: '2024-01-02T00:00:00Z', end_at: '2024-01-02T23:59:59Z' }
+                                      params: { geometry: 'compare', start_at: '2024-01-02T00:00:00Z',
+                                                end_at: '2024-01-02T23:59:59Z' }
 
       expect(response).to have_http_status(:ok)
       feature = JSON.parse(response.body).fetch('features').first
       expect(feature.dig('geometry', 'coordinates')).to eq([[0.002, 0.001], [0.003, 0.001]])
       expect(feature.dig('properties', 'start_at')).to eq('2024-01-02T00:05:00Z')
       expect(feature.dig('properties', 'duration')).to eq(900)
+      expect(feature['properties']).to include('map_matching_available' => false)
+      expect(feature['properties'].keys).not_to include('original_geometry', 'matched_geometry')
       expect(feature.dig('properties', 'segments')).to eq([])
+    end
+
+    it 'does not fall back to the full path if only one linked point is inside the window' do
+      create(:point, user:, track:, timestamp: track.start_at.to_i)
+      create(:point, user:, track:, timestamp: track.end_at.to_i)
+
+      get api_v1_track_url(track), headers:, params: { geometry: 'compare', start_at: '2024-01-01T10:30:00Z',
+                                                      end_at: '2024-01-01T23:59:59Z' }
+      expect(response).to have_http_status(:not_found)
     end
 
     it 'returns the whole Track when it lies inside the requested range' do
@@ -276,6 +290,29 @@ RSpec.describe '/api/v1/tracks', type: :request do
       expect(first_segment['color']).to be_present
       expect(first_segment['start_index']).to eq(0)
       expect(first_segment['end_index']).to eq(5)
+    end
+
+    it 'keeps original geometry by default and supports explicit display and compare variants' do
+      track.update!(
+        matched_path: 'MULTILINESTRING((-74.006 40.7128, -74.0065 40.7129, -74.007 40.713))',
+        map_matching_status: :matched,
+        map_matching_input_digest: 'current'
+      )
+      allow(DawarichSettings).to receive(:map_matching_enabled?).and_return(true)
+      allow(Flipper).to receive(:enabled?).with(:map_matching_shadow_mode).and_return(false)
+
+      get api_v1_track_url(track), headers: headers
+      expect(JSON.parse(response.body).dig('features', 0, 'geometry', 'type')).to eq('LineString')
+
+      get api_v1_track_url(track), headers: headers, params: { geometry: 'display' }
+      feature = JSON.parse(response.body).dig('features', 0)
+      expect(feature.dig('geometry', 'type')).to eq('MultiLineString')
+      expect(feature.dig('properties', 'map_matching_status')).to eq('matched')
+
+      get api_v1_track_url(track), headers: headers, params: { geometry: 'compare' }
+      properties = JSON.parse(response.body).dig('features', 0, 'properties')
+      expect(properties.dig('original_geometry', 'type')).to eq('LineString')
+      expect(properties.dig('matched_geometry', 'type')).to eq('MultiLineString')
     end
 
     it 'returns not found for another user track' do

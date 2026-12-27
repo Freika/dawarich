@@ -28,9 +28,9 @@ class Tracks::RealtimeGenerationJob < ApplicationJob
     ExceptionReporter.call(error, "Failed real-time track generation for user #{user_id} after retries")
   end
 
-  def perform(user_id, incoming_ids = nil)
-    incoming_ids ||= Tracks::RealtimeDebouncer.new(user_id).clear
-    self.arguments = [user_id, incoming_ids] if incoming_ids.any?
+  def perform(user_id, incoming_ids = nil, matching_ids = [])
+    incoming_ids ||= Tracks::RealtimeDebouncer.new(user_id).clear { |ids| matching_ids = ids }
+    self.arguments = [user_id, incoming_ids, matching_ids] if incoming_ids.any? || matching_ids.any?
 
     user = find_user_or_skip(user_id) || return
     return unless user.active? || user.trial?
@@ -38,6 +38,7 @@ class Tracks::RealtimeGenerationJob < ApplicationJob
     # Generate tracks from recent untracked points
     Tracks::IncrementalGenerator.new(user).call(incoming_ids:)
     keep_arrivals_without_track(user, incoming_ids)
+    Tracks::MapMatching::Enqueuer.for_arrivals(user, matching_ids)
 
     # Enqueue reverse geocoding for recent ungeocoded points
     enqueue_reverse_geocoding(user)
@@ -48,7 +49,7 @@ class Tracks::RealtimeGenerationJob < ApplicationJob
     # lock. Re-arm the debouncer so the points are retried once it releases,
     # instead of reporting routine contention to Sentry.
     Rails.logger.warn("Tracks::RealtimeGenerationJob lock_busy user_id=#{user_id}: #{e.message}")
-    Tracks::RealtimeDebouncer.new(user_id).trigger(incoming_ids:)
+    Tracks::RealtimeDebouncer.new(user_id).trigger(incoming_ids:, matching_ids:)
   rescue StandardError => e
     ExceptionReporter.call(e, "Failed real-time track generation for user #{user_id}")
   end

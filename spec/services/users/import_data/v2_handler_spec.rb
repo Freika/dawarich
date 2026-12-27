@@ -36,6 +36,29 @@ RSpec.describe Users::ImportData::V2Handler, type: :service do
     FileUtils.rm_rf(import_directory)
   end
 
+  describe 'bounded JSONL processing' do
+    before { File.write(import_directory.join('manifest.json'), '{"format_version":2}') }
+
+    it 'keeps records and counts across byte-limited batches' do
+      stub_const('Users::ImportData::V2Handler::MAX_BATCH_BYTES', 30)
+      File.write(import_directory.join('tags.jsonl'), %({"name":"Home"}\n{"name":"Office"}\n))
+      expect(Users::ImportData::Tags).to receive(:new).twice.and_call_original
+
+      handler.process
+
+      expect(import_stats[:tags_created]).to eq(2)
+      expect(user.tags.pluck(:name)).to contain_exactly('Home', 'Office')
+    end
+
+    it 'rejects a single oversized line in a monthly file before parsing it' do
+      stub_const('Users::ImportData::V2Handler::MAX_BATCH_BYTES', 30)
+      File.write(import_directory.join('manifest.json'), { files: { tracks: ['month.jsonl'] } }.to_json)
+      File.write(import_directory.join('month.jsonl'), 'x' * 31)
+
+      expect { handler.process }.to raise_error(/JSONL record/)
+    end
+  end
+
   describe '#process' do
     context 'when manifest.json is missing' do
       it 'raises an error' do

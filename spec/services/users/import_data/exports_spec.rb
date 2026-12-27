@@ -62,6 +62,13 @@ RSpec.describe Users::ImportData::Exports, type: :service do
         ]
       end
 
+      it 'discards archive-supplied primary keys' do
+        exports_data.first['id'] = -42
+
+        expect(described_class.new(user, exports_data, files_directory).call.first).to eq(2)
+        expect(user.exports.ids).not_to include(-42)
+      end
+
       it 'creates the exports' do
         service = described_class.new(user, exports_data, files_directory)
 

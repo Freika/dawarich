@@ -27,27 +27,28 @@ module Geocoding
     # Pinned by a variable or merely stored. A provider the environment pins
     # outranks every stored one, wherever the stored one sits in the chain.
     def self.resolved_provider_attributes
-      candidates = provider_candidates.select { |_provider, primary| primary.value.present? }
+      settings = InstanceSettings::Resolver.integrations
+      candidates = provider_candidates(settings).select { |_provider, primary| primary.value.present? }
       provider, primary = (candidates.select { |_provider, value| value.pinned? }.presence || candidates).first
       return {} if provider.nil?
 
-      { source: primary.source, provider: provider, rps: InstanceSettings::Resolver.value(:reverse_geocoding_rps) }
-        .merge(resolved_attributes_for(provider, primary.value))
+      { source: primary.source, provider: provider, rps: settings.value(:reverse_geocoding_rps) }
+        .merge(resolved_attributes_for(provider, primary.value, settings))
     end
 
-    def self.provider_candidates
-      PROVIDER_KEYS.transform_values { |key| InstanceSettings::Resolver.get(key) }
+    def self.provider_candidates(settings)
+      PROVIDER_KEYS.transform_values { |key| settings.get(key) }
     end
 
-    def self.resolved_attributes_for(provider, primary_value)
+    def self.resolved_attributes_for(provider, primary_value, settings)
       case provider
       when :photon
-        { host: primary_value, api_key: InstanceSettings::Resolver.value(:photon_api_key),
-          use_https: resolved_photon_use_https(primary_value),
-          language: resolved_photon_language }
+        { host: primary_value, api_key: settings.value(:photon_api_key),
+          use_https: resolved_photon_use_https(primary_value, settings),
+          language: resolved_photon_language(settings) }
       when :nominatim
-        { host: primary_value, api_key: InstanceSettings::Resolver.value(:nominatim_api_key),
-          use_https: InstanceSettings::Resolver.value(:nominatim_api_use_https) }
+        { host: primary_value, api_key: settings.value(:nominatim_api_key),
+          use_https: settings.value(:nominatim_api_use_https) }
       else
         { api_key: primary_value }
       end
@@ -55,16 +56,16 @@ module Geocoding
 
     # Hosts that only ever answer over TLS force it on regardless of the flag,
     # matching DawarichSettings.photon_use_https?.
-    def self.resolved_photon_use_https(host)
+    def self.resolved_photon_use_https(host, settings)
       return true if PHOTON_HTTPS_ONLY_HOSTS.include?(Providers.bare_host(host))
 
-      InstanceSettings::Resolver.value(:photon_api_use_https)
+      settings.value(:photon_api_use_https)
     end
 
     # A pinned value never passes the admin form, so a typo such as en-US would
     # make Photon reject every lookup; fall back to English instead.
-    def self.resolved_photon_language
-      language = InstanceSettings::Resolver.value(:photon_api_language).downcase
+    def self.resolved_photon_language(settings)
+      language = settings.value(:photon_api_language).downcase
       return language if language.match?(InstanceSettings::GeocodingInput::LANGUAGE_FORMAT)
 
       warn_invalid_photon_language(language)

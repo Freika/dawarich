@@ -12,12 +12,13 @@ module InstanceSettings
       @values = values.dup
       @errors = []
 
+      normalize_photon_transport
       normalize_hosts
       validate_hosts
       normalize_language
       validate_language
-      drop_komoot_key
-      validate_chibigeo_key
+      drop_previous_key
+      validate_photon_credentials
     end
 
     def valid?
@@ -25,6 +26,20 @@ module InstanceSettings
     end
 
     private
+
+    def normalize_photon_transport
+      return unless values.key?(:photon_api_host)
+      return if Resolver.pinned?(:photon_api_use_https)
+
+      host = values[:photon_api_host].to_s.strip
+      if host.blank?
+        # Saving an unrelated field must not copy a shared URL's scheme.
+        values.delete(:photon_api_use_https) if Resolver.get(:photon_api_host).inherited?
+      elsif host.match?(%r{\Ahttps://}i) ||
+            (!values.key?(:photon_api_use_https) && DawarichSettings.photon_https_only_host?)
+        values[:photon_api_use_https] = true
+      end
+    end
 
     def normalize_hosts
       HOST_KEYS.each do |key|
@@ -54,20 +69,34 @@ module InstanceSettings
       errors << I18n.t('admin.settings.update.language_invalid')
     end
 
-    def drop_komoot_key
+    def drop_previous_key
       return unless values.key?(:photon_api_host)
-      return unless Geocoding::Providers.komoot?('photon', photon_host)
       return if Resolver.pinned?(:photon_api_key)
+
+      previous = Resolver.get(:photon_api_host)
+      return if previous.pinned?
+
+      changed = previous.stored? && previous.value != photon_host && !values.key?(:photon_api_key)
+      return unless Geocoding::Providers.komoot?('photon', photon_host) || changed
 
       values[:photon_api_key] = nil
     end
 
-    def validate_chibigeo_key
-      return unless values.key?(:photon_api_host) || values.key?(:photon_api_key)
-      return unless Geocoding::Providers.chibigeo?('photon', photon_host)
+    def validate_photon_credentials
+      return unless values.keys.intersect?(%i[photon_api_host photon_api_key]) || clearing_shared_key?
 
-      key = values.key?(:photon_api_key) ? values[:photon_api_key] : Resolver.value(:photon_api_key)
-      errors << I18n.t('admin.settings.update.chibigeo_key_required') if key.blank?
+      settings = Resolver.integrations(values)
+      host = settings.value(:photon_api_host)
+      if host.blank? && values[:photon_api_key].present? && !Resolver.pinned?(:photon_api_key)
+        errors << I18n.t('admin.settings.update.photon_key_needs_host')
+      elsif Geocoding::Providers.chibigeo?('photon', host) && settings.value(:photon_api_key).blank?
+        errors << I18n.t('admin.settings.update.chibigeo_key_required')
+      end
+    end
+
+    def clearing_shared_key?
+      values.key?(:map_matching_api_key) && values[:map_matching_api_key].blank? &&
+        Resolver.get(:photon_api_key).inherited?
     end
 
     def photon_host

@@ -59,8 +59,8 @@ module Points
       arrivals = arrival_payloads(upserted)
       timestamps = arrivals.map { |payload| payload[:timestamp].to_i }
       Points::AnomalyFilterJob.perform_later(user_id, timestamps.min, timestamps.max) if timestamps.any?
-      recent, historical = track_arrivals(upserted)
-      Tracks::RealtimeDebouncer.new(user_id).trigger(incoming_ids: recent)
+      recent, historical, matching_ids = track_arrivals(upserted)
+      Tracks::RealtimeDebouncer.new(user_id).trigger(incoming_ids: recent, matching_ids:)
       Tracks::BackfillScheduler.new(user_id, timestamps).call(incoming_ids: historical)
       Visits::RealtimeDebouncer.new(user_id).trigger
       Visits::BackfillScheduler.new(user_id, timestamps).call
@@ -69,13 +69,17 @@ module Points
     end
 
     def track_arrivals(upserted)
-      return [[], []] unless SharedLink.active.track.exists?(user_id:)
+      sharing = SharedLink.active.track.exists?(user_id:)
+      matching = MapMatching::Provider.enabled?
+      return [[], [], []] unless sharing || matching
 
       cutoff = Tracks::IncrementalGenerator::LOOKBACK_HOURS.hours.ago.to_i
       inserted = upserted.select { |row| row['xmax'].to_s == '0' }
-      inserted.partition { |row| row.fetch('timestamp').to_i >= cutoff }.map do |rows|
-        rows.pluck('id')
-      end
+      recent, historical = inserted.partition { |row| row.fetch('timestamp').to_i >= cutoff }
+      ids = recent.pluck('id')
+      Tracks::MapMatching::LivePoints.record(user_id, ids) if matching
+      # Matching eligibility never grants permission to extend a public track.
+      [sharing ? ids : [], sharing ? historical.pluck('id') : [], matching ? ids : []]
     end
 
     def bump_points_count(upserted)

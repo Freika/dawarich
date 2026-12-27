@@ -156,8 +156,10 @@ export class SettingsController {
   }
 
   applySpeedColoring() {
+    const enabled = SettingsManager.getSetting("speedColoredRoutes") === true
+    this.layerManager.getLayer("tracks")?.setSpeedColoring?.(enabled)
     this.layerManager.getLayer("tracks-mvt")?.setSpeedColoring({
-      enabled: SettingsManager.getSetting("speedColoredRoutes") === true,
+      enabled,
       scale: SettingsManager.getSetting("speedColorScale"),
     })
     this.layerManager.getLayer("map-editor")?.reapplyTileFilters()

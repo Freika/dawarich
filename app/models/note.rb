@@ -3,7 +3,8 @@
 class Note < ApplicationRecord
   include Nearable
 
-  ALLOWED_ATTACHABLE_TYPES = %w[Trip Area Visit Place].freeze
+  ATTACHABLE_ASSOCIATIONS = { 'Trip' => :trips, 'Area' => :areas, 'Visit' => :visits, 'Place' => :places }.freeze
+  ALLOWED_ATTACHABLE_TYPES = ATTACHABLE_ASSOCIATIONS.keys.freeze
 
   MAX_BODY_LENGTH = 10_000
 
@@ -16,11 +17,7 @@ class Note < ApplicationRecord
 
   validates :noted_at, presence: true
   validates :attachable_type, inclusion: { in: ALLOWED_ATTACHABLE_TYPES }, allow_nil: true
-  validates :attachable, presence: true, if: -> { attachable_type.present? || attachable_id.present? }
-
-  validate :unique_date_per_attachable
-  validate :date_within_attachable_range
-  validate :attachable_belongs_to_user
+  validate :validate_attachment
 
   after_save -> { Trip.mark_touched_by_user(attachable_id) }, if: :attached_to_trip_now?
 
@@ -97,30 +94,36 @@ class Note < ApplicationRecord
     self.lonlat = "POINT(#{@longitude} #{@latitude})"
   end
 
-  def unique_date_per_attachable
-    return if noted_at.blank? || attachable_id.blank?
+  def validate_attachment
+    return if attachable_type.nil? && attachable_id.nil?
 
-    scope = self.class.where(attachable_type: attachable_type, attachable_id: attachable_id)
-                .where('CAST(noted_at AS date) = ?', noted_at.utc.to_date)
+    record = owned_attachable
+    return errors.add(:attachable, I18n.t('models.note.must_belong_to_the_same_user')) unless record
+    return if noted_at.blank?
+
+    unique_date_per_attachable
+    date_within_trip_range(record) if record.is_a?(Trip)
+  end
+
+  def owned_attachable
+    association = ATTACHABLE_ASSOCIATIONS[attachable_type]
+    return unless user && association && attachable_id
+
+    columns = attachable_type == 'Trip' ? %i[id started_at ended_at] : [:id]
+    user.public_send(association).select(*columns).find_by(id: attachable_id)
+  end
+
+  def unique_date_per_attachable
+    scope = user.notes.where(attachable_type: attachable_type, attachable_id: attachable_id).for_date(date)
     scope = scope.where.not(id: id) if persisted?
 
     errors.add(:date, I18n.t('models.note.has_already_been_taken')) if scope.exists?
   end
 
-  def date_within_attachable_range
-    return unless attachable.is_a?(Trip)
-    return if date.blank? || attachable.blank?
-    return if attachable.started_at.blank? || attachable.ended_at.blank?
-    return unless date < attachable.started_at.to_date || date > attachable.ended_at.to_date
+  def date_within_trip_range(trip)
+    return if trip.started_at.blank? || trip.ended_at.blank?
+    return unless date < trip.started_at.to_date || date > trip.ended_at.to_date
 
     errors.add(:date, I18n.t('models.note.must_be_within_the_trip_date_range'))
-  end
-
-  def attachable_belongs_to_user
-    return if attachable.blank?
-    return unless attachable.respond_to?(:user_id)
-    return if attachable.user_id == user_id
-
-    errors.add(:attachable, I18n.t('models.note.must_belong_to_the_same_user'))
   end
 end

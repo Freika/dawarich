@@ -215,9 +215,9 @@
       <% end %>
 
       <%# Accordion days %>
-      <div data-trip-maplibre-target="daysAccordion" class="space-y-1 mb-6">
-
-        <% (@trip.started_at.in_time_zone(@timezone).to_date..@trip.ended_at.in_time_zone(@timezone).to_date).each do |date| %>
+      <div id="trip-days" data-trip-maplibre-target="daysAccordion" class="space-y-1 mb-6">
+        <%= render 'trips/day_pagination', dates: @calendar_dates %>
+        <% @calendar_dates.each do |date| %>
           <% day_key = date.strftime('%Y-%m-%d') %>
           <% stats = @day_stats[date] %>
           <details class="collapse collapse-arrow bg-base-200 rounded-lg"

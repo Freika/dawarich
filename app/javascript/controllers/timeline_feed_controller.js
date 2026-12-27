@@ -382,7 +382,7 @@ export default class TimelineFeedController extends Controller {
         const { startedAt, endedAt } = connector.dataset
         document.dispatchEvent(
           new CustomEvent("timeline-feed:entry-click", {
-            detail: { trackId, startedAt, endedAt },
+            detail: { trackId, startedAt, endedAt, frame },
           }),
         )
       }

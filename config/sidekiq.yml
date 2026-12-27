@@ -15,6 +15,7 @@
   - stats
   - trips
   - reverse_geocoding
+  - map_matching
   - visit_suggesting
   - places
   - posters

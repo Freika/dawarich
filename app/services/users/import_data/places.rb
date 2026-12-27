@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 class Users::ImportData::Places
+  IMPORTABLE_ATTRIBUTES = %w[
+    name source city country geodata geofence note visit_radius archived_at name_locked_at
+    reverse_geocoded_at started_on ended_on
+  ].freeze
   BATCH_SIZE = 5000
 
   def initialize(user, places_data = nil, batch_size: BATCH_SIZE, logger: Rails.logger)
@@ -79,8 +83,7 @@ class Users::ImportData::Places
       return existing_place
     end
 
-    place_attributes = place_data.except('created_at', 'updated_at', 'latitude', 'longitude', 'user', 'user_id',
-                                         'import_id')
+    place_attributes = place_data.slice(*IMPORTABLE_ATTRIBUTES)
     place_attributes['lonlat'] = "POINT(#{longitude} #{latitude})"
     place_attributes['latitude'] = latitude
     place_attributes['longitude'] = longitude

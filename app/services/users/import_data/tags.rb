@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Users::ImportData::Tags
+  IMPORTABLE_ATTRIBUTES = %w[name color icon privacy_radius_meters created_at updated_at].freeze
+
   def initialize(user, tags_data)
     @user = user
     @tags_data = tags_data
@@ -25,7 +27,7 @@ class Users::ImportData::Tags
       end
 
       begin
-        user.tags.create!(tag_data)
+        user.tags.create!(tag_data.slice(*IMPORTABLE_ATTRIBUTES))
         tags_created += 1
       rescue ActiveRecord::RecordInvalid => e
         Rails.logger.warn "Skipping invalid tag: #{tag_data['name']}, error: #{e.message}"

@@ -179,6 +179,36 @@ RSpec.describe Track, type: :model do
         )
         .with_prefix(true)
     end
+
+    it do
+      is_expected.to define_enum_for(:map_matching_status)
+        .with_values(pending: 0, matched: 1, partial: 2, rejected: 3, skipped: 4, failed: 5)
+        .with_prefix(true)
+    end
+  end
+
+  it 'invalidates the entire matching result when the recorded path changes' do
+    track = create(:track, matched_path: 'MULTILINESTRING((1 1, 2 2))', map_matching_status: :matched,
+                           map_matching_input_digest: 'previous', map_matching_data: { policy_version: 1 },
+                           map_matched_at: Time.current)
+    track.update!(original_path: 'LINESTRING(1 1, 3 3)')
+
+    expect(track.reload).to have_attributes(matched_path: nil, map_matching_status: nil,
+                                            map_matching_input_digest: nil, map_matching_data: {}, map_matched_at: nil)
+  end
+
+  describe '#map_matching_result?' do
+    let(:matched_path) { 'MULTILINESTRING((-74.006 40.7128, -74.007 40.713))' }
+
+    it 'is true for stored matched and partial results' do
+      expect(build(:track, matched_path: matched_path, map_matching_status: :matched)).to be_map_matching_result
+      expect(build(:track, matched_path: matched_path, map_matching_status: :partial)).to be_map_matching_result
+    end
+
+    it 'is false without displayable geometry' do
+      expect(build(:track, map_matching_status: :matched)).not_to be_map_matching_result
+      expect(build(:track, matched_path: matched_path, map_matching_status: :pending)).not_to be_map_matching_result
+    end
   end
 
   describe 'validations' do

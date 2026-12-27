@@ -8,8 +8,8 @@
 # - a stretch that travels further than the radius is movement, down to about 0.2 m/s, and
 # - the arrival track runs on to the centre of a stay, where the departure track starts.
 #
-# Only a side next to a journey changes. Where the data starts or has a gap, and where a GPS
-# outlier interrupts a stay, the stay is left as it was found and never becomes a track.
+# After resolving arrival and departure, look for sustained walking within
+# the remaining breaks. A walk can occupy the entire recording.
 class Tracks::StopEdges
   Stay = Data.define(:first, :last, :center)
 
@@ -27,6 +27,7 @@ class Tracks::StopEdges
     @radius_meters = radius_meters
     @minimum_seconds = minimum_seconds
     @route_gap_seconds = route_gap_seconds
+    @compact_walks = Tracks::CompactWalks.new(samples, radius_meters:, minimum_seconds:)
   end
 
   def call
@@ -36,7 +37,8 @@ class Tracks::StopEdges
 
     stays.each_with_index.with_object(Set.new) do |(stay, position), kept|
       before = stays[position - 1] if position.positive?
-      kept.merge(untracked(stay, before, stays[position + 1]))
+      remaining = untracked(stay, before, stays[position + 1])
+      kept.merge(@compact_walks.remaining_breaks(stay, remaining)) if remaining
     end
   end
 
@@ -110,7 +112,9 @@ class Tracks::StopEdges
 
     arriving = journey?(stay, before, -1)
     leaving = journey?(stay, after, 1)
-    return [] if arriving && leaving && continuous_walk?(stay)
+    return (stay.first..stay.first) if leaving && moving_after_silence?(stay)
+    return if arriving && leaving &&
+              (continuous_walk?(stay) || @compact_walks.brief_pause?(stay, core_meters: CORE_METERS))
 
     arrival = arriving ? arrival_index(stay) : stay.first - 1
     departure = leaving ? departure_index(stay) : stay.last
@@ -122,6 +126,21 @@ class Tracks::StopEdges
     return (stay.first..stay.last) if left < minimum_seconds || left * 2 <= total
 
     (arrival + 1..departure)
+  end
+
+  # A phone can sleep for the whole visit. Its last fix before the silence
+  # anchors the stop but lies outside the break range. Keep the break across
+  # the silence, then start the next track as soon as motion resumes.
+  def moving_after_silence?(stay)
+    anchor = stay.first - 1
+    return false if anchor.negative? || timestamp(stay.last) - timestamp(stay.first) >= minimum_seconds
+    return false unless (timestamp(stay.first) - timestamp(anchor)).between?(minimum_seconds, route_gap_seconds)
+    return false unless at_center?(stay, anchor) && at_center?(stay, stay.first)
+
+    (stay.first..stay.last).all? do |i|
+      speed = Float(samples[i][3], exception: false)
+      speed&.finite? && speed >= WALKING_SPEED_MPS.min
+    end
   end
 
   # A walk can loop inside the radius between two legs of a journey. Require

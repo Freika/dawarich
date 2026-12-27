@@ -180,21 +180,32 @@ RSpec.describe Import, type: :model do
   end
 
   describe '#migrate_to_new_storage' do
-    let(:raw_data) { Rails.root.join('spec/fixtures/files/geojson/export.json') }
+    let(:raw_data) { JSON.parse(Rails.root.join('spec/fixtures/files/geojson/export.json').read) }
     let(:import) { create(:import, source: 'geojson', raw_data:) }
 
-    it 'attaches the file to the import' do
+    it 'attaches the stored JSON as an importable file' do
       import.migrate_to_new_storage
 
-      expect(import.file.attached?).to be_truthy
+      expect(JSON.parse(import.file.download)).to eq(raw_data)
+      expect { import.process! }.to change(Point, :count).by(10)
     end
 
-    context 'when file is attached' do
-      it 'is a importable file' do
-        import.migrate_to_new_storage
+    it 'preserves existing attachments' do
+      import.file.attach(io: StringIO.new('original'), filename: 'original.json')
+      expect { import.migrate_to_new_storage }.not_to(change { import.reload.file.blob_id })
+    end
 
-        expect { import.process! }.to change(Point, :count).by(10)
-      end
+    it 'skips operational metadata' do
+      import.update!(raw_data: { 'skipped_timeless' => 3 })
+      import.migrate_to_new_storage
+      expect(import.file).not_to be_attached
+    end
+
+    it 'supports legacy array-form Google phone takeouts' do
+      data = [{ 'timelinePath' => [] }]
+      import.update!(source: :google_phone_takeout, raw_data: data)
+      import.migrate_to_new_storage
+      expect(JSON.parse(import.file.download)).to eq(data)
     end
   end
 

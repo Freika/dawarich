@@ -5,6 +5,12 @@ class Immich::EnrichScan
 
   DEFAULT_TOLERANCE = 1800 # 30 minutes in seconds
 
+  MAX_PAGES = 10
+  MAX_PAGE_BYTES = 4.megabytes
+  FETCH_TIMEOUT = 30
+  MAX_POINTS = 50_000
+  MAX_MATCHES = 1000
+
   def initialize(user, start_date: nil, end_date: nil, tolerance: DEFAULT_TOLERANCE)
     @user = user
     @start_date = start_date
@@ -18,30 +24,38 @@ class Immich::EnrichScan
       return error_result(I18n.t('services.immich.configuration.api_key_missing'))
     end
 
-    immich_data = fetch_immich_photos
-    return error_result(immich_data[:error]) if immich_data[:error]
+    photos = Timeout.timeout(FETCH_TIMEOUT) { fetch_immich_photos }
+    return error_result(I18n.t('services.immich.enrich_scan.failed_to_fetch_photos_from_immich')) unless photos
 
-    photos_without_geodata = filter_photos_without_geodata(immich_data[:photos])
-    matches = match_photos_to_points(photos_without_geodata)
-
-    {
-      matches: matches,
-      total_without_geodata: photos_without_geodata.size,
-      total_matched: matches.size
-    }
+    matches = match_photos_to_points(photos)
+    { matches:, total_without_geodata: photos.size, total_matched: matches.size }
+  rescue Immich::RequestPhotos::LimitExceeded, Timeout::Error
+    error_result(I18n.t('services.immich.enrich_scan.limit_reached')).merge(error_code: 'limit_reached')
   end
 
   private
 
   def fetch_immich_photos
-    photos = Immich::RequestPhotos.new(user, start_date: start_date || '1970-01-01', end_date:).call
-    return { error: I18n.t('services.immich.enrich_scan.failed_to_fetch_photos_from_immich') } if photos.nil?
+    request = Immich::RequestPhotos.new(user, start_date: start_date || '1970-01-01', end_date:)
+    photos = []
+    success = request.each_page(max_pages: MAX_PAGES, max_response_bytes: MAX_PAGE_BYTES) do |page|
+      page.each do |photo|
+        next if geodata?(photo)
 
-    { photos: photos }
+        photos << candidate(photo)
+      end
+    end
+    photos if success
   end
 
-  def filter_photos_without_geodata(photos)
-    photos.reject { |photo| geodata?(photo) }
+  # Keep only the fields needed for matching, never whole pages of EXIF data.
+  def candidate(photo)
+    id = photo['id']
+    name = photo['originalFileName']
+    raise Immich::RequestPhotos::LimitExceeded unless id.is_a?(String) && id.bytesize <= 128
+    raise Immich::RequestPhotos::LimitExceeded unless name.nil? || (name.is_a?(String) && name.bytesize <= 1024)
+
+    { 'id' => id, 'originalFileName' => name, 'timestamp' => parse_photo_timestamp(photo) }
   end
 
   def geodata?(photo)
@@ -55,7 +69,7 @@ class Immich::EnrichScan
     return [] if photos.empty?
 
     # Load all relevant points in one query for batch optimization
-    timestamps = photos.map { |p| parse_photo_timestamp(p) }.compact
+    timestamps = photos.filter_map { |photo| photo['timestamp'] }
     return [] if timestamps.empty?
 
     min_ts = timestamps.min - tolerance
@@ -66,15 +80,20 @@ class Immich::EnrichScan
                  .where.not(lonlat: nil)
                  .select(:id, :timestamp, :lonlat)
                  .order(:timestamp, :id)
+                 .limit(MAX_POINTS + 1)
                  .to_a
+    raise Immich::RequestPhotos::LimitExceeded if points.size > MAX_POINTS
 
     return [] if points.empty?
 
-    photos.filter_map { |photo| match_single_photo(photo, points) }
+    matches = photos.lazy.filter_map { |photo| match_single_photo(photo, points) }.take(MAX_MATCHES + 1).to_a
+    raise Immich::RequestPhotos::LimitExceeded if matches.size > MAX_MATCHES
+
+    matches
   end
 
   def match_single_photo(photo, sorted_points)
-    photo_ts = parse_photo_timestamp(photo)
+    photo_ts = photo['timestamp']
     return nil unless photo_ts
 
     # Binary search for insertion point

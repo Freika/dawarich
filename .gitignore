@@ -97,3 +97,6 @@ node_modules/
 DESIGN.md
 
 docs/agents/
+
+# Local browser test authentication state
+/e2e/temp/.auth/

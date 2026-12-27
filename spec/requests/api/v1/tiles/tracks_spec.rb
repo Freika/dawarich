@@ -45,6 +45,37 @@ RSpec.describe 'Api::V1::Tiles::Tracks', type: :request do
       expect(body).not_to include('mode_timeline', 'segments', 'original_path')
     end
 
+    context 'with map matching in shadow mode' do
+      let(:matched_only_tile) { '/api/v1/tiles/tracks/4/10/5.mvt' }
+
+      before do
+        allow(DawarichSettings).to receive(:map_matching_enabled?).and_return(true)
+        Flipper.enable(:map_matching_shadow_mode)
+        create_track_near_origin(user, original_path: 'LINESTRING(0.001 0.001, 0.002 0.002)',
+                                       matched_path: 'MULTILINESTRING((50 45, 60 50))',
+                                       map_matching_status: :matched, map_matching_input_digest: 'current')
+      end
+
+      after do
+        Flipper.disable(:map_matching_shadow_mode)
+        Flipper.disable(:map_matching_preview)
+      end
+
+      it 'draws the matched path for a user in the preview cohort' do
+        Flipper.enable_actor(:map_matching_preview, user)
+
+        get matched_only_tile, params: { api_key: user.api_key }
+
+        expect(response).to have_http_status(:ok)
+      end
+
+      it 'keeps the original path for everyone else' do
+        get matched_only_tile, params: { api_key: user.api_key }
+
+        expect(response).to have_http_status(:no_content)
+      end
+    end
+
     it 'returns no content for a user without tracks in the tile' do
       get path, params: { api_key: user.api_key }
 
