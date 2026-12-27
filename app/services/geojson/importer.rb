@@ -22,6 +22,7 @@ class Geojson::Importer
       stream_features(path)
       flush_batch
     end
+    Cache::InvalidateUserCaches.new(user_id).invalidate_years_tracked
     report_skipped_timeless
   ensure
     cleanup_temp_file

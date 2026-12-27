@@ -19,6 +19,7 @@ class Imports::Destroy
     months = deletion_months
     total_deleted = delete_points_in_batches
     User.update_counters(@user.id, points_count: -total_deleted) if total_deleted.positive?
+    Cache::InvalidateUserCaches.new(@user.id).invalidate_years_tracked if total_deleted.positive?
     months.each { |year, month| Stats::CalculatingJob.perform_later(user.id, year, month) }
     enqueue_achievement_recalculation(oldest_timestamp || 0) if total_deleted.positive?
 

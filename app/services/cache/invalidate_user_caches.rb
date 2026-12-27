@@ -12,10 +12,15 @@ class Cache::InvalidateUserCaches
   end
 
   def call
+    invalidate_years_tracked
     invalidate_countries_visited
     invalidate_cities_visited
     invalidate_points_geocoded_stats
     invalidate_insights_digest
+  end
+
+  def invalidate_years_tracked
+    Rails.cache.delete(Cache::UserKeys.years_tracked(user_id))
   end
 
   def invalidate_countries_visited

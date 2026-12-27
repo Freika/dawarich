@@ -42,6 +42,7 @@ class GoogleMaps::SemanticHistoryImporter
     )
     # rubocop:enable Rails/SkipsModelValidations
     Points::TileEpoch.bump(user_id, timestamps: records.map { |record| record[:timestamp] })
+    Cache::InvalidateUserCaches.new(user_id).invalidate_years_tracked
   rescue StandardError => e
     create_notification(I18n.t('services.google_maps.semantic_history_importer.batch_failed', message: e.message))
   end

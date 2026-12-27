@@ -24,6 +24,7 @@ module Points
       upserted = upsert(usable_payloads)
       return [] if upserted.empty?
 
+      Cache::InvalidateUserCaches.new(user_id).invalidate_years_tracked
       bump_points_count(upserted)
       register_arrival(upserted) if mode == :realtime
 

@@ -68,6 +68,7 @@ class Users::ImportData
       create_success_notification
     end
 
+    Cache::InvalidateUserCaches.new(user.id).invalidate_years_tracked
     filter_restored_anomalies
     enqueue_restored_tracks
 

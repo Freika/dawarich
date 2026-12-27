@@ -23,6 +23,15 @@ RSpec.describe Cache::UserPreheatingJob do
       expect(Rails.cache.read("dawarich/user_#{user.id}_years_tracked")).to be_an(Array)
     end
 
+    it 'refreshes a stale years_tracked cache from the current points' do
+      Rails.cache.write("dawarich/user_#{user.id}_years_tracked", [])
+
+      described_class.new.perform(user.id)
+
+      expect(Rails.cache.read("dawarich/user_#{user.id}_years_tracked")).to eq(user.years_tracked)
+      expect(Rails.cache.read("dawarich/user_#{user.id}_years_tracked")).not_to eq([])
+    end
+
     it 'preheats points_geocoded_stats' do
       described_class.new.perform(user.id)
 

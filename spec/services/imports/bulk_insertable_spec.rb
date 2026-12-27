@@ -56,4 +56,12 @@ RSpec.describe Imports::BulkInsertable do
     expect(user.points.count).to eq(1)
     expect(user.points.first.lon).to eq(13.5)
   end
+
+  it 'refreshes years_tracked after importing points for a cached empty user' do
+    expect(user.years_tracked).to eq([])
+
+    harness_class.new(import).insert([record(13.5, 52.4, Time.utc(2026, 12, 1, 12).to_i)])
+
+    expect(user.years_tracked).to eq([{ year: 2026, months: ['Dec'] }])
+  end
 end

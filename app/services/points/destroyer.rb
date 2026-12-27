@@ -17,6 +17,7 @@ class Points::Destroyer
 
     User.update_counters(user.id, points_count: -destroyed.count)
     Points::TileEpoch.bump(user.id, timestamps: destroyed.map(&:timestamp))
+    Cache::InvalidateUserCaches.new(user.id).invalidate_years_tracked
 
     enqueue_stats_recalculation(destroyed)
     enqueue_track_recalculation(destroyed)

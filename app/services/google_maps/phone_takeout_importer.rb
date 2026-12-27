@@ -26,6 +26,7 @@ class GoogleMaps::PhoneTakeoutImporter
       process_user_location_profile
       flush_batch
     end
+    Cache::InvalidateUserCaches.new(user_id).invalidate_years_tracked
   ensure
     cleanup_temp_file
   end
