@@ -112,6 +112,7 @@ class Tracks::StopEdges
 
     arriving = journey?(stay, before, -1)
     leaving = journey?(stay, after, 1)
+    return (stay.first..stay.first) if leaving && moving_after_silence?(stay)
     return if arriving && leaving &&
               (continuous_walk?(stay) || @compact_walks.brief_pause?(stay, core_meters: CORE_METERS))
 
@@ -125,6 +126,18 @@ class Tracks::StopEdges
     return (stay.first..stay.last) if left < minimum_seconds || left * 2 <= total
 
     (arrival + 1..departure)
+  end
+
+  # A phone can sleep for the whole visit. Its last fix before the silence
+  # anchors the stop but lies outside the break range. Keep the break across
+  # the silence, then start the next track as soon as motion resumes.
+  def moving_after_silence?(stay)
+    anchor = stay.first - 1
+    return false if anchor.negative? || timestamp(stay.last) - timestamp(stay.first) >= minimum_seconds
+    return false unless (timestamp(stay.first) - timestamp(anchor)).between?(minimum_seconds, route_gap_seconds)
+    return false unless at_center?(stay, anchor) && at_center?(stay, stay.first)
+
+    (stay.first..stay.last).all? { |i| samples[i][3].to_f >= WALKING_SPEED_MPS.min }
   end
 
   # A walk can loop inside the radius between two legs of a journey. Require
