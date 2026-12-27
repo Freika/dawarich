@@ -240,6 +240,12 @@ html.dark .map-progress-badge-dot {
   color: #111827;
 }
 
+/* Above the fog of war canvas (z-index 10 in fog_layer.js), which shares the map
+   container with popups. Below the loading badge and toasts (20+). */
+.maplibregl-popup {
+  z-index: 11;
+}
+
 /* MapLibre Popup Theme Support */
 .maplibregl-popup-content {
   padding: 16px;
