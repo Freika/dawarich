@@ -75,8 +75,12 @@ class Tracks::CompactWalks
   # When speed confirms both transitions, ordinary stationary GPS drift
   # does not make the walking intervals part of the pause.
   def pause_tolerance(arrival, departure)
-    moving_edges = [arrival, departure + 1].all? { |i| WALKING_SPEED_MPS.cover?(samples[i][3].to_f) }
-    still_edges = [arrival + 1, departure].all? { |i| (0...WALKING_SPEED_MPS.min).cover?(samples[i][3]&.to_f) }
+    moving_edges = [arrival, departure + 1].all? do |i|
+      WALKING_SPEED_MPS.cover?(Float(samples[i][3], exception: false))
+    end
+    still_edges = [arrival + 1, departure].all? do |i|
+      (0...WALKING_SPEED_MPS.min).cover?(Float(samples[i][3], exception: false))
+    end
 
     moving_edges && still_edges ? REST_EDGE_TOLERANCE_METERS : MAX_EDGE_ALLOWANCE_METERS
   end

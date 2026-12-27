@@ -137,7 +137,10 @@ class Tracks::StopEdges
     return false unless (timestamp(stay.first) - timestamp(anchor)).between?(minimum_seconds, route_gap_seconds)
     return false unless at_center?(stay, anchor) && at_center?(stay, stay.first)
 
-    (stay.first..stay.last).all? { |i| samples[i][3].to_f >= WALKING_SPEED_MPS.min }
+    (stay.first..stay.last).all? do |i|
+      speed = Float(samples[i][3], exception: false)
+      speed&.finite? && speed >= WALKING_SPEED_MPS.min
+    end
   end
 
   # A walk can loop inside the radius between two legs of a journey. Require

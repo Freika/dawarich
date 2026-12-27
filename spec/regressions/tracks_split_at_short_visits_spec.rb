@@ -34,23 +34,45 @@ RSpec.describe 'Tracks split at visits shorter than the route gap' do
       expect_split_at_stop(feed[0...-10], 10)
     end
 
-    it 'starts the next track at the first moving fix after a silent visit' do
-      approach = (0..20).map { |i| create_stop_point(user, i, -140 + i * 0.0015) }
-      # The phone sleeps for eight minutes at the stop, then records a slow
-      # start and a faster departure, still within the visit radius.
-      offsets = [[0, 0, 1], [30, 10, 1], [90, 15, 6]] + (1..20).map { |i| [90 + i * 2, 15 + i * 16, 8] }
-      departure = offsets.map do |seconds, meters, speed|
-        create(:point, user:, tracker_id: 'synthetic-short-visit', timestamp: start_timestamp + 28 * 60 + seconds,
-                       lonlat: "POINT(-139.97 #{-40 + meters / 111_320.0})", velocity: speed)
+    context 'when the phone resumes in motion after a silent visit' do
+      let(:approach) { (0..20).map { |i| create_stop_point(user, i, -140 + i * 0.0015) } }
+
+      def record_departure(pause)
+        start = approach.last.timestamp + pause
+        offsets = [[0, 0, 1], [30, 10, 1], [90, 15, 6]] + (1..20).map { |i| [90 + i * 2, 15 + i * 16, 8] }
+        offsets.each_slice(4).flat_map do |batch|
+          points = batch.map do |seconds, meters, speed|
+            create(:point, user:, tracker_id: 'synthetic-short-visit', timestamp: start + seconds,
+                           lonlat: "POINT(-139.97 #{-40 + meters / 111_320.0})", velocity: speed)
+          end
+          yield points.last if block_given?
+          points
+        end
       end
-      feed = approach + departure
 
-      segments = Track.segment_points_in_sql(user.id, feed.first.timestamp, feed.last.timestamp, 30)
-      expect(segments.pluck(:point_ids)).to eq([approach.map(&:id), departure.map(&:id)])
+      def generated_tracks
+        user.tracks.order(:start_at).map { |track| track.points.order(:timestamp).ids }
+      end
 
-      process_bulk(user, feed)
-      expect(user.tracks.order(:start_at).map { |track| track.points.order(:timestamp).ids })
-        .to eq([approach.map(&:id), departure.map(&:id)])
+      it 'keeps every moving point in SQL segmentation and bulk generation' do
+        departure = record_departure(480)
+        expected = [approach.map(&:id), departure.map(&:id)]
+
+        segments = Track.segment_points_in_sql(user.id, approach.first.timestamp, departure.last.timestamp, 30)
+        expect(segments.pluck(:point_ids)).to eq(expected)
+
+        process_bulk(user, approach + departure)
+        expect(generated_tracks).to eq(expected)
+      end
+
+      it 'keeps every moving point in realtime at the five-minute visit threshold' do
+        travel_to(Time.zone.at(approach.last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+        departure = record_departure(300) do |last|
+          travel_to(Time.zone.at(last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+        end
+
+        expect(generated_tracks).to eq([approach.map(&:id), departure.map(&:id)])
+      end
     end
 
     it 'keeps a 3-minute stop inside one track' do
