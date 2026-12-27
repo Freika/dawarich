@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 
 - Visits inside a saved place now prefer it over an automatic address when their radii overlap. (#4104)
+- Achievements wait for country and region boundaries to load before marking location history as processed. (#4158)
 - Tracks keep the first points when recording resumes in motion after a stop. A short walking pause with GPS drift can stay in one track when valid speeds confirm both transitions. (#4003)
 - Selecting a route on a long trip zooms the map and updates replay even when the day is on another calendar page.
 - File uploads distinguish an oversized file from an exhausted daily quota. Immich scan messages use the interface language.
