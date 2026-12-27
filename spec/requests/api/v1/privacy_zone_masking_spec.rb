@@ -207,6 +207,41 @@ RSpec.describe 'Privacy zone masking on map read endpoints', type: :request do
       expect(vertices(masked_geometry).map { |lon, lat| distance_to_zone(lon, lat) }.min).to be >= zone_radius
     end
 
+    it 'masks matched geometry in both index and focused-track responses' do
+      track.update_columns(matched_path: 'MULTILINESTRING((13.40 52.444, 13.60 52.444))',
+                           map_matching_status: Track.map_matching_statuses.fetch('matched'),
+                           map_matching_input_digest: 'current')
+      allow(DawarichSettings).to receive(:map_matching_enabled?).and_return(true)
+      allow(Flipper).to receive(:enabled?).with(:map_matching_shadow_mode).and_return(false)
+
+      ['/api/v1/tracks', "/api/v1/tracks/#{track.id}"].each do |url|
+        get url, params: masked(geometry: 'matched'), headers: headers
+        expect(response).to have_http_status(:ok)
+        geometry = json['features'].first['geometry']
+        expect(geometry['coordinates'].size).to eq(2)
+        expect(vertices(geometry).map { |lon, lat| distance_to_zone(lon, lat) }.min).to be >= zone_radius
+      end
+    end
+
+    it 'also masks both comparison geometries in feature properties' do
+      track.update_columns(matched_path: 'MULTILINESTRING((13.40 52.444, 13.60 52.444))',
+                           map_matching_status: Track.map_matching_statuses.fetch('matched'),
+                           map_matching_input_digest: 'current')
+      allow(DawarichSettings).to receive(:map_matching_enabled?).and_return(true)
+      allow(Flipper).to receive(:enabled?).with(:map_matching_shadow_mode).and_return(false)
+
+      ['/api/v1/tracks', "/api/v1/tracks/#{track.id}"].each do |url|
+        get url, params: masked(geometry: 'compare'), headers: headers
+        properties = json['features'].first['properties']
+        expect(properties).not_to have_key('segments') if url == '/api/v1/tracks'
+        %w[original_geometry matched_geometry].each do |key|
+          geometry = properties.fetch(key)
+          expect(geometry['coordinates'].size).to eq(2)
+          expect(vertices(geometry).map { |lon, lat| distance_to_zone(lon, lat) }.min).to be >= zone_radius
+        end
+      end
+    end
+
     it 'cuts segment paths at the zone and drops segments entirely inside it' do
       crossing = create(:track_segment, track:, start_index: 0, end_index: 1,
                                         start_at: 2.hours.ago, end_at: 90.minutes.ago,

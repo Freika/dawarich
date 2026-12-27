@@ -1,0 +1,58 @@
+# frozen_string_literal: true
+
+require 'rails_helper'
+
+RSpec.describe MapMatching::Valhalla::Client do
+  subject(:client) { described_class.new(base_url: 'http://router.test:8002/base/') }
+
+  let(:shape) { [{ lat: 52.5, lon: 13.4, time: 100, accuracy: 5 }, { lat: 52.51, lon: 13.41, time: 110 }] }
+  let(:endpoint) { 'http://router.test:8002/base/trace_attributes' }
+
+  before { stub_host_addresses('router.test', '10.0.0.5') }
+
+  it 'matches directly and decodes polyline6 into longitude-first coordinates without sharing credentials' do
+    allow(DawarichSettings).to receive(:map_matching_api_key).and_return('unused')
+    request = stub_request(:post, endpoint)
+              .with(body: hash_including(costing: 'bicycle', shape_match: 'map_snap',
+                                         shape: shape.map(&:stringify_keys)))
+              .with { |req| !req.headers.key?('X-Api-Key') }
+              .to_return(body: { shape: '_ajccB_{zpX_pR_pR', matched_points: [{ type: 'matched' },
+                                                                              { type: 'interpolated' }] }.to_json)
+    result = client.map_match(shape:, mode: 'bicycle')
+    expect(request).to have_been_requested.once
+    expect(result.geometry).to eq('type' => 'LineString', 'coordinates' => [[13.4, 52.5], [13.41, 52.51]])
+    expect(result.stats).to include('matched' => 1, 'interpolated' => 1)
+  end
+
+  it 'does not connect independent paths across a gap in the edge indices' do
+    stub_request(:post, endpoint).to_return(body: {
+      shape: '_ajccB_{zpX_pR_pR_pR_pR_pR_pR', matched_points: [{ type: 'matched' }, { type: 'matched' }],
+      edges: [{ begin_shape_index: 0, end_shape_index: 1 }, { begin_shape_index: 2, end_shape_index: 3 }]
+    }.to_json)
+    result = client.map_match(shape:, mode: 'auto')
+    expect(result.geometry).to eq('type' => 'MultiLineString', 'coordinates' => [
+                                    [[13.4, 52.5], [13.41, 52.51]], [[13.42, 52.52], [13.43, 52.53]]
+                                  ])
+  end
+
+  it 'rejects truncated shapes without publishing a partial line' do
+    stub_request(:post, endpoint).to_return(body: {
+      shape: '_ajccB_{zpX_pR_pR_', matched_points: [{ type: 'matched' }, { type: 'matched' }]
+    }.to_json)
+    expect { client.map_match(shape:, mode: 'auto') }.to raise_error(MapMatching::Atlas::Client::MalformedResponse)
+  end
+
+  it 'checks status without probing a location outside the configured region' do
+    request = stub_request(:get, 'http://router.test:8002/base/status')
+              .to_return(body: { version: '3.6.1', tileset_last_modified: 123 }.to_json)
+    expect(client.health[:routing]).to eq('up')
+    expect(client.version[:version]).to eq('3.6.1')
+    expect(request).to have_been_requested.once
+  end
+
+  it 'reports unavailable routing when the service disables trace_attributes' do
+    stub_request(:get, 'http://router.test:8002/base/status')
+      .to_return(body: { version: '3.9.3', available_actions: %w[status route] }.to_json)
+    expect(client.health[:routing]).to eq('down')
+  end
+end

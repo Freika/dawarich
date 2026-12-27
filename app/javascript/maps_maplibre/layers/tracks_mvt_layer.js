@@ -12,6 +12,7 @@ export class TracksMvtLayer extends VectorTileLayer {
       visible: tracksEnabled,
     })
     this.tileKind = "tracks"
+    this.excludedFeatureId = null
     this.polarId = `${this.id}-polar`
     this.syncPolar = () => this._syncPolar()
     this.flightBounds = ["start_timestamp", "end_timestamp"]
@@ -22,6 +23,14 @@ export class TracksMvtLayer extends VectorTileLayer {
     this.onEmptyTracks = options.onEmptyTracks || null
     this._sourceDataHandler = null
     this._emptyTracksReported = false
+  }
+
+  setSelectedTrackId(id) {
+    const next = id == null ? null : Number(id)
+    if (this.excludedFeatureId === next) return
+
+    this.excludedFeatureId = next
+    this._applyTileFilter()
   }
 
   add(data, beforeId = null) {

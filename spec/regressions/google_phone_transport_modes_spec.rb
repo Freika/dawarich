@@ -36,6 +36,23 @@ RSpec.describe 'Google phone import transportation modes' do
     )
   end
 
+  [true, false].each do |trust_source|
+    it "keeps historical Google routes local on import and re-extraction with trust_source=#{trust_source}" do
+      allow(DawarichSettings).to receive_messages(map_matching_enabled?: true, atlas_url: 'http://atlas:4567')
+      import_file
+      expect { extract }.not_to have_enqueued_job(Tracks::MapMatchJob)
+      expect_walking
+      EnhancedImport::Destroy.new(import).call
+      expect(user.tracks).to be_empty
+      expect(user.points.count).to eq(2)
+
+      import.claim_additional_data_extraction!('options' => { 'trust_source' => trust_source },
+                                               'started_at' => Time.current.iso8601)
+      expect { extract }.not_to have_enqueued_job(Tracks::MapMatchJob)
+      expect(user.tracks.reload.sole.map_matching_status).to be_nil
+    end
+  end
+
   it 'gives Google first claim on the points before starting bulk generation' do
     expect { import_file }.not_to have_enqueued_job(Tracks::ParallelGeneratorJob)
     extract
@@ -168,6 +185,19 @@ RSpec.describe 'Google phone import transportation modes' do
       import_file
       import.points.update_all(track_id: track.id)
       segment
+    end
+
+    it 'keeps adoption, reclassification and undo local with matching enabled' do
+      allow(DawarichSettings).to receive_messages(map_matching_enabled?: true, atlas_url: 'http://atlas:4567')
+      expect { extract }.not_to have_enqueued_job(Tracks::MapMatchJob)
+      expect_walking
+      expect { EnhancedImport::Destroy.new(import).call }.not_to have_enqueued_job(Tracks::MapMatchJob)
+      expect(track.reload.map_matching_status).to be_nil
+
+      extract
+      import.update!(additional_data_extraction: { 'options' => { 'trust_source' => false } })
+      expect { extract }.not_to have_enqueued_job(Tracks::MapMatchJob)
+      expect(track.reload.map_matching_status).to be_nil
     end
 
     it 'replaces an inferred mode without duplicating or taking ownership of the track' do

@@ -476,19 +476,12 @@ paths:
       summary: Sign in with Apple
       tags:
       - Auth
-      description: 'Exchanges an Apple `id_token` for a Dawarich API key. Creates
-        a new account on first use (returns 201) or returns the existing account (returns
-        200). A client that sends `X-Dawarich-Client-Capabilities: otp_challenge`
-        gets a `202` with a challenge token for an account with 2FA, as from `POST
-        /api/v1/auth/login`; it then calls `POST /api/v1/auth/otp_challenge`.'
-      parameters:
-      - name: X-Dawarich-Client-Capabilities
-        in: header
-        required: false
-        description: Comma-separated client capabilities; `otp_challenge` asks for
-          the 2FA challenge
-        schema:
-          type: string
+      description: Exchanges an Apple `id_token` for a Dawarich API key. Returns 201
+        for a new account or 200 for an existing account. Accounts requiring 2FA receive
+        202 with a challenge token and no API key, regardless of client capabilities.
+        Submit the token and code to `POST /api/v1/auth/otp_challenge` to complete
+        sign-in.
+      parameters: []
       responses:
         '201':
           description: new user created
@@ -592,19 +585,12 @@ paths:
       summary: Sign in with Google
       tags:
       - Auth
-      description: 'Exchanges a Google `id_token` for a Dawarich API key. Creates
-        a new account on first use (returns 201) or returns the existing account (returns
-        200). A client that sends `X-Dawarich-Client-Capabilities: otp_challenge`
-        gets a `202` with a challenge token for an account with 2FA, as from `POST
-        /api/v1/auth/login`; it then calls `POST /api/v1/auth/otp_challenge`.'
-      parameters:
-      - name: X-Dawarich-Client-Capabilities
-        in: header
-        required: false
-        description: Comma-separated client capabilities; `otp_challenge` asks for
-          the 2FA challenge
-        schema:
-          type: string
+      description: Exchanges a Google `id_token` for a Dawarich API key. Returns 201
+        for a new account or 200 for an existing account. Accounts requiring 2FA receive
+        202 with a challenge token and no API key, regardless of client capabilities.
+        Submit the token and code to `POST /api/v1/auth/otp_challenge` to complete
+        sign-in.
+      parameters: []
       responses:
         '201':
           description: new user created
@@ -2418,9 +2404,8 @@ paths:
       summary: Scans Immich for photos missing geodata
       tags:
       - Immich
-      description: Calls the configured Immich instance and returns photos that lack
-        location data along with candidate points from Dawarich within the configured
-        time tolerance.
+      description: Queues one scan per user. Poll GET /api/v1/immich/enrich/scan/{scan_id}
+        for results. Use a shorter date range if a scan exceeds its limits.
       security:
       - bearer_auth: []
       parameters:
@@ -2443,6 +2428,45 @@ paths:
         schema:
           type: integer
       responses:
+        '202':
+          description: scan queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - scan_id
+                properties:
+                  scan_id:
+                    type: string
+        '400':
+          description: scan parameter longer than 64 bytes
+        '503':
+          description: scan could not be queued
+        '429':
+          description: scan already in progress
+        '401':
+          description: unauthorized
+  "/api/v1/immich/enrich/scan/{scan_id}":
+    get:
+      summary: Returns the status or results of an Immich scan
+      tags:
+      - Immich
+      description: Only the latest completed result is retained, for up to two minutes.
+        Check error before using matches.
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: scan_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: scan pending
+        '404':
+          description: scan not found or expired
         '200':
           description: scan completed
           content:
@@ -2461,6 +2485,10 @@ paths:
                   error:
                     type: string
                     nullable: true
+                  error_code:
+                    type: string
+                    enum:
+                    - limit_reached
         '401':
           description: unauthorized
   "/api/v1/immich/enrich":
@@ -6762,6 +6790,21 @@ paths:
         description: Leave out data inside the user's privacy zones
         schema:
           type: boolean
+      - name: geometry
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - original
+          - display
+          - matched
+          - compare
+          default: original
+        description: original returns recorded points. display prefers the matched
+          path and falls back to original. matched returns null geometry when unavailable.
+          compare returns the recorded path and adds original_geometry and matched_geometry
+          to the feature properties.
       - name: start_at
         in: query
         required: false
@@ -6788,8 +6831,7 @@ paths:
           type: integer
       tags:
       - Tracks
-      description: Returns paginated tracks as a GeoJSON FeatureCollection with LineString
-        geometries
+      description: Returns paginated tracks as a GeoJSON FeatureCollection
       security:
       - bearer_auth: []
       responses:
@@ -6803,10 +6845,8 @@ paths:
                   type:
                     type: string
                     example: FeatureCollection
-                    description: GeoJSON type
                   features:
                     type: array
-                    description: Array of GeoJSON Feature objects
                     items:
                       type: object
                       properties:
@@ -6815,18 +6855,29 @@ paths:
                           example: Feature
                         geometry:
                           type: object
+                          nullable: true
                           properties:
                             type:
                               type: string
-                              example: LineString
+                              enum:
+                              - LineString
+                              - MultiLineString
                             coordinates:
-                              type: array
-                              description: Array of [longitude, latitude] coordinate
-                                pairs
-                              items:
-                                type: array
+                              description: A line or array of lines, with positions
+                                in [longitude, latitude] order.
+                              oneOf:
+                              - type: array
                                 items:
-                                  type: number
+                                  type: array
+                                  items:
+                                    type: number
+                              - type: array
+                                items:
+                                  type: array
+                                  items:
+                                    type: array
+                                    items:
+                                      type: number
                         properties:
                           type: object
                           properties:
@@ -6859,6 +6910,64 @@ paths:
                               type: string
                               nullable: true
                               description: Emoji for transportation mode
+                            map_matching_status:
+                              type: string
+                              nullable: true
+                            map_matching_available:
+                              type: boolean
+                            original_geometry:
+                              type: object
+                              nullable: true
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                  - LineString
+                                  - MultiLineString
+                                coordinates:
+                                  description: A line or array of lines, with positions
+                                    in [longitude, latitude] order.
+                                  oneOf:
+                                  - type: array
+                                    items:
+                                      type: array
+                                      items:
+                                        type: number
+                                  - type: array
+                                    items:
+                                      type: array
+                                      items:
+                                        type: array
+                                        items:
+                                          type: number
+                              description: Recorded path in compare mode.
+                            matched_geometry:
+                              type: object
+                              nullable: true
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                  - LineString
+                                  - MultiLineString
+                                coordinates:
+                                  description: A line or array of lines, with positions
+                                    in [longitude, latitude] order.
+                                  oneOf:
+                                  - type: array
+                                    items:
+                                      type: array
+                                      items:
+                                        type: number
+                                  - type: array
+                                    items:
+                                      type: array
+                                      items:
+                                        type: array
+                                        items:
+                                          type: number
+                              description: Matched path in compare mode, or null when
+                                unavailable.
         '401':
           description: unauthorized
   "/api/v1/tracks/{id}":
@@ -6878,10 +6987,25 @@ paths:
         description: Leave out data inside the user's privacy zones
         schema:
           type: boolean
+      - name: geometry
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - original
+          - display
+          - matched
+          - compare
+          default: original
+        description: original returns recorded points. display prefers the matched
+          path and falls back to original. matched returns null geometry when unavailable.
+          compare returns the recorded path and adds original_geometry and matched_geometry
+          to the feature properties.
       tags:
       - Tracks
-      description: Returns a single track as a GeoJSON FeatureCollection, including
-        track segment details
+      description: Returns one GeoJSON track with segment details. Clipped requests
+        return recorded geometry only.
       security:
       - bearer_auth: []
       responses:
@@ -6899,6 +7023,125 @@ paths:
                     type: array
                     items:
                       type: object
+                      properties:
+                        type:
+                          type: string
+                          example: Feature
+                        geometry:
+                          type: object
+                          nullable: true
+                          properties:
+                            type:
+                              type: string
+                              enum:
+                              - LineString
+                              - MultiLineString
+                            coordinates:
+                              description: A line or array of lines, with positions
+                                in [longitude, latitude] order.
+                              oneOf:
+                              - type: array
+                                items:
+                                  type: array
+                                  items:
+                                    type: number
+                              - type: array
+                                items:
+                                  type: array
+                                  items:
+                                    type: array
+                                    items:
+                                      type: number
+                        properties:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              description: Track ID
+                            color:
+                              type: string
+                              description: Display color for the track
+                            start_at:
+                              type: string
+                              description: Track start time (ISO 8601)
+                            end_at:
+                              type: string
+                              description: Track end time (ISO 8601)
+                            distance:
+                              type: number
+                              description: Distance in meters
+                            avg_speed:
+                              type: number
+                              description: Average speed in km/h
+                            duration:
+                              type: number
+                              description: Duration in seconds
+                            dominant_mode:
+                              type: string
+                              nullable: true
+                              description: Primary transportation mode
+                            dominant_mode_emoji:
+                              type: string
+                              nullable: true
+                              description: Emoji for transportation mode
+                            map_matching_status:
+                              type: string
+                              nullable: true
+                            map_matching_available:
+                              type: boolean
+                            original_geometry:
+                              type: object
+                              nullable: true
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                  - LineString
+                                  - MultiLineString
+                                coordinates:
+                                  description: A line or array of lines, with positions
+                                    in [longitude, latitude] order.
+                                  oneOf:
+                                  - type: array
+                                    items:
+                                      type: array
+                                      items:
+                                        type: number
+                                  - type: array
+                                    items:
+                                      type: array
+                                      items:
+                                        type: array
+                                        items:
+                                          type: number
+                              description: Recorded path in compare mode.
+                            matched_geometry:
+                              type: object
+                              nullable: true
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                  - LineString
+                                  - MultiLineString
+                                coordinates:
+                                  description: A line or array of lines, with positions
+                                    in [longitude, latitude] order.
+                                  oneOf:
+                                  - type: array
+                                    items:
+                                      type: array
+                                      items:
+                                        type: number
+                                  - type: array
+                                    items:
+                                      type: array
+                                      items:
+                                        type: array
+                                        items:
+                                          type: number
+                              description: Matched path in compare mode, or null when
+                                unavailable.
         '404':
           description: track not found
         '401':

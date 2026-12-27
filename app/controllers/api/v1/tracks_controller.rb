@@ -7,7 +7,7 @@ class Api::V1::TracksController < ApiController
     tracks_query = Tracks::IndexQuery.new(user: current_api_user, params: params)
     paginated_tracks = tracks_query.call
 
-    geojson = Tracks::GeojsonSerializer.new(paginated_tracks).call
+    geojson = Tracks::GeojsonSerializer.new(paginated_tracks, geometry: geometry_variant).call
     geojson = map_read_masker.mask_track_features(geojson)
 
     set_pagination_headers(paginated_tracks, with_total: true)
@@ -17,20 +17,31 @@ class Api::V1::TracksController < ApiController
 
   def show
     track = current_api_user.tracks.includes(:track_segments).find(params[:id])
-    geojson = Tracks::GeojsonSerializer.new(track, include_segments: true).call
-    return render json: masked_track(geojson) unless clip?(track)
+    clipped = clip?(track)
+    variant = clipped ? 'original' : geometry_variant
+    geojson = Tracks::GeojsonSerializer.new(track, include_segments: true, geometry: variant).call
+    return render json: masked_track(geojson) unless clipped
 
     summary = Tracks::PointGeometryQuery.new(
       points_scope: current_api_user.scoped_points.without_raw_data.not_anomaly,
       import_id: params[:import_id].presence, start_at: clip_range&.first, end_at: clip_range&.last
     ).summary_for(track_id: track.id)
-    return head :not_found if summary.nil? && params[:import_id].present?
+    return head :not_found if summary.nil? && (params[:import_id].present? || track.points.exists?)
 
-    apply_summary(geojson[:features].first, summary) if summary
+    feature = geojson[:features].first
+    feature[:properties][:map_matching_available] = false
+    apply_summary(feature, summary) if summary
     render json: masked_track(geojson)
   end
 
   private
+
+  def geometry_variant
+    variant = params.fetch(:geometry, 'original').to_s
+    return variant if Tracks::DisplayPath::VARIANTS.include?(variant)
+
+    'original'
+  end
 
   def masked_track(geojson)
     map_read_masker.mask_track_features(geojson)

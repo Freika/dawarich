@@ -36,6 +36,14 @@ RSpec.describe Users::ImportData::Places, type: :service do
     expect(user.places.find_by!(name: 'Home').import_id).to be_nil
   end
 
+  it 'does not reassign existing visits by ID' do
+    visit = create(:visit)
+    places_data.first['visit_ids'] = [visit.id]
+
+    expect(service.call).to eq(2)
+    expect(visit.reload.place_id).to be_nil
+  end
+
   describe '#call' do
     context 'with valid places data' do
       it 'creates new places' do

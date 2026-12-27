@@ -34,6 +34,14 @@ RSpec.describe '/trips', type: :request do
     sign_in user
   end
 
+  it 'pages the owner calendar without changing the trip list page' do
+    trip = create(:trip, user:, started_at: Time.utc(2025, 1, 1, 12), ended_at: Time.utc(2025, 4, 2, 12))
+    get trip_path(trip, page: 4, days_page: 2)
+    html = Nokogiri::HTML(response.body)
+    expect(html.css('details[data-day-key]').map { |row| row['data-day-key'] }).to eq(%w[2025-04-01 2025-04-02])
+    expect(html.at_css('a[rel="prev"]')['href']).to include('page=4')
+  end
+
   it 'links a trip to the full map with its exact date range' do
     trip = create(:trip, user: user, started_at: Time.utc(2024, 11, 27, 17, 16, 21),
                                      ended_at: Time.utc(2024, 11, 29, 9, 45, 12))

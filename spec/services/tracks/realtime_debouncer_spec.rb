@@ -88,6 +88,17 @@ RSpec.describe Tracks::RealtimeDebouncer do
   end
 
   describe '#clear' do
+    it 'keeps public arrivals separate from matching IDs across batches' do
+      debouncer.trigger(matching_ids: [1, 2])
+      debouncer.trigger(incoming_ids: [3], matching_ids: [3])
+      matching = nil
+      shared = debouncer.clear { |ids| matching = ids }
+
+      expect(shared).to eq([3])
+      expect(matching).to contain_exactly(1, 2, 3)
+      expect { |block| debouncer.clear(&block) }.to yield_with_args([])
+    end
+
     it 'removes the Redis key' do
       debouncer.trigger
 

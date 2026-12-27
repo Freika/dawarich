@@ -1,6 +1,12 @@
 # frozen_string_literal: true
 
 class Users::ImportData::Digests
+  IMPORTABLE_ATTRIBUTES = %w[
+    year month period_type distance flight_distance monthly_distances toponyms all_time_stats
+    first_time_visits time_spent_by_location travel_patterns year_over_year sharing_settings
+    sent_at created_at updated_at
+  ].freeze
+
   def initialize(user, digests_data)
     @user = user
     @digests_data = digests_data
@@ -50,7 +56,7 @@ class Users::ImportData::Digests
   end
 
   def create_digest_record(digest_data)
-    attributes = digest_data.except('sharing_uuid', 'generation_status')
+    attributes = digest_data.slice(*IMPORTABLE_ATTRIBUTES)
     # Regenerate sharing_uuid for security - old share links shouldn't work for new user
     attributes['sharing_uuid'] = SecureRandom.uuid
 

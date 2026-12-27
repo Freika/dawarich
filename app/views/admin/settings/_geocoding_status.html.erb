@@ -18,6 +18,8 @@
         <% if pinning_variable %>
           <%= icon 'lock', class: 'size-3.5 shrink-0' %>
           <span class="min-w-0 [overflow-wrap:anywhere]"><%= t('admin.settings.show.pinned_hint', variable: pinning_variable) %></span>
+        <% elsif geocoding.source == :inherited %>
+          <span><%= inherited_setting_label(:photon_api_host) %></span>
         <% else %>
           <span><%= t('admin.settings.show.geocoding.stored') %></span>
         <% end %>

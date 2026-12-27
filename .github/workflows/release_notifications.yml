@@ -1,20 +1,34 @@
 name: Release Notifications
 
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Re-send the latest published release after its Docker build succeeds"
+        required: true
+        type: string
+      destination:
+        description: "Send only to channels that missed the announcement"
+        required: true
+        type: choice
+        options: [both, discord, mastodon]
   workflow_run:
     workflows: ["Docker image build and push"]
     types: [completed]
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   notify:
     runs-on: ubuntu-latest
-    # Only run when build succeeded and was triggered by a release
     if: >
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'release'
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release')
+    defaults:
+      run:
+        shell: bash
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -23,28 +37,29 @@ jobs:
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
           REPO: ${{ github.repository }}
         run: |
-          # The head_branch of a release-triggered workflow is the tag name
-          TAG="$HEAD_BRANCH"
-
-          # Fetch release details by tag
-          RELEASE_JSON=$(gh api "repos/$REPO/releases/tags/$TAG" 2>/dev/null || true)
-
-          if [ -z "$RELEASE_JSON" ]; then
-            echo "Could not find release for tag $TAG, trying latest"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             RELEASE_JSON=$(gh api "repos/$REPO/releases/latest")
-            TAG=$(echo "$RELEASE_JSON" | jq -r '.tag_name')
+            BUILD_TAG=$(gh api "repos/$REPO/actions/workflows/build_and_push.yml/runs?event=release&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_branch')
+            if [[ "$TAG" != "$BUILD_TAG" || "$TAG" != "$(jq -r '.tag_name' <<< "$RELEASE_JSON")" ]]; then
+              echo "Expected the latest release with a successful Docker build" >&2
+              exit 1
+            fi
+          else
+            RELEASE_JSON=$(gh api "repos/$REPO/releases/tags/$TAG")
           fi
 
-          URL=$(echo "$RELEASE_JSON" | jq -r '.html_url')
-          PRERELEASE=$(echo "$RELEASE_JSON" | jq -r '.prerelease')
-
-          echo "tag=$TAG" >> $GITHUB_OUTPUT
-          echo "url=$URL" >> $GITHUB_OUTPUT
-          echo "prerelease=$PRERELEASE" >> $GITHUB_OUTPUT
-          echo "Release: $TAG (prerelease: $PRERELEASE)"
+          if jq -e '.draft or .prerelease' <<< "$RELEASE_JSON" > /dev/null; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          [[ "$TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          URL=$(jq -er '.html_url' <<< "$RELEASE_JSON")
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
 
       - name: Extract changelog for version
         if: steps.version.outputs.prerelease != 'true'
@@ -55,14 +70,15 @@ jobs:
           # Remove 'v' prefix if present for matching changelog headers
           VERSION_NUM="${VERSION#v}"
 
-          # Extract section between this version and the next version header
-          # The changelog format is: ## [version] - date, with ### Added/Fixed/... sections
-          NOTES=$(sed -n "/^## \[$VERSION_NUM\]/,/^## \[/p" CHANGELOG.md | sed '$d' | tail -n +2)
+          NOTES=$(awk -v version="[$VERSION_NUM]" '
+            /^## / { if (found) exit; found = ($2 == version); next }
+            found { print }
+          ' CHANGELOG.md)
 
           # Store in output (handle multiline)
-          echo "notes<<EOF" >> $GITHUB_OUTPUT
-          echo "$NOTES" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+          echo "notes<<EOF" >> "$GITHUB_OUTPUT"
+          echo "$NOTES" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
 
       - name: Generate summary
         if: steps.version.outputs.prerelease != 'true'
@@ -70,26 +86,24 @@ jobs:
         env:
           NOTES: ${{ steps.changelog.outputs.notes }}
         run: |
-          # Count items in each section using stateful awk to properly track sections
-          ADDED=$(echo "$NOTES" | awk '/^### Added/{f=1;next} /^### [A-Z]/{f=0} f&&/^- /{c++} END{print c+0}')
-          FIXED=$(echo "$NOTES" | awk '/^### Fixed/{f=1;next} /^### [A-Z]/{f=0} f&&/^- /{c++} END{print c+0}')
-          CHANGED=$(echo "$NOTES" | awk '/^### Changed/{f=1;next} /^### [A-Z]/{f=0} f&&/^- /{c++} END{print c+0}')
-          REMOVED=$(echo "$NOTES" | awk '/^### Removed/{f=1;next} /^### [A-Z]/{f=0} f&&/^- /{c++} END{print c+0}')
-
-          # Build summary line
-          PARTS=""
-          [ "$ADDED" -gt 0 ] && PARTS="$ADDED new feature$([ "$ADDED" -gt 1 ] && echo 's')"
-          [ "$FIXED" -gt 0 ] && PARTS="${PARTS:+$PARTS, }$FIXED fix$([ "$FIXED" -gt 1 ] && echo 'es')"
-          [ "$CHANGED" -gt 0 ] && PARTS="${PARTS:+$PARTS, }$CHANGED improvement$([ "$CHANGED" -gt 1 ] && echo 's')"
-          [ "$REMOVED" -gt 0 ] && PARTS="${PARTS:+$PARTS, }$REMOVED removal$([ "$REMOVED" -gt 1 ] && echo 's')"
-
-          # Default if nothing found
-          [ -z "$PARTS" ] && PARTS="various updates"
-
-          echo "summary=$PARTS" >> $GITHUB_OUTPUT
+          awk '
+            function add(count, singular, plural) {
+              if (count > 0)
+                summary = summary (summary ? ", " : "") count " " (count == 1 ? singular : plural)
+            }
+            /^### / { section = $2; next }
+            /^- / { counts[section]++ }
+            END {
+              add(counts["Added"], "new feature", "new features")
+              add(counts["Fixed"], "fix", "fixes")
+              add(counts["Changed"], "improvement", "improvements")
+              add(counts["Removed"], "removal", "removals")
+              print "summary=" (summary ? summary : "various updates")
+            }
+          ' <<< "$NOTES" >> "$GITHUB_OUTPUT"
 
       - name: Post to Discord
-        if: steps.version.outputs.prerelease != 'true'
+        if: steps.version.outputs.prerelease != 'true' && inputs.destination != 'mastodon'
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
           VERSION: ${{ steps.version.outputs.tag }}
@@ -97,7 +111,7 @@ jobs:
           SUMMARY: ${{ steps.summary.outputs.summary }}
         run: |
           # Discord embed with summary
-          curl -H "Content-Type: application/json" \
+          curl --fail --silent --show-error --url-query 'wait=true' -H "Content-Type: application/json" \
                -d "{
                  \"embeds\": [{
                    \"title\": \"🚀 Dawarich $VERSION Released!\",
@@ -109,10 +123,10 @@ jobs:
                    }
                  }]
                }" \
-               "$DISCORD_WEBHOOK"
+               "$DISCORD_WEBHOOK" | jq -e '.id != null' > /dev/null
 
       - name: Post to Mastodon
-        if: steps.version.outputs.prerelease != 'true'
+        if: steps.version.outputs.prerelease != 'true' && inputs.destination != 'discord'
         env:
           MASTODON_ACCESS_TOKEN: ${{ secrets.MASTODON_ACCESS_TOKEN }}
           VERSION: ${{ steps.version.outputs.tag }}
@@ -127,7 +141,7 @@ jobs:
             "📋 Changelog: $RELEASE_URL" \
             "#Dawarich #SelfHosted #LocationTracking #Privacy #OpenSource")
 
-          curl -X POST \
+          curl --fail --silent --show-error \
                -H "Authorization: Bearer $MASTODON_ACCESS_TOKEN" \
-               -F "status=$STATUS" \
-               "https://mastodon.social/api/v1/statuses"
+               --form-string "status=$STATUS" \
+               "https://mastodon.social/api/v1/statuses" | jq -er '.url'

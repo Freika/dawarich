@@ -5,14 +5,12 @@ class Api::V1::Tiles::TracksController < ApiController
 
   # ETag material — bump when Tracks::VectorTileQuery's SQL or its emitted
   # properties change.
-  TILE_SCHEMA_VERSION = 8
+  TILE_SCHEMA_VERSION = 9
 
   private
 
   def tile_schema_version
-    return [TILE_SCHEMA_VERSION, :polar_v2, map_read_masker.fingerprint] if polar?
-
-    [TILE_SCHEMA_VERSION, speed_coloring?, map_read_masker.fingerprint]
+    [TILE_SCHEMA_VERSION, polar?, speed_coloring?, display_matched_paths?, map_read_masker.fingerprint]
   end
 
   def tile_epoch_component
@@ -36,8 +34,10 @@ class Api::V1::Tiles::TracksController < ApiController
       end
       options[:clip_import_id] = params[:import_id].presence
     end
-    return Tracks::PolarTileQuery.new(**options) if polar?
-    return Tracks::VectorTileQuery.new(**options) unless speed_coloring?
+    if polar? || !speed_coloring?
+      query = polar? ? Tracks::PolarTileQuery : Tracks::VectorTileQuery
+      return query.new(**options, use_matched_path: display_matched_paths?)
+    end
 
     Tracks::SpeedVectorTileQuery.new(points_scope: options[:clip_points_scope] || speed_points_scope, **options)
   end
@@ -48,6 +48,10 @@ class Api::V1::Tiles::TracksController < ApiController
 
   def speed_coloring?
     params[:speed_coloring] == 'true'
+  end
+
+  def display_matched_paths?
+    !speed_coloring? && params[:import_id].blank? && Tracks::DisplayPath.enabled?(current_api_user)
   end
 
   def filtered_tracks

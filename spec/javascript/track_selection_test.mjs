@@ -8,7 +8,10 @@ function harness(fetchedFeature, pointTileRange = undefined) {
   const selected = []
   const fetches = []
   const tracksLayer = {
-    setSelectedTrack: (feature) => selected.push(feature),
+    setSelectedTrack(feature) {
+      this.selectedFeature = feature
+      selected.push(feature)
+    },
     showSegments: (feature) => shown.push(feature),
     hideSegments: () => {},
     setSegmentHoverCallback: () => {},
@@ -143,4 +146,50 @@ test("a segment mode change reloads the selected track's segments only", async (
     fetches.map(([id]) => id),
     [7, 7],
   )
+})
+
+test("a delayed tile fetch cannot reclaim another track selected in the timeline", async () => {
+  let resolve
+  const pending = new Promise((done) => {
+    resolve = done
+  })
+  const { selection, selected, shown } = harness(pending)
+  const fragment = { properties: { id: 39 }, geometry: { type: "LineString" } }
+  const loading = selection.select(fragment)
+  const timeline = { properties: { id: 42 }, geometry: { type: "LineString" } }
+  selection.tracksLayer.setSelectedTrack(timeline)
+  resolve({ ...fragment })
+  await loading
+  assert.deepEqual(selected, [fragment, timeline])
+  assert.equal(selection.feature, null)
+  assert.deepEqual(shown, [])
+})
+
+test("a faster same-track timeline response keeps its geometry and gains segment markers", async () => {
+  let resolve
+  const pending = new Promise((done) => {
+    resolve = done
+  })
+  const { selection, selected, shown } = harness(pending)
+  const fragment = {
+    sourceLayer: "tracks",
+    properties: { id: 39 },
+    geometry: { type: "LineString" },
+  }
+  const timeline = {
+    properties: { id: 39, segments: [{ id: 12 }] },
+    geometry: { type: "MultiLineString" },
+  }
+  let markers
+  selection._createMarkers = (_id, _feature, segments) => {
+    markers = segments
+  }
+  const loading = selection.select(fragment)
+  selection.tracksLayer.setSelectedTrack(timeline)
+  resolve({ ...fragment, properties: { id: 39, segments: [{ id: 11 }] } })
+  await loading
+  assert.deepEqual(selected, [fragment, timeline])
+  assert.equal(selection.feature, timeline)
+  assert.deepEqual(shown, [timeline])
+  assert.deepEqual(markers, timeline.properties.segments)
 })
