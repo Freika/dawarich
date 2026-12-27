@@ -47,6 +47,33 @@ RSpec.describe Tracks::StationaryStops do
   describe '.break_indexes' do
     let(:threshold_seconds) { 10 * 60 }
 
+    it 'requires a valid speed to confirm movement after a silent visit' do
+      approach = (-20..0).map { |i| sample(i, i * 110) + ['1'] }
+      departure = (0..20).map { |i| sample(8 + i / 4.0, i * 15) + ['1'] }
+      expect(described_class.break_indexes(approach + departure, [1800, 300])).to eq(Set[21])
+
+      [nil, '1bad', '1e999'].each do |speed|
+        departure.first[3] = speed
+        expect(described_class.break_indexes(approach + departure, [1800, 300])).to include(22)
+      end
+    end
+
+    it 'requires valid speeds to confirm the edges of a drifting pause' do
+      approach = (-40..0).map { |i| sample(i / 4.0, i * 15) + ['1'] }
+      pause = (1..18).map { |i| sample(i / 4.0, i.even? ? 8 : 0) + ['0'] }
+      departure = (1..40).map { |i| sample(4.5 + i / 4.0, i * 15) + ['1'] }
+      walk = approach + pause + departure
+      expect(described_class.break_indexes(walk, [1800, 300])).to be_empty
+
+      invalid = [[approach.last, '1bad'], [pause.first, ''], [pause.last, 'unknown'], [departure.first, '1bad']]
+      invalid.each do |fix, speed|
+        original = fix[3]
+        fix[3] = speed
+        expect(described_class.break_indexes(walk, [1800, 300])).not_to be_empty
+        fix[3] = original
+      end
+    end
+
     [5, 15].each do |interval|
       it "keeps a full visit when GPS drifts at either edge with fixes every #{interval} seconds" do
         approach = (-600...0).step(interval).map { |t| sample(t / 60.0, t) }
