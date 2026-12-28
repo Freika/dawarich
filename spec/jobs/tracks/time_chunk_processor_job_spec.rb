@@ -3,6 +3,26 @@
 require 'rails_helper'
 
 RSpec.describe Tracks::TimeChunkProcessorJob do
+  it 'uses later fixes to recognise a stay without assigning either side of the buffer' do
+    user = create(:user, settings: { 'minutes_between_routes' => 30, 'visit_min_duration_minutes' => 5 })
+    first = Time.utc(2025, 2, 10, 9).to_i
+    feed = (-2..12).map do |minute|
+      east = minute.negative? ? minute * 200 : 0
+      create(:point, user:, tracker_id: 'context', timestamp: first + minute * 60, velocity: 0,
+                     lonlat: "POINT(#{-140 + east / 111_320.0} 0)", anomaly: false)
+    end
+    chunk = { buffer_start_timestamp: first, buffer_end_timestamp: first + 180,
+              start_timestamp: first, end_timestamp: first + 180, chunk_id: 'context' }
+    session = Tracks::SessionManager.new(user.id).create_session
+    described_class.perform_now(user.id, session.session_id, chunk)
+
+    expect(user.tracks).to be_empty
+    expect(user.points.where(track_id: nil).count).to eq(feed.size)
+    expect(session.get_session_data['completed_chunks']).to eq(1)
+  ensure
+    session&.cleanup_session
+  end
+
   it 'loads only segmentation columns for the buffer while preserving device tracks and elevation' do
     user = create(:user)
     source = PointSource.create!(digest: SecureRandom.hex(16), tracker_id: 'stamped')
@@ -25,7 +45,9 @@ RSpec.describe Tracks::TimeChunkProcessorJob do
     buffer_reads = statements.grep(/SELECT.*FROM "points".*timestamp.*BETWEEN/)
                              .reject { |sql| sql.include?('SELECT 1 AS one') }
     expect(buffer_reads.size).to eq(1)
-    expect(buffer_reads.first.split('FROM').first).not_to match(/raw_data|geodata|accuracy|\*/)
+    projection = buffer_reads.first.split('FROM').first
+    expect(projection).to include('"accuracy"', '"course"', '"course_accuracy"')
+    expect(projection).not_to match(/raw_data|geodata|vertical_accuracy|\*/)
     locked_reads = statements.grep(/SELECT.*FROM "points".*FOR UPDATE/)
     expect(locked_reads).not_to be_empty
     expect(locked_reads.map { |sql| sql.split('FROM').first }.join).not_to match(/raw_data|geodata|accuracy|\*/)

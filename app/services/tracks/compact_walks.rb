@@ -13,6 +13,7 @@ class Tracks::CompactWalks
   MAX_REST_RADIUS_METERS = SAMPLE_SECONDS * WALKING_SPEED_MPS.min
   REST_EDGE_TOLERANCE_METERS = MAX_REST_RADIUS_METERS + 0.1
   MIN_STEPS = 3
+  STEADY_PACE_MPS = (1.0..2.0)
 
   def initialize(samples, radius_meters:, minimum_seconds:)
     @samples = samples
@@ -24,19 +25,28 @@ class Tracks::CompactWalks
   # A break at i excludes the step from i-1 to i. Only remove breaks:
   # recomputing stay centres here can cut a previously valid approach short.
   def remaining_breaks(stay, range)
-    walks = walking_intervals(stay.first, stay.last)
-    return range if walks.empty?
+    first = [range.begin - 1, 0].max
+    if continuous_route?(first, range.end)
+      # The first moving fix can be the first report after a silent visit.
+      return [first] if first.positive? && time(first) - time(first - 1) >= minimum_seconds
 
-    starts = [stay.first, *walks.map { |_, to| to + 1 }]
-    ends = [*walks.map { |from, _| from }, stay.last]
-    starts.zip(ends).flat_map do |from, to|
-      next [] if from > to
-
-      elapsed = time(to) - time([from - 1, 0].max)
-      next [] if elapsed < minimum_seconds && (from..to).all? { |i| walking_speed?(i) }
-
-      ([from, range.begin].max..[to, range.end].min).to_a
+      return []
     end
+
+    breaks = breaks_outside_walks(stay, range)
+    # For a short interruption, a reclaimed edge can be part of the
+    # evidence for the rest of the walk. Only remove remaining breaks.
+    evidence = time(stay.last) - time(stay.first) < minimum_seconds ? (stay.first..stay.last) : range
+    return breaks if evidence.size < MIN_STEPS
+
+    # A short walk between rests may never reach the five-minute evidence
+    # window. Only recover its own steps, without joining either rest.
+    indexes = [evidence.begin - 1, 0].max..evidence.end
+    runs = indexes.chunk_while { |i, j| measured_step?(i, j) }.select { |run| run.size > MIN_STEPS }
+    moving = runs.flat_map { |run| measured_walk?(run) ? run.drop(1) : [] }
+    moving = crossing_steps(runs, range) if moving.empty? && breaks == range && runs.size >= 2
+    runs.each { |run| moving.concat(run.drop(1)) if steady_arc?(run, range) }
+    moving.empty? ? breaks : breaks.to_a - moving
   end
 
   # The visit radius includes part of each walking leg. When both legs
@@ -53,9 +63,10 @@ class Tracks::CompactWalks
     return false unless distance_between(stay.first, arrival) > core_meters &&
                         distance_between(departure, stay.last) > core_meters
 
-    # Some phones send no fixes indoors. Both ends of the gap must be
-    # at the same place and the whole gap shorter than a visit.
-    return distance_between(arrival, departure) <= core_meters if departure == arrival + 1
+    # Some phones send no fixes indoors. Both ends of a short gap
+    # at the same place can belong to a continuous walk.
+    return true if departure == arrival + 1 && distance_between(arrival, departure) <= core_meters
+    return true if short_turn?(stay, arrival, departure, core_meters)
     return false if departure - arrival < MIN_STEPS
 
     # With GPS scatter either end can be off by one sample. Require a
@@ -71,6 +82,167 @@ class Tracks::CompactWalks
   private
 
   attr_reader :samples, :radius_meters, :minimum_seconds, :evidence_seconds
+
+  # A circuit can stay entirely inside a visit. Window means cancel
+  # on a loop, and displacement from the start can be zero. Check the
+  # original steps across the whole break before treating it as dwell.
+  def continuous_route?(first, last)
+    return false if last - first < 10
+
+    total = 0.0
+    forward = 0
+    sparse = false
+    previous = nil
+    (first...last).each do |i|
+      seconds = time(i + 1) - time(i)
+      return false unless seconds.between?(1, 60)
+
+      step = distance_between(i, i + 1)
+      return false unless step && step > MAX_EDGE_ALLOWANCE_METERS && step >= seconds * 0.2
+      return false if step > seconds * WALKING_SPEED_MPS.max && !matches_speed?(i + 1, step / seconds)
+
+      sparse ||= seconds > SAMPLE_SECONDS
+
+      if previous
+        chord = distance_between(i - 1, i + 1)
+        return false if chord < (previous + step) / 2
+
+        forward += 1 if chord >= (previous + step) * 0.8
+      end
+      total += step
+      previous = step
+    end
+    return false if forward < (last - first - 1) * 0.8
+    return total >= Tracks::StationaryStops::DEFAULT_RADIUS_METERS unless sparse
+
+    sustained_walk?(first, last)
+  end
+
+  # Distance-based loggers may report only when moving. Count elapsed
+  # time at walking pace, not the number of fixes claiming movement.
+  # Keep a break if the remaining time could contain a full visit.
+  def sustained_walk?(first, last)
+    elapsed = time(last) - time(first)
+    walking = (first...last).sum do |i|
+      seconds = time(i + 1) - time(i)
+      pace = distance_between(i, i + 1) / seconds
+      recorded_walking_speed?(i + 1) && WALKING_SPEED_MPS.cover?(pace) ? seconds : 0
+    end
+    return false if walking * 2 <= elapsed || elapsed - walking >= minimum_seconds
+
+    (first..last).any? { |i| distance_between(first, i) > radius_meters || distance_between(last, i) > radius_meters }
+  end
+
+  def matches_speed?(index, observed)
+    reported = Float(samples[index][3], exception: false)
+    reported&.positive? && observed.between?(reported * 0.6, reported * 1.4)
+  end
+
+  # A sharp turn can end both walking legs just short of an indoor gap.
+  # Allow a few nearby fixes only when even the neighbouring steps and
+  # two sampling intervals could not bring the pause up to a visit.
+  def short_turn?(stay, arrival, departure, core_meters)
+    return false if departure - arrival > MIN_STEPS
+    return false if time(departure + 1) - time(arrival - 1) + 2 * EDGE_STEP_SECONDS >= minimum_seconds
+
+    first = [stay.first - 1, 0].max
+    last = [stay.last + 1, samples.size - 1].min
+    return false if (first...last).any? { |i| time(i + 1) - time(i) >= minimum_seconds }
+
+    # After a U-turn the first fix can already be back on the approach.
+    if departure == arrival + 1
+      return recorded_walking_speed?(arrival) && recorded_walking_speed?(departure) &&
+             distance_between(arrival - 1, departure)&.<=(core_meters)
+    end
+
+    (arrival + 1..departure).all? { |i| distance_between(arrival, i)&.<=(core_meters) }
+  end
+
+  def breaks_outside_walks(stay, range)
+    walks = walking_intervals(stay.first, stay.last)
+    return range if walks.empty?
+
+    starts = [stay.first, *walks.map { |_, to| to + 1 }]
+    ends = [*walks.map { |from, _| from }, stay.last]
+    starts.zip(ends).flat_map do |from, to|
+      next [] if from > to
+
+      elapsed = time(to) - time([from - 1, 0].max)
+      next [] if elapsed < minimum_seconds && (from..to).all? { |i| walking_speed?(i) }
+
+      ([from, range.begin].max..[to, range.end].min).to_a
+    end
+  end
+
+  # A single slow step can split a crossing into two short runs. Both
+  # must show walking on their own and progress in the same direction.
+  # Reserve a full visit on each side before starting a separate track.
+  def crossing_steps(runs, range)
+    start = [range.begin - 1, 0].max
+    runs.each_cons(2) do |left, right|
+      next unless left.last + 1 == right.first
+      next if time(left.first) - time(start) < minimum_seconds || time(range.end) - time(right.last) < minimum_seconds
+
+      seconds = time(right.first) - time(left.last)
+      next unless seconds.between?(1, 60)
+
+      step = distance_between(left.last, right.first)
+      next unless step > MAX_EDGE_ALLOWANCE_METERS && step < WALKING_SPEED_MPS.min * seconds
+
+      crossing = left + right
+      next unless measured_walk?(crossing)
+
+      distances = crossing.map { |i| distance_between(left.first, i) }
+      return crossing.drop(1) if distances.each_cons(2).all? { |a, b| a < b }
+    end
+    []
+  end
+
+  # Both the recorder and the positions must show walking pace. Reject
+  # isolated jumps, backtracking and movement confined to one radius.
+  def measured_step?(first, last)
+    seconds = time(last) - time(first)
+    return false unless seconds.between?(1, 60)
+    return false unless recorded_walking_speed?(first) && recorded_walking_speed?(last)
+
+    distance = distance_between(first, last)
+    distance && WALKING_SPEED_MPS.cover?(distance / seconds)
+  end
+
+  def recorded_walking_speed?(index)
+    speed = samples[index][3]
+    speed && WALKING_SPEED_MPS.cover?(Float(speed, exception: false))
+  end
+
+  # A curved walk can cover more than 100 m without leaving the visit.
+  # Recover only its own steps. Smoothed GPS drift can also look like a
+  # curve, so require a steady pace and corroboration from the recorder.
+  # Leave a full stop on each side so a late stop detection cannot
+  # attach this walk to an arrival still being built in realtime.
+  def steady_arc?(run, range)
+    start = [range.begin - 1, 0].max
+    return false if time(run.first) - time(start) < minimum_seconds
+    return false if time(range.end) - time(run.last) < minimum_seconds
+    return false if time(run.last) - time(run.first) < 60
+    return false if distance_between(run.first, run.last) < Tracks::StopEdges::TRAVEL_METERS
+    return false unless continuous_route?(run.first, run.last)
+
+    confirmed = run.each_cons(2).count do |i, j|
+      pace = distance_between(i, j) / (time(j) - time(i))
+      return false unless STEADY_PACE_MPS.cover?(pace)
+
+      STEADY_PACE_MPS.cover?(Float(samples[j][3], exception: false)) && matches_speed?(j, pace)
+    end
+    confirmed >= (run.size - 1) * 0.8
+  end
+
+  def measured_walk?(run)
+    net = distance_between(run.first, run.last)
+    return false unless net > radius_meters
+    return false unless WALKING_SPEED_MPS.cover?(net / (time(run.last) - time(run.first)))
+
+    run.each_cons(2).sum { |i, j| distance_between(i, j) } <= 1.5 * net
+  end
 
   # When speed confirms both transitions, ordinary stationary GPS drift
   # does not make the walking intervals part of the pause.

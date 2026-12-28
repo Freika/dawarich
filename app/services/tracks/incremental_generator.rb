@@ -13,9 +13,8 @@
 # 3. Creates tracks using the TrackBuilder module
 # 4. Optionally merges new tracks with recent preceding tracks
 #
-# The lookback window is intentionally short to keep this fast. Untracked points
-# after the user's latest track are handled by Tracks::DailyGenerationJob; older
-# gaps between existing tracks need a manual track recalculation.
+# The lookback window is intentionally short to keep this fast. The daily
+# job revisits unassigned points that aged out during a long stop.
 #
 # Used by:
 # - Tracks::RealtimeGenerationJob
@@ -31,8 +30,22 @@ class Tracks::IncrementalGenerator
 
   def call(incoming_ids: [])
     Tracks::PerUserLock.with_user_lock(user.id) do
+      @window_end = Time.current.to_i
       protected_ids = user.shared_links.active.track.pluck(:resource_id).to_set
-      segments = fetch_untracked_segments
+      incoming = incoming_ids.to_set
+      breaks = Track.stationary_breaks(user.id, lookback_start, window_end, stop_thresholds, stop_radius_meters)
+      context_start = lookback_start - time_threshold_minutes * 60
+      breaks.reject! { |_, time, _| time < context_start }
+      break_ids = breaks.filter_map(&:last).to_set
+      @reconciler = Tracks::StopReconciler.new(user, lookback_start, window_end)
+      @reconciler.call(break_ids)
+      segments = fetch_untracked_segments(break_ids) do |singletons|
+        singletons.each do |anchor_id, point_id, open_end|
+          next if open_end && !incoming.include?(point_id)
+
+          attach_endpoint(anchor_id, point_id, protected_ids)
+        end
+      end
 
       segments.each do |segment|
         next if segment[:points].size < 2
@@ -40,34 +53,56 @@ class Tracks::IncrementalGenerator
         track = create_track_from_points(
           segment[:points],
           segment[:pre_calculated_distance],
-          tracker_id: segment[:tracker_id]
+          tracker_id: segment[:tracker_id], orphan_only: true
         )
 
-        merge_with_recent_track(track, protected_ids) if track
+        merge_with_recent_track(track, protected_ids, breaks) if track
       end
 
       Tracks::HandoffSplitter.new(user).call(protected_ids:)
-      Tracks::BoundaryDetector.new(user, incoming_ids:).resolve_cross_chunk_tracks
+      detector = Tracks::BoundaryDetector.new(user, incoming_ids:)
+      detector.resolve_cross_chunk_tracks(stop_breaks: breaks, stop_window: context_start..window_end)
     end
   end
 
   private
 
-  attr_reader :user
+  attr_reader :user, :window_end
 
-  def fetch_untracked_segments
+  def fetch_untracked_segments(break_ids, &on_boundaries)
     Track.get_segments_with_points(
       user.id,
       lookback_start,
-      Time.current.to_i,
+      window_end,
       time_threshold_minutes,
       untracked_only: true,
-      stop_radius_meters: stop_radius_meters
+      stop_break_ids: break_ids,
+      &on_boundaries
     )
   end
 
+  def attach_endpoint(anchor_id, point_id, protected_ids)
+    points = user.points.where(id: [anchor_id, point_id]).index_by(&:id)
+    anchor = points[anchor_id]
+    point = points[point_id]
+    return unless anchor&.track_id && point && point.track_id.nil?
+    return if protected_ids.include?(anchor.track_id)
+
+    track = user.tracks.find_by(id: anchor.track_id)
+    return unless track && point.timestamp != anchor.timestamp
+
+    edge = point.timestamp > anchor.timestamp ? track.end_at : track.start_at
+    return unless edge.to_i == anchor.timestamp
+
+    extend_endpoint(anchor, point)
+  end
+
+  def extend_endpoint(anchor, point)
+    Tracks::OrphanPointAttacher.new(user, [point], [anchor]).call
+  end
+
   def lookback_start
-    (Time.current - LOOKBACK_HOURS.hours).to_i
+    window_end - LOOKBACK_HOURS.hours.to_i
   end
 
   def time_threshold_minutes
@@ -82,8 +117,8 @@ class Tracks::IncrementalGenerator
     @stop_radius_meters ||= Tracks::StationaryStops.radius_for(user)
   end
 
-  def merge_with_recent_track(new_track, protected_ids)
-    if Tracks::StationaryStops.departure?(new_track, stop_thresholds, stop_radius_meters)
+  def merge_with_recent_track(new_track, protected_ids, breaks)
+    if breaks.any? { |tracker, time, _| tracker == new_track.tracker_id && time == new_track.start_at.to_i }
       return end_preceding_track_at_arrival(new_track, protected_ids)
     end
 
@@ -99,6 +134,9 @@ class Tracks::IncrementalGenerator
 
     return unless preceding
     return if protected_ids.include?(preceding.id)
+
+    gap = (preceding.end_at.to_i + 1)..new_track.start_at.to_i
+    return if breaks.any? { |tracker, time, _| tracker == new_track.tracker_id && gap.cover?(time) }
     return if Tracks::HandoffSplitter.handoff_between?(user, new_track.tracker_id, preceding.end_at,
                                                        new_track.start_at)
 
@@ -106,31 +144,35 @@ class Tracks::IncrementalGenerator
   end
 
   def end_preceding_track_at_arrival(departure_track, protected_ids)
-    arrival_track = user.tracks
-                        .where(tracker_id: departure_track.tracker_id)
-                        .where('end_at < ?', departure_track.start_at)
-                        .order(end_at: :desc)
-                        .first
-    return unless arrival_track
-    return if protected_ids.include?(arrival_track.id)
+    arrival = user.tracks.where(tracker_id: departure_track.tracker_id)
+                  .where('end_at < ?', departure_track.start_at).order(end_at: :desc).first
+    return unless arrival && arrival.start_at.to_i < lookback_start
+    return if protected_ids.include?(arrival.id)
 
-    dwell_ids = Tracks::StationaryStops.dwell_tail_point_ids(arrival_track, stop_thresholds,
-                                                             stop_radius_meters)
-    return if dwell_ids.empty?
+    dwell_ids = Tracks::StationaryStops.dwell_tail_point_ids(arrival, stop_thresholds, stop_radius_meters)
+    if dwell_ids.any?
+      @reconciler.release_suffix(arrival, dwell_ids)
+    elsif arrival.end_at.to_i < lookback_start
+      attach_earlier_arrival(arrival, departure_track)
+    end
+  end
 
-    ActiveRecord::Base.transaction do
-      Point.where(id: dwell_ids).update_all(track_id: nil)
-      journey = arrival_track.points.order(:timestamp).to_a
-      elevation = calculate_elevation_stats(journey)
-      arrival_track.track_segments.auto_classified.delete_all
-      arrival_track.update!(end_at: Time.zone.at(journey.last.timestamp),
-                            elevation_gain: elevation[:gain], elevation_loss: elevation[:loss],
-                            elevation_max: elevation[:max], elevation_min: elevation[:min])
-    end
-    begin
-      detect_and_create_segments(arrival_track, arrival_track.points.order(:timestamp))
-    rescue StandardError => e
-      Rails.logger.error "Failed to detect segments after ending track #{arrival_track.id} at arrival: #{e.message}"
-    end
+  # After a long visit, the anchor may have aged out of the realtime
+  # window. Recheck just the end of the arrival with its original context.
+  def attach_earlier_arrival(arrival, departure)
+    from = arrival.end_at.to_i
+    # Match the departure check for nearby stops. For long stays we only
+    # need the context around arrival, even when it was on a previous day.
+    history = Tracks::StationaryStops.history_seconds(stop_thresholds)
+    window_end = [departure.start_at.to_i, from + history].min + history
+    segments = Track.segment_points_in_sql(user.id, from, window_end, time_threshold_minutes,
+                                           stop_radius_meters:)
+    tail = segments.find { |segment| segment[:tracker_id] == arrival.tracker_id && segment[:start_timestamp] == from }
+    return unless tail && tail[:point_count] == 2 && tail[:end_timestamp] < departure.start_at.to_i
+
+    anchor, point = user.points.where(id: tail[:point_ids]).order(:timestamp, :id).to_a
+    return unless anchor&.track_id == arrival.id && point && point.track_id.nil?
+
+    extend_endpoint(anchor, point)
   end
 end

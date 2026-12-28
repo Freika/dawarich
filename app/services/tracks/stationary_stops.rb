@@ -22,6 +22,9 @@
 # - Track.segment_points_in_sql for realtime track generation
 #
 class Tracks::StationaryStops
+  # A sliding window can start midway through an overnight stay. Use
+  # the previous day as evidence only, never to extend the write range.
+  CONTEXT_SECONDS = 24 * 60 * 60
   DEFAULT_RADIUS_METERS = 100
   MIN_VISIT_STOP_SECONDS = 5 * 60
   METERS_PER_DEGREE = 111_320
@@ -38,13 +41,17 @@ class Tracks::StationaryStops
     [route_gap_seconds, [route_gap_seconds, visit_seconds].min].uniq
   end
 
-  # samples: [[timestamp, lon, lat, optional velocity in m/s], ...] ordered by time. Coordinates may be nil.
+  # Ordered samples start with timestamp, lon, lat and optional speed (m/s).
+  # RecordedWalks can also use accuracy, course, course accuracy and motion.
   def self.break_indexes(samples, threshold_seconds, radius_meters = DEFAULT_RADIUS_METERS)
     thresholds = Array(threshold_seconds)
     stops = thresholds.map { |threshold| new(samples, threshold, radius_meters).break_indexes }.reduce(:|)
 
-    Tracks::StopEdges.new(samples, stops, radius_meters:, minimum_seconds: thresholds.min,
-                                          route_gap_seconds: thresholds.max).call
+    breaks = Tracks::StopEdges.new(samples, stops, radius_meters:, minimum_seconds: thresholds.min,
+                                                  route_gap_seconds: thresholds.max).call
+    return breaks if breaks.empty?
+
+    breaks.subtract(Tracks::RecordedWalks.new(samples).steps)
   end
 
   # Positions are [lon, lat].
@@ -60,6 +67,10 @@ class Tracks::StationaryStops
   # Context a caller must load before the first sample it segments.
   def self.history_seconds(threshold_seconds)
     (2 * Array(threshold_seconds).max) + 1
+  end
+
+  def self.context_seconds(threshold_seconds)
+    [CONTEXT_SECONDS, history_seconds(threshold_seconds)].max
   end
 
   # A track that starts at a departure must never be joined to the track before it.
@@ -84,17 +95,14 @@ class Tracks::StationaryStops
   end
 
   # Realtime adds a stop's first threshold of dwell to the arrival track before the stop
-  # can be recognized. Returns those trailing points, keeping the arrival and its journey.
+  # can be recognized. At the start of a recording the whole track may be dwell.
   def self.dwell_tail_point_ids(track, threshold_seconds, radius_meters = nil)
     end_timestamp = track.end_at.to_i
     longest = Array(threshold_seconds).max
     window_start = [track.start_at.to_i, end_timestamp - (2 * longest)].max
     breaks = Track.stationary_break_point_ids(track.user_id, window_start, end_timestamp + longest,
                                               threshold_seconds, radius_meters).to_set
-    ids = track.points.order(timestamp: :desc).pluck(:id)
-    tail = ids.take_while { |id| breaks.include?(id) }
-
-    ids.size - tail.size >= 2 ? tail : []
+    track.points.order(timestamp: :desc, id: :desc).pluck(:id).take_while { |id| breaks.include?(id) }
   end
 
   def initialize(samples, threshold_seconds, radius_meters = DEFAULT_RADIUS_METERS)

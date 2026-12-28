@@ -27,7 +27,11 @@ class Tracks::BoundaryDetector
     @created_since = created_since
   end
 
-  def resolve_cross_chunk_tracks
+  def resolve_cross_chunk_tracks(stop_breaks: nil, stop_window: nil, recheck_range: nil)
+    @recheck_range = recheck_range
+    @stop_window = stop_window
+    @realtime_stops = stop_times(stop_breaks) if stop_breaks
+    @daily_stops = {}
     boundary_candidates = find_boundary_track_candidates
 
     resolved_count = 0
@@ -128,10 +132,13 @@ class Tracks::BoundaryDetector
   end
 
   def find_boundary_track_candidates
-    recent_tracks = user.tracks
-                        .where('created_at > ?', created_since)
-                        .order(:start_at)
-                        .to_a
+    recent = user.tracks.where('created_at > ?', created_since)
+    if @recheck_range
+      # A provisional stop can disappear once the next part of the walk
+      # arrives. Revisit both sides even when no new track was needed.
+      recent = recent.or(user.tracks.where(created_at: @recheck_range, start_at: @recheck_range))
+    end
+    recent_tracks = recent.order(:start_at).to_a
 
     return [] if recent_tracks.empty?
 
@@ -251,10 +258,30 @@ class Tracks::BoundaryDetector
   def separated_by_stationary_stop?(track, candidate)
     earlier, later = [track, candidate].sort_by(&:start_at)
 
-    @stops_between ||= {}
-    @stops_between.fetch([earlier, later]) do |pair|
-      @stops_between[pair] = Tracks::StationaryStops.between?(earlier, later, stop_thresholds, stationary_radius_meters)
+    from = earlier.end_at.to_i
+    to = later.start_at.to_i
+    stops = if @stop_window&.cover?(from) && @stop_window.cover?(to)
+              @realtime_stops
+            else
+              stops_for_day(from)
+            end
+    first = stops[track.tracker_id]&.bsearch { |time| time > from }
+    first && first <= to
+  end
+
+  # Adjacent pairs in a rebuild share the same day of stop evidence.
+  # Include the longest possible gap and its lookahead past midnight.
+  def stops_for_day(timestamp)
+    day = timestamp.div(86_400) * 86_400
+    @daily_stops ||= {}
+    @daily_stops[day] ||= begin
+      last = day + 86_400 + time_threshold_minutes * 60 + Tracks::StationaryStops.context_seconds(stop_thresholds)
+      stop_times(Track.stationary_breaks(user.id, day, last, stop_thresholds, stationary_radius_meters))
     end
+  end
+
+  def stop_times(breaks)
+    breaks.group_by(&:first).transform_values { |rows| rows.map(&:second).sort }
   end
 
   def separated_by_handoff?(track, candidate)
@@ -319,6 +346,15 @@ class Tracks::BoundaryDetector
     # Links can move to a new owner. Manual segments belong to their original track.
     corrected = TrackSegment.manually_corrected.where(track_id: track_group.map(&:id)).distinct.pluck(:track_id)
     return false if corrected.size > 1
+
+    if @recheck_range && track_group.none? { |track| track.created_at > created_since }
+      return false if corrected.any? || track_group.any? { |track| track.import_id || track.shared_links.exists? }
+      return false if user.points.where(track_id: track_group.map(&:id))
+                          .where('import_id IS NOT NULL OR external_track_id IS NOT NULL').exists?
+
+      keeper = track_group.min_by(&:start_at)
+      return extend_kept_track(keeper, track_group - [keeper])
+    end
 
     keeper = track_group.find { |track| track.id == corrected.first } || track_to_keep(track_group)
     return extend_kept_track(keeper, track_group - [keeper]) if keeper
@@ -400,6 +436,8 @@ class Tracks::BoundaryDetector
     merged = keeper.transaction(requires_new: true) do
       Track.where(id: [keeper, *others].map(&:id)).update_all(updated_at: Time.current)
       keeper.lock!
+      raise ActiveRecord::Rollback if TrackSegment.where(track_id: others.map(&:id)).lock_and_check_corrections
+
       points = Point.where(track_id: others.map(&:id)).order(:id).lock.to_a
       raise ActiveRecord::Rollback if includes_private_history?(keeper, others, points)
 
@@ -410,6 +448,8 @@ class Tracks::BoundaryDetector
       true
     end
     !!merged
+  rescue ActiveRecord::LockWaitTimeout
+    false
   rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid, ActiveRecord::StaleObjectError,
          ActiveRecord::RecordNotFound => e
     Rails.logger.warn(

@@ -168,19 +168,24 @@ class Track < ApplicationRecord
 
   # Splits on time gaps only, ignoring distance for map parity, as in Tracks::Segmentation.
   def self.segment_points_in_sql(user_id, start_timestamp, end_timestamp, time_threshold_minutes,
-                                 untracked_only: false, stop_radius_meters: nil)
+                                 untracked_only: false, stop_radius_meters: nil, stop_break_ids: nil)
     time_threshold_seconds = time_threshold_minutes * 60
     user = User.find(user_id)
     stop_thresholds = Tracks::StationaryStops.thresholds_for(user, time_threshold_seconds)
     day_boundary_timezone = Tracks::DayBoundary.new(user).timezone
 
-    stop_break_ids = stationary_break_point_ids(user_id, start_timestamp, end_timestamp, stop_thresholds,
-                                                stop_radius_meters)
+    stop_break_ids ||= stationary_break_point_ids(user_id, start_timestamp, end_timestamp, stop_thresholds,
+                                                  stop_radius_meters)
 
-    # Tracked points keep realtime boundaries in place: without them, untracked points
-    # on both sides of an already tracked stretch would join into one segment.
-    # Filter them out only after calculating the segment boundaries, and break wherever
-    # the track changes so the untracked points around a tracked stretch stay apart.
+    # Compute route breaks before filtering out owned points. Realtime
+    # also splits on changes of ownership. A lone fix on either side of
+    # a real boundary can still extend its neighbour on the journey side.
+    realtime = untracked_only && block_given?
+    segment_break = if untracked_only
+                      'CASE WHEN track_id IS DISTINCT FROM prev_track_id THEN 1 ELSE is_break END'
+                    else
+                      'is_break'
+                    end
     sql = <<~SQL
       WITH points_with_gaps AS (
         SELECT
@@ -189,17 +194,19 @@ class Track < ApplicationRecord
           lonlat,
           tracker_id,
           track_id,
-          LAG(track_id) OVER (PARTITION BY tracker_id ORDER BY timestamp) as prev_track_id,
-          LAG(lonlat) OVER (PARTITION BY tracker_id ORDER BY timestamp) as prev_lonlat,
-          LAG(timestamp) OVER (PARTITION BY tracker_id ORDER BY timestamp) as prev_timestamp,
+          LAG(id) OVER tracker AS prev_id,
+          LAG(track_id) OVER tracker as prev_track_id,
+          LAG(lonlat) OVER tracker as prev_lonlat,
+          LAG(timestamp) OVER tracker as prev_timestamp,
           ST_Distance(
             lonlat::geography,
-            LAG(lonlat) OVER (PARTITION BY tracker_id ORDER BY timestamp)::geography
+            LAG(lonlat) OVER tracker::geography
           ) as distance_meters,
-          (timestamp - LAG(timestamp) OVER (PARTITION BY tracker_id ORDER BY timestamp)) as time_diff_seconds
+          (timestamp - LAG(timestamp) OVER tracker) as time_diff_seconds
         FROM points
         WHERE user_id = $1 AND timestamp BETWEEN $2 AND $3 AND (anomaly IS NOT TRUE)
           AND #{Point::ROUTE_OBSERVATION_SQL}
+        WINDOW tracker AS (PARTITION BY tracker_id ORDER BY timestamp, id)
       ),
       segment_breaks AS (
         SELECT points_with_gaps.*,
@@ -209,7 +216,6 @@ class Track < ApplicationRecord
             WHEN stop_breaks.id IS NOT NULL THEN 1
             WHEN (to_timestamp(timestamp) AT TIME ZONE $6::text)::date
               <> (to_timestamp(prev_timestamp) AT TIME ZONE $6::text)::date THEN 1
-            #{'WHEN track_id IS DISTINCT FROM prev_track_id THEN 1' if untracked_only}
             ELSE 0
           END as is_break
         FROM points_with_gaps
@@ -217,13 +223,20 @@ class Track < ApplicationRecord
       ),
       segments AS (
         SELECT *,
-          SUM(is_break) OVER (PARTITION BY tracker_id ORDER BY timestamp ROWS UNBOUNDED PRECEDING) as segment_id
+          LEAD(is_break) OVER tracker AS next_break,
+          LEAD(id) OVER tracker AS next_id,
+          LEAD(track_id) OVER tracker AS next_track_id,
+          SUM(#{segment_break}) OVER tracker AS segment_id
         FROM segment_breaks
+        WINDOW tracker AS (PARTITION BY tracker_id ORDER BY timestamp, id ROWS UNBOUNDED PRECEDING)
       )
       SELECT
         tracker_id,
         segment_id,
-        array_agg(id ORDER BY timestamp) as point_ids,
+        MAX(prev_id) FILTER (WHERE prev_track_id IS NOT NULL AND is_break = 0) AS previous_anchor,
+        MAX(next_id) FILTER (WHERE next_track_id IS NOT NULL AND next_break = 0) AS following_anchor,
+        bool_and(next_break IS NULL) AS open_end,
+        array_agg(id ORDER BY timestamp, id) as point_ids,
         count(*) as point_count,
         min(timestamp) as start_timestamp,
         max(timestamp) as end_timestamp,
@@ -232,6 +245,8 @@ class Track < ApplicationRecord
       #{'WHERE track_id IS NULL' if untracked_only}
       GROUP BY tracker_id, segment_id
       HAVING count(*) >= 2
+        #{'OR bool_or(prev_track_id IS NOT NULL AND is_break = 0 AND next_break IS DISTINCT FROM 0)' if realtime}
+        #{'OR bool_or(next_track_id IS NOT NULL AND next_break = 0 AND is_break = 1)' if realtime}
       ORDER BY tracker_id NULLS FIRST, segment_id
     SQL
 
@@ -243,12 +258,20 @@ class Track < ApplicationRecord
     )
 
     # Convert results to segment data
+    singletons = []
     segments_data = []
     results.each do |row|
+      point_ids = parse_postgres_array(row['point_ids'])
+      if realtime && point_ids.one?
+        anchor_id = row['previous_anchor'] || row['following_anchor']
+        singletons << [anchor_id.to_i, point_ids.first, row['open_end']]
+        next
+      end
+
       segments_data << {
         segment_id: row['segment_id'].to_i,
         tracker_id: row['tracker_id'],
-        point_ids: parse_postgres_array(row['point_ids']),
+        point_ids: point_ids,
         point_count: row['point_count'].to_i,
         start_timestamp: row['start_timestamp'].to_i,
         end_timestamp: row['end_timestamp'].to_i,
@@ -256,6 +279,7 @@ class Track < ApplicationRecord
       }
     end
 
+    yield singletons if realtime
     segments_data
   end
 
@@ -269,33 +293,34 @@ class Track < ApplicationRecord
   # Stop detection reads tracked points and the history before the window too, so a
   # stop is recognized however the realtime lookback window cuts it.
   def self.stationary_breaks(user_id, start_timestamp, end_timestamp, threshold_seconds, radius_meters = nil)
-    history_start = start_timestamp - Tracks::StationaryStops.history_seconds(threshold_seconds)
+    history_start = start_timestamp - Tracks::StationaryStops.context_seconds(threshold_seconds)
     radius_meters ||= Tracks::StationaryStops.radius_for(User.find(user_id))
 
     Point.not_anomaly
          .where(user_id: user_id, timestamp: history_start..end_timestamp)
-         .order(:tracker_id, :timestamp)
+         .order(:tracker_id, :timestamp, :id)
          .pluck(:tracker_id, :id, :timestamp, Arel.sql('ST_X(lonlat::geometry)'), Arel.sql('ST_Y(lonlat::geometry)'),
-                :velocity, Arel.sql("(#{Point::ROUTE_OBSERVATION_SQL})"))
+                :velocity, :accuracy, :course, :course_accuracy, Arel.sql("motion_data->'motion'"),
+                Arel.sql("(#{Point::ROUTE_OBSERVATION_SQL})"))
          .chunk_while { |previous, row| previous[0] == row[0] }
          .flat_map do |rows|
            route_ids = rows.reverse.each_with_object([]) { |row, ids| ids << (row.last ? row[1] : ids.last) }.reverse
 
-           Tracks::StationaryStops.break_indexes(rows.map { |row| row[2..5] }, threshold_seconds, radius_meters)
+           Tracks::StationaryStops.break_indexes(rows.map { |row| row[2...-1] }, threshold_seconds, radius_meters)
                                   .map { |index| [rows[index][0], rows[index][2], route_ids[index]] }
          end
   end
 
   # Get actual Point objects for each segment with pre-calculated distances
   def self.get_segments_with_points(user_id, start_timestamp, end_timestamp, time_threshold_minutes,
-                                    untracked_only: false, stop_radius_meters: nil)
+                                    **options, &on_boundaries)
     segments_data = segment_points_in_sql(
       user_id,
       start_timestamp,
       end_timestamp,
       time_threshold_minutes,
-      untracked_only: untracked_only,
-      stop_radius_meters: stop_radius_meters
+      **options,
+      &on_boundaries
     )
 
     point_ids = segments_data.flat_map { |seg| seg[:point_ids] }

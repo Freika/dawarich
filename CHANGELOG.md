@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- Tracks now retain more of a walk or ride near stops and tight turns, and recent tracks are corrected as new points arrive. Recalculating older tracks applies the fix to past trips but removes their share links and manual segment corrections. (#4003)
 - Visits inside a saved place now prefer it over an automatic address when their radii overlap. (#4104)
 - Achievements wait for country and region boundaries to load before marking location history as processed. (#4158)
 - Account archive imports now show their progress, final status and restored point count in Imports. Large restores can run past six hours, and unsupported archives report failure once. An upgrade repairs older stuck archive entries when a single matching result notification is available and the upload can be identified.
