@@ -22,6 +22,41 @@ RSpec.describe Points::TileEpoch do
     end
   end
 
+  describe 'tracked years' do
+    let(:user) { create(:user) }
+    let(:payload) { { lonlat: 'POINT(8.54 47.37)', timestamp: Time.utc(2024, 6, 1).to_i } }
+
+    it 'shows years of points that arrive after the list was cached' do
+      expect(user.years_tracked).to eq([])
+
+      Points::Intake.call(user_id: user.id, payloads: [payload], mode: :bulk)
+
+      expect(user.years_tracked).to eq([{ year: 2024, months: ['Jun'] }])
+    end
+
+    it 'drops years whose points were deleted' do
+      point = create(:point, user:, timestamp: payload[:timestamp])
+      expect(user.years_tracked).to eq([{ year: 2024, months: ['Jun'] }])
+
+      point.destroy!
+      described_class.bump(user.id, timestamps: [point.timestamp])
+
+      expect(user.years_tracked).to eq([])
+    end
+
+    it 'keeps the cached list until the transaction that wrote the points commits' do
+      user.years_tracked
+      key = Cache::UserKeys.years_tracked(user.id)
+
+      ActiveRecord::Base.transaction do
+        described_class.bump(user.id)
+        expect(Rails.cache.exist?(key)).to be(true)
+      end
+
+      expect(Rails.cache.exist?(key)).to be(false)
+    end
+  end
+
   describe '.etag_component' do
     it 'is stable across repeated reads for an untouched user' do
       first = component(Time.utc(2024, 1, 1), Time.utc(2024, 12, 31))
