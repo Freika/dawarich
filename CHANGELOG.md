@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 
 - Tracks now keep more of a walk or ride near stops and tight turns. Short loops are less likely to disappear when you stay within the visit radius. (#4003)
-- As new GPS points arrive, Dawarich can fill gaps in recent tracks and split journeys at stops it missed earlier. Automatic stop repairs skip shared tracks and tracks with manual segment corrections.
+- As new GPS points arrive, Dawarich can fill gaps in recent tracks and split journeys at stops it missed earlier. Automatic repairs preserve share links and manual segment corrections.
+- Stationary presence reports during a stop no longer prevent Dawarich from recording the next journey.
 
 ### Upgrade notes
 

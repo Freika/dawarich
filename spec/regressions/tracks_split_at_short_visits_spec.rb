@@ -131,6 +131,43 @@ RSpec.describe 'Tracks split at visits shorter than the route gap' do
       expect(user.tracks.sole.points.order(:timestamp).ids).to end_with(*walk.map(&:id))
     end
 
+    context 'when a provisional track includes a stationary presence report' do
+      let(:initial) do
+        [create_stop_point(user, 0, -140),
+         create(:point, user:, tracker_id: 'synthetic-short-visit', timestamp: start_timestamp + 120,
+                        lonlat: 'POINT(-140.00001 -40)', motion_data: { 'action' => 'stationary_presence' }),
+         create_stop_point(user, 3, -140.00002)]
+      end
+
+      before do
+        travel_to(Time.zone.at(initial.last.timestamp + 45)) do
+          Tracks::IncrementalGenerator.new(user).call(incoming_ids: initial.map(&:id))
+        end
+        expect(user.tracks.sole.points.order(:timestamp).ids).to eq(initial.map(&:id))
+        [4, 6, 8].each { |minute| create_stop_point(user, minute, -140) }
+      end
+
+      %i[realtime daily].each do |mode|
+        it "keeps every report and builds the next walk during #{mode} generation" do
+          walk = (50..52).map { |i| create_stop_point(user, i, -140 + i * 0.002) }
+          original_ids = user.points.ids
+          travel_to(Time.zone.at(walk.last.timestamp) + (mode == :daily ? 10.hours : 45.seconds)) do
+            if mode == :daily
+              perform_enqueued_jobs(only: [Tracks::TimeChunkProcessorJob, Tracks::BoundaryResolverJob]) do
+                Tracks::ParallelGenerator.new(user, start_at: 36.hours.ago, end_at: Time.current,
+                                                    mode: :daily, untracked_only: true).call
+              end
+            else
+              Tracks::IncrementalGenerator.new(user).call(incoming_ids: walk.map(&:id))
+            end
+          end
+
+          expect(user.points.ids).to match_array(original_ids)
+          expect(user.tracks.sole.points.order(:timestamp).ids).to eq(walk.map(&:id))
+        end
+      end
+    end
+
     it 'continues generating journeys if a provisional track cannot be removed' do
       (0..3).each { |i| create_stop_point(user, i, -140) }
       travel_to(Time.zone.at(start_timestamp + 180)) { Tracks::IncrementalGenerator.new(user).call }
@@ -166,6 +203,24 @@ RSpec.describe 'Tracks split at visits shorter than the route gap' do
       expect(track.duration).to eq(1800)
       expect(track.original_path.num_points).to eq(31)
       expect(user.points.count).to eq(46)
+    end
+
+    it 'ends the retained path at the last route point before a presence report' do
+      arrival = (0..1).map { |i| create_stop_point(user, i, -140 + i * 0.002) }
+      presence = create(:point, user:, tracker_id: 'synthetic-short-visit', timestamp: start_timestamp + 120,
+                                lonlat: 'POINT(-139.998 -40)', motion_data: { 'action' => 'stationary_presence' })
+      tail = create_stop_point(user, 3, -139.998)
+      travel_to(Time.zone.at(tail.timestamp + 45)) do
+        Tracks::IncrementalGenerator.new(user).call(incoming_ids: [presence.id, tail.id])
+        track = user.tracks.sole
+        expect(presence.reload.track_id).to eq(track.id)
+
+        Tracks::StopReconciler.new(user, start_timestamp, tail.timestamp).call(Set[tail.id])
+
+        expect(track.reload.points.order(:timestamp).ids).to eq(arrival.map(&:id))
+        expect(track.end_at.to_i).to eq(arrival.last.timestamp)
+        expect(presence.reload.track_id).to be_nil
+      end
     end
 
     it 'restores an unassigned departure fix before the first tracked batch' do

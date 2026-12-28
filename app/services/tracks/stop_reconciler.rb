@@ -38,19 +38,22 @@ class Tracks::StopReconciler
       next if track.shared_links.exists? || track.track_segments.lock_and_check_corrections
       next if track.points.where('import_id IS NOT NULL OR external_track_id IS NOT NULL').exists?
 
-      rows = track.points.order(:id).lock.pluck(:timestamp, :id).sort.reverse
-      suffix_ids ||= yield rows.reverse.map(&:last)
-      next unless suffix_ids && rows.take(suffix_ids.size).map(&:last) == suffix_ids
+      rows = track.points.order(:id).lock.pluck(:timestamp, :id, Arel.sql(Point::ROUTE_OBSERVATION_SQL)).sort.reverse
+      ids = rows.map(&:second)
+      suffix_ids ||= yield ids.reverse
+      next unless suffix_ids && ids.take(suffix_ids.size) == suffix_ids
 
-      if rows.size - suffix_ids.size >= 2
-        Tracks::TrackExtender.new(user, track).trim_end(suffix_ids)
+      retained = rows.drop(suffix_ids.size).drop_while { |row| !row.last }
+      if retained.count(&:last) >= 2
+        Tracks::TrackExtender.new(user, track).trim_end(ids.take(ids.size - retained.size))
       elsif track.start_at.to_i >= from && track.created_at.to_i >= from
         track.destroy!
       end
     end
   rescue ActiveRecord::RecordNotFound, ActiveRecord::LockWaitTimeout
     nil
-  rescue ActiveRecord::RecordNotDestroyed, ActiveRecord::StaleObjectError, ActiveRecord::RecordNotUnique => e
+  rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotDestroyed, ActiveRecord::StaleObjectError,
+         ActiveRecord::RecordNotUnique => e
     ExceptionReporter.call(e, "Failed to release provisional track #{track.id}")
     nil
   end
