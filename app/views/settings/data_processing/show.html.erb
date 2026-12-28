@@ -93,6 +93,34 @@
                                          min: range.min, max: range.max, label: t('.trip_detection_max_days') %>
               <p class="text-sm text-base-content/70"><%= t('.trip_duration_hint', default_days: Trips::Detection::Policy::DEFAULT_MAX_DAYS) %></p>
             </div>
+            <% rules = Trips::Detection::DayTripSettings.new(current_user) %>
+            <%= sf.fields_for :day_trips do |day| %>
+              <label class="label cursor-pointer justify-start gap-3">
+                <%= day.check_box :enabled, checked: rules.enabled?, class: 'toggle toggle-primary toggle-sm' %>
+                <span class="label-text font-medium"><%= t('.day_trips') %></span>
+              </label>
+              <p class="text-sm text-base-content/70"><%= t('.day_trips_hint') %></p>
+              <div class="grid gap-4 sm:grid-cols-2">
+                <%= render 'number_field', form: day, key: :distance_km, value: rules.distance_km,
+                                           max: Trips::Detection::DayTripSettings::DISTANCE_KM.max, label: t('.day_trip_distance') %>
+                <%= render 'number_field', form: day, key: :hours, value: rules.hours,
+                                           max: Trips::Detection::DayTripSettings::HOURS.max, label: t('.day_trip_hours') %>
+              </div>
+              <% tags = current_user.tags.ordered.to_a %>
+              <% if tags.any? %>
+                <fieldset>
+                  <legend class="text-sm font-medium"><%= t('.day_trip_exclusions') %></legend>
+                  <div class="flex flex-wrap gap-x-4">
+                    <%= day.collection_check_boxes :excluded_tag_ids, tags, :id, :name, checked: rules.excluded_tag_ids do |tag| %>
+                      <%= tag.label class: 'label cursor-pointer gap-2' do %>
+                        <%= tag.check_box class: 'checkbox checkbox-sm' %>
+                        <%= tag.text %>
+                      <% end %>
+                    <% end %>
+                  </div>
+                </fieldset>
+              <% end %>
+            <% end %>
           </div>
         </section>
 

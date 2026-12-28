@@ -37,6 +37,42 @@ RSpec.describe 'Settings: Data processing', type: :request do
     end
   end
 
+  describe 'day trip detection' do
+    before { allow(Trips::DetectJob).to receive(:schedule) }
+
+    def save_rules(**rules)
+      patch settings_data_processing_path, params: { settings: { day_trips: rules } }
+    end
+
+    it 'starts disabled and checks the Work tag by default' do
+      tag = Tag.work_tag!(user)
+      get settings_data_processing_path
+      expect(page_html.at_css('#settings_day_trips_enabled')).not_to be_nil
+      expect(page_html.at_css('#settings_day_trips_enabled')['checked']).to be_nil
+      expect(page_html.at_css('#settings_day_trips_distance_km')['value']).to eq('30')
+      expect(page_html.at_css('#settings_day_trips_hours')['value']).to eq('4')
+      expect(page_html.at_css("#settings_day_trips_excluded_tag_ids_#{tag.id}")['checked']).to be_present
+    end
+
+    it 'only stores owned tags and schedules once for an effective change' do
+      tag = create(:tag, user:)
+      other = create(:tag)
+      2.times { save_rules(enabled: '1', hours: '3', distance_km: '45', excluded_tag_ids: ['', tag.id, other.id]) }
+      expect(user.reload.settings['day_trips']).to eq(
+        'enabled' => true, 'distance_km' => 45, 'hours' => 3, 'excluded_tag_ids' => [tag.id]
+      )
+      expect(Trips::DetectJob).to have_received(:schedule).with(user.id).once
+    end
+
+    it 'keeps valid thresholds on malformed input and honors the main feature toggle' do
+      user.update!(settings: user.settings.merge('trip_detection_enabled' => false))
+      save_rules(enabled: '1', hours: '6', distance_km: '55')
+      save_rules(hours: '24', distance_km: '7x')
+      expect(user.reload.settings['day_trips']).to include('hours' => 6, 'distance_km' => 55)
+      expect(Trips::DetectJob).not_to have_received(:schedule)
+    end
+  end
+
   describe 'trip detection duration' do
     before { allow(Trips::DetectJob).to receive(:schedule) }
 

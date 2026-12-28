@@ -15,6 +15,7 @@ class Settings::DataProcessingController < ApplicationController
   INTEGER_KEYS = %w[meters_between_routes minutes_between_routes gps_accuracy_threshold
                     min_minutes_spent_in_city].concat(VISIT_KEYS).freeze
   TRIP_DAYS_KEY = 'trip_detection_max_days'
+  DAY_TRIPS_KEY = Trips::Detection::DayTripSettings::KEY
   MODES_KEY = 'enabled_transportation_modes'
 
   def show
@@ -36,10 +37,11 @@ class Settings::DataProcessingController < ApplicationController
     visit_settings = settings.extract!(*VISIT_KEYS)
     settings.delete(TRIP_DAYS_KEY) if settings[TRIP_DAYS_KEY] == safe.trip_detection_max_days
     settings[Trips::Detection::Runner::LONG_ABSENCE_KEY] = false if settings.key?(TRIP_DAYS_KEY)
+    detection_changed = settings.key?(TRIP_DAYS_KEY) || settings.key?(DAY_TRIPS_KEY)
     result = Users::SettingsUpdater.new(current_user, settings).call
     if result.success?
       merge_visit_settings(visit_settings) if visit_settings.any?
-      Trips::DetectJob.schedule(current_user.id) if settings.key?(TRIP_DAYS_KEY) && safe.trip_detection_enabled?
+      Trips::DetectJob.schedule(current_user.id) if detection_changed && safe.trip_detection_enabled?
       back_with(notice: t('controllers.settings.general.settings_updated'))
     else
       back_with(alert: result.error || t('controllers.api.v1.settings.something_went_wrong'))
@@ -89,7 +91,11 @@ class Settings::DataProcessingController < ApplicationController
   # A form sends strings and "0"/"1"; store the booleans and integers the map
   # panel used to send, since parts of the app read these settings raw.
   def coerced_settings
-    raw = params.require(:settings).permit(*BOOLEAN_KEYS, *INTEGER_KEYS, TRIP_DAYS_KEY, MODES_KEY => []).to_h
+    raw = params.require(:settings).permit(
+      *BOOLEAN_KEYS, *INTEGER_KEYS, TRIP_DAYS_KEY, MODES_KEY => [],
+      DAY_TRIPS_KEY => [:enabled, :distance_km, :hours, { excluded_tag_ids: [] }]
+    ).to_h
+    day_trips = raw.delete(DAY_TRIPS_KEY)
     max_days = Users::SafeSettings.parse_trip_detection_max_days(raw.delete(TRIP_DAYS_KEY))
     settings = raw.to_h do |key, value|
       next [key, ActiveModel::Type::Boolean.new.cast(value)] if BOOLEAN_KEYS.include?(key)
@@ -98,6 +104,8 @@ class Settings::DataProcessingController < ApplicationController
       [key, value.compact_blank]
     end
     settings[TRIP_DAYS_KEY] = max_days if max_days
+    changes = Trips::Detection::DayTripSettings.new(current_user).changes(day_trips) if day_trips.is_a?(Hash)
+    settings[DAY_TRIPS_KEY] = changes if changes
     # An emptied or garbled number field keeps the stored value instead of saving 0.
     settings.reject { |key, value| INTEGER_KEYS.include?(key) && !value.positive? }
   end

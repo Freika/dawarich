@@ -1732,8 +1732,13 @@ es:
         find_trips: "Buscar viajes en mi historial"
         trip_detection: "Detección de viajes"
         trip_detection_max_days: "Tiempo máximo fuera de casa (días)"
+        day_trips: "Detectar excursiones de un día"
+        day_trips_hint: "Salida de casa y regreso el mismo día según la hora local. La distancia se mide desde cada hogar activo. Al desactivar esta opción, la siguiente búsqueda eliminará las excursiones sin editar."
+        day_trip_distance: "Distancia mínima desde casa (km)"
+        day_trip_hours: "Tiempo mínimo fuera de casa (horas)"
+        day_trip_exclusions: "Omitir excursiones con visitas a lugares con estas etiquetas"
         trip_duration_hint: "Se omiten las ausencias más largas. El límite predeterminado es de %{default_days} días. Si la detección está activa, cambiar el límite puede modificar o eliminar viajes detectados que no hayas editado."
-        find_trips_hint: "Busca en todo tu historial viajes con noche fuera de casa. También se ejecuta cada noche y después de cada importación."
+        find_trips_hint: "Busca viajes en todo tu historial. También se ejecuta cada noche y después de cada importación."
         find_trips_off: "Activa primero «Encontrar viajes automáticamente» en General."
         these_settings_control_how_the_app_groups_your_gps_points: Estos ajustes controlan cómo el app agrupa tus puntos GPS en visitas a lugares.
         points_within_this_radius_are_treated_as_the_same_visit: Puntos dentro de este radio se tratan como la misma visita. Una estancia dentro de este radio también cierra un trayecto (como mínimo 100 m). Por defecto 100.

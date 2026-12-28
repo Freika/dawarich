@@ -1732,8 +1732,13 @@ de:
         find_trips: "Reisen in meinem Verlauf finden"
         trip_detection: "Reiseerkennung"
         trip_detection_max_days: "Maximale Abwesenheit von zu Hause (Tage)"
+        day_trips: "Tagesausflüge erkennen"
+        day_trips_hint: "Abfahrt und Rückkehr am selben Tag nach Ortszeit. Der Abstand gilt für alle aktiven Wohnorte. Nach dem Ausschalten werden unbearbeitete Tagesausflüge beim nächsten Suchlauf entfernt."
+        day_trip_distance: "Mindestentfernung von zu Hause (km)"
+        day_trip_hours: "Mindestdauer der Abwesenheit (Stunden)"
+        day_trip_exclusions: "Tagesausflüge mit Besuchen an Orten mit diesen Tags überspringen"
         trip_duration_hint: "Längere Abwesenheiten werden übersprungen. Der Standardwert beträgt %{default_days} Tage. Bei aktiver Erkennung kann ein neuer Grenzwert unbearbeitete, automatisch erkannte Reisen ändern oder entfernen."
-        find_trips_hint: "Sucht im gesamten Verlauf nach Reisen mit Übernachtung fern von zu Hause. Läuft außerdem jede Nacht und nach Importen."
+        find_trips_hint: "Sucht im gesamten Verlauf nach Reisen. Läuft außerdem jede Nacht und nach Importen."
         find_trips_off: "Schalte zuerst „Reisen automatisch finden“ unter Allgemein ein."
         these_settings_control_how_the_app_groups_your_gps_points: Diese Einstellungen steuern, wie die App deine GPS-Punkte in Aufenthalte zu Orten gruppieren wird.
         points_within_this_radius_are_treated_as_the_same_visit: Punkte innerhalb dieses Radius werden als der gleiche Aufenthalt betrachtet. Ein Aufenthalt in diesem Radius beendet auch einen Track (mindestens 100 m). Standard 100.

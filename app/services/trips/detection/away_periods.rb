@@ -17,7 +17,8 @@ module Trips
                .select(Arel.sql("points.id, points.timestamp, points.lonlat, #{Trip::DEVICE_SQL} AS device"))
       end
 
-      def initialize(user)
+      def initialize(user, away_distance_m: Policy::AWAY_DISTANCE_M)
+        @away_distance_m = away_distance_m
         @user = user
       end
 
@@ -36,7 +37,7 @@ module Trips
 
       private
 
-      attr_reader :user
+      attr_reader :user, :away_distance_m
 
       def rows
         connection = ActiveRecord::Base.connection
@@ -53,7 +54,7 @@ module Trips
         points = self.class.points_for(user).to_sql
         template = ActiveRecord::Base.sanitize_sql_array(
           [QUERY, { user_id: user.id, tz: user.timezone_iana,
-                    away_distance_m: Policy::AWAY_DISTANCE_M, home_radius_floor_m: Policy::HOME_RADIUS_FLOOR_M }]
+                    away_distance_m:, home_radius_floor_m: Policy::HOME_RADIUS_FLOOR_M }]
         )
         template.gsub('/* points relation */') { points }
       end

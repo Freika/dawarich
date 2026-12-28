@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Added
 
+- Trip Detection can now find same-day outings. Turn on day trips in Settings → Data processing, set a minimum distance and time away, and choose which place tags to exclude. The feature is off by default.
 - Compare recorded tracks with routes along roads and paths. Map matching is off by default. When enabled, the worker sends coordinates, timestamps, GPS accuracy and travel mode to the configured Atlas, ChibiGeo or Valhalla service. Custom Sidekiq deployments must consume the `map_matching` queue. Recorded points and distances stay unchanged.
 - Set up Atlas or ChibiGeo once for both map matching and reverse geocoding. Instance settings shows which connection is shared. Choose a separate geocoder or turn off sharing under Photon before saving a matching connection to keep lookups local.
 

@@ -20,6 +20,89 @@ RSpec.describe Trips::Detection::Runner do
     at_home(Time.utc(2026, 1, 1, 12)) # the user has been recorded at home
   end
 
+  context 'with a same-day return from about 40 km away' do
+    let(:departure) { Time.utc(2026, 6, 1, 7) }
+
+    before do
+      at_home(departure)
+      point_at(14.0, 52.52, departure + 1.hour)
+      point_at(14.0, 52.52, departure + 5.hours)
+      at_home(departure + 6.hours)
+    end
+
+    def configure_day_trips(**options)
+      rules = { 'enabled' => true }.merge(options.stringify_keys)
+      user.update!(settings: user.settings.merge('day_trips' => rules))
+    end
+
+    it 'keeps the existing behavior by default' do
+      expect(run).to be_empty
+    end
+
+    it 'reconciles idempotently and drops untouched outings when disabled' do
+      configure_day_trips
+      expect(run.sole).to have_attributes(started_at: departure, ended_at: departure + 6.hours)
+      expect(described_class.new(user).call).to be_empty
+      configure_day_trips(enabled: false)
+      expect { described_class.new(user).call }.to change(user.trips, :count).by(-1)
+    end
+
+    it 'respects a higher distance threshold' do
+      configure_day_trips(distance_km: 50)
+      expect(run).to be_empty
+    end
+
+    it 'does not apply the day distance to overnight stays' do
+      configure_day_trips
+      point_at(14.0, 52.52, departure + 1.day)
+      point_at(14.0, 52.52, departure + 2.days)
+      at_home(departure + 2.days + 1.hour)
+      expect(run.sole.started_at).to eq(departure)
+    end
+
+    it 'excludes Work visits by default and allows explicitly clearing the exclusion' do
+      configure_day_trips
+      office = create(:place, user:, longitude: 14.0, latitude: 52.52)
+      office.tags << Tag.work_tag!(user)
+      create(:visit, user:, place: office, started_at: departure + 1.hour, ended_at: departure + 5.hours)
+      expect(run).to be_empty
+      configure_day_trips(excluded_tag_ids: [])
+      expect(described_class.new(user).call.size).to eq(1)
+    end
+
+    it 'ignores declined visits and visits outside the outing for a custom exclusion' do
+      tag = create(:tag, user:)
+      configure_day_trips(excluded_tag_ids: [tag.id])
+      stop = create(:place, user:, longitude: 14.0, latitude: 52.52)
+      stop.tags << tag
+      create(:visit, user:, place: stop, started_at: departure - 2.hours, ended_at: departure - 1.hour)
+      create(:visit, user:, place: stop, status: :declined, started_at: departure, ended_at: departure + 1.hour)
+      expect(run.size).to eq(1)
+      create(:visit, user:, place: stop, started_at: departure + 1.hour, ended_at: departure + 3.hours)
+      expect { described_class.new(user).call }.to change(user.trips, :count).by(-1)
+    end
+
+    it 'keeps user-edited outings when the feature is switched off' do
+      configure_day_trips
+      trip = run.sole
+      trip.update!(user_edited_at: Time.current)
+      configure_day_trips(enabled: false)
+      expect { described_class.new(user).call }.not_to change(user.trips, :count)
+    end
+
+    it 'does not overwrite a manual trip covering the same period' do
+      configure_day_trips
+      create(:trip, user:, origin: :manual, started_at: departure + 1.hour, ended_at: departure + 4.hours)
+      expect { run }.not_to change(user.trips, :count)
+    end
+
+    it 'discards a scan when the day trip rules have changed' do
+      configure_day_trips
+      User.find(user.id).update!(settings: user.settings.merge('day_trips' => { 'enabled' => false }))
+      expect { run }.not_to change(user.trips, :count)
+    end
+  end
+
   context 'with a closed stay in Lisbon' do
     before do
       at_home(Time.utc(2026, 10, 10, 6))
