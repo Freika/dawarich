@@ -190,6 +190,37 @@ RSpec.describe 'Tracks split at visits shorter than the route gap' do
       expect(user.tracks.sole.points.order(:timestamp).ids).to eq(feed.map(&:id) + [last.id])
     end
 
+    [0, 10].each do |minute|
+      it "keeps a lone phone fix at minute #{minute} separate across a watch handoff on daily retries" do
+        start = Time.zone.at(start_timestamp)
+        phone_minutes = minute.zero? ? [9, 10] : [0, 1]
+        travel_to(start + 10.minutes) do
+          { 'phone' => phone_minutes, 'watch' => [3, 7] }.each do |tracker_id, minutes|
+            track = create(:track, user:, tracker_id:, start_at: start + minutes.first.minutes,
+                                   end_at: start + minutes.last.minutes)
+            minutes.each do |i|
+              create(:point, user:, track:, tracker_id:, timestamp: start_timestamp + i * 60,
+                             lonlat: "POINT(#{-140 + i * 0.002} -40)")
+            end
+          end
+        end
+        orphan = create(:point, user:, tracker_id: 'phone', timestamp: start_timestamp + minute * 60,
+                                lonlat: "POINT(#{-140 + minute * 0.002} -40)")
+        user.update_column(:points_count, user.points.count)
+        allow(User).to receive(:active_or_trial).and_return(User.where(id: user.id))
+        original = user.tracks.order(:id).pluck(:id, :start_at, :end_at)
+
+        travel_to(start + 10.hours) do
+          2.times do
+            perform_enqueued_jobs(only: [Tracks::ParallelGeneratorJob, Tracks::TimeChunkProcessorJob,
+                                         Tracks::BoundaryResolverJob]) { Tracks::DailyGenerationJob.perform_now }
+            expect(orphan.reload.track_id).to be_nil
+            expect(user.tracks.order(:id).pluck(:id, :start_at, :end_at)).to eq(original)
+          end
+        end
+      end
+    end
+
     it 'repairs an older missing arrival in the daily pass and leaves the next track intact' do
       feed = stop_rows(10).map { |minute, lon| create_stop_point(user, minute, lon) }
       process_bulk(user, feed)

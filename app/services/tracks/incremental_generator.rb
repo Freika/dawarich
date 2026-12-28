@@ -94,13 +94,10 @@ class Tracks::IncrementalGenerator
     edge = point.timestamp > anchor.timestamp ? track.end_at : track.start_at
     return unless edge.to_i == anchor.timestamp
 
-    extend_endpoint(track, anchor, point)
+    extend_endpoint(anchor, point)
   end
 
-  def extend_endpoint(track, anchor, point)
-    from, to = [anchor.timestamp, point.timestamp].minmax
-    return if Tracks::HandoffSplitter.handoff_between?(user, track.tracker_id, Time.zone.at(from), Time.zone.at(to))
-
+  def extend_endpoint(anchor, point)
     Tracks::OrphanPointAttacher.new(user, [point], [anchor]).call
   end
 
@@ -176,6 +173,6 @@ class Tracks::IncrementalGenerator
     anchor, point = user.points.where(id: tail[:point_ids]).order(:timestamp, :id).to_a
     return unless anchor&.track_id == arrival.id && point && point.track_id.nil?
 
-    extend_endpoint(arrival, anchor, point)
+    extend_endpoint(anchor, point)
   end
 end

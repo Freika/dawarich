@@ -35,7 +35,7 @@ class Tracks::StopReconciler
     version = track.lock_version
     track.with_lock(requires_new: true) do
       next if track.lock_version != version || track.import_id
-      next if track.shared_links.exists? || track.track_segments.manually_corrected.exists?
+      next if track.shared_links.exists? || track.track_segments.lock_and_check_corrections
       next if track.points.where('import_id IS NOT NULL OR external_track_id IS NOT NULL').exists?
 
       rows = track.points.order(:id).lock.pluck(:timestamp, :id).sort.reverse
@@ -43,13 +43,12 @@ class Tracks::StopReconciler
       next unless suffix_ids && rows.take(suffix_ids.size).map(&:last) == suffix_ids
 
       if rows.size - suffix_ids.size >= 2
-        end_at = Time.zone.at(rows[suffix_ids.size].first)
-        Tracks::TrackExtender.new(user, track).trim_end(suffix_ids, end_at)
+        Tracks::TrackExtender.new(user, track).trim_end(suffix_ids)
       elsif track.start_at.to_i >= from && track.created_at.to_i >= from
         track.destroy!
       end
     end
-  rescue ActiveRecord::RecordNotFound
+  rescue ActiveRecord::RecordNotFound, ActiveRecord::LockWaitTimeout
     nil
   rescue ActiveRecord::RecordNotDestroyed, ActiveRecord::StaleObjectError, ActiveRecord::RecordNotUnique => e
     ExceptionReporter.call(e, "Failed to release provisional track #{track.id}")

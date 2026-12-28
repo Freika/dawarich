@@ -436,6 +436,8 @@ class Tracks::BoundaryDetector
     merged = keeper.transaction(requires_new: true) do
       Track.where(id: [keeper, *others].map(&:id)).update_all(updated_at: Time.current)
       keeper.lock!
+      raise ActiveRecord::Rollback if TrackSegment.where(track_id: others.map(&:id)).lock_and_check_corrections
+
       points = Point.where(track_id: others.map(&:id)).order(:id).lock.to_a
       raise ActiveRecord::Rollback if includes_private_history?(keeper, others, points)
 
@@ -446,6 +448,8 @@ class Tracks::BoundaryDetector
       true
     end
     !!merged
+  rescue ActiveRecord::LockWaitTimeout
+    false
   rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid, ActiveRecord::StaleObjectError,
          ActiveRecord::RecordNotFound => e
     Rails.logger.warn(
