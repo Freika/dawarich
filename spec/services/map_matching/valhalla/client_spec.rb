@@ -35,6 +35,32 @@ RSpec.describe MapMatching::Valhalla::Client do
                                   ])
   end
 
+  it 'splits at a gap when a discontinuity matched point has Valhalla NO_EDGE index' do
+    no_edge = 18446744073709551615
+    vienna_shape = [
+      { lat: 48.19619, lon: 16.36349 },
+      { lat: 48.19585, lon: 16.36368 },
+      { lat: 48.19559, lon: 16.36423 }
+    ]
+    stub_request(:post, endpoint).to_return(body: {
+      shape: '_ajccB_{zpX_pR_pR_pR_pR_pR_pR',
+      matched_points: [
+        { type: 'unmatched' },
+        { type: 'matched', edge_index: no_edge, end_route_discontinuity: true },
+        { type: 'matched', edge_index: 0 }
+      ],
+      edges: [
+        { begin_shape_index: 0, end_shape_index: 1 },
+        { begin_shape_index: 2, end_shape_index: 3 }
+      ]
+    }.to_json)
+    result = client.map_match(shape: vienna_shape, mode: 'auto')
+    expect(result.geometry).to eq('type' => 'MultiLineString', 'coordinates' => [
+                                    [[13.4, 52.5], [13.41, 52.51]], [[13.42, 52.52], [13.43, 52.53]]
+                                  ])
+    expect(result.stats).to include('unmatched' => 1, 'matched' => 2, 'segments' => 2)
+  end
+
   it 'rejects truncated shapes without publishing a partial line' do
     stub_request(:post, endpoint).to_return(body: {
       shape: '_ajccB_{zpX_pR_pR_', matched_points: [{ type: 'matched' }, { type: 'matched' }]

@@ -53,11 +53,16 @@ module MapMatching
         coords = Polyline.decode(payload['shape'])
         edges = payload.fetch('edges', [])
         malformed! unless edges.is_a?(Array)
-        breaks = points.filter_map do |point|
+        on_edge = ->(edge) { edge.is_a?(Integer) && edge.between?(0, edges.size - 1) }
+        breaks = points.each_with_index.filter_map do |point, index|
           next unless point['begin_route_discontinuity'] || point['end_route_discontinuity']
 
-          edge = point['edge_index']
-          malformed! unless edge.is_a?(Integer) && edge.between?(0, edges.size - 1)
+          # Next to a gap, Valhalla can return a matched point without an edge
+          # (edge_index 2^64-1). Its neighbour on the same side has the edge.
+          same_side = point['begin_route_discontinuity'] ? points[0..index].reverse : points[index..]
+          edge = same_side.pluck('edge_index').find(&on_edge)
+          next if edge.nil?
+
           point['begin_route_discontinuity'] ? edge : edge - 1
         end.to_set
         return [coords] if edges.empty? && breaks.empty?
