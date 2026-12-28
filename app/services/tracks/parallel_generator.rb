@@ -26,6 +26,7 @@ class Tracks::ParallelGenerator
   def call
     Tracks::PerUserLock.with_user_lock(user.id) { clean_existing_tracks } if mode.in?(%i[bulk daily]) && !untracked_only
 
+    reconcile_daily_stops if mode == :daily && untracked_only && start_at && end_at
     time_chunks = generate_time_chunks
     return 0 if time_chunks.empty?
 
@@ -48,6 +49,19 @@ class Tracks::ParallelGenerator
 
   private
 
+  # A stay can become conclusive only after the realtime window has
+  # moved on. Split provisional paths once before parallel orphan claims.
+  def reconcile_daily_stops
+    from = [start_at.to_i, end_at.to_i - Tracks::DailyGenerationJob::RECHECK_WINDOW.to_i].max
+    return if from >= end_at.to_i
+
+    Tracks::PerUserLock.with_user_lock(user.id) do
+      thresholds = Tracks::StationaryStops.thresholds_for(user)
+      ids = Track.stationary_break_point_ids(user.id, from, end_at.to_i, thresholds)
+      Tracks::StopReconciler.new(user, from, end_at.to_i).call(ids.to_set)
+    end
+  end
+
   def generate_time_chunks
     chunker = Tracks::TimeChunker.new(
       user,
@@ -56,7 +70,15 @@ class Tracks::ParallelGenerator
       chunk_size: chunk_size
     )
 
-    chunker.call
+    chunks = chunker.call
+    # The daily repair can start inside a stay. Give its first chunk
+    # the same lookbehind as an interior chunk without moving the
+    # boundary of the range being repaired.
+    if mode == :daily && untracked_only && chunks.any?
+      first = chunks.first
+      first[:buffer_start_timestamp] = first[:start_timestamp] - chunker.buffer_size.to_i
+    end
+    chunks
   end
 
   def create_generation_session(total_chunks)

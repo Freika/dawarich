@@ -76,7 +76,10 @@ module Tracks::Segmentation
   alias split_points_into_segments_geocoder split_points_into_segments
 
   def long_stationary_breaks(points)
-    samples = points.map { |point| [point.timestamp, point.lonlat&.x, point.lonlat&.y, point.velocity] }
+    samples = points.map do |point|
+      [point.timestamp, point.lonlat&.x, point.lonlat&.y, point.velocity,
+       point.accuracy, point.course, point.course_accuracy, point.motion_data&.fetch('motion', nil)]
+    end
 
     Tracks::StationaryStops.break_indexes(samples, stop_thresholds, stationary_radius_meters)
   end

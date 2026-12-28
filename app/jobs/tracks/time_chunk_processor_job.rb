@@ -83,27 +83,42 @@ class Tracks::TimeChunkProcessorJob < ApplicationJob
     user.points
         .not_anomaly
         .where('points.import_id IS NULL OR points.import_id NOT IN (?)', reserved.select(:id))
-        .select(:id, :timestamp, :lonlat, :source_id, :tracker_id, :track_id, :motion_data, :velocity)
-        .where(timestamp: chunk_data[:buffer_start_timestamp]..chunk_data[:buffer_end_timestamp])
-        .order(:timestamp)
+        .select(:id, :timestamp, :lonlat, :source_id, :tracker_id, :track_id, :motion_data, :velocity,
+                :accuracy, :course, :course_accuracy)
+        .where(timestamp: context_range)
+        .order(:timestamp, :id)
         .preload(:source)
+  end
+
+  # Both an approach and a later departure can change the interpretation
+  # of an overnight stay. Only the original buffer is eligible for writes.
+  def context_range
+    seconds = Tracks::StationaryStops.context_seconds(stop_thresholds)
+    (buffer_range.begin - seconds)..(buffer_range.end + seconds)
+  end
+
+  def buffer_range
+    chunk_data[:buffer_start_timestamp]..chunk_data[:buffer_end_timestamp]
   end
 
   def untracked_points_in_buffer?
     user.points
         .not_anomaly
         .where(track_id: nil)
-        .where(timestamp: chunk_data[:buffer_start_timestamp]..chunk_data[:buffer_end_timestamp])
+        .where(timestamp: buffer_range)
         .exists?
   end
 
   def segment_chunk_points(points)
+    buffer = buffer_range
     points.to_a
           .group_by { |p| p.tracker_id.to_s }
           .values
           .flat_map { |bucket| split_points_into_segments_geocoder(bucket) }
-          .map { |segment| segment.reject(&:stationary_presence?) }
-          .select { |segment| segment.size >= 2 }
+          .filter_map do |segment|
+            route = segment.select { |point| buffer.cover?(point.timestamp) && !point.stationary_presence? }
+            route if route.size >= 2
+          end
   end
 
   def untracked_runs(segment)

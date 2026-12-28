@@ -19,6 +19,14 @@ module Tracks
       refresh
     end
 
+    # Callers have locked the track and checked that these are still
+    # its final points. Claim the revision rows before changing ownership.
+    def trim_end(point_ids, end_at)
+      track.update_columns(end_at: end_at, updated_at: Time.current)
+      track.points.where(id: point_ids).update_all(track_id: nil)
+      refresh
+    end
+
     private
 
     attr_reader :user, :track

@@ -59,7 +59,7 @@ class Tracks::BoundaryResolverJob < ApplicationJob
       Tracks::HandoffSplitter.new(user).call(since: generation_started_at, protected_ids:)
       detector = Tracks::BoundaryDetector.new(user, orphan_range: untracked_range,
                                                    created_since: generation_started_at, incoming_ids:)
-      resolved = detector.resolve_cross_chunk_tracks
+      resolved = detector.resolve_cross_chunk_tracks(recheck_range: daily_recheck_range)
       result = Tracks::MetadataRefresher.new(user).call
       data = session_manager.get_session_data
       if data
@@ -67,6 +67,16 @@ class Tracks::BoundaryResolverJob < ApplicationJob
       end
       resolved
     end
+  end
+
+  def daily_recheck_range
+    return unless session_manager.get_session_data&.dig('metadata', 'mode') == 'daily'
+
+    range = untracked_range
+    return unless range
+
+    start = [range.begin, range.end - Tracks::DailyGenerationJob::RECHECK_WINDOW.to_i].max
+    Time.zone.at(start)..Time.zone.at(range.end)
   end
 
   def untracked_range
