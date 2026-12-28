@@ -25,6 +25,10 @@ class TrackSegment < ApplicationRecord
   scope :auto_classified, -> { where(corrected_at: nil) }
   scope :manually_corrected, -> { where.not(corrected_at: nil) }
 
+  def self.lock_and_check_corrections
+    order(:id).lock('FOR UPDATE NOWAIT').pluck(:corrected_at).any?
+  end
+
   def manually_corrected?
     corrected_at.present?
   end

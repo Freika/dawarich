@@ -19,6 +19,19 @@ RSpec.describe 'Tracks::TileEpoch write paths' do
                    **attrs)
   end
 
+  it 'invalidates the year removed when a provisional track is trimmed across New Year' do
+    midnight = Time.utc(2025, 1, 1)
+    track = build_track(start_at: midnight - 120, end_at: midnight + 60)
+    points = [-120, -60, 60].map.with_index do |offset, index|
+      create(:point, user:, track:, timestamp: midnight.to_i + offset, lonlat: "POINT(#{13 + index * 0.001} 52)")
+    end
+    before = component(2025)
+
+    track.with_lock { Tracks::TrackExtender.new(user, track).trim_end([points.last.id]) }
+
+    expect(component(2025)).not_to eq(before)
+  end
+
   it 'bumps on create' do
     before = component(2024)
     build_track

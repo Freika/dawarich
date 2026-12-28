@@ -47,6 +47,42 @@ RSpec.describe Tracks::StationaryStops do
   describe '.break_indexes' do
     let(:threshold_seconds) { 10 * 60 }
 
+    context 'when a route turns back inside a visit' do
+      # Ten-metre fixes on a hairpin, with both legs passing the same place.
+      def hairpin(interval, speed)
+        offsets = (0..20).map { |i| [150 - i * 10, 10] } +
+                  [[-50, 0]] + (0..20).map { |i| [-50 + i * 10, -10] }
+        offsets.map.with_index do |(x, y), i|
+          [i * interval, -140 + x / meters_per_lon_degree, latitude + y / 111_320.0, speed]
+        end
+      end
+
+      it 'keeps regularly spaced fixes when the turn takes longer than the visit threshold' do
+        [nil, 0, 0.33].each do |speed|
+          expect(described_class.break_indexes(hairpin(30, speed), [1800, 300])).to be_empty
+        end
+      end
+
+      it 'keeps a sustained circuit at riding speed even in a large visit' do
+        route = (0..180).map do |i|
+          angle = i * 30.0 / 130
+          [i * 5, -140 + 130 * Math.sin(angle) / meters_per_lon_degree,
+           latitude + 130 * Math.cos(angle) / 111_320.0, 6]
+        end
+
+        expect(described_class.break_indexes(route, [1800, 300], 500)).to be_empty
+      end
+
+      it 'preserves a real stop or recording gap at the turn' do
+        route = hairpin(15, 0)
+        route.drop(21).each { |point| point[0] += 600 }
+        expect(described_class.break_indexes(route, [1800, 300], 500)).to include(21)
+
+        rest = (1..40).map { |i| [300 + i * 15, *route[20].drop(1)] }
+        expect(described_class.break_indexes(route.insert(21, *rest), [1800, 300], 500)).to include(40)
+      end
+    end
+
     it 'requires a valid speed to confirm movement after a silent visit' do
       approach = (-20..0).map { |i| sample(i, i * 110) + ['1'] }
       departure = (0..20).map { |i| sample(8 + i / 4.0, i * 15) + ['1'] }
@@ -54,6 +90,18 @@ RSpec.describe Tracks::StationaryStops do
 
       [nil, '1bad', '1e999'].each do |speed|
         departure.first[3] = speed
+        expect(described_class.break_indexes(approach + departure, [1800, 300])).to include(22)
+      end
+    end
+
+    it 'starts a continuous walk at the first fix after a silent visit without usable speeds' do
+      approach = (-20..0).map { |i| sample(i / 2.0, i * 30) }
+
+      [nil, 0].each do |speed|
+        departure = (0..20).map { |i| sample(8 + i / 2.0, i * 30) + [speed] }
+        expect(described_class.break_indexes(approach + departure, [1800, 300])).to eq(Set[21])
+
+        departure[1] = sample(8.5, 0) + [speed]
         expect(described_class.break_indexes(approach + departure, [1800, 300])).to include(22)
       end
     end
@@ -84,6 +132,220 @@ RSpec.describe Tracks::StationaryStops do
         [walk, walk.reverse.map { |t, lon, lat| [-t, lon, lat] }].each do |samples|
           expect(described_class.break_indexes(samples, [1800, 300])).not_to be_empty
         end
+      end
+    end
+
+    context 'when the stop radius includes both moving legs' do
+      def straight_path(interval, pause: 300, speed: 1, reported: nil)
+        seconds = (-600...0).step(interval).to_a + (0...pause).step(interval).to_a +
+                  (pause..pause + 600).step(interval).to_a
+        seconds.map do |time|
+          east = ([time, 0].min + [time - pause, 0].max) * speed
+          [time, -140 + east / meters_per_lon_degree, latitude, reported]
+        end
+      end
+
+      it 'retains only the steps at rest at different reporting intervals without speed data' do
+        [5, 15, 30, 60].each do |interval|
+          path = straight_path(interval)
+          breaks = described_class.break_indexes(path, [1800, 300])
+
+          expect(breaks.sort.map { |i| path[i].first }).to eq((interval..300).step(interval).to_a)
+        end
+      end
+
+      it 'does not use a zero or invalid recorded speed to extend either leg' do
+        [0, -1, '1bad', '1e999'].each do |reported|
+          path = straight_path(30, reported:)
+
+          expect(described_class.break_indexes(path, [1800, 300])).to include(19, 20, 31, 32)
+        end
+      end
+
+      it 'keeps a full break when the observed approach and departure leave slightly less than a visit' do
+        path = straight_path(4, pause: 290, speed: 4)
+        breaks = described_class.break_indexes(path, [1800, 300])
+        arrival = path[breaks.min - 1].first
+        departure = path[breaks.max].first
+
+        expect(departure - arrival).to be >= 300
+        expect(arrival).to be >= -8
+        expect(departure).to be <= 298
+      end
+    end
+
+    context 'when a short walk is surrounded by a longer stay' do
+      def inside_stay(positions, speed: 1)
+        rest = Array.new(20, [0, 0])
+        rows = rest + positions.map { |east| [east, speed] } + rest
+        rows.map.with_index { |(east, velocity), i| sample(i / 2.0, east) + [velocity] }
+      end
+
+      it 'requires a compatible sensor and progress beyond the positioning uncertainty' do
+        path = inside_stay((-30..30).step(10))
+        measured = path.map { |point| point + [5, 90, 30, nil] }
+        expect(described_class.break_indexes(measured, [1800, 300])).not_to include(23)
+
+        [[5, 270, 30, nil], [5, 90, -1, nil], [25, 90, 30, nil], [5, 90, 30, ['stationary']],
+         [5, nil, nil, ['not_walking']]].each do |sensors|
+          expect(described_class.break_indexes(path.map { |point| point + sensors }, [1800, 300])).to include(23)
+        end
+      end
+
+      it 'ignores stale walking activity without any measured walking speed' do
+        [0, -1, nil].each do |speed|
+          path = inside_stay((-30..30).step(10), speed:).map { |point| point + [5, nil, nil, ['walking']] }
+
+          expect(described_class.break_indexes(path, [1800, 300])).to include(21, 22, 23, 24, 25, 26)
+        end
+      end
+
+      it 'never borrows phone movement across a silent visit or a stationary observation' do
+        path = inside_stay((-30..30).step(10)).map { |point| point + [5, nil, nil, ['walking']] }
+        path[23][7] = ['stationary']
+        expect(described_class.break_indexes(path, [1800, 300])).to include(23, 24)
+        path[23][7] = ['walking']
+        path.drop(23).each { |point| point[0] += 300 }
+        expect(described_class.break_indexes(path, [1800, 300])).to include(23)
+      end
+
+      def walk_during_visit(offsets)
+        first = offsets.first.first
+        last = offsets.last.first
+        before = 20.downto(1).map { |i| [first - i * 30, 0, 0, 0] }
+        after = (1..20).map { |i| [last + i * 30, 0, 0, 0] }
+        (before + offsets + after).map do |seconds, east, north, speed|
+          [seconds, -140 + east / meters_per_lon_degree, latitude + north / 111_320.0, speed]
+        end
+      end
+
+      it 'keeps a steady semicircle between two rests despite one inaccurate speed reading' do
+        arc = (0..12).map do |i|
+          angle = i * Math::PI / 12
+          [i * 8, 40 * Math.cos(angle), 40 * Math.sin(angle), i == 3 ? 0.6 : 1.3]
+        end
+        points = walk_during_visit(arc)
+
+        expect(described_class.break_indexes(points, [1800, 300])).to eq((1...points.size).to_set - (21..32).to_set)
+
+        [points.drop(11), points.take(points.size - 11)].each do |short|
+          expect(described_class.break_indexes(short, [1800, 300])).to eq((1...short.size).to_set)
+        end
+
+        [nil, 0, '1bad', 0.6, 2.8].each do |speed|
+          uncertain = walk_during_visit(arc.map { |row| row.take(3) + [speed] })
+          expect(described_class.break_indexes(uncertain, [1800, 300])).to eq((1...points.size).to_set)
+        end
+      end
+
+      it 'rejects smoothed drift when a resting phone reports every ten metres at walking speed' do
+        # Simulated 25 m drift. Similar step lengths can hide very different speeds.
+        drift = [
+          [0, -23, -1], [9, -21, -11], [17, -15, -21], [31, -7, -28], [43, 2, -33],
+          [51, 11, -39], [58, 19, -46], [67, 29, -43], [74, 38, -38], [89, 42, -27],
+          [99, 41, -17], [116, 31, -20], [135, 33, -30]
+        ]
+        points = walk_during_visit(drift.map { |row| row + [1.3] })
+
+        expect(described_class.break_indexes(points, [1800, 300])).to eq((1...points.size).to_set)
+      end
+
+      it 'keeps the measured walk across the diameter without attaching either rest' do
+        points = inside_stay([-75, -45, -15, 15, 45, 75])
+        breaks = described_class.break_indexes(points, [1800, 300])
+
+        expect(breaks).to eq((1...points.size).to_set - (21..25).to_set)
+      end
+
+      it 'keeps a measured crossing when one step takes longer between moving fixes' do
+        points = inside_stay([-75, -55, -35, -15, -5, 15, 35, 55])
+        breaks = described_class.break_indexes(points, [1800, 300])
+
+        expect(breaks).to eq((1...points.size).to_set - (21..27).to_set)
+      end
+
+      it 'requires a full visit on each side of a crossing with a slow step' do
+        points = inside_stay([-75, -55, -35, -15, -5, 15, 35, 55])
+        [points.drop(11), points.take(points.size - 11)].each do |short|
+          expect(described_class.break_indexes(short, [1800, 300])).to eq((1...short.size).to_set)
+        end
+      end
+
+      it 'does not bridge a repeated fix, a reversal or an explicit stop during a crossing' do
+        [[-15, 1], [-25, 1], [-5, 0], [-5, nil]].each do |east, speed|
+          points = inside_stay([-75, -55, -35, -15, east, 15, 35, 55])
+          points[24][3] = speed
+
+          expect(described_class.break_indexes(points, [1800, 300])).to eq((1...points.size).to_set)
+        end
+      end
+
+      it 'leaves a stroll shorter than the stop radius in the visit' do
+        offsets = [-45, -30, -15, 0, 15, 30, 45]
+        path = inside_stay(offsets)
+        expect(described_class.break_indexes(path, [1800, 300])).to eq((1...path.size).to_set)
+
+        [nil, 0, '1bad'].each do |speed|
+          uncertain = inside_stay([-75, -50, -25, 0, 25, 50, 75], speed:)
+          expect(described_class.break_indexes(uncertain, [1800, 300])).to eq((1...path.size).to_set)
+        end
+      end
+
+      it 'rejects one jump or reversals even when the phone reports walking speed' do
+        [[-75, -75, -75, 75], [-75, -25, 25, 75, 25, -25, -75]].each do |positions|
+          points = inside_stay(positions)
+
+          expect(described_class.break_indexes(points, [1800, 300])).to eq((1...points.size).to_set)
+        end
+      end
+    end
+
+    context 'when the visit radius includes a turn between two journeys' do
+      def turn_with_gap(interval, pause)
+        (-20..20).map do |step|
+          seconds = step * interval + (step.positive? ? pause : 0)
+          [seconds, -140 + step.abs * interval / meters_per_lon_degree, latitude, 1]
+        end
+      end
+
+      it 'keeps a measured turn even when one step includes a short pause' do
+        points = turn_with_gap(30, 60)
+        expect(described_class.break_indexes(points, [1800, 300])).to be_empty
+      end
+
+      it 'keeps the break but recovers the first moving step after a longer gap' do
+        points = turn_with_gap(40, 120)
+        expect(described_class.break_indexes(points, [1800, 300])).to eq(Set[21])
+      end
+
+      it 'rejects back-and-forth drift even if the device reports walking speed throughout' do
+        approach = (-20..0).map { |i| sample(i / 2.0, i * 30) + [1] }
+        drift = (1..14).map { |i| sample(i / 2.0, i.even? ? 20 : -20) + [1] }
+        departure = (1..20).map { |i| sample(7 + i / 2.0, i * 30) + [1] }
+
+        breaks = described_class.break_indexes(approach + drift + departure, [1800, 300])
+        expect(breaks).to include(22, 27, 33)
+      end
+
+      it 'keeps a full silent visit between the journeys' do
+        points = turn_with_gap(40, 300)
+        expect(described_class.break_indexes(points, [1800, 300])).to include(21)
+      end
+    end
+
+    it 'keeps a short pause at a turn together but splits at a silent visit' do
+      [nil, 1].each do |speed|
+        turn = lambda do |pause|
+          path = (-600..600).step(10).map do |second|
+            time = second.positive? ? second + pause : second
+            [time, -140 + second.abs / meters_per_lon_degree, latitude, speed]
+          end
+          described_class.break_indexes(path, [1800, 300])
+        end
+
+        expect(turn.call(60)).to be_empty
+        expect(turn.call(120)).to be_empty
+        expect(turn.call(300)).to eq(Set[61])
       end
     end
 
@@ -289,6 +551,43 @@ RSpec.describe Tracks::StationaryStops do
         outward = circle.take(21)
         expect(compact_breaks(outward + [outward.last] * 4 + circle.drop(21))).to be_empty
         expect(compact_breaks(outward + outward.reverse.drop(1))).to be_empty
+      end
+
+      def sparse_arc(count: 15, width: 60, radians: 4.8)
+        seconds = 0
+        Array.new(count) do |i|
+          seconds += (i % 5 == 1 ? 50 : 15) unless i.zero?
+          angle = i * radians / 14
+          [seconds, -140 + width * Math.cos(angle) / meters_per_lon_degree,
+           latitude + 30 * Math.sin(angle) / 111_320, 1.0]
+        end
+      end
+
+      it 'keeps a walking arc with occasional missed fixes only when it leaves the radius' do
+        expect(described_class.break_indexes(sparse_arc, [1800, 300])).to be_empty
+        expect(described_class.break_indexes(sparse_arc, [1800, 300], 150)).to eq((1..14).to_set)
+      end
+
+      it 'keeps the break if slow steps together could account for a full visit' do
+        arc = sparse_arc(count: 30, width: 52, radians: 5.0)
+
+        expect(described_class.break_indexes(arc, [1800, 300])).to eq((1..29).to_set)
+      end
+
+      it 'requires walking speed for most of the elapsed time and respects a silent visit' do
+        arc = sparse_arc
+        [nil, 0, '1bad'].each do |speed|
+          uncertain = arc.map { |point| point.take(3) + [speed] }
+          expect(described_class.break_indexes(uncertain, [1800, 300])).to eq((1..14).to_set)
+        end
+
+        # One more slow step makes the time at walking pace a minority,
+        # even though every individual fix still reports walking speed.
+        slower = arc.map.with_index { |(t, *fix), i| [i < 3 ? t : t + 35, *fix] }
+        expect(described_class.break_indexes(slower, [1800, 300])).to eq((1..14).to_set)
+
+        silent = arc.map.with_index { |(t, *fix), i| [i < 6 ? t : t + 300, *fix] }
+        expect(described_class.break_indexes(silent, [1800, 300])).to include(6)
       end
 
       it 'keeps a slow lap with a missed fix and no reported speed' do

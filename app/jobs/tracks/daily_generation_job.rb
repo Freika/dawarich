@@ -8,10 +8,8 @@
 #
 # Process:
 # 1. Iterates through all active or trial users
-# 2. For each user, finds the timestamp of their last track's end_at
-# 3. Checks if there are new points since that timestamp
-# 4. If new points exist, triggers parallel track generation using the existing system
-# 5. Uses the parallel generator with 'daily' mode for optimal performance
+# 2. Finds new points and recent gaps that aged out of realtime generation
+# 3. Fills gaps with the parallel generator, preserving existing tracks
 #
 # The job leverages the existing parallel track generation infrastructure,
 # ensuring consistency with bulk operations while providing automatic daily processing.
@@ -28,6 +26,10 @@ class Tracks::DailyGenerationJob < ApplicationJob
   # Such users are handed to Tracks::ThrottledBackfillJob, which walks the
   # history newest-first at a bounded rate.
   BOOTSTRAP_POINTS_LIMIT = 100_000
+  # A point may need a day of later evidence, plus the time until the
+  # next scheduled run (every twelve hours).
+  RECHECK_WINDOW = 24.hours + 12.hours
+  MAX_RECHECK = 7.days
 
   def perform
     User.active_or_trial.find_each do |user|
@@ -43,16 +45,17 @@ class Tracks::DailyGenerationJob < ApplicationJob
 
   def process_user_daily_tracks(user)
     with_user_timezone(user) do
-      start_timestamp = start_timestamp(user)
+      last_end = user.tracks.maximum(:end_at)
+      start_timestamp = start_timestamp(user, last_end)
 
-      return unless user.points.where('timestamp >= ?', start_timestamp).exists?
+      return unless user.points.where(timestamp: start_timestamp..Time.current.to_i).exists?
       return if full_history_rebuild_blocked?(user)
 
       Tracks::ParallelGeneratorJob.perform_later(
         user.id,
         start_at: Time.zone.at(start_timestamp),
         end_at: Time.current,
-        mode: 'daily'
+        mode: 'daily', untracked_only: last_end.present?
       )
     end
   end
@@ -79,10 +82,19 @@ class Tracks::DailyGenerationJob < ApplicationJob
     true
   end
 
-  def start_timestamp(user)
-    last_end = user.tracks.maximum(:end_at)&.to_i
-    return last_end + 1 if last_end
+  # After a long stay, a point before the latest track may only now
+  # qualify as movement. Include the preceding journey as context when
+  # the two most recent trips are separated by more than a day.
+  def start_timestamp(user, last_end)
+    return user.points.minimum(:timestamp) || 1.week.ago.to_i unless last_end
+    return last_end.to_i + 1 if last_end < RECHECK_WINDOW.ago
 
-    user.points.minimum(:timestamp) || 1.week.ago.to_i
+    previous = user.tracks.order(end_at: :desc).limit(2).pluck(:start_at).min
+    from = [[previous, RECHECK_WINDOW.ago].compact.min, MAX_RECHECK.ago].max.to_i
+    cutoff = Tracks::IncrementalGenerator::LOOKBACK_HOURS.hours.ago.to_i
+    # All fixes can already be claimed by a track that crossed an
+    # unrecognised stop. Check assigned fixes as well as orphan points.
+    stale = user.points.not_anomaly.route_observations.where(import_id: nil, timestamp: from..cutoff)
+    stale.exists? ? from : last_end.to_i + 1
   end
 end

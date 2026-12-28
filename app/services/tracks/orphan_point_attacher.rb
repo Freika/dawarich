@@ -71,7 +71,10 @@ module Tracks
       return false unless point.tracker_id.to_s == track.tracker_id.to_s
       return false unless neighbor.tracker_id.to_s == point.tracker_id.to_s
 
-      (point.timestamp - neighbor.timestamp).abs <= user.safe_settings.minutes_between_routes.to_i.minutes
+      from, to = [point.timestamp, neighbor.timestamp].minmax
+      return false if to - from > user.safe_settings.minutes_between_routes.to_i.minutes
+
+      !Tracks::HandoffSplitter.handoff_between?(user, track.tracker_id, Time.zone.at(from), Time.zone.at(to))
     end
   end
 end

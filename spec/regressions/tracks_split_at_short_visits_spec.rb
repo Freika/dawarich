@@ -34,6 +34,453 @@ RSpec.describe 'Tracks split at visits shorter than the route gap' do
       expect_split_at_stop(feed[0...-10], 10)
     end
 
+    it 'can recover one arrival point after a workday longer than the realtime lookback' do
+      rows = stop_rows(480).reject { |minute, _| minute.between?(31, 509) && (minute % 5).positive? }
+      feed = rows.map.with_index do |(minute, lon), index|
+        point = create_stop_point(user, minute, lon)
+        if index == 29 || index == rows.size - 1
+          travel_to(Time.zone.at(point.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+        end
+        point
+      end
+
+      expect(feed.first.reload.track_id).to be_present
+      expect(feed[30].reload.track_id).to eq(feed.first.track_id)
+      expect(feed[31..-32].map { |point| point.reload.track_id }).to all(be_nil)
+      expect(feed.last.reload.track_id).to be_present
+      expect(feed.last.track_id).not_to eq(feed.first.track_id)
+    end
+
+    context 'when the stop lasts exactly five minutes' do
+      def record_stop(batch_size: 4)
+        (-600..900).step(30).each_slice(batch_size).flat_map do |batch|
+          points = batch.map do |second|
+            north = second.clamp(-600, 0) + [second - 300, 0].max
+            create(:point, user:, tracker_id: 'synthetic-stop', timestamp: start_timestamp + 600 + second,
+                           lonlat: "POINT(-140 #{-40 + north / 111_320.0})",
+                           velocity: second.between?(0, 300) ? 0 : 1, accuracy: 5, anomaly: false)
+          end
+          yield points.last if block_given?
+          points
+        end
+      end
+
+      def expected_journeys(feed)
+        [feed.first(21).map(&:id), feed.last(21).map(&:id)]
+      end
+
+      def generated_journeys
+        user.tracks.order(:start_at).map { |track| track.points.order(:timestamp).ids }
+      end
+
+      it 'keeps both walking legs up to the stop in SQL and bulk generation' do
+        feed = record_stop
+        segments = Track.segment_points_in_sql(user.id, feed.first.timestamp, feed.last.timestamp, 30)
+        expect(segments.pluck(:point_ids)).to eq(expected_journeys(feed))
+
+        process_bulk(user, feed)
+        expect(generated_journeys).to eq(expected_journeys(feed))
+      end
+
+      it 'attaches a single arrival fix stranded between a tracked batch and the stop' do
+        feed = record_stop(batch_size: 10) do |last|
+          travel_to(Time.zone.at(last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+        end
+        expect(feed[20].reload.track_id).to eq(feed.first.reload.track_id)
+        expect(feed[21..29].map { |point| point.reload.track_id }).to all(be_nil)
+      end
+
+      it 'leaves a previously shared arrival track unchanged' do
+        shared = nil
+        feed = record_stop(batch_size: 10) do |last|
+          travel_to(Time.zone.at(last.timestamp)) do
+            Tracks::IncrementalGenerator.new(user).call
+            next unless last.timestamp == start_timestamp + 570
+
+            shared = last.reload.track
+            create(:shared_link, user:, resource_type: :track, resource_id: shared.id)
+          end
+        end
+
+        expect(shared.reload.points.order(:timestamp).ids).to eq(feed.first(20).map(&:id))
+        expect(feed[20].reload.track_id).to be_nil
+      end
+
+      it 'keeps the same walking legs when the phone reports in batches' do
+        feed = record_stop do |last|
+          travel_to(Time.zone.at(last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+        end
+        expect(generated_journeys).to eq(expected_journeys(feed))
+      end
+    end
+
+    it 'releases an initial stationary track as soon as the stop is recognised, even without a departure' do
+      feed = (0..3).map { |i| create_stop_point(user, i, -140 + (i.even? ? -0.00002 : 0.00002)) }
+      travel_to(Time.zone.at(feed.last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+      expect(user.tracks.count).to eq(1)
+
+      feed.concat((4..10).map { |i| create_stop_point(user, i, -140) })
+      travel_to(Time.zone.at(feed.last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+      expect(user.tracks).to be_empty
+      expect(user.points.where(track_id: nil).count).to eq(feed.size)
+
+      # By the time the walk starts, the provisional track is outside the six-hour window.
+      (15..480).step(5) { |i| create_stop_point(user, i, -140) }
+      walk = (1..10).map { |i| create_stop_point(user, 480 + i, -140 + i * 0.0015) }
+      travel_to(Time.zone.at(walk.last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+      expect(user.tracks.sole.points.order(:timestamp).ids).to end_with(*walk.map(&:id))
+    end
+
+    it 'continues generating journeys if a provisional track cannot be removed' do
+      (0..3).each { |i| create_stop_point(user, i, -140) }
+      travel_to(Time.zone.at(start_timestamp + 180)) { Tracks::IncrementalGenerator.new(user).call }
+      original = user.tracks.sole
+      error = ActiveRecord::RecordNotDestroyed.new
+      allow_any_instance_of(Track).to receive(:destroy!).and_raise(error)
+      allow(ExceptionReporter).to receive(:call)
+
+      (4..10).each { |i| create_stop_point(user, i, -140) }
+      walk = (50..52).map { |i| create_stop_point(user, i, -140 + i * 0.002) }
+      travel_to(Time.zone.at(walk.last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+
+      message = "Failed to release provisional track #{original.id}"
+      expect(ExceptionReporter).to have_received(:call).with(error, message).at_least(:once)
+      expect(user.tracks.order(:start_at).last.points.order(:timestamp).ids).to eq(walk.map(&:id))
+    end
+
+    it 'keeps the track id and removes the dwell tail without waiting for departure' do
+      rows = stop_rows(15).first(46)
+      early = rows.take(34).map { |minute, lon| create_stop_point(user, minute, lon) }
+      travel_to(Time.zone.at(early.last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+      track = user.tracks.sole
+      expect(track.points.count).to eq(34)
+
+      rest = rows.drop(34).map { |minute, lon| create_stop_point(user, minute, lon) }
+      travel_to(Time.zone.at(rest.last.timestamp)) do
+        Tracks::IncrementalGenerator.new(user).call
+        expect { Tracks::IncrementalGenerator.new(user).call }.not_to(change { track.reload.lock_version })
+      end
+
+      expect(track.reload.points.order(:timestamp).ids).to eq(early.first(31).map(&:id))
+      expect(track.end_at.to_i).to eq(early[30].timestamp)
+      expect(track.duration).to eq(1800)
+      expect(track.original_path.num_points).to eq(31)
+      expect(user.points.count).to eq(46)
+    end
+
+    it 'restores an unassigned departure fix before the first tracked batch' do
+      feed = stop_rows(10).map { |minute, lon| create_stop_point(user, minute, lon) }
+      process_bulk(user, feed)
+      departure = feed[40].reload.track
+      feed[40].update_column(:track_id, nil)
+      departure.update!(start_at: Time.zone.at(feed[41].timestamp))
+
+      travel_to(Time.zone.at(feed.last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+
+      expect(departure.reload.points.order(:timestamp).ids).to eq(feed.drop(40).map(&:id))
+      expect(departure.start_at.to_i).to eq(feed[40].timestamp)
+    end
+
+    it 'keeps a fresh final report even if the device goes silent immediately afterwards' do
+      feed = (0..1).map { |i| create_stop_point(user, i, -140 + i * 0.002) }
+      travel_to(Time.zone.at(feed.last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+      last = create_stop_point(user, 2, -139.996)
+      travel_to(Time.zone.at(last.timestamp + 45)) { Tracks::RealtimeGenerationJob.perform_now(user.id, [last.id]) }
+
+      expect(user.tracks.sole.points.order(:timestamp).ids).to eq(feed.map(&:id) + [last.id])
+    end
+
+    [0, 10].each do |minute|
+      it "keeps a lone phone fix at minute #{minute} separate across a watch handoff on daily retries" do
+        start = Time.zone.at(start_timestamp)
+        phone_minutes = minute.zero? ? [9, 10] : [0, 1]
+        travel_to(start + 10.minutes) do
+          { 'phone' => phone_minutes, 'watch' => [3, 7] }.each do |tracker_id, minutes|
+            track = create(:track, user:, tracker_id:, start_at: start + minutes.first.minutes,
+                                   end_at: start + minutes.last.minutes)
+            minutes.each do |i|
+              create(:point, user:, track:, tracker_id:, timestamp: start_timestamp + i * 60,
+                             lonlat: "POINT(#{-140 + i * 0.002} -40)")
+            end
+          end
+        end
+        orphan = create(:point, user:, tracker_id: 'phone', timestamp: start_timestamp + minute * 60,
+                                lonlat: "POINT(#{-140 + minute * 0.002} -40)")
+        user.update_column(:points_count, user.points.count)
+        allow(User).to receive(:active_or_trial).and_return(User.where(id: user.id))
+        original = user.tracks.order(:id).pluck(:id, :start_at, :end_at)
+
+        travel_to(start + 10.hours) do
+          2.times do
+            perform_enqueued_jobs(only: [Tracks::ParallelGeneratorJob, Tracks::TimeChunkProcessorJob,
+                                         Tracks::BoundaryResolverJob]) { Tracks::DailyGenerationJob.perform_now }
+            expect(orphan.reload.track_id).to be_nil
+            expect(user.tracks.order(:id).pluck(:id, :start_at, :end_at)).to eq(original)
+          end
+        end
+      end
+    end
+
+    it 'repairs an older missing arrival in the daily pass and leaves the next track intact' do
+      feed = stop_rows(10).map { |minute, lon| create_stop_point(user, minute, lon) }
+      process_bulk(user, feed)
+      arrival = feed.first.reload.track
+      departure = feed.last.reload.track
+      feed[30].update_column(:track_id, nil)
+      arrival.update!(end_at: Time.zone.at(feed[29].timestamp))
+      user.update_column(:points_count, feed.size)
+      allow(User).to receive(:active_or_trial).and_return(User.where(id: user.id))
+
+      travel_to(Time.zone.at(feed.last.timestamp) + 10.hours) do
+        2.times do
+          perform_enqueued_jobs(only: [Tracks::ParallelGeneratorJob, Tracks::TimeChunkProcessorJob]) do
+            Tracks::DailyGenerationJob.perform_now
+          end
+          expect(feed[30].reload.track_id).to eq(arrival.id)
+          expect(departure.reload.points.order(:timestamp).ids).to eq(feed.drop(40).map(&:id))
+          expect(user.tracks.count).to eq(2)
+        end
+      end
+    end
+
+    it 'keeps the previous journey in the daily window after a weekend at rest' do
+      arrival = (0..5).map { |i| create_stop_point(user, i, -140 + i * 0.002) }
+      travel_to(Time.zone.at(arrival.last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+      missing = (6..7).map { |i| create_stop_point(user, i, -140 + i * 0.002) }
+      departure = (3600..3604).map { |i| create_stop_point(user, i, -139.9 + (i - 3600) * 0.002) }
+      user.update_column(:points_count, user.points.count)
+      allow(User).to receive(:active_or_trial).and_return(User.where(id: user.id))
+
+      travel_to(Time.zone.at(departure.last.timestamp)) do
+        Tracks::IncrementalGenerator.new(user).call
+        expect(missing.map { |point| point.reload.track_id }).to all(be_nil)
+        perform_enqueued_jobs(only: [Tracks::ParallelGeneratorJob, Tracks::TimeChunkProcessorJob]) do
+          Tracks::DailyGenerationJob.perform_now
+        end
+        expect(missing.map { |point| point.reload.track_id }).to all(be_present)
+        expect(departure.last.reload.track.points.count).to eq(departure.size)
+      end
+    end
+
+    it 'does not promote the end of a stay cut by the left edge of the daily window' do
+      feed = stop_rows(180).map { |minute, lon| create_stop_point(user, minute, lon) }
+      process_bulk(user, feed)
+      expected = user.points.order(:timestamp).pluck(:track_id)
+
+      travel_to(Time.zone.at(feed[207].timestamp) + 24.hours) do
+        perform_enqueued_jobs(only: Tracks::TimeChunkProcessorJob) do
+          Tracks::ParallelGenerator.new(user, start_at: 24.hours.ago, end_at: Time.current,
+                                              mode: :daily, untracked_only: true).call
+        end
+      end
+      expect(user.points.order(:timestamp).pluck(:track_id)).to eq(expected)
+    end
+
+    it 'keeps the complete turn inside the visit radius through successive realtime batches' do
+      path = (0..20).map { |i| [150 - i * 10, 10] } +
+             [[-50, 0]] + (0..20).map { |i| [-50 + i * 10, -10] }
+      feed = path.each_with_index.each_slice(4).flat_map do |batch|
+        points = batch.map do |(x, y), i|
+          create(:point, user:, timestamp: start_timestamp + i * 30, tracker_id: 'synthetic-turn',
+                         lonlat: "POINT(#{-140 + x / 111_320.0} #{y / 111_320.0})", velocity: 0, anomaly: false)
+        end
+        travel_to(Time.zone.at(points.last.timestamp + 45)) do
+          Tracks::RealtimeGenerationJob.perform_now(user.id, points.map(&:id))
+        end
+        points
+      end
+
+      track = user.tracks.sole
+      expect(track.points.order(:timestamp).ids).to eq(feed.map(&:id))
+      expect(track.original_path.num_points).to eq(feed.size)
+    end
+
+    it 'attaches a final fix before a route gap without crossing it' do
+      feed = (0..1).map { |i| create_stop_point(user, i, -140 + i * 0.002) }
+      travel_to(Time.zone.at(feed[1].timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+      feed << create_stop_point(user, 2, -139.996)
+      following = create_stop_point(user, 40, -139.9)
+      travel_to(Time.zone.at(following.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+
+      expect(user.tracks.sole.points.order(:timestamp).ids).to eq(feed.map(&:id))
+      expect(following.reload.track_id).to be_nil
+    end
+
+    it 'keeps repeated fixes on a short pause when the journey continues' do
+      feed = (0..1).map { |i| create_stop_point(user, i, -140) }
+      travel_to(Time.zone.at(feed.last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+
+      feed.concat((2..3).map { |i| create_stop_point(user, i, -139.998) })
+      travel_to(Time.zone.at(feed.last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+      expect(user.tracks.sole.points.order(:timestamp).ids).to eq(feed.map(&:id))
+
+      feed.concat((4..5).map { |i| create_stop_point(user, i, -139.996) })
+      travel_to(Time.zone.at(feed.last.timestamp)) { Tracks::IncrementalGenerator.new(user).call }
+      expect(user.tracks.sole.points.order(:timestamp).ids).to eq(feed.map(&:id))
+    end
+
+    context 'with a short walk inside one visit' do
+      def report_walk(batch_size, activity:)
+        rows = Array.new(12, -30) + (-30..30).step(10).to_a + Array.new(12, 30)
+        rows.each_with_index.each_slice(batch_size).flat_map do |batch|
+          points = batch.map do |east, index|
+            walking = index.between?(12, 18)
+            create(:point, user:, tracker_id: 'inside-stay', timestamp: start_timestamp + index * 30,
+                           lonlat: "POINT(#{-140 + east / 111_320.0} 0)", anomaly: false, accuracy: 5,
+                           velocity: walking ? 0.6 : 0,
+                           course: activity ? nil : 90, course_accuracy: activity ? nil : 30,
+                           motion_data: activity && walking ? { 'motion' => ['walking'] } : {})
+          end
+          travel_to(Time.zone.at(points.last.timestamp) + 45.seconds) do
+            Tracks::RealtimeGenerationJob.perform_now(user.id, points.map(&:id))
+          end
+          points
+        end
+      end
+
+      [1, 10, 50].each do |batch_size|
+        it "matches SQL and bulk generation with batches of #{batch_size}" do
+          feed = report_walk(batch_size, activity: batch_size == 10)
+          expected = feed[12..18].map(&:id)
+          sql = Track.segment_points_in_sql(user.id, start_timestamp, feed.last.timestamp, 30)
+          expect(sql.map { |segment| segment[:point_ids] }).to eq([expected])
+          track = user.tracks.sole
+          expect(track.points.order(:timestamp).ids).to eq(expected)
+          travel_to(Time.zone.at(feed.last.timestamp) + 1.minute) do
+            expect { Tracks::IncrementalGenerator.new(user).call }.not_to(change { track.reload.lock_version })
+          end
+
+          track.destroy!
+          process_bulk(user, feed)
+          expect(user.tracks.sole.points.order(:timestamp).ids).to eq(expected)
+        end
+      end
+    end
+
+    it 'rejoins older provisional fragments when later evidence rules out the stop' do
+      feed = (0..9).map { |i| create_stop_point(user, i, -140 + i * 0.0015) }
+      tracks = feed.each_slice(5).map do |points|
+        track = create(:track, user:, tracker_id: points.first.tracker_id,
+                               start_at: Time.zone.at(points.first.timestamp),
+                               end_at: Time.zone.at(points.last.timestamp),
+                               created_at: Time.zone.at(points.last.timestamp))
+        user.points.where(id: points.map(&:id)).update_all(track_id: track.id)
+        track
+      end
+      allow(User).to receive(:active_or_trial).and_return(User.where(id: user.id))
+
+      travel_to(Time.zone.at(feed.last.timestamp) + 10.hours) do
+        perform_enqueued_jobs(only: [Tracks::ParallelGeneratorJob, Tracks::TimeChunkProcessorJob,
+                                     Tracks::BoundaryResolverJob]) { Tracks::DailyGenerationJob.perform_now }
+        expect(user.tracks.sole.id).to eq(tracks.first.id)
+        expect(tracks.first.reload.points.order(:timestamp).ids).to eq(feed.map(&:id))
+      end
+    end
+
+    it 'repairs an interior stop after the realtime window even when every point has an owner' do
+      feed = stop_rows(10).map { |minute, lon| create_stop_point(user, minute, lon) }
+      arrival = create(:track, user:, tracker_id: feed.first.tracker_id,
+                               start_at: Time.zone.at(feed.first.timestamp), end_at: Time.zone.at(feed.last.timestamp))
+      user.points.update_all(track_id: arrival.id)
+      allow(User).to receive(:active_or_trial).and_return(User.where(id: user.id))
+
+      travel_to(Time.zone.at(feed.last.timestamp) + 10.hours) do
+        2.times do
+          perform_enqueued_jobs(only: [Tracks::ParallelGeneratorJob, Tracks::TimeChunkProcessorJob]) do
+            Tracks::DailyGenerationJob.perform_now
+          end
+          expect(user.tracks.count).to eq(2)
+          expect(arrival.reload.points.order(:timestamp).ids).to eq(feed.first(31).map(&:id))
+          expect(user.tracks.order(:start_at).last.points.order(:timestamp).ids).to eq(feed.drop(40).map(&:id))
+        end
+      end
+    end
+
+    it 'splits an already assigned journey at an interior stop in one pass and keeps the arrival id' do
+      feed = stop_rows(10).map { |minute, lon| create_stop_point(user, minute, lon) }
+      arrival = create(:track, user:, tracker_id: feed.first.tracker_id,
+                               start_at: Time.zone.at(feed.first.timestamp), end_at: Time.zone.at(feed.last.timestamp))
+      user.points.update_all(track_id: arrival.id)
+
+      travel_to(Time.zone.at(feed.last.timestamp) + 45.seconds) do
+        Tracks::IncrementalGenerator.new(user).call
+        expect(arrival.reload.points.order(:timestamp).ids).to eq(feed.first(31).map(&:id))
+        expect(user.tracks.order(:start_at).last.points.order(:timestamp).ids).to eq(feed.drop(40).map(&:id))
+        expect(user.tracks.count).to eq(2)
+        expect { Tracks::IncrementalGenerator.new(user).call }.not_to(change do
+          user.tracks.order(:id).pluck(:id, :lock_version)
+        end)
+      end
+    end
+
+    context 'when the recording starts and ends at rest' do
+      # Two rests of ten minutes with a walk and one slow step in between.
+      let(:rest) { Array.new(20, [0, 0]) }
+      let(:walk) { [-75, -55, -35, -15, -5, 15, 35, 55].map { |north| [north, 1] } }
+
+      def report_crossing(batch_size)
+        (rest + walk + rest).each_with_index.each_slice(batch_size).flat_map do |batch|
+          points = batch.map do |(north, speed), index|
+            create(:point, user:, tracker_id: 'synthetic-crossing', timestamp: start_timestamp + index * 30,
+                           lonlat: "POINT(-140 #{-40 + north / 111_320.0})", velocity: speed,
+                           accuracy: 5, anomaly: false)
+          end
+          travel_to(Time.zone.at(points.last.timestamp)) do
+            Tracks::RealtimeGenerationJob.perform_now(user.id, points.map(&:id))
+            yield points if block_given?
+          end
+          points
+        end
+      end
+
+      def protect_track(track, protection)
+        case protection
+        when :shared, :revoked
+          link = create(:shared_link, user:, resource_type: :track, resource_id: track.id)
+          link.update!(revoked_at: Time.current) if protection == :revoked
+        when :corrected
+          create(:track_segment, track:, start_index: 1, end_index: 2, corrected_at: Time.current)
+        when :imported
+          track.points.first.update!(import_id: create(:import, user:).id)
+        end
+      end
+
+      %i[shared revoked corrected imported].each do |protection|
+        it "preserves a #{protection} track even when the whole path later looks stationary" do
+          original = nil
+          points = report_crossing(10) do |batch|
+            next if original
+
+            original = batch.first.reload.track
+            protect_track(original, protection)
+          end
+
+          expect(original.reload.points.order(:timestamp).ids).to eq(points.first(10).map(&:id))
+        end
+      end
+
+      context 'when stationary fixes drift within the reported accuracy' do
+        let(:rest) { Array.new(20) { |i| [i.even? ? -2 : 2, 0] } }
+
+        it 'keeps the initial scatter out of the walking track' do
+          points = report_crossing(4)
+          expect(user.tracks.sole.points.order(:timestamp).ids).to eq(points[20..27].map(&:id))
+        end
+      end
+
+      [1, 4, 10, 24, 48].each do |size|
+        it "persists only the walk with #{size} points per batch, even without another departure" do
+          points = report_crossing(size)
+          expected = points[20..27]
+          track = user.tracks.sole
+
+          expect(track.points.order(:timestamp).ids).to eq(expected.map(&:id))
+          expect(track.end_at.to_i).to eq(expected.last.timestamp)
+          expect(track.original_path.num_points).to eq(expected.size)
+        end
+      end
+    end
+
     context 'when the phone resumes in motion after a silent visit' do
       let(:approach) { (0..20).map { |i| create_stop_point(user, i, -140 + i * 0.0015) } }
 

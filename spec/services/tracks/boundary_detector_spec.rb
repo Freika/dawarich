@@ -184,6 +184,29 @@ RSpec.describe Tracks::BoundaryDetector do
       end
     end
 
+    it 'keeps a correction saved between daily candidate selection and merging' do
+      start = 10.hours.ago.change(usec: 0)
+      earlier, later = [0, 5].map do |minute|
+        from = start + minute.minutes
+        track = create(:track, user:, tracker_id: 'phone', start_at: from, end_at: from + 1.minute, created_at: start)
+        2.times do |i|
+          create(:point, user:, track:, tracker_id: 'phone', timestamp: from.to_i + i * 60,
+                         lonlat: "POINT(#{13 + (minute + i) * 0.002} 52)")
+        end
+        track
+      end
+      segment = create(:track_segment, track: later, start_index: 0, end_index: 1, corrected_at: nil)
+      allow(detector).to receive(:extend_kept_track).and_wrap_original do |merge, *args|
+        segment.update!(corrected_at: Time.current, source: 'user')
+        merge.call(*args)
+      end
+
+      detector.resolve_cross_chunk_tracks(recheck_range: 1.day.ago..Time.current)
+
+      expect(segment.reload.corrected_at).to be_present
+      expect(user.tracks.ids).to contain_exactly(earlier.id, later.id)
+    end
+
     context 'when merge fails' do
       let!(:track1) { create(:track, user: user, created_at: 30.minutes.ago) }
       let!(:track2) { create(:track, user: user, created_at: 25.minutes.ago) }
