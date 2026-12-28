@@ -19,6 +19,14 @@ module Tracks
       refresh
     end
 
+    # Callers have locked the track and checked that these are still
+    # its final points. Claim the revision rows before changing ownership.
+    def trim_end(point_ids)
+      track.touch
+      track.points.where(id: point_ids).update_all(track_id: nil)
+      refresh
+    end
+
     private
 
     attr_reader :user, :track
@@ -41,10 +49,13 @@ module Tracks
     def refresh
       points = track.points.order(:timestamp, :id).to_a
       elevation = calculate_elevation_stats(points)
-      track.update!(start_at: Time.zone.at(points.first.timestamp), end_at: Time.zone.at(points.last.timestamp),
-                    elevation_gain: elevation[:gain], elevation_loss: elevation[:loss],
-                    elevation_min: elevation[:min], elevation_max: elevation[:max])
-      track.recalculate_path_and_distance!
+      track.assign_attributes(start_at: Time.zone.at(points.first.timestamp),
+                              end_at: Time.zone.at(points.last.timestamp),
+                              elevation_gain: elevation[:gain], elevation_loss: elevation[:loss],
+                              elevation_min: elevation[:min], elevation_max: elevation[:max])
+      bounds_changed = track.will_save_change_to_start_at? || track.will_save_change_to_end_at?
+      track.save!
+      track.recalculate_path_and_distance! unless bounds_changed
       Tracks::Reprocessor.reprocess(track)
     end
   end

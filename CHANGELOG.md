@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.26.6] - 2026-12-28, Berlin
+
+### Fixed
+
+- Tracks now keep more of a walk or ride near stops and tight turns. Short loops are less likely to disappear when you stay within the visit radius. (#4003)
+- As new GPS points arrive, Dawarich can fill gaps in recent tracks and split journeys at stops it missed earlier. Automatic repairs preserve share links and manual segment corrections.
+- Stationary presence reports during a stop no longer prevent Dawarich from recording the next journey.
+
+### Upgrade notes
+
+- No database migrations or new settings are required when upgrading from 1.26.5.
+- To apply the fix to older routes, go to **Settings → Data processing**, select **Tracks only** and the affected year, then choose **Recalculate tracks & stats**. **This replaces all tracks in the selected year and removes their share links and manual segment corrections.** Your original GPS points are preserved.
+
 ## [1.26.5] - 2026-12-26, Berlin
 
 ### Security
