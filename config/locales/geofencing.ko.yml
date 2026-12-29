@@ -1,0 +1,123 @@
+ko:
+  activerecord:
+    errors:
+      models:
+        webhook:
+          attributes:
+            url:
+              https_required: https를 사용해야 해요
+            base:
+              too_many: 웹훅은 최대 %{count}개까지 만들 수 있어요.
+  webhooks:
+    notifications:
+      deactivated:
+        title: 웹훅이 꺼졌어요
+        content: 웹훅 “%{name}”이(가) 연속 다섯 번 전송에 실패해 꺼졌어요. 받는 URL을 확인한 뒤 설정 → 지오펜싱에서 다시 켜 주세요.
+  settings:
+    navigation:
+      geofencing: 지오펜싱
+    geofencing:
+      show:
+        title: 지오펜싱
+        intro: “출입 시 알림”을 켜 둔 장소에서 들어가거나 나올 때를 기록해요. 휴대폰이 보내거나 받은 포인트로 계산하며, 각 이벤트를 내 서비스로 보낼 수 있어요.
+        webhooks: 웹훅
+        webhooks_intro: 각 이벤트는 서명된 JSON POST로 전송돼요. X-Dawarich-Signature 헤더를 시크릿으로 만든 본문의 HMAC-SHA256과 비교해 확인하세요.
+        no_webhooks: 아직 웹훅이 없어요.
+        new_webhook: 새 웹훅
+        upgrade_title: 웹훅은 Pro 기능이에요
+        upgrade_text: 들어가기와 나오기 이벤트를 Home Assistant, Node-RED, n8n 또는 내 서비스로 보내세요.
+        upgrade: Pro로 업그레이드
+        events: 이벤트
+        no_events: 아직 들어가기나 나오기 이벤트가 없어요. 휴대폰이나 추적 앱이 이 장소 중 하나 안의 포인트를 보내면 표시돼요.
+        no_places: 아직 들어가기나 나오기를 알리는 장소가 없어요. 장소를 열고 “출입 시 알림”을 켜 주세요.
+        open_places: 장소 열기
+        place: 장소
+        all_places: 모든 장소
+        from: 시작
+        to: 종료
+        filter: 필터
+        time: 시간
+        event: 이벤트
+        source: 출처
+        deliveries: 전송 기록
+        event_types:
+          enter: 들어옴
+          leave: 나감
+        sources:
+          native_app: 휴대폰
+          server_inferred: 위치 포인트
+          owntracks_native: OwnTracks
+        delivered: '%{count}개 전송됨'
+        failed: '%{count}개 실패'
+        in_progress: '%{count}개 진행 중'
+        not_sent_late: '전송 안 됨: %{minutes}분 넘게 늦게 도착했어요'
+        not_sent_throttled: '전송 안 됨: 한 시간에 들어가기·나오기 이벤트가 %{count}개를 넘었어요'
+    webhooks:
+      form:
+        name: 이름
+        url: URL
+        events: 이벤트
+        places: 장소
+        places_hint: 모두 선택 해제하면 알림을 켠 모든 장소의 이벤트를 받아요.
+        home_assistant_hint: Home Assistant는 웹훅 ID가 틀려도 모든 요청에 200을 응답해요. 그래서 여기의 “전송 성공”이 자동화가 실행됐다는 뜻은 아니에요. Home Assistant에서 트레이스를 확인해 주세요. Home Assistant는 서명을 검사할 수 없으며, URL의 웹훅 ID가 외부 노출을 막는 역할을 해요.
+        home_assistant_cloud_hint: Home Assistant는 기본적으로 같은 네트워크의 웹훅만 받아요. Nabu Casa 웹훅 URL을 쓰거나 트리거의 웹훅 설정에서 local_only를 꺼 주세요.
+        active: 사용
+        save: 저장
+        create: 웹훅 추가
+      webhook:
+        active: 사용
+        inactive: 꺼짐
+        failing: 실패 중
+        every_place: 모든 장소
+        places_count:
+          one: 장소 %{count}개
+          other: 장소 %{count}개
+        last_success: '마지막 전송: %{time} 전'
+        never_delivered: 아직 전송된 내역이 없어요
+        failures:
+          one: 연속 전송 실패 %{count}회
+          other: 연속 전송 실패 %{count}회
+        test: 테스트 전송
+        deliveries: 전송 기록
+        regenerate: 새 시크릿
+        delete: 삭제
+        edit: 편집
+        confirm_regenerate: 새 시크릿을 만들까요? 기존 시크릿은 바로 사용할 수 없게 돼요.
+        confirm_delete: 이 웹훅을 삭제할까요?
+      secret:
+        title: '%{name}의 서명 시크릿'
+        text: 지금 복사해 주세요. 다시 표시되지 않아요.
+        copy: 복사
+      show:
+        title: '전송 기록: %{name}'
+        back: 지오펜싱으로 돌아가기
+        empty: 아직 전송 기록이 없어요.
+        time: 시간
+        event: 이벤트
+        status: 상태
+        attempts: 시도
+        response: 응답
+        retry: 재시도
+        test: 테스트
+        statuses:
+          pending: 대기 중
+          success: 전송 성공
+          failure: 실패
+          retrying: 재시도 중
+      create:
+        created: 웹훅을 추가했어요.
+      update:
+        updated: 웹훅을 저장했어요.
+      destroy:
+        deleted: 웹훅을 삭제했어요.
+      test:
+        sent: 테스트 이벤트를 보냈어요.
+        no_place: 테스트 이벤트를 보내려면 먼저 장소에서 “출입 시 알림”을 켜 주세요.
+        rate_limited: 테스트 전송이 너무 많아요. 1분 뒤 다시 시도해 주세요.
+      retry_delivery:
+        queued: 전송을 다시 대기열에 넣었어요.
+  places:
+    drawer:
+      geofence: 출입 시 알림
+      geofence_hint: 방문 반경(%{radius}m)을 사용해요.
+      geofence_link: 이벤트와 웹훅

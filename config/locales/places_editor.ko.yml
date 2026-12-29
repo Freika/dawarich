@@ -1,0 +1,37 @@
+ko:
+  places:
+    shortcuts:
+      add_home: 집 추가
+      add_work: 직장 추가
+      work_place_name: 직장
+    period:
+      title: 날짜
+      help: '선택 사항: 이 장소가 내 생활의 일부였던 기간이에요. 아직 그렇다면 “종료”를 비워 두세요.'
+      since: '%{date}부터'
+      until: '%{date}까지'
+      range: '%{from} – %{to}'
+    polish:
+      selected: 선택됨
+      location: 위치
+      notifications: 알림
+      visits: 방문
+      manage: 관리
+      total_time: 총 체류 시간
+      avg_dwell: 평균 체류
+      statistics: 통계
+      merge_duplicate: 중복 장소 병합
+      back_to_places: 장소 목록으로 돌아가기
+      clear: 지우기
+    inline_tags:
+      new_tag: 새 태그
+      name: 태그 이름
+      emoji: 이모지(선택 사항)
+      create: 태그 만들기
+    drawer:
+      hidden_by_tag: 태그 %{name}에 의해 숨김, %{radius} m
+      geofence_events: 최근 지오펜스 이벤트
+      no_geofence_events: 아직 들어가기나 나오기 이벤트가 없어요.
+      geofence_disabled: 이 장소의 이벤트를 기록하려면 들어가기 및 나오기 알림을 켜 주세요.
+  javascript:
+    map_info:
+      geofence_boundary: 지오펜스 경계

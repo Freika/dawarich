@@ -1,0 +1,8 @@
+ko:
+  places:
+    archive:
+      badge: 보관됨
+      archive: 보관
+      unarchive: 보관 해제
+      hint: 확인된 방문과 개인정보 마스킹을 유지해요. 보관된 장소에는 새 방문이 기록되지 않으며 지오펜싱도 일시 중지돼요.
+      show_on_map: 보관된 장소 보기

@@ -1,0 +1,8 @@
+ko:
+  javascript:
+    range_statistics:
+      scope: 선택한 기간의 포인트예요. 개인 구역과 가족 기록은 제외돼요.
+      unavailable: 통계를 사용할 수 없어요
+      summary:
+        one: '%{points}개 포인트 · %{distance} %{unit}'
+        other: '%{points}개 포인트 · %{distance} %{unit}'

@@ -1,0 +1,10 @@
+ko:
+  first_admin_setups:
+    new:
+      title: Dawarich 설정하기
+      intro: 이 인스턴스의 관리자 계정을 만들어 주세요. 사용자와 인스턴스 설정을 관리할 수 있으며, 로그인할 때 사용하는 계정이에요.
+      email: 이메일
+      password: 비밀번호
+      password_confirmation: 비밀번호 확인
+      password_hint: 최소 %{count}자
+      submit: 관리자 만들기

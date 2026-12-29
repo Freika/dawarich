@@ -1,0 +1,162 @@
+ko:
+  wrapped:
+    scenes:
+      distance:
+        title: 이동 거리
+      countries:
+        title: 국가
+        new:
+          one: 올해 새로 1곳
+          other: 올해 새로 %{count}곳
+        all_time:
+          one: 총 1곳
+          other: 총 %{count}곳
+      cities:
+        title: 도시
+        new:
+          one: 올해 새로 1곳
+          other: 올해 새로 %{count}곳
+        all_time:
+          one: 총 1곳
+          other: 총 %{count}곳
+      busiest_month:
+        title: 가장 바빴던 달
+      transport:
+        title: 이동 수단
+        mode: '%{mode} %{percentage}%'
+      year_over_year:
+        title: '%{year}년과 비교'
+        detail: 국가 %{countries} · 도시 %{cities}
+      summary:
+        title: 올해 한눈에 보기
+        countries:
+          one: 국가 1곳
+          other: 국가 %{count}곳
+        cities:
+          one: 도시 1곳
+          other: 도시 %{count}곳
+    card:
+      eyebrow: 내 %{year}년 여행
+    show:
+      title: '%{year}년 연간 결산'
+      back: 요약으로 돌아가기
+      previous: 이전
+      next: 다음
+      share: 공유
+      download: 다운로드
+      share_failed: 이미지를 준비하지 못했어요. 다시 시도해 주세요.
+      link_copied: 링크를 복사했어요
+      hidden_from_public: 공개 카드에서 숨겨져 있어요. 공유하려면 아래에서 켜 주세요.
+      not_enough_data: 아직 연간 결산을 만들 데이터가 부족해요. 포인트의 국가가 확인되면 올해 결산이 여기에 표시돼요.
+    panel:
+      title: 연간 결산 공유
+      enabled: 공개 링크
+      active_digest: 연간 요약에 공개 링크가 있어요. 여기서 바꾸는 내용은 그 링크가 있는 누구나 볼 수 있어요.
+      unconfirmed: 변경 사항을 확인하지 못했어요. 링크가 여전히 공개 상태일 수 있어요. 새로고침해서 공유 설정을 확인해 주세요.
+      reload: 새로고침
+      enabled_hint: 이 옵션을 켜면 연간 요약의 공개 링크가 만들어져요. 링크를 취소할 때까지 링크가 있는 누구나 볼 수 있어요.
+      visibility_heading: 공개 카드와 페이지에 표시
+      passport_heading: 공개 여행 여권만 표시
+      visibility:
+        map: 방문한 국가 지도
+        distance: 거리
+        counts: 국가 및 도시 수
+        transport: 이동 수단
+        year_over_year: 전년과 비교
+        city_names: 도시 이름
+        time_by_country: 국가별 체류 시간(지도 필요)
+        monthly: 월별 차트
+        dates: 스탬프와 업적의 날짜
+        achievements: 올해 획득한 업적
+      never_shared: 포인트와 경로는 절대 공유되지 않아요.
+      link_label: 링크
+      copy_link: 링크 복사
+      sticker_hint: 링크 스티커로 추가
+      link_disabled: 공개 링크를 켜면 공유할 수 있는 URL이 만들어져요.
+      new_link: 새 링크
+      new_link_confirm: 새 링크를 만들까요? 현재 링크와 이를 사용하는 스티커는 더 이상 작동하지 않아요.
+    digests:
+      open_wrapped: 내 연간 결산
+      refresh: 새로고침
+      never_expires: 없음
+    public:
+      description: Dawarich로 만든, 한눈에 보는 한 해의 여행이에요.
+      cities_heading: 방문한 도시
+      time_by_country_heading: 국가별 체류 시간
+      monthly_heading: 월별 거리
+      month: 월
+      distance: 거리
+      cta_heading: 나만의 연간 결산 만들기
+      cta_body: Dawarich는 위치 기록을 돌아보고 공유할 수 있는 한 해의 이야기로 바꿔 줘요.
+      cta_button: dawarich.app에서 시작하기
+      cta_button_self_hosted: Dawarich 열기
+    nudge:
+      reminder: 연간 결산 알림
+      subject: Dawarich 연간 결산 · %{year}년 여행 여권이 준비됐어요
+      title: '%{year}년 여행 여권이 준비됐어요'
+      content: 올해 여행을 한번 살펴보세요.
+      dismiss: 올해 초대 닫기
+      cta: 내 여행 여권 열기
+      alt: '%{year}년 여행 여권'
+      footer: 연간 요약 이메일을 받도록 설정되어 있어 이 메일을 받으셨어요.
+      manage: 이메일 설정 관리
+    email:
+      title: '%{year}년 연간 결산 상세'
+      intro: 모든 세부 정보를 담은 올해의 여행이에요. 이 이메일은 본인만 볼 수 있으며, 도시 이름과 각 장소에서 머문 시간도 포함돼요.
+      numbers:
+        heading: 숫자로 보는 %{year}년
+        distance: 거리
+        countries: 국가
+        cities: 도시
+      first_time:
+        heading: 첫 방문
+        countries: 새로 방문한 국가
+        cities: 새로 방문한 도시
+        more: +%{count}개 더보기
+      time:
+        countries: 국가별 가장 긴 체류
+        cities: 도시별 가장 긴 체류
+      monthly:
+        heading: 월별 거리
+      transport:
+        heading: 이동 수단
+      year_over_year:
+        heading: '%{year}년과 비교'
+      all_time:
+        heading: 전체 누적 합계
+        note: 추적한 모든 연도를 기준으로 해요. 올해만이 아니에요.
+      share:
+        body: 올해를 공유하고 싶으세요? 연간 결산을 열고 공개할 항목을 고르세요.
+        cta: 내 연간 결산 공유
+      upsell:
+        title: 12개월 이상의 전체 기록 보기
+        body: 현재 요금제는 최근 12개월의 기록을 제공해요. 전체 기록을 이용하면 추적한 모든 해를 돌아볼 수 있어요.
+        cta: 요금제 보기
+    passport:
+      achievements: 업적
+      collection: 컬렉션
+      earned: '%{year}년에 획득'
+      cover_title: 여행 여권
+      open: 여행 여권 열기
+      mrz_name: Traveller
+      map_spread: '%{year}년의 세계'
+      fields:
+        year: 연도
+        distance: 거리
+        countries: 국가
+        cities: 도시
+        new_countries: 첫 입국
+        busiest_month: 가장 바빴던 달
+      visas: 입국
+      first_entry: 첫 입국
+      days:
+        one: '%{count}일'
+        other: '%{count}일'
+      places_hidden: 이 여행 여권에는 지도가 표시되지 않아요.
+      log: 여행 기록
+      by_month: 월별
+      peak: 최고
+      transport: 이동 수단
+      issued: 이 여행 여권은 소유자가 보관하는 위치 기록을 바탕으로 Dawarich가 발급했어요.
+      share_page: 페이지 공유
+      page: '%{number}쪽'

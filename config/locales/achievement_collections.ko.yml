@@ -1,0 +1,99 @@
+ko:
+  achievements:
+    collections:
+      title: 개인 컬렉션
+      intro: 도시를 탐험하고, 좋아하는 장소를 다시 찾고, 기록된 이동 내역에서 계절, 국립공원, 지리적 이정표를 모아 보세요.
+      places: 컬렉션에 넣을 장소
+      search_places: 내 장소 검색
+      add: 컬렉션에 추가
+      remove: 컬렉션에서 제거
+      no_places: 일치하는 장소가 없어요. 장소를 만들거나 저장하면 개인 컬렉션을 시작할 수 있어요.
+      filter_series: 컬렉션 필터
+      all_series: 모든 컬렉션
+      open_map: 탐험 지도 열기
+      fog_rules: 기록된 모든 이동 내역은 도시 카드와 공유되는 고정 H3 셀을 열어요. 지상에서 유효한 관측 하나면 셀이 열리며, 비행은 제외해요. 날짜 범위를 바꾸면 처음 발견한 곳을 강조하고 이전에 열린 셀은 그대로 유지해요.
+      cities: 도시 탐험
+      city_catalog_note: 경계 목록에는 베를린, 함부르크, 드레스덴과 불가리아의 도시 27곳이 포함돼요. 도시는 숲과 외곽을 포함한 행정 토지 경계를 사용해요. 버전이 있는 목록 업데이트로 도시를 더 추가할 수 있으며, 지원되지 않는 도시는 원으로 대체하지 않아요.
+      catalog_preparing: 도시와 공원 경계 목록을 백그라운드에서 준비하고 있어요.
+      city_progress: '%{percent}% · %{area} km² 열림'
+      city_public_level: 도시 탐험 · %{percent}% 레벨
+      city_next: '다음 레벨: %{target}% · %{remaining}%p 남았어요.'
+      source_boundary: 원본 경계 보기
+      share_mosaic: 공개 카드에 내 탐험 모자이크 포함하기
+      mosaic_privacy_note: 공개 카드는 보통 일반적인 도시 실루엣과 달성한 레벨만 보여요. 공유된 모자이크는 프라이버시 구역에 닿은 모든 셀을 숨기고 공개 진행률을 다시 계산하므로, 개인 총합보다 낮을 수 있어요.
+      calculating: 기록된 이동 내역을 계산하고 있어요. 백그라운드 계산이 끝나면 카드가 표시돼요.
+      updating: 컬렉션을 업데이트하고 있어요. 계산이 끝날 때까지 마지막으로 일관된 결과를 보여 드려요.
+      calculation_failed: 계산을 끝내지 못했어요. 이전 컬렉션은 그대로 유지되며 다시 시도할 거예요.
+      timezone_required: 이 장소의 시간대를 하나로 확인하지 못했어요. 아래에서 이 장소의 현지 IANA 시간대를 선택해 주세요.
+      timezone: '장소 시간대: %{zone}'
+      choose_timezone: 이 장소의 시간대 선택
+      private_place: 이 장소는 프라이버시 구역에 포함돼요. 개인 카드는 공개할 수 없어요.
+      notification_title: '%{name} 획득!'
+      notification_content: 기록된 이동 내역으로 개인 컬렉션에 새 카드를 획득했어요.
+      national_parks: 국립공원
+      park_progress: 현지 하루 기준 관측 %{minutes}/30분
+      parks_progress: '국립공원: %{count}곳 · 다음 레벨 %{target}'
+      regions_progress: '%{count}/%{target} 지역'
+      observed_time: 관측 %{minutes}분
+      nature_catalog_note: 이 시범 목록에는 독일의 하르츠, 작센 스위스, 아이펠 국립공원과 불가리아의 릴라, 피린, 센트럴 발칸 국립공원이 포함돼요. 큐레이션된 지역 선별 목록이며 전체 목록은 아니에요. 공원을 더 추가하려면 버전이 있는 목록 업데이트가 필요해요.
+      public_privacy_note: 공개 진행률에는 프라이버시 구역 안의 관측이 빠지므로 개인 진행률보다 낮을 수 있어요. 경계, 시간대 또는 프라이버시 구역 변경을 적용하는 동안 공개 페이지와 이미지는 일시 중지돼요.
+      milestones:
+        north_south: 적도의 양쪽
+        east_west: 동쪽과 서쪽
+        four_quarters: 세계의 네 사분면
+        arctic: 북극권 너머
+        antarctic: 남극권 너머
+      regions:
+        north: 북반구
+        south: 남반구
+        east: 동반구
+        west: 서반구
+        ne: 북동 사분면
+        nw: 북서 사분면
+        se: 남동 사분면
+        sw: 남서 사분면
+        arctic: 북극 지역
+        antarctic: 남극 지역
+      recorded_visit: 기록된 방문
+      last_visit: '마지막 기록된 방문: %{date}'
+      return_waiting: 새 방문으로 재방문이 완료돼요
+      return_years:
+        one: 최소 1년 후 재방문
+        other: 최소 %{count}년 후 재방문
+      seasons_progress: '%{count}/4 계절'
+      series:
+        return: 재방문
+        seasons: 사계절
+        year_round: 일 년 내내
+        city: 도시 탐험가
+        park: 국립공원
+        parks: 자연
+        milestone: 지리적 이정표
+      description:
+        return: 오랜 공백 후 기록된 방문에서 같은 장소로 돌아가 보세요.
+        seasons: 1년 중 서로 다른 시기에 같은 장소를 찾아가 보세요.
+        city: 도시의 땅을 기록된 H3 셀 단위로 하나씩 열어 보세요.
+        park: 국립공원 안에서 시간을 보내 보세요.
+        parks: 서로 다른 국립공원을 방문해 기록을 모아 보세요.
+        milestone: 세계의 여러 지역에서 머문 시간을 기록해 보세요.
+      rules:
+        return: 이전 자격 있는 방문 후 달력상 1, 3 또는 5년의 공백이 지난 뒤 20분 이상 머문 방문으로 레벨을 얻어요. 공백은 저장된 기록 기준이며, 기록이 없다고 떠나 있었다는 것을 증명하지는 않아요.
+        seasons: 각 달력 계절에 하나씩, 20분 이상 머문 서로 다른 방문 4개를 모으세요. 방문은 서로 다른 해에 있어도 되며 시작 시각이 최소 7일 이상 떨어져야 해요. 열대 지역에서는 네 부분을 월 기준으로 표시해요. 계절은 장소의 시간대를 기준으로 해요.
+        city: 행정 토지 면적의 1%, 5%, 10%, 25%에서 레벨이 열려요. 기록된 비이상 지점 하나는 비행 중이 아닌 한 해상도 9 H3 셀 하나를 열어요. 물은 제외해요. 이 비율은 열린 셀 면적을 측정하며 걸은 길을 재지 않아요. 100% 목표는 필요 없어요. 지도와 카드는 같은 공개 탐험 스냅샷을 사용해요.
+        park: 공원 경계 안에서 하루 동안 관측 30분을 기록하세요. 연속된 지점은 최대 10분 간격이어야 하며, 그 사이 시간도 포함돼요. 겹치는 기기는 한 번만 세요. 이동은 허용하지만 비행과 이상값은 제외해요.
+        parks: 목록의 서로 다른 자격 국립공원 1, 5, 15곳을 방문하면 레벨이 열려요. 공원마다 현지 하루 기준 관측 30분이 필요해요. 지역 목록은 불완전하며 버전으로 관리되고, 각 공원은 고유한 식별자를 유지해요.
+        milestone: 필요한 지역마다 현지 하루 기준으로 최소 10분의 관측을 기록하세요. 지점 쌍은 최대 10분 간격이어야 하며 그 사이 시간도 포함돼요. 겹치는 기기는 한 번만 세요. 비행과 이상값은 제외해요. 적도, 0°와 180° 자오선, 고정된 게임 위도 66.56°의 극 평행선은 10km 여유 구간으로 제외해요. 이는 각 쪽에 머문 기록이지 입증된 횡단이 아니에요.
+      seasons:
+        winter: 겨울
+        spring: 봄
+        summer: 여름
+        autumn: 가을
+      periods:
+        '0': 12월–2월
+        '1': 3월–5월
+        '2': 6월–8월
+        '3': 9월–11월
+      level_history: 레벨 기록
+      history_earned: 획득
+      history_revoked: 취소됨
+      detected_on: '%{date} 감지됨'
