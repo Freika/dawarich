@@ -266,5 +266,61 @@ RSpec.describe Gpx::TrackImporter do
         expect(user.points.order(:timestamp).pluck(:altitude_decimal)).to eq([BigDecimal('0.0'), BigDecimal('0.0')])
       end
     end
+
+    context 'when speed and course are direct children of the track point' do
+      let(:file_path) { gpx_path }
+      let(:gpx_path) do
+        file = Tempfile.new(['gpx_direct_speed', '.gpx'])
+        file.write(gpx_content)
+        file.close
+        file.path
+      end
+      let(:gpx_content) do
+        <<~GPX
+          <?xml version="1.0" encoding="UTF-8"?>
+          <gpx version="1.0" xmlns="http://www.topografix.com/GPX/1/0">
+            <trk>
+              <trkseg>
+                <trkpt lat="51.0" lon="7.0">
+                  <time>2026-01-01T00:00:00Z</time>
+                  <course>181.5</course>
+                  <speed>4.25</speed>
+                </trkpt>
+                <trkpt lat="51.1" lon="7.1">
+                  <time>2026-01-01T00:01:00Z</time>
+                  <course>4000</course>
+                  <speed></speed>
+                </trkpt>
+              </trkseg>
+            </trk>
+          </gpx>
+        GPX
+      end
+
+      after { FileUtils.rm_f(gpx_path) }
+
+      it 'imports them and leaves unusable values empty' do
+        parser
+
+        expect(user.points.order(:timestamp).pluck(:velocity, :course)).to eq([['4.3', 181.5], [nil, nil]])
+      end
+    end
+
+    context 'when the file was exported from Dawarich' do
+      let(:exporter) { create(:user) }
+      let(:gpx_file) do
+        create(:point, :with_known_location, user: exporter, velocity: '10.5', course: 180.0)
+        Exports::PointGpxSerializer.new(exporter.points, 'export').call
+      end
+      let(:file_path) { gpx_file.path }
+
+      after { gpx_file.close! }
+
+      it 'keeps speed and course' do
+        parser
+
+        expect(user.points.pluck(:velocity, :course)).to eq([['10.5', 180.0]])
+      end
+    end
   end
 end
