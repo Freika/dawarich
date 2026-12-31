@@ -54,7 +54,7 @@ sv:
   shared_links:
     map_notes_toggle:
       label: Visa mina kartanteckningar
-      hint: Visar texten och tiden för anteckningar om den här perioden, oavsett var de skrevs. Anteckningar
+      hint: Visar texten och tiden för anteckningar om den här perioden, men inte var de skrevs. Anteckningar
         du skriver senare om perioden visas också.
   ux_p2:
     sharing:
