@@ -3588,6 +3588,8 @@ en:
         user_deletion_has_been_initiated_the_account_will_be_fully: User deletion has been initiated. The account will be fully removed shortly.
         api_key_has_been_regenerated: API key has been regenerated.
         password_reset_email_has_been_sent: Password reset email has been sent.
+        registration_status_enabled: enabled
+        registration_status_disabled: disabled
         user_registration_has_been_status: User registration has been %{status}.
         your_data_is_being_exported_you_will_receive_a_notification: Your data is being exported. You will receive a notification when it is ready.
         please_select_a_zip_archive_to_import: Please select a ZIP archive to import.
@@ -3841,7 +3843,7 @@ en:
         export_name_successfully_finished: Export "%{name}" successfully finished.
         export_failed: Export failed
         export_name_failed_message: "Export \"%{name}\" failed: %{message}"
-        unsupported_file_format: 'Unsupported file format: %{format}'
+        unsupported_file_format: 'Unsupported file format: %{file_format}'
     families:
       auto_create:
         default_name: My Family

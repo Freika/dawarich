@@ -1,0 +1,62 @@
+sv:
+  notes:
+    flash:
+      saved: Anteckningen har sparats
+      deleted: Anteckningen har tagits bort
+      pick_a_point_on_the_map: Välj en punkt på kartan för denna anteckning
+    form:
+      note: Anteckning
+      what_happened_here: "Vad hände här?"
+      when: När
+      delete: Ta bort
+      delete_this_note: Ta bort den här anteckningen?
+      cancel: Avbryt
+      save: Spara
+    index:
+      notes: Dagbok
+      search: Sök
+      search_placeholder: Sök i dina anteckningar.
+      from: Från
+      to: Till
+      clear: Rensa
+      nothing_found: Inga anteckningar motsvarar sökningen.
+      no_notes_yet: Inga anteckningar än.
+      no_notes_yet_hint: "Öppna kartan, välj Lägg till anteckning i Verktyg och klicka på den plats du vill komma ihåg."
+      open_the_map: Öppna kartan.
+    note:
+      trip: 'Resan: %{name}'
+      open_this_day_on_the_map: Öppna denna dag på kartan
+  map:
+    maplibre:
+      note_modal:
+        map_note: Kartanteckning
+      settings_panel:
+        notes: Anteckningar
+        show_your_map_notes: Visa de anteckningar du skrev på kartan
+        add_note: Lägg till anteckning
+    timeline_feeds:
+      note_entry:
+        edit: Redigera
+      on_this_day:
+        on_this_day: På den här dagen
+        more: +%{count} mer
+  javascript:
+    messages:
+      click_on_the_map_to_place_a_note_esc_to: Klicka på kartan för att placera en anteckning. Tryck på
+        Esc för att avbryta.
+      failed_to_load_notes: Misslyckades med att ladda anteckningar
+  shared:
+    navbar:
+      notes: Dagbok
+    links:
+      map_notes:
+        notes: Anteckningar
+  shared_links:
+    map_notes_toggle:
+      label: Visa mina kartanteckningar
+      hint: Visar texten och tiden för anteckningar om den här perioden, oavsett var de skrevs. Anteckningar
+        du skriver senare om perioden visas också.
+  ux_p2:
+    sharing:
+      sections:
+        show_map_notes: Kartanteckningar

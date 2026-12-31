@@ -1,0 +1,15 @@
+sv:
+  javascript:
+    photo_cluster:
+      title: Foton i den här gruppen
+      close: Stäng
+      previous: Föregående
+      next: Nästa
+      loading: Läser in foton …
+      range: '%{start}–%{end} av %{total} foton'
+      empty: Det finns inga foton i den här gruppen.
+      error: Det gick inte att läsa in fotona. Försök igen.
+      retry: Försök igen
+      back: Tillbaka till miniatyrerna
+      image_error: Miniatyren är inte tillgänglig
+      keyboard_hint: Tryck på Retur för att bläddra bland fotona i gruppen närmast kartans mitt.

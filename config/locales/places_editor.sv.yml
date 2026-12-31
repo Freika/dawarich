@@ -1,0 +1,37 @@
+sv:
+  places:
+    shortcuts:
+      add_home: Lägg till hem
+      add_work: Lägg till arbete
+      work_place_name: Arbete
+    period:
+      title: När
+      help: 'Valfritt: när platsen var en del av ditt liv. Lämna ”Till” tomt om den fortfarande är det.'
+      since: sedan %{date}
+      until: till %{date}
+      range: '%{from} – %{to}'
+    polish:
+      selected: vald
+      location: Plats
+      notifications: Aviseringar
+      visits: Besök
+      manage: Hantera
+      total_time: Total tid
+      avg_dwell: Genomsnittlig vistelsetid
+      statistics: Statistik
+      merge_duplicate: Slå ihop dubblett
+      back_to_places: Tillbaka till platser
+      clear: Rensa
+    inline_tags:
+      new_tag: Ny tagg
+      name: Taggnamn
+      emoji: Emoji (valfritt)
+      create: Skapa tagg
+    drawer:
+      hidden_by_tag: Dold av taggen %{name}, %{radius} m
+      geofence_events: "Senaste händelser för geostängslet"
+      no_geofence_events: Inga in- eller utpasseringar ännu.
+      geofence_disabled: "Aktivera aviseringar vid ankomst och avfärd för att registrera händelser för den här platsen."
+  javascript:
+    map_info:
+      geofence_boundary: Geografisk avgränsning

@@ -1,0 +1,76 @@
+sv:
+  devise:
+    email_not_configured: E-post är inte konfigurerad på den här servern, så meddelandet kan inte skickas. Kontakta
+      serveradministratören för hjälp.
+    confirmations:
+      confirmed: Din e-postadress har bekräftats.
+      send_instructions: Du får ett e-postmeddelande med instruktioner för att bekräfta din e-postadress om några
+        minuter.
+      send_paranoid_instructions: Om din e-postadress finns i vår databas får du ett meddelande med instruktioner
+        för att bekräfta den om några minuter.
+    failure:
+      already_authenticated: Du är redan inloggad.
+      inactive: Ditt konto är inte aktiverat än.
+      invalid: Ogiltigt %{authentication_keys} eller lösenord.
+      locked: Ditt konto är låst.
+      last_attempt: Du har ett försök till innan ditt konto är låst.
+      not_found_in_database: Ogiltigt %{authentication_keys} eller lösenord.
+      timeout: Din session har löpt ut. Logga in igen för att fortsätta.
+      unauthenticated: Du måste logga in eller registrera dig innan du fortsätter.
+      unconfirmed: Du måste bekräfta din e-postadress innan du fortsätter.
+      deleted: Ditt konto har raderats.
+    mailer:
+      confirmation_instructions:
+        subject: Instruktioner för bekräftelse
+      reset_password_instructions:
+        subject: Instruktioner för att återställa lösenord
+      unlock_instructions:
+        subject: Instruktioner för att låsa upp kontot
+      email_changed:
+        subject: E-postadressen har ändrats
+      password_change:
+        subject: Lösenordet har ändrats
+    omniauth_callbacks:
+      failure: "Det gick inte att autentisera dig via %{kind}. Orsak: ”%{reason}”."
+      success: Du har autentiserats via ditt %{kind}-konto.
+    passwords:
+      no_token: Du kan bara öppna den här sidan via ett e-postmeddelande för lösenordsåterställning. Om du följde
+        en sådan länk, kontrollera att du använde hela URL:en.
+      send_instructions: Du kommer att få ett e-postmeddelande med instruktioner om hur du återställer ditt lösenord
+        om några minuter.
+      send_paranoid_instructions: Om din e-postadress finns i vår databas får du en länk för lösenordsåterställning
+        om några minuter.
+      updated: Ditt lösenord har ändrats. Du är nu inloggad.
+      updated_not_active: Ditt lösenord har ändrats.
+    registrations:
+      destroyed: Ditt konto har schemalagts för radering. Hej då!
+      cannot_delete: Du kan inte radera ditt konto medan du äger en familj med andra medlemmar.
+      signed_up: Välkommen! Du har registrerat dig.
+      signed_up_but_inactive: "Du har registrerat dig. Vi kunde dock inte logga in dig eftersom ditt konto ännu inte har aktiverats."
+      signed_up_but_locked: "Du har registrerat dig. Vi kunde dock inte logga in dig eftersom ditt konto är låst."
+      signed_up_but_unconfirmed: Ett meddelande med en bekräftelselänk har skickats till din e-postadress. Följ
+        länken för att aktivera ditt konto.
+      update_needs_confirmation: Ditt konto har uppdaterats, men vi måste verifiera din nya e-postadress. Kontrollera
+        din e-post och följ bekräftelselänken för att bekräfta den nya adressen.
+      updated: Ditt konto har uppdaterats.
+      updated_but_not_signed_in: Ditt konto har uppdaterats, men eftersom lösenordet ändrades måste du logga in
+        igen.
+    sessions:
+      signed_in: Du har loggat in.
+      signed_out: Du har loggat ut.
+      already_signed_out: Du har loggat ut.
+    unlocks:
+      send_instructions: Du kommer att få ett e-postmeddelande med instruktioner om hur du låser upp ditt konto
+        om några minuter.
+      send_paranoid_instructions: "Om ditt konto finns får du ett e-postmeddelande med instruktioner för att låsa upp det om några minuter."
+      unlocked: Ditt konto har låsts upp. Logga in för att fortsätta.
+  errors:
+    messages:
+      already_confirmed: Det har redan bekräftats. Försök att logga in.
+      confirmation_period_expired: måste bekräftas inom %{period}. Begär en ny.
+      expired: har upphört att gälla, begär en ny
+      not_found: inte hittats
+      not_locked: var inte låst
+      not_saved:
+        one: '1 fel hindrade %{resource} från att sparas:'
+        other: '%{count} fel hindrade %{resource} från att sparas:'

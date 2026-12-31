@@ -1,0 +1,138 @@
+sv:
+  achievements:
+    unlocks:
+      kicker: Ny upptäckt
+      announcement: Kort upplåst
+      remaining:
+        one: Sista kortet i den här kortleken
+        other: '%{count} kort i den här kortleken'
+      next: Nästa kort
+      done: Klart
+      dismiss: "Stäng kortvisningen"
+      view: Visa %{name} i din samling
+    ui:
+      themes: Tematiska samlingar
+      themes_hint: Små samlingar av länder med ett gemensamt tema.
+      theme_visit_note: Ett besökt land räknas till samlingen även om du inte har utforskat alla dess regioner.
+      title: Prestationer
+      summary: Sammanfattning
+      continents: Kontinenter
+      countries: Land
+      regions: Regioner
+      world_explored: Utforskad del av världen
+      collection_hint: Utforska din samling efter kontinent, land och region.
+      collection_navigation: Prestationssamlingar
+      browse: Bläddra i samlingen
+      breadcrumb: Navigeringssökväg
+      getting_started: Registrera eller importera platsdata för att börja utforska dessa kort.
+      import_data: Importera data
+      collection_progress: '%{collection} utforskat'
+      completed_on: Upplåst den %{date}
+      remaining:
+        one: 1 kvar att utforska
+        other: '%{count} kvar att utforska'
+      share: Dela
+      enable_sharing: Skapa en offentlig länk
+      countries_progress: '%{count} av %{total} besökta länder'
+      regions_progress: '%{count} av %{total} utforskade regioner'
+      browse_children: Bläddra i %{collection}
+      search_children: Sök i %{collection}
+      collection_pages: Samlingssidor
+      prev_page: Föregående sida
+      next_page: Nästa sida
+      disable_sharing: Inaktivera delning
+      public_link: Offentlig länk
+      preview_hint: Välj kortet för att titta närmare.
+      search_cards: Sök efter kort
+      card_status: Kortstatus
+      apply: Använd
+      clear: Rensa filter
+      page_range: '%{first}–%{last} av %{total} kort'
+      no_results: Inga matchande kort.
+      no_results_hint: Prova ett annat namn eller rensa filtren för att se hela samlingen.
+      about_boundaries: Om gränsdata
+      boundaries_note: 'Regioner identifieras utifrån ungefärliga gränser. Källor:'
+      threshold_note:
+        one: En plats räknas efter %{count} minuts vistelse.
+        other: En plats räknas efter %{count} minuters vistelse.
+      status:
+        all: Alla kort
+        unlocked: Upplåst
+        in_progress: Pågår
+        locked: Låst
+    cards:
+      themes:
+        thematic_benelux_v1: Benelux
+        thematic_baltics_v1: Baltikum
+        thematic_scandinavia_v1: Skandinavien
+        thematic_balkans_v1: Balkan
+      explorer_name: Utforskare av %{place}
+      description:
+        thematic_set: Tillbringa tid i alla %{count} länder i %{place}.
+        continent: Tillbringa tid i alla %{count} länder och territorier i %{place}.
+        regions: Tillbringa tid i alla %{count} regioner i %{place}.
+        country: Tillbringa tid i %{place}.
+      status:
+        visited_on: Besökt · %{date}
+        locked: Låst
+        unlocked: Upplåst
+        unlocked_on: Upplåst · %{date}
+        in_progress: Pågår
+        visited: Besökt
+      metric:
+        explored: Utforskade
+        not_yet_explored: Ännu inte utforskat
+        percent_explored: '%{percent}% utforskat'
+        countries: '%{count}/%{total} länder'
+        regions: '%{count}/%{total} regioner'
+      rarity:
+        common: Vanlig
+        rare: Sällsynt
+        epic: Episk
+        legendary: Legendarisk
+      boundary_unavailable: Gränser inte tillgängliga
+      open_label: Öppna %{name} — %{status}
+      progress_label: Utforskningsframsteg
+      details_regions: '%{count}/%{total} regioner'
+    modal:
+      detail: Prestationsdetaljer
+      close: Stäng
+      share: Dela
+      embed: Bädda in
+      public_link: Offentlig länk
+      embed_code: Inbäddningskod
+      iframe_title: Dawarich-prestation
+      copy: Kopiera
+      copied: Kopierad
+      stop_sharing: Sluta dela
+      share_error: Det gick inte att uppdatera delningen. Försök igen.
+      copy_error: "Det gick inte att kopiera automatiskt. Markera länken eller koden och kopiera den manuellt."
+    public:
+      not_found: Den delade prestationen hittades inte eller är inte längre tillgänglig
+      social_description: '%{progress} utforskat. Registrerat med Dawarich.'
+      tracked_with_html: Registrerat med %{link}
+      city_headline: '%{percent}% av %{city} utforskat'
+      levels: Nivåer
+      next_level: Nästa nivå på %{percent}%
+      cta_title: "Din historik kan redan ha gett dig detta."
+      cta_body: "Importera din platshistorik och se vilka kort som låses upp utan att registrera besök på någon plats."
+      cta_button: Se mina kort.
+      copy_link: Kopiera länken
+      download_share_image: Ladda ned delningsbild
+      ladder_state:
+        done: uppnådd
+        current: aktuell nivå
+        next: ännu inte uppnådd
+      tracked_footnote: "öppen källkod, kan köras på egen server eller i molnet"
+    notifications:
+      region_title: "Du har utforskat %{region}!"
+      region_content: '%{achievement}: %{count}/%{total} regioner besökta.'
+      country_content: '%{achievement}: %{count}/%{total} länder besökta.'
+      digest_title: '%{count} nya områden utforskade!'
+      digest_content: Dina senaste uppgifter låste upp nya områden. Se dem alla på sidan Prestationer.
+      completion_title: '%{achievement} slutförd!'
+      completion_country: Du utforskade det här landet.
+      completion_target_regions: Du utforskade %{count} regioner.
+      completion_all_regions: Du utforskade alla %{count} regioner.
+      completion_target_countries: Du utforskade %{count} länder.
+      completion_all_countries: Du utforskade alla %{count} länder.

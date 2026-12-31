@@ -1,0 +1,80 @@
+sv:
+  trip_detection:
+    merge:
+      title: Slå ihop resor
+      hint: "Välj två eller fler på varandra följande resor. Endast automatiska resor som är oredigerade, inte har delats och saknar anteckningar visas. Den sammanslagna resan behåller det tidigaste namnet och omfattar tiden mellan resorna."
+      confirm: "Ersätta de valda resorna med en redigerad resa? Detta går inte att ångra."
+      success: Resorna har slagits ihop. Rutten och avståndet beräknas på nytt.
+      invalid: Det gick inte att slå ihop resorna. Välj resor som följer direkt på varandra och försök
+        igen.
+    name: '%{places}, %{month}'
+    list_separator: ', '
+    fallback_name: Resa, %{range}
+    formats:
+      month_year: '%b %Y'
+    range:
+      same_month:
+        pattern: '%{start}–%{end}'
+        start: '%-d'
+        end: '%-d %b %Y'
+      same_year:
+        pattern: '%{start} – %{end}'
+        start: '%-d %b'
+        end: '%-d %b %Y'
+      cross_year:
+        pattern: '%{start} – %{end}'
+        start: '%-d %b %Y'
+        end: '%-d %b %Y'
+    notifications:
+      one:
+        title: 'Resa hittad: %{name}'
+        content: Dawarich hittade en ny resa i din historik. <a href="%{url}">Öppna resan</a>
+      many:
+        title:
+          one: Hittade %{count} resa
+          other: Hittade %{count} resor
+        content: "Dawarich hittade nya resor i din historik. <a href=\"%{url}\">Se resorna som hittats automatiskt</a>"
+    homes:
+      title: Jag bor eller bodde här
+      help: Om ”Från” lämnas tomt gäller perioden från första gången du registrerades här. Om ”Till” lämnas
+        tomt betyder det att du fortfarande bor här.
+      from: Från
+      until: Fram till
+      save: Spara
+      remove: Ta bort
+      remove_confirm: Ta bort perioden? Datumen raderas och resor som hittats automatiskt för perioden
+        kan tas bort.
+      add: Lägg till en period
+      end_before_start: "”Till” kan inte vara före ”Från”."
+      live_here: "Jag bor här"
+      live_here_at: Jag bor på %{place}
+      live_here_help: Dawarich använder ditt hem för att hitta dina resor automatiskt.
+      open_home_note_html: "Du har redan ett hem utan slutdatum: %{places}. Om du har flyttat anger du där när du lämnade det."
+    filter:
+      label: Visa
+      all: Alla resor
+      manual: Skapade av mig
+      detected: "Hittade automatiskt"
+    hints:
+      no_home: Lägg till ditt hem så Dawarich kan hitta dina resor automatiskt.
+      tagged_home: ”%{place}” har taggen ”%{tag}”, men en tagg anger inte ditt hem. Klicka på ”Jag bor
+        här” bredvid platsen.
+      tagged_home_link: Visa platser med taggen ”%{tag}”
+      long_absence: "Dawarich hoppade över en vistelse borta från hemmet som varade längre än %{duration}. Om du bodde någon annanstans då, lägg till ditt tidigare hem."
+      add_home: Lägg till ett hem på sidan Platser
+      pick_home: "Klicka på ”Jag bor här” bredvid ditt hem i listan."
+      new_home_place: Finns det inte i listan? Lägg till det som en ny plats.
+    home_place_name: Hem
+    onboarding:
+      title: Lägg till ditt hem
+      intro: Dawarich använder ditt hem för att hitta dina resor automatiskt. Dela din position eller
+        klicka på kartan och bekräfta sedan.
+      use_my_location: Använd min position
+      confirm: "Det här är mitt hem"
+      skip: Hoppa över
+      location_denied: Din position kunde inte hämtas. Klicka på kartan för att placera ditt hem eller
+        ange det senare på sidan Platser.
+      home_saved: Ditt hem har sparats. Dawarich kommer att leta efter dina resor.
+      invalid_location: Välj en plats på kartan.
+      home_exists: Du har redan ett hem. Du kan ändra det på sidan Platser.
+      continue: Fortsätt
