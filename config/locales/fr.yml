@@ -2428,8 +2428,13 @@ fr:
         find_trips: "Trouver les voyages de mon historique"
         trip_detection: "Détection des voyages"
         trip_detection_max_days: "Durée maximale d’absence du domicile (jours)"
+        day_trips: "Détecter les excursions à la journée"
+        day_trips_hint: "Départ et retour à domicile le même jour en heure locale. La distance est mesurée depuis chaque domicile actif. La désactivation supprimera les excursions non modifiées à la prochaine recherche."
+        day_trip_distance: "Distance minimale du domicile (km)"
+        day_trip_hours: "Durée minimale d’absence (heures)"
+        day_trip_exclusions: "Ignorer les excursions avec des visites de lieux portant ces étiquettes"
         trip_duration_hint: "Les absences plus longues sont ignorées. La limite par défaut est de %{default_days} jours. Si la détection est activée, changer la limite peut modifier ou supprimer les voyages détectés que vous n’avez pas retouchés."
-        find_trips_hint: "Cherche dans tout votre historique les voyages avec une nuit hors de chez vous. S’exécute aussi chaque nuit et après chaque import."
+        find_trips_hint: "Cherche les voyages dans tout votre historique. S’exécute aussi chaque nuit et après chaque import."
         find_trips_off: "Activez d’abord « Trouver les voyages automatiquement » dans Général."
         these_settings_control_how_the_app_groups_your_gps_points: Ces paramètres
           contrôlent comment l'application groupe vos points GPS en visites de lieux.

@@ -1761,8 +1761,13 @@ pl:
         find_trips: "Znajdź podróże w mojej historii"
         trip_detection: "Wykrywanie podróży"
         trip_detection_max_days: "Maksymalny czas poza domem (dni)"
+        day_trips: "Wykrywaj wycieczki jednodniowe"
+        day_trips_hint: "Wyjazd z domu i powrót tego samego dnia według czasu lokalnego. Odległość jest mierzona od każdego aktywnego domu. Po wyłączeniu tej opcji następne wyszukiwanie usunie nieedytowane wycieczki."
+        day_trip_distance: "Minimalna odległość od domu (km)"
+        day_trip_hours: "Minimalny czas poza domem (godziny)"
+        day_trip_exclusions: "Pomiń wycieczki z wizytami w miejscach z tymi tagami"
         trip_duration_hint: "Dłuższe pobyty poza domem są pomijane. Domyślny limit to %{default_days} dni. Gdy wykrywanie jest włączone, zmiana limitu może zmienić lub usunąć automatycznie wykryte podróże bez ręcznych zmian."
-        find_trips_hint: "Przeszukuje całą historię w poszukiwaniu podróży z noclegiem poza domem. Działa też co noc i po każdym imporcie."
+        find_trips_hint: "Przeszukuje całą historię w poszukiwaniu podróży. Działa też co noc i po każdym imporcie."
         find_trips_off: "Najpierw włącz „Automatycznie znajduj podróże” w zakładce Ogólne."
         these_settings_control_how_the_app_groups_your_gps_points: Te ustawienia kontrolują, jak aplikacja grupuje punkty GPS w wizyty w miejscach.
         points_within_this_radius_are_treated_as_the_same_visit: Punkty w tym promieniu są traktowane jako jedna wizyta. Pobyt w tym promieniu kończy też trasę (co najmniej 100 m). Domyślnie 100.

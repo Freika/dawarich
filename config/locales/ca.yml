@@ -1729,8 +1729,13 @@ ca:
         find_trips: "Cerca viatges al meu historial"
         trip_detection: "Detecció de viatges"
         trip_detection_max_days: "Temps màxim fora de casa (dies)"
+        day_trips: "Detecta excursions d’un dia"
+        day_trips_hint: "Sortida de casa i tornada el mateix dia segons l’hora local. La distància es mesura des de cada llar activa. Si ho desactives, la cerca següent eliminarà les excursions sense editar."
+        day_trip_distance: "Distància mínima des de casa (km)"
+        day_trip_hours: "Temps mínim fora de casa (hores)"
+        day_trip_exclusions: "Omet les excursions amb visites a llocs amb aquestes etiquetes"
         trip_duration_hint: "S’ometen les absències més llargues. El límit per defecte és de %{default_days} dies. Si la detecció està activa, canviar el límit pot modificar o eliminar viatges detectats que no hagis editat."
-        find_trips_hint: "Cerca a tot el teu historial viatges amb nit fora de casa. També s'executa cada nit i després de cada importació."
+        find_trips_hint: "Cerca viatges a tot el teu historial. També s’executa cada nit i després de cada importació."
         find_trips_off: "Activa primer «Troba viatges automàticament» a General."
         these_settings_control_how_the_app_groups_your_gps_points: Aquesta configuració controla com l'app agrupa els teus punts GPS en visites a llocs.
         points_within_this_radius_are_treated_as_the_same_visit: Els punts dins d'aquest radi es tracten com la mateixa visita. Una estada dins d'aquest radi també tanca un trajecte (com a mínim 100 m). Per defecte 100.

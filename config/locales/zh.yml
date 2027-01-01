@@ -1697,8 +1697,13 @@ zh:
         find_trips: "在我的历史中查找旅行"
         trip_detection: "旅行检测"
         trip_detection_max_days: "最长离家天数"
+        day_trips: "检测一日游"
+        day_trips_hint: "按当地时间在同一天离家并返回。距离从每个有效的家算起。关闭后，下次扫描将移除未经编辑的一日游。"
+        day_trip_distance: "离家的最短距离（公里）"
+        day_trip_hours: "离家的最短时间（小时）"
+        day_trip_exclusions: "跳过到访带有以下标签的地点的一日游"
         trip_duration_hint: "离家时间超过此上限的行程将被跳过，默认为 %{default_days} 天。启用自动检测后，更改上限可能会修改或删除自动检测到且未经手动编辑的旅行。"
-        find_trips_hint: "在全部历史中查找离家过夜的旅行。它也会在每晚和每次导入后运行。"
+        find_trips_hint: "在全部历史中查找旅行。也会在每晚和每次导入后运行。"
         find_trips_off: "请先在“常规”中开启“自动查找旅行”。"
         these_settings_control_how_the_app_groups_your_gps_points: 这些设置控制应用如何将 GPS 轨迹点分组为到访记录。
         points_within_this_radius_are_treated_as_the_same_visit: 此半径内的轨迹点会被视为同一次到访。在此半径内停留也会结束一条轨迹（至少 100 米）。默认值为 100。
