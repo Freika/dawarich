@@ -127,7 +127,7 @@ class Settings::UsersController < ApplicationController
     enabled = ActiveModel::Type::Boolean.new.cast(params[:registration_enabled])
     DawarichSettings.set_registration_enabled(enabled)
 
-    status = enabled ? 'enabled' : 'disabled'
+    status = I18n.t(enabled ? 'controllers.settings.users.registration_status_enabled' : 'controllers.settings.users.registration_status_disabled')
     redirect_to settings_users_url,
                 notice: I18n.t('controllers.settings.users.user_registration_has_been_status', status: status)
   end

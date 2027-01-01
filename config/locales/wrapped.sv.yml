@@ -1,0 +1,165 @@
+sv:
+  wrapped:
+    scenes:
+      distance:
+        title: Rest sträcka
+      countries:
+        title: Land
+        new:
+          one: "1 nytt i år"
+          other: "%{count} nya i år"
+        all_time:
+          one: 1 totalt
+          other: '%{count} totalt'
+      cities:
+        title: Städer
+        new:
+          one: 1 ny i år
+          other: '%{count} nya i år'
+        all_time:
+          one: 1 totalt
+          other: '%{count} totalt'
+      busiest_month:
+        title: Mest aktiva månaden
+      transport:
+        title: Så reste du
+        mode: '%{mode} %{percentage}%'
+      year_over_year:
+        title: Jämfört med %{year}
+        detail: Länder %{countries} · Städer %{cities}
+      summary:
+        title: Ditt år i korthet
+        countries:
+          one: 1 land
+          other: '%{count} länder'
+        cities:
+          one: 1 stad
+          other: '%{count} städer'
+    card:
+      eyebrow: Mitt reseår %{year}
+    show:
+      title: "Ditt reseår %{year}"
+      back: Tillbaka till årssammanfattningen
+      previous: Föregående
+      next: Nästa
+      share: Dela
+      download: Ladda ned
+      share_failed: Bilden kunde inte förberedas.
+      link_copied: Länk kopierad
+      hidden_from_public: "Dolt på ditt offentliga kort. Aktivera det nedan för att dela det."
+      not_enough_data: "Det finns ännu inte tillräckligt med data för en årssammanfattning. När dina positioner har kopplats till länder visas ditt år här."
+    panel:
+      title: Dela ditt reseår
+      enabled: Offentlig länk
+      active_digest: Din årssammanfattning har en offentlig länk. Ändringar här visas för alla med länken.
+      unconfirmed: Det gick inte att bekräfta ändringen. Länken kan fortfarande vara offentlig. Ladda om för att
+        kontrollera delningsinställningarna.
+      reload: Ladda om
+      enabled_hint: När du aktiverar detta skapas en offentlig länk till din årssammanfattning. Alla med länken
+        kan se den tills du återkallar den.
+      visibility_heading: Visa på det offentliga kortet och sidan
+      passport_heading: Endast offentligt resepass
+      visibility:
+        map: Karta över besökta länder
+        distance: Avstånd
+        counts: Antal länder och städer
+        transport: Så reste du
+        year_over_year: Jämförelse med föregående år
+        city_names: Stadsnamn
+        time_by_country: Tid per land (kräver kartan)
+        monthly: Månadsdiagram
+        dates: "Datum på stämplar och prestationer"
+        achievements: Prestationer som låsts upp i år
+      never_shared: Positioner och spår delas aldrig.
+      link_label: Länk
+      copy_link: Kopiera länken
+      sticker_hint: Lägg till det som länksticker
+      link_disabled: "Aktivera den offentliga länken för att få en webbadress du kan dela."
+      new_link: Ny länk
+      new_link_confirm: Skapa en ny länk? Den nuvarande länken och alla klistermärken som använder den slutar fungera.
+    digests:
+      open_wrapped: Ditt reseår
+      refresh: Uppdatera
+      never_expires: "Aldrig"
+    public:
+      description: Ett reseår i överblick, skapat med Dawarich.
+      cities_heading: Besökta städer
+      time_by_country_heading: Tid per land
+      monthly_heading: Avstånd per månad
+      month: Månad
+      distance: Avstånd
+      cta_heading: Skapa din egen årssammanfattning
+      cta_body: "Dawarich skapar en årssammanfattning av din platshistorik som du kan se tillbaka på och dela."
+      cta_button: Börja på dawarich.app
+      cta_button_self_hosted: Öppna Dawarich
+    nudge:
+      reminder: Årlig påminnelse om reseåret
+      subject: Dawarich · Ditt resepass för %{year} är klart
+      title: "Ditt resepass för %{year} är klart"
+      content: Ta en titt på ditt reseår.
+      dismiss: Avvisa årets inbjudan.
+      cta: Öppna mitt resepass
+      alt: Ditt resepass för %{year}
+      footer: Du får detta eftersom årliga sammanfattningar via e-post är aktiverade.
+      manage: Hantera e-postinställningar
+    email:
+      title: Ditt reseår %{year} i detalj
+      intro: Ditt reseår med alla detaljer. Det här e-postmeddelandet är privat och visar därför även stadsnamn
+        och tiden du tillbringade på varje plats.
+      numbers:
+        heading: "%{year} i siffror"
+        distance: Avstånd
+        countries: Land
+        cities: Städer
+      first_time:
+        heading: Första besöken
+        countries: Nya länder
+        cities: Nya städer
+        more: +%{count} mer
+      time:
+        countries: Mest tid, per land
+        cities: Mest tid, per stad
+      monthly:
+        heading: Avstånd per månad
+      transport:
+        heading: Så reste du
+      year_over_year:
+        heading: Jämfört med %{year}
+      all_time:
+        heading: Totalt genom tiderna
+        note: "Under alla år du har spårat, inte bara det här året."
+      share:
+        body: Vill du dela ditt år? Öppna årssammanfattningen och välj vad som ska visas offentligt.
+        cta: Dela mitt reseår
+      upsell:
+        title: "Se historiken för mer än de senaste 12 månaderna"
+        body: "Ditt abonnemang omfattar de senaste 12 månaderna av din historik. Med fullständig historik kan du se tillbaka på alla år du har spårat."
+        cta: Visa planer
+    passport:
+      achievements: Prestationer
+      collection: Samling
+      earned: Upplåst %{year}
+      cover_title: Resepass
+      open: "Öppna resepasset"
+      mrz_name: Resenär
+      map_spread: Världen i %{year}
+      fields:
+        year: År
+        distance: Avstånd
+        countries: Land
+        cities: Städer
+        new_countries: "Första besöken"
+        busiest_month: "Den mest aktiva månaden"
+      visas: "Besök"
+      first_entry: Första besöket
+      days:
+        one: '%{count} dag'
+        other: '%{count} dagar'
+      places_hidden: Det finns ingen karta i passet.
+      log: "Reseloggen"
+      by_month: Per månad
+      peak: Höjdpunkten
+      transport: Färdsätt
+      issued: Utfärdat av Dawarich utifrån en platshistorik som ägaren sparar.
+      share_page: Dela en sida
+      page: Sida %{number}

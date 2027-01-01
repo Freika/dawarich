@@ -1,0 +1,11 @@
+sv:
+  first_admin_setups:
+    new:
+      title: Konfigurera din Dawarich
+      intro: Skapa administratörskontot för den här instansen. Det kan hantera användare och instansinställningar och används
+        för att logga in.
+      email: E-post
+      password: Lösenord
+      password_confirmation: Bekräfta lösenord
+      password_hint: Minst %{count} tecken
+      submit: Skapa administratör

@@ -1,0 +1,12 @@
+sv:
+  admin:
+    settings:
+      show:
+        geocoding:
+          test_latitude: Latitud
+          test_longitude: Longitud
+          test_coordinates_hint: Gör en sökning med de sparade inställningarna. Ange båda koordinaterna
+            eller lämna båda tomma för att använda 51.3402, 12.3712. Koordinaterna sparas inte.
+      test_geocoding:
+        invalid_coordinates: Ange både latitud (−90 till 90) och longitud (−180 till 180) som giltiga
+          tal, eller lämna båda tomma för att använda standardkoordinaterna.

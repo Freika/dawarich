@@ -1,0 +1,114 @@
+sv:
+  achievements:
+    collections:
+      title: Personliga samlingar
+      intro: Utforska städer, återbesök favoritplatser och samla årstider, nationalparker och geografiska milstolpar
+        utifrån din registrerade historik.
+      places: Platser för din samling
+      search_places: Sök bland dina platser
+      add: Lägg till i samlingen
+      remove: Ta bort från samlingen
+      no_places: Inga platser matchar. Skapa eller spara en plats för att starta en personlig samling.
+      filter_series: Filtrera samlingar
+      all_series: Alla samlingar
+      open_map: Öppna utforskningskartan
+      fog_rules: All registrerad historik öppnar fasta H3-celler som delas med stadskorten. En giltig observation
+        på marken öppnar en cell. Flygningar räknas inte. När du ändrar datumintervallet markeras de första upptäckterna
+        och äldre celler förblir öppna.
+      cities: Utforskning av städer
+      city_catalog_note: Gränskatalogen omfattar Berlin, Hamburg, Dresden och 27 städer i Bulgarien. För städer
+        används de administrativa landgränserna, inklusive skogar och ytterområden. Fler städer kan läggas till
+        genom en versionshanterad kataloguppdatering. Städer som saknas ersätts aldrig med en cirkel.
+      catalog_preparing: Katalogen över stads- och parkgränser förbereds i bakgrunden.
+      city_progress: "%{percent}% · %{area} km² utforskad yta"
+      city_public_level: "Stadsutforskning · nivå %{percent}%"
+      city_next: 'Nästa nivå: %{target}% · %{remaining} procentpoäng kvar.'
+      source_boundary: Visa den ursprungliga gränsen
+      share_mosaic: Ta med min utforskningsmosaik på det offentliga kortet
+      mosaic_privacy_note: "Offentliga kort visar normalt en generell stadssiluett och uppnådd nivå. En delad mosaik döljer alla celler som berör en integritetszon och beräknar de offentliga framstegen på nytt. De kan vara mindre än dina privata framsteg."
+      calculating: Beräknar din registrerade historik. Korten visas när bakgrundsberäkningen är klar.
+      updating: Uppdaterar din samling. Det senaste fullständiga resultatet visas tills beräkningen är klar.
+      calculation_failed: Beräkningen kunde inte slutföras. Din tidigare samling behålls och beräkningen görs om.
+      timezone_required: Det gick inte att fastställa en enda tidszon för den här platsen. Välj dess lokala IANA-tidszon
+        nedan.
+      timezone: 'Platsens tidszon: %{zone}'
+      choose_timezone: Välj platsens tidszon
+      private_place: Den här platsen täcks av en integritetszon. Dess personliga kort kan inte publiceras.
+      notification_title: '%{name} har låsts upp!'
+      notification_content: Din registrerade historik har låst upp ett nytt kort i din personliga samling.
+      national_parks: Nationella parker
+      park_progress: '%{minutes}/30 observerade minuter på en lokal dag'
+      parks_progress: 'Nationalparker: %{count} · nästa nivå %{target}'
+      regions_progress: '%{count}/%{target} regioner'
+      observed_time: '%{minutes} observerade minuter'
+      nature_catalog_note: "Den här pilotkatalogen omfattar nationalparkerna Harz, Sachsiska Schweiz och Eifel i Tyskland samt Rila, Pirin och Centrala Balkan i Bulgarien. Det är ett utvalt regionalt urval, inte en fullständig lista. Ytterligare parker kräver en versionshanterad kataloguppdatering."
+      public_privacy_note: "Observationer i integritetszoner räknas inte med i offentliga framsteg, som därför kan vara mindre än dina privata framsteg. Offentliga sidor och bilder pausas medan ändringar av gränser, tidszoner eller integritetszoner tillämpas."
+      milestones:
+        north_south: Båda sidorna av ekvatorn
+        east_west: Öst och väst
+        four_quarters: Fyra fjärdedelar av världen
+        arctic: "Norr om Arktiscirkeln"
+        antarctic: "Söder om Antarktiscirkeln"
+      regions:
+        north: Norra halvklotet
+        south: Södra halvklotet
+        east: Östra halvklotet
+        west: Västra halvklotet
+        ne: Nordöstra fjärdedelen
+        nw: Nordvästra fjärdedelen
+        se: Sydöstra fjärdedelen
+        sw: Sydvästra fjärdedelen
+        arctic: Arktisk region
+        antarctic: Antarktiska regionen
+      recorded_visit: "Registrerat besök"
+      last_visit: 'Sist registrerat besök: %{date}'
+      return_waiting: Ett nytt besök räknas som ett återbesök
+      return_years:
+        one: Återbesök efter minst 1 år
+        other: Återbesök efter minst %{count} år
+      seasons_progress: '%{count}/4 årstider'
+      series:
+        return: Återkomst
+        seasons: Alla årstider
+        year_round: Året runt
+        city: Stadsutforskare
+        park: Nationalpark
+        parks: Natur
+        milestone: Geografisk milstolpe
+      description:
+        return: Återvända till en plats efter en lång paus i dina registrerade besök.
+        seasons: "Återvänd till samma plats vid olika tider på året."
+        city: "Utforska stadens mark, en registrerad H3-cell i taget."
+        park: Tillbringa tid i en nationalpark.
+        parks: Samla besök i olika nationalparker.
+        milestone: Registrera tid i olika delar av världen.
+      rules:
+        return: Ett besök på minst 20 minuter efter ett uppehåll på 1, 3 eller 5 kalenderår sedan det förra kvalificerande
+          besöket låser upp en nivå. Uppehållen avser din sparade historik. Saknade registreringar kan inte bevisa
+          att du var borta.
+        seasons: Samla fyra separata besök på minst 20 minuter, ett per kalenderårstid. Besöken kan vara från olika
+          år och måste börja med minst sju dagars mellanrum. I tropikerna betecknas de fyra delarna med månader.
+          Årstiderna följer platsens tidszon.
+        city: Nivåer låses upp vid 1 %, 5 %, 10 % och 25 % av stadens administrativa landyta. En registrerad punkt
+          som inte är en avvikelse öppnar en H3-cell med upplösning 9, utom under en identifierad flygning. Vatten
+          räknas inte. Procentandelen mäter öppnad cellyta, inte promenerade gator. Inget mål på 100 % krävs. Kartan
+          och kortet använder samma publicerade ögonblicksbild av utforskningen.
+        park: "Registrera 30 observerade minuter inom parkens gräns under en lokal dag. Det får vara högst 10 minuter mellan på varandra följande punkter och tiden däremellan räknas. Tid som registreras samtidigt av flera enheter räknas bara en gång. Förflyttning är tillåten, men flygningar och avvikelser räknas inte."
+        parks: Nivåer låses upp efter 1, 5 och 15 olika kvalificerande nationalparker i katalogen. Varje park kräver
+          30 observerade minuter under en lokal dag. Den regionala katalogen är ofullständig och versionshanterad.
+          Varje park har en beständig identitet.
+        milestone: "Registrera minst 10 observerade minuter i varje region som krävs under en lokal dag. Det får vara högst 10 minuter mellan punkterna i ett par och tiden däremellan räknas. Tid som registreras samtidigt av flera enheter räknas bara en gång. Flygningar och avvikelser räknas inte. En marginal på 10 km kring ekvatorn, meridianerna 0° och 180° samt polparallellen vid spelets fasta latitud 66,56° undantas. Detta registrerar närvaro på vardera sidan och bevisar ingen övergång."
+      seasons:
+        winter: Vinter
+        spring: "Vår"
+        summer: "Sommar"
+        autumn: Höst
+      periods:
+        '0': December–februari
+        '1': Mars–maj
+        '2': Juni–augusti
+        '3': September–november
+      level_history: Nivåshistorik
+      history_earned: Öppnat
+      history_revoked: Upphävdes
+      detected_on: upptäckt %{date}

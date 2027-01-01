@@ -1,0 +1,129 @@
+sv:
+  activerecord:
+    errors:
+      models:
+        webhook:
+          attributes:
+            url:
+              https_required: måste använda https
+            base:
+              too_many: Du kan ha upp till %{count} webhooks.
+  webhooks:
+    notifications:
+      deactivated:
+        title: Webhook avstängd
+        content: Webhooken ”%{name}” stängdes av efter fem misslyckade leveranser i rad. Kontrollera mottagarens
+          URL och slå sedan på den igen under Inställningar → Geostängsel.
+  settings:
+    navigation:
+      geofencing: Geostängsel
+    geofencing:
+      show:
+        title: Geostängsel
+        intro: Dawarich registrerar när du går in på eller lämnar en plats där ”Avisera vid ankomst och avfärd”
+          är aktiverat. Uppgifterna rapporteras av telefonen eller härleds från mottagna positioner. Varje händelse
+          kan skickas till dina egna tjänster.
+        webhooks: Webhooks
+        webhooks_intro: "Varje händelse skickas som en signerad JSON-POST. Jämför rubriken X-Dawarich-Signature med den HMAC-SHA256-signatur som beräknats för innehållet med din hemlighet."
+        no_webhooks: Inga webhooks ännu.
+        new_webhook: Ny webhook
+        upgrade_title: Webhooks ingår i Pro
+        upgrade_text: Skicka ankomst- och avfärdshändelser till Home Assistant, Node-RED, n8n eller en egen tjänst.
+        upgrade: Uppgradera till Pro
+        events: Händelser
+        no_events: Inga ankomst- eller avfärdshändelser ännu. De visas när telefonen eller spårningsappen rapporterar
+          en position inom en av dessa platser.
+        no_places: Ingen plats rapporterar ankomst och avfärd ännu. Öppna en plats och aktivera ”Avisera vid ankomst
+          och avfärd”.
+        open_places: Öppna platser
+        place: Plats
+        all_places: Alla platser
+        from: Från
+        to: Till
+        filter: Filter
+        time: Tid
+        event: Händelse
+        source: Källa
+        deliveries: Leveranser
+        event_types:
+          enter: Ankomst
+          leave: Avfärd
+        sources:
+          native_app: Telefon
+          server_inferred: "Positionspunkter"
+          owntracks_native: OwnTracks
+        delivered: '%{count} levererade'
+        failed: "Misslyckade: %{count}"
+        in_progress: "Pågår: %{count}"
+        not_sent_late: "Inte skickat: händelsen kom mer än %{minutes} minuter för sent"
+        not_sent_throttled: 'Inte skickat: fler än %{count} ankomst- och avfärdshändelser under en timme'
+    webhooks:
+      form:
+        name: Namn
+        url: URL
+        events: Händelser
+        places: Platser
+        places_hint: "Lämna alla omarkerade för att få händelser för alla platser med aviseringar aktiverade."
+        home_assistant_hint: "Home Assistant svarar med 200 på varje begäran, även om webhook-ID:t är fel. ”Levererad” här innebär därför inte att automatiseringen kördes. Kontrollera automatiseringens körningsspår i Home Assistant. Home Assistant kan inte kontrollera signaturen. Det är webhook-ID:t i webbadressen som håller den privat."
+        home_assistant_cloud_hint: Som standard accepterar Home Assistant bara webhooks från sitt eget nätverk.
+          Använd en Nabu Casa-webhook-URL eller stäng av local_only i utlösarens webhook-inställningar.
+        active: Aktiv
+        save: Spara
+        create: Lägg till webhook
+      webhook:
+        active: Aktiv
+        inactive: Avstängd
+        failing: "Leveranser misslyckas"
+        every_place: Alla platser
+        places_count:
+          one: '%{count} plats'
+          other: '%{count} platser'
+        last_success: Senaste leverans för %{time} sedan
+        never_delivered: Inga leveranser ännu
+        failures:
+          one: '%{count} misslyckad leverans i rad'
+          other: '%{count} misslyckade leveranser i rad'
+        test: Skicka test
+        deliveries: Leveranser
+        regenerate: Ny hemlighet
+        delete: Ta bort
+        edit: Redigera
+        confirm_regenerate: Skapa en ny hemlighet? Den gamla slutar fungera omedelbart.
+        confirm_delete: Ta bort den här webhooken?
+      secret:
+        title: Signeringshemlighet för %{name}
+        text: Kopiera den nu. Den visas inte igen.
+        copy: Kopiera
+      show:
+        title: 'Leveranser: %{name}'
+        back: "Tillbaka till geostängsel"
+        empty: Inga leveranser ännu.
+        time: Tid
+        event: Händelse
+        status: Status
+        attempts: Försök
+        response: Svar
+        retry: Försök igen
+        test: Test
+        statuses:
+          pending: Väntande
+          success: Levererad
+          failure: Misslyckad
+          retrying: Försöker igen
+      create:
+        created: Webhooken har lagts till.
+      update:
+        updated: Webhooken har sparats.
+      destroy:
+        deleted: Webhooken har tagits bort.
+      test:
+        sent: Testhändelsen har skickats.
+        no_place: Aktivera först ”Avisera vid ankomst och avfärd” för en plats för att skicka en testhändelse.
+        rate_limited: För många testförsök. Vänta en minut och försök igen.
+      retry_delivery:
+        queued: Leveransen har lagts i kön igen.
+  places:
+    drawer:
+      geofence: Avisera vid ankomst och avfärd
+      geofence_hint: Använder besöksradien (%{radius} m).
+      geofence_link: Händelser och webhooks

@@ -1,0 +1,8 @@
+sv:
+  javascript:
+    range_statistics:
+      scope: "Dina punkter under den valda perioden. Punkter i integritetszoner och familjens historik ingår inte."
+      unavailable: Statistik är inte tillgänglig
+      summary:
+        one: '%{points} punkt · %{distance} %{unit}'
+        other: '%{points} punkter · %{distance} %{unit}'
