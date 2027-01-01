@@ -13,10 +13,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- Opening statistics on large instances is faster when some reverse-geocoded points have no place data. (#4206)
 - On self-hosted instances, the Wrapped sticker now links to your public annual digest. The sharing panel shows when the link is active and lets you revoke or replace it. (#4169)
 - Updated rubyzip to 3.9.0 to enforce entry size limits when reading ZIP archives ([GHSA-fmhr-2h97-2qjq](https://github.com/rubyzip/rubyzip/security/advisories/GHSA-fmhr-2h97-2qjq)).
 - Instance settings now warns before a change would leave Photon or enabled map matching without a required connection. Track lists now return both privacy-masked paths when requested with `geometry=compare` (#3680).
 - You can save other instance settings even when map matching is missing a server URL or API key. Queued tracks keep their selected destination, and interrupted uploads no longer leave tracks pending.
+- Overnight visits stay visible on the map when you select the day they ended. (#4197)
 - GPX imports keep speed and course when they are stored directly in the track point, as in GPX 1.0 files and Dawarich's own exports.
 
 ## [1.26.1] - 2026-12-21, Berlin

@@ -10,11 +10,12 @@ module Visits
     end
 
     def call
-      # Filter by started_at only; adding ended_at <= end_at silently drops
-      # boundary-crossing visits and breaks marker rendering on the timeline.
+      # Overlap, not start time: an overnight visit that began before the
+      # range is still going on inside it and must render on its end day,
+      # matching the Timeline drawer.
       user.scoped_visits
           .includes(:area, place: :legacy_area_place_mappings)
-          .where(started_at: start_at..end_at)
+          .overlapping(start_at, end_at)
           .order(started_at: :asc)
     end
 
