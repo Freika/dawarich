@@ -91,15 +91,24 @@ RSpec.describe MapMatching::Valhalla::Client do
       end.to raise_error(MapMatching::Atlas::Client::MalformedResponse)
     end
 
-    it 'rejects a gap ending on the same edge as the preceding route' do
-      expect do
-        match_points({ edge_index: 0 }, { edge_index: no_edge, end_route_discontinuity: true }, { edge_index: 0 })
-      end.to raise_error(MapMatching::Atlas::Client::MalformedResponse)
+    it 'keeps the following edge when a gap ends on the previous edge with no usable samples' do
+      result = match_points({ edge_index: 0 }, { edge_index: no_edge, end_route_discontinuity: true },
+                            { edge_index: 0 })
+      expect(result.geometry).to eq('type' => 'LineString', 'coordinates' => [[13.41, 52.51], [13.42, 52.52]])
     end
 
-    it 'rejects a gap starting on the same edge as the following route' do
+    it 'keeps the preceding edge when a gap starts on the following edge with no usable samples' do
+      result = match_points({ edge_index: 1 }, { edge_index: no_edge, begin_route_discontinuity: true },
+                            { edge_index: 1 })
+      expect(result.geometry).to eq('type' => 'LineString', 'coordinates' => [[13.4, 52.5], [13.41, 52.51]])
+    end
+
+    it 'still rejects a backwards jump at either side of a gap' do
       expect do
-        match_points({ edge_index: 1 }, { edge_index: no_edge, begin_route_discontinuity: true }, { edge_index: 1 })
+        match_points({ edge_index: 1 }, { edge_index: 0, end_route_discontinuity: true })
+      end.to raise_error(MapMatching::Atlas::Client::MalformedResponse)
+      expect do
+        match_points({ edge_index: 1, begin_route_discontinuity: true }, { edge_index: 0 })
       end.to raise_error(MapMatching::Atlas::Client::MalformedResponse)
     end
 
@@ -114,6 +123,47 @@ RSpec.describe MapMatching::Valhalla::Client do
       expect do
         match_points({ edge_index: 0 }, { edge_index: 77, end_route_discontinuity: true }, { edge_index: 1 })
       end.to raise_error(MapMatching::Atlas::Client::MalformedResponse)
+    end
+  end
+
+  context 'when Valhalla returns one edge index for both sides of a gap' do
+    def match_visits(points)
+      stub_request(:post, endpoint).to_return(body: {
+        shape: '_ajccB_{zpX_pR_pR_pR_pR_pR_pR',
+        edges: [{ begin_shape_index: 0, end_shape_index: 3 }],
+        matched_points: points
+      }.to_json)
+      client.map_match(shape: Array.new(points.size, shape.first), mode: 'auto')
+    end
+
+    let(:before_gap) { { type: 'matched', edge_index: 0, lon: 13.41, lat: 52.51, begin_route_discontinuity: true } }
+    let(:after_gap) { { type: 'matched', edge_index: 0, lon: 13.42, lat: 52.52, end_route_discontinuity: true } }
+
+    it 'uses separate runs of snapped points without drawing the collapsed edge across the gap' do
+      result = match_visits([{ type: 'matched', edge_index: 0, lon: 13.4, lat: 52.5 },
+                             before_gap, { type: 'unmatched' }, after_gap,
+                             { type: 'interpolated', edge_index: 0, lon: 13.43, lat: 52.53 }])
+
+      request = a_request(:post, endpoint).with do |req|
+        JSON.parse(req.body).dig('filters', 'attributes').include?('matched.point')
+      end
+      expect(request).to have_been_made.once
+      expect(result.geometry).to eq('type' => 'MultiLineString', 'coordinates' => [
+                                      [[13.4, 52.5], [13.41, 52.51]], [[13.42, 52.52], [13.43, 52.53]]
+                                    ])
+      expect(result.stats).to include('segments' => 2, 'unmatched' => 1)
+    end
+
+    it 'respects consecutive gap flags even without an unmatched point between them' do
+      result = match_visits([before_gap, after_gap, { type: 'matched', edge_index: 0, lon: 13.43, lat: 52.53 }])
+      expect(result.geometry).to eq('type' => 'LineString', 'coordinates' => [[13.42, 52.52], [13.43, 52.53]])
+    end
+
+    it 'leaves two isolated fixes for quality rejection without a malformed-response retry' do
+      result = match_visits([before_gap, { type: 'unmatched' }, after_gap])
+      expect(result.stats['segments']).to eq(0)
+      decision = MapMatching::QualityPolicy.call(geometry: result.geometry, stats: result.stats, input_point_count: 3)
+      expect(decision).not_to be_accepted
     end
   end
 

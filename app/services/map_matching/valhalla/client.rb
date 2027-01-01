@@ -5,7 +5,7 @@ module MapMatching
     class Client < Atlas::Client
       NO_EDGE = (2**64) - 1
       ATTRIBUTES = %w[shape edge.begin_shape_index edge.end_shape_index node.elapsed_time
-                      matched.type matched.edge_index matched.begin_route_discontinuity
+                      matched.point matched.type matched.edge_index matched.begin_route_discontinuity
                       matched.end_route_discontinuity].freeze
 
       def initialize(base_url: DawarichSettings.valhalla_url)
@@ -64,22 +64,23 @@ module MapMatching
         end
       end
 
-      # A gap must separate distinct edges. A leading or trailing gap can
-      # have no matched points on the outside (and thus no line to split).
       def route_breaks(points, count)
         breaks = Set.new
+        shared = {}
         previous = nil
         last_cut = -1
         points.each_with_index do |point, index|
           if point['end_route_discontinuity']
             first = discontinuity_edge(points, index, count, 1)
-            malformed! if previous && first <= previous
+            malformed! if previous && first < previous
+            shared[first] = [] if first == previous
             breaks << (first - 1)
           end
 
           edge = point['edge_index']
           if edge.is_a?(Integer) && edge.between?(0, count - 1)
-            malformed! if edge <= last_cut
+            malformed! if edge < last_cut
+            shared[edge] = [] if edge == last_cut
             previous = edge
           end
 
@@ -88,7 +89,27 @@ module MapMatching
           last_cut = discontinuity_edge(points, index, count, -1)
           breaks << last_cut
         end
-        breaks
+        shared.each_key { |edge| breaks.merge([edge - 1, edge]) }
+        [breaks, shared]
+      end
+
+      # Older Valhalla versions collapse repeat visits to an edge into one shape.
+      # Use only consecutive snapped fixes on each side. A lone fix makes no line.
+      def split_shared_edges(points, shared)
+        runs = points.slice_when do |left, right|
+          left['begin_route_discontinuity'] || right['end_route_discontinuity'] ||
+            left['edge_index'] != right['edge_index']
+        end
+        runs.each do |run|
+          visits = shared[run.first['edge_index']]
+          next unless visits && run.size >= 2
+          next if run.any? { |point| point['type'] == 'unmatched' }
+
+          coords = run.map { |point| point.values_at('lon', 'lat') }
+          next unless coords.all? { |lon, lat| lon.is_a?(Numeric) && lat.is_a?(Numeric) }
+
+          visits << coords
+        end
       end
 
       # Valhalla encodes disconnected paths in a single polyline. Never draw the
@@ -97,7 +118,8 @@ module MapMatching
         coords = Polyline.decode(payload['shape'])
         edges = payload.fetch('edges', [])
         malformed! unless edges.is_a?(Array)
-        breaks = route_breaks(points, edges.size)
+        breaks, shared = route_breaks(points, edges.size)
+        split_shared_edges(points, shared) unless shared.empty?
         return [coords] if edges.empty? && breaks.empty?
 
         ranges = []
@@ -109,15 +131,15 @@ module MapMatching
 
           elapsed = edge['end_node'].is_a?(Hash) ? edge['end_node']['elapsed_time'] : nil
           reset = elapsed.is_a?(Numeric) && previous_time.is_a?(Numeric) && elapsed < previous_time
-          if ranges.empty? || first != ranges.last.last || reset || breaks.include?(index - 1)
-            ranges << [first, last]
+          if ranges.empty? || first != ranges.last[1] || reset || breaks.include?(index - 1)
+            ranges << [first, last, index]
           else
             ranges.last[1] = last
           end
           previous_time = elapsed
         end
         malformed! if ranges.empty?
-        ranges.map { |first, last| coords[first..last] }
+        ranges.flat_map { |first, last, index| shared.fetch(index) { [coords[first..last]] } }
       end
     end
   end
