@@ -154,6 +154,40 @@ RSpec.describe MapMatching::Valhalla::Client do
       expect(result.stats).to include('segments' => 2, 'unmatched' => 1)
     end
 
+    it 'retains both snapped NO_EDGE boundaries on separate visits to the same edge' do
+      result = match_visits([{ type: 'matched', edge_index: 0, lon: 13.4, lat: 52.5 },
+                             before_gap.merge(edge_index: no_edge), { type: 'unmatched' },
+                             after_gap.merge(edge_index: no_edge),
+                             { type: 'matched', edge_index: 0, lon: 13.43, lat: 52.53 }])
+
+      expect(result.geometry).to eq('type' => 'MultiLineString', 'coordinates' => [
+                                      [[13.4, 52.5], [13.41, 52.51]], [[13.42, 52.52], [13.43, 52.53]]
+                                    ])
+      expect(result.stats).to include('segments' => 2, 'matched' => 4, 'unmatched' => 1)
+    end
+
+    it 'keeps consecutive snapped NO_EDGE fixes on their own side of a gap' do
+      result = match_visits([{ type: 'matched', edge_index: 0, lon: 13.4, lat: 52.5 },
+                             { type: 'interpolated', edge_index: no_edge, lon: 13.405, lat: 52.505 },
+                             before_gap.merge(edge_index: no_edge), after_gap.merge(edge_index: no_edge),
+                             { type: 'interpolated', edge_index: no_edge, lon: 13.425, lat: 52.525 },
+                             { type: 'matched', edge_index: 0, lon: 13.43, lat: 52.53 }])
+
+      expected = [
+        [[13.4, 52.5], [13.405, 52.505], [13.41, 52.51]],
+        [[13.42, 52.52], [13.425, 52.525], [13.43, 52.53]]
+      ]
+      expect(result.geometry['coordinates']).to eq(expected)
+    end
+
+    it 'keeps a usable run when its NO_EDGE boundary lacks a snapped position' do
+      result = match_visits([{ type: 'matched', edge_index: 0, lon: 13.4, lat: 52.5 },
+                             { type: 'matched', edge_index: 0, lon: 13.405, lat: 52.505 },
+                             before_gap.merge(edge_index: no_edge, lat: nil), after_gap])
+
+      expect(result.geometry).to eq('type' => 'LineString', 'coordinates' => [[13.4, 52.5], [13.405, 52.505]])
+    end
+
     it 'respects consecutive gap flags even without an unmatched point between them' do
       result = match_visits([before_gap, after_gap, { type: 'matched', edge_index: 0, lon: 13.43, lat: 52.53 }])
       expect(result.geometry).to eq('type' => 'LineString', 'coordinates' => [[13.42, 52.52], [13.43, 52.53]])

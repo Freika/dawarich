@@ -50,28 +50,33 @@ module MapMatching
 
       # A matched fix next to a gap can have NO_EDGE. Only look toward
       # its own route, stopping at either boundary of that route.
-      def discontinuity_edge(points, index, count, step)
+      def resolve_discontinuity_edge!(points, index, count, step)
         boundaries = %w[end_route_discontinuity begin_route_discontinuity]
         entering, leaving = step.positive? ? boundaries : boundaries.reverse
+        unresolved = []
         loop do
           point = points.fetch(index)
           edge = point['edge_index']
-          return edge if edge.is_a?(Integer) && edge.between?(0, count - 1)
+          if edge.is_a?(Integer) && edge.between?(0, count - 1)
+            unresolved.each { |i| points[i] = points[i].merge('edge_index' => edge) }
+            return edge
+          end
 
           malformed! unless edge.eql?(NO_EDGE) && !point[leaving]
+          unresolved << index
           index += step
           malformed! unless index.between?(0, points.size - 1) && !points[index][entering]
         end
       end
 
-      def route_breaks(points, count)
+      def route_breaks!(points, count)
         breaks = Set.new
         shared = {}
         previous = nil
         last_cut = -1
         points.each_with_index do |point, index|
           if point['end_route_discontinuity']
-            first = discontinuity_edge(points, index, count, 1)
+            first = resolve_discontinuity_edge!(points, index, count, 1)
             malformed! if previous && first < previous
             shared[first] = [] if first == previous
             breaks << (first - 1)
@@ -86,7 +91,7 @@ module MapMatching
 
           next unless point['begin_route_discontinuity']
 
-          last_cut = discontinuity_edge(points, index, count, -1)
+          last_cut = resolve_discontinuity_edge!(points, index, count, -1)
           breaks << last_cut
         end
         shared.each_key { |edge| breaks.merge([edge - 1, edge]) }
@@ -96,20 +101,20 @@ module MapMatching
       # Older Valhalla versions collapse repeat visits to an edge into one shape.
       # Use only consecutive snapped fixes on each side. A lone fix makes no line.
       def split_shared_edges(points, shared)
-        runs = points.slice_when do |left, right|
-          left['begin_route_discontinuity'] || right['end_route_discontinuity'] ||
-            left['edge_index'] != right['edge_index']
+        runs = points.chunk_while do |left, right|
+          !left['begin_route_discontinuity'] && !right['end_route_discontinuity'] &&
+            left['edge_index'] == right['edge_index'] && snapped?(left) && snapped?(right)
         end
         runs.each do |run|
           visits = shared[run.first['edge_index']]
           next unless visits && run.size >= 2
-          next if run.any? { |point| point['type'] == 'unmatched' }
 
-          coords = run.map { |point| point.values_at('lon', 'lat') }
-          next unless coords.all? { |lon, lat| lon.is_a?(Numeric) && lat.is_a?(Numeric) }
-
-          visits << coords
+          visits << run.map { |point| point.values_at('lon', 'lat') }
         end
+      end
+
+      def snapped?(point)
+        point['type'] != 'unmatched' && point['lon'].is_a?(Numeric) && point['lat'].is_a?(Numeric)
       end
 
       # Valhalla encodes disconnected paths in a single polyline. Never draw the
@@ -118,7 +123,9 @@ module MapMatching
         coords = Polyline.decode(payload['shape'])
         edges = payload.fetch('edges', [])
         malformed! unless edges.is_a?(Array)
-        breaks, shared = route_breaks(points, edges.size)
+        # Keep resolved indices for grouping without changing the provider's response.
+        points = points.dup
+        breaks, shared = route_breaks!(points, edges.size)
         split_shared_edges(points, shared) unless shared.empty?
         return [coords] if edges.empty? && breaks.empty?
 
