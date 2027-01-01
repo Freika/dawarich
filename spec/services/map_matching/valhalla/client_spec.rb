@@ -6,6 +6,7 @@ RSpec.describe MapMatching::Valhalla::Client do
   subject(:client) { described_class.new(base_url: 'http://router.test:8002/base/') }
 
   let(:shape) { [{ lat: 52.5, lon: 13.4, time: 100, accuracy: 5 }, { lat: 52.51, lon: 13.41, time: 110 }] }
+  let(:no_edge) { (2**64) - 1 }
   let(:endpoint) { 'http://router.test:8002/base/trace_attributes' }
 
   before { stub_host_addresses('router.test', '10.0.0.5') }
@@ -36,7 +37,6 @@ RSpec.describe MapMatching::Valhalla::Client do
   end
 
   it 'splits at a gap when a discontinuity matched point has Valhalla NO_EDGE index' do
-    no_edge = 18446744073709551615
     vienna_shape = [
       { lat: 48.19619, lon: 16.36349 },
       { lat: 48.19585, lon: 16.36368 },
@@ -59,6 +59,62 @@ RSpec.describe MapMatching::Valhalla::Client do
                                     [[13.4, 52.5], [13.41, 52.51]], [[13.42, 52.52], [13.43, 52.53]]
                                   ])
     expect(result.stats).to include('unmatched' => 1, 'matched' => 2, 'segments' => 2)
+  end
+
+  context 'when two edge ranges touch at a discontinuity' do
+    def match_points(*points)
+      stub_request(:post, endpoint).to_return(body: {
+        shape: '_ajccB_{zpX_pR_pR_pR_pR',
+        matched_points: points.map { |point| { type: 'matched' }.merge(point) },
+        edges: [{ begin_shape_index: 0, end_shape_index: 1 }, { begin_shape_index: 1, end_shape_index: 2 }]
+      }.to_json)
+      client.map_match(shape: Array.new(points.size, shape.first), mode: 'auto')
+    end
+
+    it 'finds the edge after a gap without connecting the two sides' do
+      result = match_points({ edge_index: 0 }, { edge_index: no_edge, end_route_discontinuity: true },
+                            { edge_index: no_edge }, { edge_index: 1 })
+      expect(result.geometry).to eq('type' => 'MultiLineString', 'coordinates' => [
+                                      [[13.4, 52.5], [13.41, 52.51]], [[13.41, 52.51], [13.42, 52.52]]
+                                    ])
+    end
+
+    it 'uses the preceding edge for the start of a gap' do
+      result = match_points({ edge_index: 0 }, { edge_index: no_edge, begin_route_discontinuity: true },
+                            { edge_index: 1 })
+      expect(result.stats['segments']).to eq(2)
+    end
+
+    it 'rejects an unresolved break instead of returning a continuous route' do
+      expect do
+        match_points({ edge_index: 0 }, { edge_index: no_edge, end_route_discontinuity: true }, { edge_index: no_edge })
+      end.to raise_error(MapMatching::Atlas::Client::MalformedResponse)
+    end
+
+    it 'rejects a gap ending on the same edge as the preceding route' do
+      expect do
+        match_points({ edge_index: 0 }, { edge_index: no_edge, end_route_discontinuity: true }, { edge_index: 0 })
+      end.to raise_error(MapMatching::Atlas::Client::MalformedResponse)
+    end
+
+    it 'rejects a gap starting on the same edge as the following route' do
+      expect do
+        match_points({ edge_index: 1 }, { edge_index: no_edge, begin_route_discontinuity: true }, { edge_index: 1 })
+      end.to raise_error(MapMatching::Atlas::Client::MalformedResponse)
+    end
+
+    it 'does not borrow an edge across the next gap' do
+      expect do
+        match_points({ edge_index: 0 }, { edge_index: no_edge, end_route_discontinuity: true },
+                     { edge_index: 1, end_route_discontinuity: true })
+      end.to raise_error(MapMatching::Atlas::Client::MalformedResponse)
+    end
+
+    it 'does not treat a corrupt edge index as the no-edge sentinel' do
+      expect do
+        match_points({ edge_index: 0 }, { edge_index: 77, end_route_discontinuity: true }, { edge_index: 1 })
+      end.to raise_error(MapMatching::Atlas::Client::MalformedResponse)
+    end
   end
 
   it 'rejects truncated shapes without publishing a partial line' do

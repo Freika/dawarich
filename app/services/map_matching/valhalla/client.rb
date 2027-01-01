@@ -3,6 +3,7 @@
 module MapMatching
   module Valhalla
     class Client < Atlas::Client
+      NO_EDGE = (2**64) - 1
       ATTRIBUTES = %w[shape edge.begin_shape_index edge.end_shape_index node.elapsed_time
                       matched.type matched.edge_index matched.begin_route_discontinuity
                       matched.end_route_discontinuity].freeze
@@ -47,24 +48,56 @@ module MapMatching
         end
       end
 
+      # A matched fix next to a gap can have NO_EDGE. Only look toward
+      # its own route, stopping at either boundary of that route.
+      def discontinuity_edge(points, index, count, step)
+        boundaries = %w[end_route_discontinuity begin_route_discontinuity]
+        entering, leaving = step.positive? ? boundaries : boundaries.reverse
+        loop do
+          point = points.fetch(index)
+          edge = point['edge_index']
+          return edge if edge.is_a?(Integer) && edge.between?(0, count - 1)
+
+          malformed! unless edge.eql?(NO_EDGE) && !point[leaving]
+          index += step
+          malformed! unless index.between?(0, points.size - 1) && !points[index][entering]
+        end
+      end
+
+      # A gap must separate distinct edges. A leading or trailing gap can
+      # have no matched points on the outside (and thus no line to split).
+      def route_breaks(points, count)
+        breaks = Set.new
+        previous = nil
+        last_cut = -1
+        points.each_with_index do |point, index|
+          if point['end_route_discontinuity']
+            first = discontinuity_edge(points, index, count, 1)
+            malformed! if previous && first <= previous
+            breaks << (first - 1)
+          end
+
+          edge = point['edge_index']
+          if edge.is_a?(Integer) && edge.between?(0, count - 1)
+            malformed! if edge <= last_cut
+            previous = edge
+          end
+
+          next unless point['begin_route_discontinuity']
+
+          last_cut = discontinuity_edge(points, index, count, -1)
+          breaks << last_cut
+        end
+        breaks
+      end
+
       # Valhalla encodes disconnected paths in a single polyline. Never draw the
       # jump between edge ranges, even when the second path takes longer.
       def split_paths(payload, points)
         coords = Polyline.decode(payload['shape'])
         edges = payload.fetch('edges', [])
         malformed! unless edges.is_a?(Array)
-        on_edge = ->(edge) { edge.is_a?(Integer) && edge.between?(0, edges.size - 1) }
-        breaks = points.each_with_index.filter_map do |point, index|
-          next unless point['begin_route_discontinuity'] || point['end_route_discontinuity']
-
-          # Next to a gap, Valhalla can return a matched point without an edge
-          # (edge_index 2^64-1). Its neighbour on the same side has the edge.
-          same_side = point['begin_route_discontinuity'] ? points[0..index].reverse : points[index..]
-          edge = same_side.pluck('edge_index').find(&on_edge)
-          next if edge.nil?
-
-          point['begin_route_discontinuity'] ? edge : edge - 1
-        end.to_set
+        breaks = route_breaks(points, edges.size)
         return [coords] if edges.empty? && breaks.empty?
 
         ranges = []

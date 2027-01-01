@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Valhalla map matching can now keep separate route segments when a GPS point at a gap has no road edge. (#4191)
+
 ## [1.26.6] - 2026-12-28, Berlin
 
 ### Fixed
