@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 
 - Self-hosted instances can raise the limit of 1,000 photo matches per Immich scan with `IMMICH_ENRICH_MAX_MATCHES`. (#4210)
+- Valhalla map matching can now keep separate route segments when a GPS point at a gap has no road edge. (#4191)
 
 ## [1.26.6] - 2026-12-28, Berlin
 
