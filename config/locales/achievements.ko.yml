@@ -1,0 +1,138 @@
+ko:
+  achievements:
+    unlocks:
+      kicker: 새로운 발견
+      announcement: 카드 획득
+      remaining:
+        one: 이 묶음의 마지막 카드
+        other: 이 묶음에 카드 %{count}장 남음
+      next: 다음 카드
+      done: 완료
+      dismiss: 이 카드 묶음 닫기
+      view: 컬렉션에서 %{name} 보기
+    ui:
+      themes: 테마 컬렉션
+      themes_hint: 공통 테마가 있는 국가들의 작은 컬렉션이에요.
+      theme_visit_note: 방문한 국가는 지역을 다 채우지 않아도 이 컬렉션에 포함돼요.
+      title: 업적
+      summary: 요약
+      continents: 대륙
+      countries: 국가
+      regions: 지역
+      world_explored: 세계 탐험
+      collection_hint: 대륙, 국가, 지역별로 컬렉션을 탐험해 보세요.
+      collection_navigation: 업적 컬렉션
+      browse: 컬렉션 둘러보기
+      breadcrumb: 탐색 경로
+      getting_started: 이 카드를 탐험하려면 위치 데이터를 기록하거나 가져오세요.
+      import_data: 데이터 가져오기
+      collection_progress: '%{collection} 탐험 완료'
+      completed_on: '%{date}에 획득'
+      remaining:
+        one: 탐험할 곳 1곳 남음
+        other: 탐험할 곳 %{count}곳 남음
+      share: 공유
+      enable_sharing: 공개 링크 만들기
+      countries_progress: 방문한 국가 %{total}곳 중 %{count}곳
+      regions_progress: 탐험한 지역 %{total}곳 중 %{count}곳
+      browse_children: '%{collection} 둘러보기'
+      search_children: '%{collection} 검색'
+      collection_pages: 컬렉션 페이지
+      prev_page: 이전 페이지
+      next_page: 다음 페이지
+      disable_sharing: 공유 끄기
+      public_link: 공개 링크
+      preview_hint: 카드를 선택해 자세히 보세요.
+      search_cards: 카드 검색
+      card_status: 카드 상태
+      apply: 적용
+      clear: 필터 초기화
+      page_range: '%{total}장 중 %{first}–%{last}'
+      no_results: 일치하는 카드가 없어요
+      no_results_hint: 다른 이름으로 검색하거나 필터를 초기화해 전체 컬렉션을 보세요.
+      about_boundaries: 경계 데이터 정보
+      boundaries_note: '지역 감지는 대략적인 경계를 기준으로 해요. 출처:'
+      threshold_note:
+        one: 체류 시간 %{count}분 후부터 장소로 인정돼요.
+        other: 체류 시간 %{count}분 후부터 장소로 인정돼요.
+      status:
+        all: 모든 카드
+        unlocked: 획득
+        in_progress: 진행 중
+        locked: 잠김
+    cards:
+      themes:
+        thematic_benelux_v1: 베네룩스
+        thematic_baltics_v1: 발트 3국
+        thematic_scandinavia_v1: 스칸디나비아
+        thematic_balkans_v1: 발칸
+      explorer_name: '%{place} 탐험가'
+      description:
+        thematic_set: '%{place}의 국가 %{count}곳을 모두 방문해 시간을 보내세요.'
+        continent: '%{place}의 국가와 영토 %{count}곳을 모두 방문해 시간을 보내세요.'
+        regions: '%{place}의 지역 %{count}곳을 모두 방문해 시간을 보내세요.'
+        country: '%{place}에서 시간을 보내세요.'
+      status:
+        visited_on: 방문함 · %{date}
+        locked: 잠김
+        unlocked: 획득
+        unlocked_on: 획득 · %{date}
+        in_progress: 진행 중
+        visited: 방문함
+      metric:
+        explored: 탐험함
+        not_yet_explored: 아직 탐험하지 않음
+        percent_explored: '%{percent}% 탐험함'
+        countries: '%{count}/%{total}개국'
+        regions: '%{count}/%{total} 지역'
+      rarity:
+        common: 일반
+        rare: 희귀
+        epic: 영웅
+        legendary: 전설
+      boundary_unavailable: 경계를 사용할 수 없음
+      open_label: '%{name} 열기 — %{status}'
+      progress_label: 탐험 진행률
+      details_regions: '%{count}/%{total} 지역'
+    modal:
+      detail: 업적 상세
+      close: 닫기
+      share: 공유
+      embed: 임베드
+      public_link: 공개 링크
+      embed_code: 임베드 코드
+      iframe_title: Dawarich 업적
+      copy: 복사
+      copied: 복사됨
+      stop_sharing: 공유 중지
+      share_error: 공유 설정을 바꾸지 못했어요. 다시 시도해 주세요.
+      copy_error: 자동으로 복사하지 못했어요. 링크나 코드를 선택해 직접 복사해 주세요.
+    public:
+      not_found: 공유된 업적을 찾을 수 없거나 더 이상 사용할 수 없어요
+      social_description: '%{progress} 탐험함. Dawarich로 기록 중.'
+      tracked_with_html: '%{link}로 기록 중'
+      city_headline: '%{city}의 %{percent}% 탐험함'
+      levels: 레벨
+      next_level: '다음 레벨: %{percent}%'
+      cta_title: 이미 이 카드를 얻었을 수도 있어요.
+      cta_body: 위치 기록을 가져와 체크인 없이 어떤 카드가 열리는지 확인해 보세요.
+      cta_button: 내 카드 보기
+      copy_link: 링크 복사
+      download_share_image: 공유 이미지 다운로드
+      ladder_state:
+        done: 도달함
+        current: 현재 레벨
+        next: 아직 도달하지 않음
+      tracked_footnote: 오픈 소스, 직접 호스팅 또는 Cloud
+    notifications:
+      region_title: '%{region} 탐험 완료!'
+      region_content: '%{achievement}: 지역 %{count}/%{total} 방문.'
+      country_content: '%{achievement}: 국가 %{count}/%{total} 방문.'
+      digest_title: '%{count}개의 새 지역을 탐험했어요!'
+      digest_content: 최신 데이터로 새 지역이 열렸어요. 업적 페이지에서 모두 확인해 보세요.
+      completion_title: '%{achievement} 완료!'
+      completion_country: 이 국가를 탐험했어요.
+      completion_target_regions: 지역 %{count}곳을 탐험했어요.
+      completion_all_regions: 지역 %{count}곳을 모두 탐험했어요.
+      completion_target_countries: 국가 %{count}곳을 탐험했어요.
+      completion_all_countries: 국가 %{count}곳을 모두 탐험했어요.

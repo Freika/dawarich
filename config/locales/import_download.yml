@@ -54,3 +54,10 @@ ru:
       automatic_download: Скачивание начнётся автоматически, когда файл будет готов. Также ниже можно скачать исходный архив.
       original_archive: Скачать исходный архив
       back: Назад к импорту
+ko:
+  imports:
+    download:
+      preparing: 다운로드 준비 중
+      automatic_download: 준비가 끝나면 다운로드가 자동으로 시작돼요. 아래에서 원본 압축 파일도 받을 수 있어요.
+      original_archive: 원본 압축 파일 다운로드
+      back: 가져오기 목록으로

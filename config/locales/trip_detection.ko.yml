@@ -1,0 +1,74 @@
+ko:
+  trip_detection:
+    merge:
+      title: 여행 합치기
+      hint: 연속된 여행 두 개 이상을 선택해 주세요. 편집하거나 공유하지 않았고 메모가 없는 자동 여행만 표시돼요. 합쳐진 여행은 가장 이른 이름을 유지하며 여행 사이의 시간을 포함해요.
+      confirm: 선택한 여행을 편집된 여행 하나로 바꿀까요? 이 작업은 되돌릴 수 없어요.
+      success: 여행을 합쳤어요. 경로와 거리를 다시 계산하는 중이에요.
+      invalid: 합칠 수 없어요. 중간에 다른 여행이 없는 연속된 여행을 선택하고 다시 시도해 주세요.
+    name: '%{places}, %{month}'
+    list_separator: ', '
+    fallback_name: 여행, %{range}
+    formats:
+      month_year: '%Y년 %-m월'
+    range:
+      same_month:
+        pattern: '%{start}–%{end}'
+        start: '%-d일'
+        end: '%Y년 %-m월 %-d일'
+      same_year:
+        pattern: '%{start} – %{end}'
+        start: '%-m월 %-d일'
+        end: '%Y년 %-m월 %-d일'
+      cross_year:
+        pattern: '%{start} – %{end}'
+        start: '%Y년 %-m월 %-d일'
+        end: '%Y년 %-m월 %-d일'
+    notifications:
+      one:
+        title: '여행을 찾았어요: %{name}'
+        content: Dawarich가 기록에서 새 여행을 찾았어요. <a href="%{url}">여행 열기</a>
+      many:
+        title:
+          one: 여행 %{count}개를 찾았어요
+          other: 여행 %{count}개를 찾았어요
+        content: Dawarich가 기록에서 새 여행을 찾았어요. <a href="%{url}">자동으로 찾은 여행 보기</a>
+    homes:
+      title: 여기 살아요 / 살았어요
+      help: “시작”을 비워 두면 이곳에 처음 기록된 날부터, “종료”를 비워 두면 지금도 이곳에 살고 있다는 뜻이에요.
+      from: 시작
+      until: 종료
+      save: 저장
+      remove: 삭제
+      remove_confirm: 이 기간을 삭제할까요? 이 기간의 날짜가 지워지며, 이 기간에 자동으로 찾은 여행도 삭제될 수 있어요.
+      add: 기간 추가
+      end_before_start: “종료”는 “시작”보다 앞일 수 없어요.
+      live_here: 여기 살아요
+      live_here_at: '%{place}에 살고 있어요'
+      live_here_help: Dawarich는 집 위치를 기준으로 여행을 자동으로 찾아요.
+      open_home_note_html: '종료일 없이 등록된 집이 이미 있어요: %{places}. 이사했다면 떠난 날짜를 설정해 주세요.'
+    filter:
+      label: 보기
+      all: 모든 여행
+      manual: 내가 만든 여행
+      detected: 자동으로 찾은 여행
+    hints:
+      no_home: Dawarich가 여행을 자동으로 찾을 수 있도록 집을 추가해 주세요.
+      tagged_home: “%{place}”에 “%{tag}” 태그가 있지만, 태그로는 집이 설정되지 않아요. 옆의 “여기 살아요”를 클릭해 주세요.
+      tagged_home_link: “%{tag}” 태그가 있는 장소 보기
+      long_absence: Dawarich는 %{duration}보다 길게 머문 집 밖의 체류를 건너뛰었어요. 그때 다른 곳에 살았다면 이전 집을 추가해 주세요.
+      add_home: 장소 페이지에서 집 추가하기
+      pick_home: 목록에서 집 옆의 “여기 살아요”를 클릭해 주세요.
+      new_home_place: 목록에 없나요? 새 장소로 추가해 주세요.
+    home_place_name: 집
+    onboarding:
+      title: 집 추가
+      intro: Dawarich는 집 위치를 기준으로 여행을 자동으로 찾아요. 위치를 공유하거나 지도를 클릭한 뒤 확인해 주세요.
+      use_my_location: 현재 위치 사용
+      confirm: 이곳이 내 집이에요
+      skip: 건너뛰기
+      location_denied: 현재 위치를 읽을 수 없어요. 지도를 클릭해 집을 설정하거나 장소 페이지에서 나중에 설정해 주세요.
+      home_saved: 집을 저장했어요. Dawarich가 여행을 찾아볼게요.
+      invalid_location: 먼저 지도에서 위치를 선택해 주세요.
+      home_exists: 이미 집이 있어요. 장소 페이지에서 변경할 수 있어요.
+      continue: 계속

@@ -1,0 +1,15 @@
+ko:
+  javascript:
+    photo_cluster:
+      title: 이 묶음의 사진
+      close: 닫기
+      previous: 이전
+      next: 다음
+      loading: 사진을 불러오는 중…
+      range: '%{total}장 중 %{start}–%{end}'
+      empty: 이 묶음에는 사진이 없어요.
+      error: 사진을 불러오지 못했어요. 다시 시도해 주세요.
+      retry: 다시 시도
+      back: 썸네일로 돌아가기
+      image_error: 썸네일을 사용할 수 없어요
+      keyboard_hint: Enter를 눌러 지도 중앙에 가장 가까운 사진 묶음을 보세요.

@@ -1,0 +1,66 @@
+ko:
+  devise:
+    email_not_configured: 이 서버에는 이메일이 설정되어 있지 않아 이 이메일을 보낼 수 없어요. 서버 관리자에게 도움을 요청해 주세요.
+    confirmations:
+      confirmed: 이메일 주소가 확인되었어요.
+      send_instructions: 몇 분 안에 이메일 주소 확인 방법이 담긴 이메일을 받게 돼요.
+      send_paranoid_instructions: 이메일 주소가 저희 데이터베이스에 있다면, 몇 분 안에 이메일 주소 확인 방법이 담긴 이메일을 받게 돼요.
+    failure:
+      already_authenticated: 이미 로그인되어 있어요.
+      inactive: 계정이 아직 활성화되지 않았어요.
+      invalid: '%{authentication_keys} 또는 비밀번호가 올바르지 않아요.'
+      locked: 계정이 잠겼어요.
+      last_attempt: 계정이 잠기기 전에 한 번 더 시도할 수 있어요.
+      not_found_in_database: '%{authentication_keys} 또는 비밀번호가 올바르지 않아요.'
+      timeout: 세션이 만료되었어요. 계속하려면 다시 로그인해 주세요.
+      unauthenticated: 계속하려면 로그인하거나 회원가입해 주세요.
+      unconfirmed: 계속하기 전에 이메일 주소를 확인해 주세요.
+      deleted: 계정이 삭제되었어요.
+    mailer:
+      confirmation_instructions:
+        subject: 확인 안내
+      reset_password_instructions:
+        subject: 비밀번호 재설정 안내
+      unlock_instructions:
+        subject: 잠금 해제 안내
+      email_changed:
+        subject: 이메일 변경됨
+      password_change:
+        subject: 비밀번호 변경됨
+    omniauth_callbacks:
+      failure: “%{reason}” 때문에 %{kind} 계정으로 인증하지 못했어요.
+      success: '%{kind} 계정으로 인증되었어요.'
+    passwords:
+      no_token: 비밀번호 재설정 이메일에서 들어온 경우에만 이 페이지에 접근할 수 있어요. 재설정 이메일에서 들어오셨다면 제공된 전체 URL을 사용했는지 확인해 주세요.
+      send_instructions: 몇 분 안에 비밀번호 재설정 방법이 담긴 이메일을 받게 돼요.
+      send_paranoid_instructions: 이메일 주소가 저희 데이터베이스에 있다면, 몇 분 안에 이메일 주소로 비밀번호 복구 링크를 받게 돼요.
+      updated: 비밀번호가 변경되었어요. 이제 로그인된 상태예요.
+      updated_not_active: 비밀번호가 변경되었어요.
+    registrations:
+      destroyed: 계정 삭제가 예약되었어요. 안녕히 가세요!
+      cannot_delete: 가족 구성원이 있는 가족의 소유자인 동안에는 계정을 삭제할 수 없어요.
+      signed_up: 환영해요! 회원가입이 완료되었어요.
+      signed_up_but_inactive: 회원가입이 완료되었어요. 다만 계정이 아직 활성화되지 않아 로그인하지 못했어요.
+      signed_up_but_locked: 회원가입이 완료되었어요. 다만 계정이 잠겨 있어 로그인하지 못했어요.
+      signed_up_but_unconfirmed: 확인 링크가 담긴 메시지를 이메일 주소로 보냈어요. 링크를 눌러 계정을 활성화해 주세요.
+      update_needs_confirmation: 계정을 업데이트했어요. 다만 새 이메일 주소를 확인해야 해요. 이메일을 확인하고 확인 링크를 눌러 새 이메일 주소를 인증해 주세요.
+      updated: 계정이 업데이트되었어요.
+      updated_but_not_signed_in: 계정이 업데이트되었어요. 다만 비밀번호가 바뀌어서 다시 로그인해야 해요.
+    sessions:
+      signed_in: 로그인되었어요.
+      signed_out: 로그아웃되었어요.
+      already_signed_out: 로그아웃되었어요.
+    unlocks:
+      send_instructions: 몇 분 안에 계정 잠금 해제 방법이 담긴 이메일을 받게 돼요.
+      send_paranoid_instructions: 계정이 있다면, 몇 분 안에 잠금 해제 방법이 담긴 이메일을 받게 돼요.
+      unlocked: 계정 잠금이 해제되었어요. 계속하려면 로그인해 주세요.
+  errors:
+    messages:
+      already_confirmed: 이미 확인되었어요. 로그인을 시도해 보세요.
+      confirmation_period_expired: '%{period} 안에 확인해야 해요. 새로 요청해 주세요.'
+      expired: 만료되었어요. 새로 요청해 주세요.
+      not_found: 찾을 수 없어요.
+      not_locked: 잠기지 않았어요.
+      not_saved:
+        one: '오류 1개로 이 %{resource} 저장에 실패했어요:'
+        other: '오류 %{count}개로 이 %{resource} 저장에 실패했어요:'

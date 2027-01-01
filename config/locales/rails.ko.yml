@@ -1,0 +1,284 @@
+# German Rails framework translations adapted from rails-i18n:
+# https://github.com/svenfuchs/rails-i18n/blob/master/rails/locale/ko.yml
+#
+# Copyright (c) 2008-2012 Sven Fuchs and contributors
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+ko:
+  activerecord:
+    errors:
+      messages:
+        record_invalid: '유효성 검사에 실패했어요: %{errors}'
+        restrict_dependent_destroy:
+          has_one: 종속된 %{record} 레코드가 있어 이 레코드를 삭제할 수 없어요.
+          has_many: 종속된 %{record} 레코드가 있어 이 레코드를 삭제할 수 없어요.
+  datetime:
+    distance_in_words:
+      about_x_hours:
+        one: 약 1시간
+        other: 약 %{count}시간
+      about_x_months:
+        one: 약 1개월
+        other: 약 %{count}개월
+      about_x_years:
+        one: 약 1년
+        other: 약 %{count}년
+      almost_x_years:
+        one: 1년 가까이
+        other: '%{count}년 가까이'
+      half_a_minute: 30초 정도
+      less_than_x_seconds:
+        one: 1초 미만
+        other: '%{count}초 미만'
+      less_than_x_minutes:
+        one: 1분 미만
+        other: '%{count}분 미만'
+      over_x_years:
+        one: 1년 넘게
+        other: '%{count}년 넘게'
+      x_seconds:
+        one: 1초
+        other: '%{count}초'
+      x_minutes:
+        one: 1분
+        other: '%{count}분'
+      x_days:
+        one: 1일
+        other: '%{count}일'
+      x_months:
+        one: 1개월
+        other: '%{count}개월'
+      x_years:
+        one: 1년
+        other: '%{count}년'
+      dative:
+        about_x_hours:
+          one: 약 1시간
+          other: 약 %{count}시간
+        about_x_months:
+          one: 약 1개월
+          other: 약 %{count}개월
+        about_x_years:
+          one: 약 1년
+          other: 약 %{count}년
+        almost_x_years:
+          one: 1년 가까이
+          other: '%{count}년 가까이'
+        half_a_minute: 30초 정도
+        less_than_x_seconds:
+          one: 1초 미만
+          other: '%{count}초 미만'
+        less_than_x_minutes:
+          one: 1분 미만
+          other: '%{count}분 미만'
+        over_x_years:
+          one: 1년 넘게
+          other: '%{count}년 넘게'
+        x_seconds:
+          one: 1초
+          other: '%{count}초'
+        x_minutes:
+          one: 1분
+          other: '%{count}분'
+        x_days:
+          one: 1일
+          other: '%{count}일'
+        x_months:
+          one: 1개월
+          other: '%{count}개월'
+        x_years:
+          one: 1년
+          other: '%{count}년'
+    prompts:
+      second: 초
+      minute: 분
+      hour: 시간
+      day: 일
+      month: 개월
+      year: 년
+    relative:
+      future: '%{time} 후'
+      past: '%{time} 전'
+  errors:
+    format: '%{attribute} %{message}'
+    messages:
+      accepted: 동의해야 해요
+      blank: 입력해야 해요
+      confirmation: '%{attribute}와(과) 일치하지 않아요'
+      empty: 입력해야 해요
+      equal_to: 정확히 %{count}이어야 해요
+      even: 짝수여야 해요
+      exclusion: 사용할 수 없어요
+      greater_than: '%{count}보다 커야 해요'
+      greater_than_or_equal_to: '%{count} 이상이어야 해요'
+      in: '%{count}에 포함되어야 해요'
+      inclusion: 올바른 값이 아니에요
+      invalid: 올바르지 않아요
+      less_than: '%{count}보다 작아야 해요'
+      less_than_or_equal_to: '%{count} 이하여야 해요'
+      model_invalid: '유효성 검사에 실패했어요: %{errors}'
+      not_a_number: 숫자가 아니에요
+      not_an_integer: 정수여야 해요
+      odd: 홀수여야 해요
+      other_than: '%{count}이(가) 아니어야 해요'
+      password_too_long: 너무 길어요
+      present: 입력하면 안 돼요
+      required: 입력해야 해요
+      taken: 이미 사용 중이에요
+      too_long:
+        one: 너무 길어요 (최대 %{count}자)
+        other: 너무 길어요 (최대 %{count}자)
+      too_short:
+        one: 너무 짧아요 (최소 %{count}자)
+        other: 너무 짧아요 (최소 %{count}자)
+      wrong_length:
+        one: 길이가 잘못됐어요 (정확히 %{count}자여야 해요)
+        other: 길이가 잘못됐어요 (정확히 %{count}자여야 해요)
+    template:
+      body: '다음 항목을 확인해 주세요:'
+      header:
+        one: '%{model}을(를) 저장할 수 없어요: 오류 1건.'
+        other: '%{model}을(를) 저장할 수 없어요: 오류 %{count}건.'
+  helpers:
+    select:
+      prompt: 선택해 주세요
+    submit:
+      create: '%{model} 만들기'
+      submit: '%{model} 저장'
+      update: '%{model} 업데이트'
+  number:
+    currency:
+      format:
+        delimiter: ','
+        format: '%u%n'
+        precision: 2
+        separator: .
+        significant: false
+        strip_insignificant_zeros: false
+        unit: ₩
+    format:
+      delimiter: ','
+      precision: 2
+      round_mode: default
+      separator: .
+      significant: false
+      strip_insignificant_zeros: false
+    human:
+      decimal_units:
+        format: '%n%u'
+        units:
+          billion:
+            one: 십억
+            other: 십억
+          million:
+            one: 백만
+            other: 백만
+          quadrillion:
+            one: 천조
+            other: 천조
+          thousand: 천
+          trillion:
+            one: 조
+            other: 조
+          unit: ''
+      format:
+        delimiter: ''
+        precision: 3
+        significant: true
+        strip_insignificant_zeros: true
+      storage_units:
+        format: '%n %u'
+        units:
+          byte:
+            one: 바이트
+            other: 바이트
+          eb: EB
+          gb: GB
+          kb: KB
+          mb: MB
+          pb: PB
+          tb: TB
+    percentage:
+      format:
+        delimiter: ''
+        format: '%n%'
+    precision:
+      format:
+        delimiter: ''
+  support:
+    array:
+      last_word_connector: ' 및 '
+      two_words_connector: ' 및 '
+      words_connector: ', '
+  date:
+    abbr_day_names:
+    - 일
+    - 월
+    - 화
+    - 수
+    - 목
+    - 금
+    - 토
+    abbr_month_names:
+    - null
+    - 1월
+    - 2월
+    - 3월
+    - 4월
+    - 5월
+    - 6월
+    - 7월
+    - 8월
+    - 9월
+    - 10월
+    - 11월
+    - 12월
+    day_names:
+    - 일요일
+    - 월요일
+    - 화요일
+    - 수요일
+    - 목요일
+    - 금요일
+    - 토요일
+    formats:
+      default: '%Y-%m-%d'
+      long: '%Y년 %m월 %d일'
+      short: '%m월 %d일'
+    month_names:
+    - null
+    - 1월
+    - 2월
+    - 3월
+    - 4월
+    - 5월
+    - 6월
+    - 7월
+    - 8월
+    - 9월
+    - 10월
+    - 11월
+    - 12월
+  time:
+    am: 오전
+    formats:
+      default: '%Y년 %m월 %d일 %A %H시 %M분 %S초 %z'
+      long: '%Y년 %m월 %d일 %H시 %M분'
+      short: '%m월 %d일 %H:%M'
+    pm: 오후
