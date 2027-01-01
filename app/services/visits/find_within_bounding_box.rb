@@ -27,7 +27,7 @@ module Visits
 
     def call
       visits = user.scoped_visits
-      visits = visits.where(started_at: start_at..end_at) if start_at && end_at
+      visits = visits.overlapping(start_at, end_at) if start_at && end_at
       unlocated = visits.where(place_id: nil, area_id: nil)
       centers = PointCenters.new(user, visit_ids: unlocated.select(:id), privacy_zone_masker: @privacy_zone_masker)
                             .within_bounds(sw_lng: sw_lng, sw_lat: sw_lat, ne_lng: ne_lng, ne_lat: ne_lat)
