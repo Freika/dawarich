@@ -9,7 +9,7 @@ class Immich::EnrichScan
   MAX_PAGE_BYTES = 4.megabytes
   FETCH_TIMEOUT = 30
   MAX_POINTS = 50_000
-  MAX_MATCHES = 1000
+  DEFAULT_MAX_MATCHES = 1000
 
   def initialize(user, start_date: nil, end_date: nil, tolerance: DEFAULT_TOLERANCE)
     @user = user
@@ -86,10 +86,17 @@ class Immich::EnrichScan
 
     return [] if points.empty?
 
-    matches = photos.lazy.filter_map { |photo| match_single_photo(photo, points) }.take(MAX_MATCHES + 1).to_a
-    raise Immich::RequestPhotos::LimitExceeded if matches.size > MAX_MATCHES
+    limit = max_matches
+    matches = photos.lazy.filter_map { |photo| match_single_photo(photo, points) }
+                    .take([limit + 1, photos.size].min).to_a
+    raise Immich::RequestPhotos::LimitExceeded if matches.size > limit
 
     matches
+  end
+
+  def max_matches
+    configured = Integer(ENV['IMMICH_ENRICH_MAX_MATCHES'], 10, exception: false)
+    configured&.positive? ? configured : DEFAULT_MAX_MATCHES
   end
 
   def match_single_photo(photo, sorted_points)
