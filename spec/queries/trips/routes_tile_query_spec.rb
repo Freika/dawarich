@@ -165,6 +165,25 @@ RSpec.describe Trips::RoutesTileQuery do
     expect(features.map { |row| row['day'] }).to eq(['2026-01-01'])
   end
 
+  it 'does not join points without a track across a track between them' do
+    [[minutes_after(1, 8, 50), -140.0], [minutes_after(1, 9), -140.01]].each do |time, longitude|
+      create(:point, user:, track: nil, tracker_id: 'phone', timestamp: time.to_i, lonlat: "POINT(#{longitude} -40)")
+    end
+    recorded_track([minutes_after(1, 9, 20), minutes_after(1, 9, 40)], [-140.05, -140.06])
+    [[minutes_after(1, 10), -140.2], [minutes_after(1, 10, 10), -140.21]].each do |time, longitude|
+      create(:point, user:, track: nil, tracker_id: 'phone', timestamp: time.to_i, lonlat: "POINT(#{longitude} -40)")
+    end
+
+    # A day's parts come back merged into one MultiLineString, so compare each part on its own.
+    parts = features.flat_map do |row|
+      geometry = JSON.parse(row['geojson'])
+      lines = geometry['type'] == 'LineString' ? [geometry['coordinates']] : geometry['coordinates']
+      lines.map { |line| line.map(&:first) }
+    end
+
+    expect(parts).to contain_exactly([-140.05, -140.06], [-140.0, -140.01], [-140.2, -140.21])
+  end
+
   it 'follows untracked points that leave the tile instead of cutting across' do
     [[minutes_after(1, 9), -140.02], [minutes_after(1, 9, 10), -142.0], [minutes_after(1, 9, 20), -140.03]]
       .each do |time, longitude|
