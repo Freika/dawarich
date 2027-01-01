@@ -57,7 +57,7 @@
         </li>
       <% end %>
     </ul>
-    <% if @places.empty? %><p class="ach-muted"><%= t('achievements.collections.no_places') %> <%= link_to t('places.index.title', default: 'Places'), places_path, class: 'link' %></p><% end %>
+    <% if @places.empty? %><p class="ach-muted"><%= t('achievements.collections.no_places') %> <%= link_to t('places.index.places'), places_path, class: 'link' %></p><% end %>
   </section>
   <%= render 'achievements/card_modal' %>
 </div>
