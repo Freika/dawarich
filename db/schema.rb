@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_202000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -783,6 +783,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_202000) do
     t.index ["user_id", "id"], name: "index_points_on_unarchived", where: "((raw_data_archived = false) AND (raw_data <> '{}'::jsonb))"
     t.index ["user_id", "timestamp", "lonlat"], name: "index_points_on_user_id_timestamp_lonlat", unique: true
     t.index ["user_id"], name: "idx_points_user_id_legacy_tracker", where: "((tracker_id)::text = ANY (ARRAY[('google-maps-timeline-export'::character varying)::text, ('google-maps-phone-timeline-export'::character varying)::text]))"
+    t.index ["user_id"], name: "index_points_on_user_id_geocoded_without_data", where: "((reverse_geocoded_at IS NOT NULL) AND (city IS NULL) AND (country_name IS NULL) AND (country IS NULL) AND (country_id IS NULL))"
     t.index ["visit_id"], name: "index_points_on_visit_id"
   end
 

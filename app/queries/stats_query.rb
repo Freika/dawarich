@@ -25,10 +25,10 @@ class StatsQuery
   # points still waiting for geocoding. The partial index on
   # reverse_geocoded_at IS NULL serves that while the instance's backlog is
   # small; otherwise the planner reads the user's rows, as counting the
-  # geocoded rows directly always did. The empty-result count has no index and
-  # scans, so it is only computed where it is actually rendered: the stats
-  # panel is wrapped in DawarichSettings.store_geodata?, so without this guard
-  # every Cloud user paid for a scan whose result was never displayed.
+  # geocoded rows directly always did. The empty-result count reads the
+  # partial index index_points_on_user_id_geocoded_without_data, and is only
+  # computed where it is actually rendered: the stats panel is wrapped in
+  # DawarichSettings.store_geodata?.
   def cached_points_geocoded_stats
     # Clamped: points_count is a counter cache and can briefly run behind.
     stats = { geocoded: [user.points_count.to_i - count_points('reverse_geocoded_at IS NULL'), 0].max }

@@ -381,7 +381,9 @@ RSpec.describe 'Rendered French copy' do
 
   it 'composes the subscription validity duration in natural French order' do
     I18n.with_locale(:fr) do
-      duration = ActionController::Base.helpers.distance_of_time_in_words(Time.current, 2.months.from_now)
+      # Rails uses "environ" for intervals shorter than 60 days.
+      start_time = Time.utc(2026, 4, 1)
+      duration = ActionController::Base.helpers.distance_of_time_in_words(start_time, start_time + 2.months)
       copy = [I18n.t('settings.subscriptions.index.your_subscription_will_be_valid_for_the_next'), duration].join(' ')
 
       expect(copy).to eq('Votre abonnement restera valable pendant encore 2 mois')
