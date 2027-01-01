@@ -309,8 +309,10 @@ Devise.setup do |config|
                       "Redirect URI: #{oidc_config[:client_options][:redirect_uri]}" \
                       "#{' (a login on another host in APPLICATION_HOSTS returns to that host)' if oidc_config[:setup]}"
     config.omniauth :openid_connect, oidc_config
+  elsif SELF_HOSTED && ENV['OIDC_CLIENT_ID'].to_s.strip != ''
+    Rails.logger.warn 'OIDC: Incomplete configuration (set OIDC_CLIENT_SECRET or OIDC_PKCE_ENABLED=true)'
   else
-    Rails.logger.warn 'OIDC: Not configured (set OIDC_CLIENT_ID plus either OIDC_CLIENT_SECRET or OIDC_PKCE_ENABLED=true)'
+    Rails.logger.debug 'OIDC: Not configured'
   end
 
   # ==> Warden configuration
