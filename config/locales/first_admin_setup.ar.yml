@@ -1,0 +1,10 @@
+ar:
+  first_admin_setups:
+    new:
+      title: إعداد Dawarich الخاص بك
+      intro: أنشئ حساب المسؤول لهذا المثيل. يدير هذا الحساب المستخدمين وإعدادات المثيل، وهو الحساب الذي تسجّل الدخول به.
+      email: البريد الإلكتروني
+      password: كلمة المرور
+      password_confirmation: تأكيد كلمة المرور
+      password_hint: 'الحد الأدنى للأحرف: %{count}'
+      submit: إنشاء حساب المسؤول

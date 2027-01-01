@@ -1,0 +1,37 @@
+ar:
+  places:
+    shortcuts:
+      add_home: إضافة المنزل
+      add_work: إضافة العمل
+      work_place_name: العمل
+    period:
+      title: متى
+      help: 'اختياري: متى كان هذا المكان جزءًا من حياتك. اترك «حتى» فارغًا إن كان لا يزال كذلك.'
+      since: منذ %{date}
+      until: حتى %{date}
+      range: '%{from} – %{to}'
+    polish:
+      selected: محدد
+      location: الموقع
+      notifications: الإشعارات
+      visits: الزيارات
+      manage: إدارة
+      total_time: إجمالي الوقت
+      avg_dwell: متوسط مدة البقاء
+      statistics: الإحصائيات
+      merge_duplicate: دمج المكرر
+      back_to_places: العودة إلى الأماكن
+      clear: مسح
+    inline_tags:
+      new_tag: وسم جديد
+      name: اسم الوسم
+      emoji: رمز تعبيري (اختياري)
+      create: إنشاء وسم
+    drawer:
+      hidden_by_tag: مخفي بواسطة الوسم %{name}، %{radius} m
+      geofence_events: أحداث السياج الجغرافي الأخيرة
+      no_geofence_events: لا توجد أحداث دخول أو مغادرة بعد.
+      geofence_disabled: فعّل إشعارات الدخول والمغادرة لتسجيل الأحداث لهذا المكان.
+  javascript:
+    map_info:
+      geofence_boundary: حدود السياج الجغرافي
