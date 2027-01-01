@@ -29,13 +29,7 @@ module Trips
             LAG(sequence) OVER kept AS previous_sequence,
             LAG(day) OVER kept AS previous_day
           FROM (
-            SELECT points.id, points.timestamp, points.lonlat::geometry AS position,
-              (to_timestamp(points.timestamp) AT TIME ZONE #{quoted_timezone})::date AS day,
-              #{sequence_sql(track_id_sql)} AS sequence,
-              (#{@excluded_sql}) AS excluded
-            FROM (#{points_sql}) AS points
-            #{track_order_join(track_id_sql)}
-            WHERE #{track_predicate(track_id_sql)}
+            #{numbered_points_sql(track_id_sql)}
           ) AS ordered
           WHERE NOT ordered.excluded
           WINDOW kept AS (ORDER BY timestamp, id)
@@ -60,6 +54,26 @@ module Trips
           FROM (#{observations.select(:id, :timestamp, :track_id).to_sql}) AS observations
           WHERE track_id = #{track_id_sql}
         ) AS track_order ON track_order.id = points.id
+      SQL
+    end
+
+    # Points without a track are numbered among all observations, tracked ones included, before the tracked
+    # points are filtered out. Two points without a track that have a track between them then get sequence
+    # numbers more than one apart, so they are not joined by a straight line across the track.
+    def numbered_points_sql(track_id_sql)
+      columns = <<~SQL.squish
+        SELECT points.id, points.track_id, points.timestamp, points.lonlat::geometry AS position,
+          (to_timestamp(points.timestamp) AT TIME ZONE #{quoted_timezone})::date AS day,
+          #{sequence_sql(track_id_sql)} AS sequence,
+          (#{@excluded_sql}) AS excluded
+        FROM (#{points_sql}) AS points
+        #{track_order_join(track_id_sql)}
+      SQL
+      return "#{columns} WHERE #{track_predicate(track_id_sql)}" if track_id_sql
+
+      <<~SQL.squish
+        SELECT * FROM (#{columns}) AS numbered
+        WHERE #{track_predicate(track_id_sql).gsub('points.', 'numbered.')}
       SQL
     end
 

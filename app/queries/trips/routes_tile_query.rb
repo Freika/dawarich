@@ -136,7 +136,8 @@ module Trips
     end
 
     def untracked_day_paths
-      day_paths(@points_scope.where(track_id: nil), segment_sql: <<~SQL.squish)
+      # All points, so the points without a track are numbered among the tracked ones too (see DayPathSql).
+      day_paths(@points_scope, segment_sql: <<~SQL.squish)
         #{GreatCircleSql.intersects('ST_MakeLine(previous_position, position)',
                                     "ST_Transform(#{envelope(UNTRACKED_MARGIN)}, 4326)", arc: 'true')}
       SQL
