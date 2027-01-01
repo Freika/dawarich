@@ -155,10 +155,31 @@ RSpec.describe Immich::EnrichScan do
         include_examples 'a bounded scan'
       end
 
-      context 'when the match budget is exceeded' do
-        before { stub_const('Immich::EnrichScan::MAX_MATCHES', 1) }
+      context 'when the configured match limit is exceeded' do
+        before do
+          allow(ENV).to receive(:[]).and_call_original
+          allow(ENV).to receive(:[]).with('IMMICH_ENRICH_MAX_MATCHES').and_return('1')
+        end
 
         include_examples 'a bounded scan'
+      end
+
+      [nil, '', '0', '-1', 'invalid'].each do |value|
+        it "uses the default match limit for #{value.inspect}" do
+          stub_const('Immich::EnrichScan::DEFAULT_MAX_MATCHES', 1)
+          allow(ENV).to receive(:[]).and_call_original
+          allow(ENV).to receive(:[]).with('IMMICH_ENRICH_MAX_MATCHES').and_return(value)
+
+          expect(service.call).to include(matches: [], error_code: 'limit_reached')
+        end
+      end
+
+      it 'returns all matches when the configured limit is reached exactly' do
+        stub_const('Immich::EnrichScan::DEFAULT_MAX_MATCHES', 1)
+        allow(ENV).to receive(:[]).and_call_original
+        allow(ENV).to receive(:[]).with('IMMICH_ENRICH_MAX_MATCHES').and_return('2')
+
+        expect(service.call[:total_matched]).to eq(2)
       end
 
       it 'returns matches only for photos without geodata' do

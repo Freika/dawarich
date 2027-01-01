@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Self-hosted instances can raise the limit of 1,000 photo matches per Immich scan with `IMMICH_ENRICH_MAX_MATCHES`. (#4210)
+
 ## [1.26.6] - 2026-12-28, Berlin
 
 ### Fixed
