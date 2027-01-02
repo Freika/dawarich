@@ -11,17 +11,19 @@ import {
 import { getCurrentTheme } from "maps_maplibre/utils/popup_theme"
 import { getMapStyle } from "maps_maplibre/utils/style_manager"
 
-function buildHeatmapWeight(p95Count = 20) {
-  const safeMax = Math.max(Number(p95Count) || 20, 2)
+function buildHeatmapWeight(p95Count = 25) {
+  const safeMax = Math.max(Number(p95Count) || 25, 25)
+  const minLog = Math.log(2) // count = 1
   const maxLog = Math.log(safeMax + 1)
+  const midLog = minLog + (maxLog - minLog) * 0.5
   return [
     "interpolate",
     ["linear"],
     ["ln", ["+", ["coalesce", ["get", "count"], 1], 1]],
-    0,
-    0.12,
-    maxLog * 0.5,
-    0.45,
+    minLog,
+    0.15,
+    midLog,
+    0.5,
     maxLog,
     1,
   ]
@@ -30,8 +32,18 @@ function buildHeatmapWeight(p95Count = 20) {
 const HEATMAP_PAINT = {
   // Monthly density counts recordings, including markers merged at low zoom.
   // Normalized dynamically per user/zoom via p95 cluster count in calibrateHeatmapScale().
-  "heatmap-weight": buildHeatmapWeight(20),
-  "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 0, 0.85, 10, 1.1, 15, 1.5],
+  "heatmap-weight": buildHeatmapWeight(25),
+  "heatmap-intensity": [
+    "interpolate",
+    ["linear"],
+    ["zoom"],
+    0,
+    0.85,
+    10,
+    1.1,
+    15,
+    1.5,
+  ],
   "heatmap-color": [
     "interpolate",
     ["linear"],
@@ -64,7 +76,14 @@ const HEATMAP_PAINT = {
 }
 
 export default class extends BaseController {
-  static targets = ["map", "loading", "heatmapBtn", "pointsBtn", "legend", "legendMax"]
+  static targets = [
+    "map",
+    "loading",
+    "heatmapBtn",
+    "pointsBtn",
+    "legend",
+    "legendMax",
+  ]
 
   connect() {
     super.connect?.()
@@ -215,8 +234,14 @@ export default class extends BaseController {
   }
 
   calibrateHeatmapScale() {
-    if (!this.map?.getLayer("stat-heatmap") || !this.map?.getSource("stat-points")) return
-    const features = this.map.querySourceFeatures("stat-points", { sourceLayer: "points" })
+    if (
+      !this.map?.getLayer("stat-heatmap") ||
+      !this.map?.getSource("stat-points")
+    )
+      return
+    const features = this.map.querySourceFeatures("stat-points", {
+      sourceLayer: "points",
+    })
     if (!features.length) return
 
     const counts = features
@@ -225,12 +250,19 @@ export default class extends BaseController {
       .sort((a, b) => a - b)
     if (!counts.length) return
 
-    const p95Index = Math.min(counts.length - 1, Math.floor(counts.length * 0.95))
-    const p95 = Math.max(counts[p95Index], 2)
+    const p95Index = Math.min(
+      counts.length - 1,
+      Math.floor(counts.length * 0.95),
+    )
+    const p95 = Math.max(counts[p95Index], 1)
     if (this.lastCalibratedP95 === p95) return
 
     this.lastCalibratedP95 = p95
-    this.map.setPaintProperty("stat-heatmap", "heatmap-weight", buildHeatmapWeight(p95))
+    this.map.setPaintProperty(
+      "stat-heatmap",
+      "heatmap-weight",
+      buildHeatmapWeight(p95),
+    )
     if (this.hasLegendMaxTarget) {
       this.legendMaxTarget.textContent = `${p95.toLocaleString()}+ pts`
     }
