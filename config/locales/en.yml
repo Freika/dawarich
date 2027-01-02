@@ -2436,6 +2436,50 @@ en:
       flight_distance: Flight distance
       from_airtrail_included_in_distance: From AirTrail, included in distance traveled
       monthly_digest: Monthly Digest
+      daily_digest: Daily Digest
+      movement_digest:
+        title: Movement Digest
+        daily_title: "Daily Movement · %{date}"
+        total_summary: "Total %{distance} km · %{duration}"
+        all_month: All Month
+        pick_a_day: Pick a Day
+        previous_day: Previous tracked day
+        next_day: Next tracked day
+        back_to_full_month: Back to Full Month
+        calendar_legend: "🏃 Active · 🚗 Mobility (km)"
+        showing_day: "Showing %{date}"
+        tracked_days:
+          one: "%{count} day tracked this month"
+          other: "%{count} days tracked this month"
+        active: Active
+        mobility: Mobility
+        distance: Distance
+        best_km: "Best %{distance} km"
+        est_calories: Est. Calories
+        steps: steps
+        met_estimate: MET estimate
+        weight: Weight
+        save: Save
+        no_active: No active movement recorded.
+        personal_vs_transit: Personal vs Transit
+        transit_pct: "Transit %{pct}%"
+        max_ride: "Max ride %{distance} km"
+        est_co2: Est. CO₂
+        co2_saved: "Saved ~%{amount} kg"
+        no_mobility: No motorized trips recorded.
+        transit_note: Subway and train segments are inferred from tunnel dropouts and rail speed.
+        daily_stops: "Daily Stops (%{count})"
+        modes:
+          walking: Walking
+          running: Running
+          cycling: Cycling
+          driving: Personal Car
+          subway: Subway (Est.)
+          train: Train (Est.)
+          bus: Bus (Est.)
+          flying: Flight
+          boat: Boat
+          motorcycle: Motorcycle
       share: Share
       distance_traveled: Distance traveled
       active_days: Active days

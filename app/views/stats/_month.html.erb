@@ -5,9 +5,14 @@
   <div class="hero-content text-center relative w-full">
     <div class="max-w-md mt-5">
       <h1 class="text-4xl font-medium flex items-center justify-center gap-2 tracking-tight">
-        <%= icon month_icon(stat) %> <%= l(Date.new(year, month, 1), format: :month_year) %>
+        <%= icon month_icon(stat) %>
+        <% if @selected_day %>
+          <%= Date.new(year, month, @selected_day).strftime('%b %-d, %Y') %>
+        <% else %>
+          <%= l(Date.new(year, month, 1), format: :month_year) %>
+        <% end %>
       </h1>
-      <p class="py-4"><%= t('.monthly_digest') %></p>
+      <p class="py-4"><%= @selected_day ? t('.daily_digest') : t('.monthly_digest') %></p>
       <button class="btn btn-outline btn-sm text-neutral border-neutral hover:bg-white hover:text-primary"
               onclick="sharing_modal.showModal()">
         <%= icon 'share-2' %> <%= t('.share') %>
@@ -59,6 +64,8 @@
     </div>
   </div>
 </div>
+
+<%= render 'stats/movement_digest', year: year, month: month %>
 
 <!-- Map Summary - Full Width -->
 <div class="card bg-base-100 mb-8"
