@@ -106,6 +106,7 @@ class Gpx::TrackImporter
       tracker_id: tracker_id,
       import_id: import.id,
       velocity: speed(point),
+      course: course(point),
       user_id: user_id,
       created_at: Time.current,
       updated_at: Time.current
@@ -124,13 +125,22 @@ class Gpx::TrackImporter
     nil
   end
 
+  # GPX 1.0 and Dawarich's own export put these directly in <trkpt>, GPX 1.1 in <extensions>.
+  def trkpt_value(point, name)
+    extensions = point['extensions']
+    extensions = {} unless extensions.is_a?(Hash)
+    nested = extensions['TrackPointExtension']
+    nested = {} unless nested.is_a?(Hash)
+
+    [extensions[name], nested[name], point[name]].find { |value| value.is_a?(String) && value.present? }
+  end
+
   def speed(point)
-    return if point['extensions'].blank?
+    trkpt_value(point, 'speed')&.to_f&.round(1)
+  end
 
-    value = point.dig('extensions', 'speed')
-    extensions = point.dig('extensions', 'TrackPointExtension')
-    value ||= extensions.is_a?(Hash) ? extensions['speed'] : nil
-
-    value&.to_f&.round(1)
+  def course(point)
+    value = trkpt_value(point, 'course')&.to_f
+    value if value&.between?(0, 360)
   end
 end
