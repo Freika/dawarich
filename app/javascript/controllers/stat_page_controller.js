@@ -11,10 +11,39 @@ import {
 import { getCurrentTheme } from "maps_maplibre/utils/popup_theme"
 import { getMapStyle } from "maps_maplibre/utils/style_manager"
 
+function buildHeatmapWeight(p95Count = 25) {
+  const safeMax = Math.max(Number(p95Count) || 25, 25)
+  const minLog = Math.log(2) // count = 1
+  const maxLog = Math.log(safeMax + 1)
+  const midLog = minLog + (maxLog - minLog) * 0.5
+  return [
+    "interpolate",
+    ["linear"],
+    ["ln", ["+", ["coalesce", ["get", "count"], 1], 1]],
+    minLog,
+    0.15,
+    midLog,
+    0.5,
+    maxLog,
+    1,
+  ]
+}
+
 const HEATMAP_PAINT = {
   // Monthly density counts recordings, including markers merged at low zoom.
-  "heatmap-weight": ["*", 0.5, ["coalesce", ["get", "count"], 1]],
-  "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 0, 1, 15, 1.5],
+  // Normalized dynamically per user/zoom via p95 cluster count in calibrateHeatmapScale().
+  "heatmap-weight": buildHeatmapWeight(25),
+  "heatmap-intensity": [
+    "interpolate",
+    ["linear"],
+    ["zoom"],
+    0,
+    0.85,
+    10,
+    1.1,
+    15,
+    1.5,
+  ],
   "heatmap-color": [
     "interpolate",
     ["linear"],
@@ -47,7 +76,14 @@ const HEATMAP_PAINT = {
 }
 
 export default class extends BaseController {
-  static targets = ["map", "loading", "heatmapBtn", "pointsBtn"]
+  static targets = [
+    "map",
+    "loading",
+    "heatmapBtn",
+    "pointsBtn",
+    "legend",
+    "legendMax",
+  ]
 
   connect() {
     super.connect?.()
@@ -190,8 +226,46 @@ export default class extends BaseController {
       },
     })
 
+    this.lastCalibratedP95 = null
+    this.map.on("idle", () => this.calibrateHeatmapScale())
+
     this.heatmapBtnTarget.classList.add("btn-active")
     this.pointsBtnTarget.classList.remove("btn-active")
+  }
+
+  calibrateHeatmapScale() {
+    if (
+      !this.map?.getLayer("stat-heatmap") ||
+      !this.map?.getSource("stat-points")
+    )
+      return
+    const features = this.map.querySourceFeatures("stat-points", {
+      sourceLayer: "points",
+    })
+    if (!features.length) return
+
+    const counts = features
+      .map((f) => Number(f.properties?.count) || 1)
+      .filter((c) => Number.isFinite(c) && c > 0)
+      .sort((a, b) => a - b)
+    if (!counts.length) return
+
+    const p95Index = Math.min(
+      counts.length - 1,
+      Math.floor(counts.length * 0.95),
+    )
+    const p95 = Math.max(counts[p95Index], 1)
+    if (this.lastCalibratedP95 === p95) return
+
+    this.lastCalibratedP95 = p95
+    this.map.setPaintProperty(
+      "stat-heatmap",
+      "heatmap-weight",
+      buildHeatmapWeight(p95),
+    )
+    if (this.hasLegendMaxTarget) {
+      this.legendMaxTarget.textContent = `${p95.toLocaleString()}+ pts`
+    }
   }
 
   toggleHeatmap() {
