@@ -70,8 +70,8 @@
                     <% country = daily_countries[key] %>
                     <%= tag.i class: 'year-calendar__cell',
                               style: "--c: #{colors[country] || 'oklch(var(--p))'}; --a: #{meters.positive? ? calendar_alpha(meters, activity.activity_levels) : 0.32}#{'; cursor: pointer;' if meters.positive?}",
-                              onclick: (meters.positive? ? "window.location='/stats/#{date.year}/#{date.month}?day=#{date.day}'" : nil),
-                              title: (meters.positive? ? "Open Daily Digest for #{key}" : nil),
+                              onclick: (meters.positive? ? "window.location='#{month_stats_path(date.year, date.month, day: date.day)}'" : nil),
+                              title: (meters.positive? ? t('.open_daily_digest', date: key) : nil),
                               data: { date: key, label: l(date, format: :short_weekday_month_day),
                                       distance: (format_heatmap_distance(meters, unit) if meters.positive?),
                                       country: country } %>
