@@ -1,0 +1,304 @@
+<%# Period Selector: All Month + Compact Prev/Next & Mini Calendar Dropdown %>
+<% if @available_days.present? %>
+  <%
+    first_of_month = Date.new(year, month, 1)
+    days_in_month = Date.new(year, month, -1).day
+    start_wday = first_of_month.wday
+    avail_set = @available_days.to_set
+    cur_idx = @selected_day ? @available_days.index(@selected_day) : nil
+    prev_day = cur_idx && cur_idx > 0 ? @available_days[cur_idx - 1] : nil
+    next_day = cur_idx && cur_idx < @available_days.length - 1 ? @available_days[cur_idx + 1] : nil
+  %>
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <div class="flex flex-wrap items-center gap-2">
+      <%= link_to month_stats_path(year, month),
+                  class: "btn btn-sm #{'btn-primary' if @selected_day.nil?}" do %>
+        <%= icon 'calendar', class: 'w-4 h-4' %> <%= t('stats.month.movement_digest.all_month') %>
+      <% end %>
+
+      <div class="join">
+        <% if prev_day %>
+          <%= link_to month_stats_path(year, month, day: prev_day), class: 'join-item btn btn-sm', title: t('stats.month.movement_digest.previous_day') do %>
+            <%= icon 'chevron-left', class: 'w-4 h-4' %>
+          <% end %>
+        <% else %>
+          <button type="button" class="join-item btn btn-sm btn-disabled" disabled>
+            <%= icon 'chevron-left', class: 'w-4 h-4' %>
+          </button>
+        <% end %>
+
+        <div class="dropdown">
+          <div tabindex="0" role="button" class="join-item btn btn-sm rounded-none tabular-nums <%= 'btn-primary' if @selected_day.present? %>">
+            <%= @selected_day ? Date.new(year, month, @selected_day).strftime('%b %-d, %Y') : t('stats.month.movement_digest.pick_a_day') %>
+            <%= icon 'chevron-down', class: 'w-3 h-3 ml-1' %>
+          </div>
+          <div tabindex="0" class="dropdown-content z-40 mt-2 p-3.5 w-[28rem] max-w-[calc(100vw-2rem)] shadow-lg bg-base-200 border border-base-300 rounded-box">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm font-medium"><%= first_of_month.strftime('%B %Y') %></span>
+              <span class="text-xs text-base-content/60 tabular-nums"><%= t('stats.month.movement_digest.calendar_legend') %></span>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center text-xs text-base-content/60 mb-1">
+              <% %w[Su Mo Tu We Th Fr Sa].each do |wd| %>
+                <div><%= wd %></div>
+              <% end %>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center">
+              <% start_wday.times do %>
+                <div></div>
+              <% end %>
+              <% (1..days_in_month).each do |d| %>
+                <% has_data = avail_set.include?(d) %>
+                <% is_sel = @selected_day == d %>
+                <% dtot = @daily_calendar_totals[d] || { active_km: 0.0, mobility_km: 0.0 } %>
+                <% if has_data %>
+                  <%= link_to month_stats_path(year, month, day: d),
+                              title: "#{first_of_month.strftime('%b')} #{d}: Active #{dtot[:active_km]} km · Mobility #{dtot[:mobility_km]} km",
+                              class: "min-h-14 py-1 px-0.5 flex flex-col items-center justify-start gap-0.5 rounded-lg text-xs tabular-nums #{is_sel ? 'bg-primary text-primary-content' : 'bg-base-100 hover:bg-base-300'}" do %>
+                    <span class="font-medium leading-tight"><%= d %></span>
+                    <span class="flex flex-col items-center text-[10px] leading-tight opacity-85 whitespace-nowrap">
+                      <% if dtot[:active_km] > 0 %>
+                        <span>🏃 <%= dtot[:active_km] %></span>
+                      <% end %>
+                      <% if dtot[:mobility_km] > 0 %>
+                        <span>🚗 <%= dtot[:mobility_km] %></span>
+                      <% end %>
+                    </span>
+                  <% end %>
+                <% else %>
+                  <div class="min-h-14 flex items-center justify-center text-xs text-base-content/30 tabular-nums"><%= d %></div>
+                <% end %>
+              <% end %>
+            </div>
+            <% if @selected_day %>
+              <div class="mt-3 pt-2 border-t border-base-300 text-center">
+                <%= link_to t('stats.month.movement_digest.back_to_full_month'), month_stats_path(year, month), class: 'btn btn-xs btn-ghost w-full' %>
+              </div>
+            <% end %>
+          </div>
+        </div>
+
+        <% if next_day %>
+          <%= link_to month_stats_path(year, month, day: next_day), class: 'join-item btn btn-sm', title: t('stats.month.movement_digest.next_day') do %>
+            <%= icon 'chevron-right', class: 'w-4 h-4' %>
+          <% end %>
+        <% else %>
+          <button type="button" class="join-item btn btn-sm btn-disabled" disabled>
+            <%= icon 'chevron-right', class: 'w-4 h-4' %>
+          </button>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="text-xs text-base-content/60 tabular-nums">
+      <% if @selected_day %>
+        <%= t('stats.month.movement_digest.showing_day', date: Date.new(year, month, @selected_day).strftime('%A, %b %-d')) %>
+      <% else %>
+        <%= t('stats.month.movement_digest.tracked_days', count: @available_days.size) %>
+      <% end %>
+    </div>
+  </div>
+<% end %>
+
+<% if @movement_summary.present? && @movement_summary[:modes].any? %>
+  <%
+    ms = @movement_summary
+    mode_meta = {
+      'walking'    => { icon: 'footprints',    label: t('stats.month.movement_digest.modes.walking') },
+      'running'    => { icon: 'line-squiggle', label: t('stats.month.movement_digest.modes.running') },
+      'cycling'    => { icon: 'bike',          label: t('stats.month.movement_digest.modes.cycling') },
+      'driving'    => { icon: 'car',           label: t('stats.month.movement_digest.modes.driving') },
+      'subway'     => { icon: 'train-front',   label: t('stats.month.movement_digest.modes.subway') },
+      'train'      => { icon: 'train-front',   label: t('stats.month.movement_digest.modes.train') },
+      'bus'        => { icon: 'bus',           label: t('stats.month.movement_digest.modes.bus') },
+      'flying'     => { icon: 'plane',         label: t('stats.month.movement_digest.modes.flying') },
+      'boat'       => { icon: 'ship',          label: t('stats.month.movement_digest.modes.boat') },
+      'motorcycle' => { icon: 'bike',          label: t('stats.month.movement_digest.modes.motorcycle') }
+    }
+  %>
+  <div class="card bg-base-100 mb-8" id="movement-digest-card">
+    <div class="card-body p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="card-title text-lg font-medium flex items-center gap-2">
+          <%= icon 'activity', class: 'w-4 h-4 text-base-content/60' %>
+          <%= @selected_day ? t('stats.month.movement_digest.daily_title', date: Date.new(year, month, @selected_day).strftime('%b %-d')) : t('stats.month.movement_digest.title') %>
+        </h2>
+        <span class="text-xs text-base-content/60 tabular-nums">
+          <%= t('stats.month.movement_digest.total_summary', distance: ms[:total_km], duration: format_duration_short(ms[:total_duration_sec])) %>
+        </span>
+      </div>
+
+      <%# Active vs Mobility Balance Bar %>
+      <div class="flex items-center justify-between text-xs text-base-content/60 tabular-nums mb-1.5">
+        <span><%= t('stats.month.movement_digest.active') %> · <%= ms[:active_pct] %>% (<%= ms[:active_km] %> km)</span>
+        <span><%= t('stats.month.movement_digest.mobility') %> · <%= ms[:mobility_pct] %>% (<%= ms[:mobility_km] %> km)</span>
+      </div>
+      <div class="w-full h-2 rounded-full bg-base-200 overflow-hidden flex mb-6">
+        <div class="h-full bg-primary" style="width: <%= ms[:active_pct] %>%;"></div>
+        <div class="h-full bg-base-content/20" style="width: <%= ms[:mobility_pct] %>%;"></div>
+      </div>
+
+      <%# Side-by-Side: Active Digest & Mobility Digest %>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <%# LEFT: ACTIVE DIGEST %>
+        <div class="card bg-base-200">
+          <div class="card-body p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-medium flex items-center gap-2">
+                  <%= icon 'footprints', class: 'w-4 h-4 text-base-content/60' %> <%= t('stats.month.movement_digest.active') %>
+                </h3>
+                <span class="text-xs text-base-content/60 tabular-nums">
+                  <%= format_duration_short(ms[:active_duration_sec]) %> · <%= pluralize(ms[:active_days_count], 'day') %>
+                </span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5 mb-4">
+                <div class="p-3 rounded-lg bg-base-100">
+                  <div class="text-xs text-base-content/60"><%= t('stats.month.movement_digest.distance') %></div>
+                  <div class="text-xl font-medium tabular-nums mt-0.5"><%= ms[:active_km] %> km</div>
+                  <div class="text-xs text-base-content/50 tabular-nums"><%= t('stats.month.movement_digest.best_km', distance: ms[:longest_active_km]) %></div>
+                </div>
+                <div class="p-3 rounded-lg bg-base-100">
+                  <div class="text-xs text-base-content/60"><%= t('stats.month.movement_digest.est_calories') %></div>
+                  <div class="text-xl font-medium tabular-nums mt-0.5">~<%= number_with_delimiter(ms[:total_calories]) %> kcal</div>
+                  <div class="text-xs text-base-content/50 tabular-nums">~<%= number_with_delimiter(ms[:total_steps]) %> <%= t('stats.month.movement_digest.steps') %></div>
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                <% if ms[:active_modes].any? %>
+                  <% ms[:active_modes].each_with_index do |m, idx| %>
+                    <% meta = mode_meta[m[:mode]] || { icon: 'footprints', label: m[:mode].titleize } %>
+                    <% pct = ms[:active_km] > 0 ? ((m[:distance_km] / ms[:active_km]) * 100).round : 0 %>
+                    <div class="space-y-1">
+                      <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <div class="flex items-center gap-2 font-medium">
+                          <%= icon meta[:icon], class: 'w-4 h-4 text-base-content/60' %>
+                          <span><%= meta[:label] %></span>
+                          <span class="text-xs text-base-content/50 tabular-nums"><%= format_duration_short(m[:duration_sec]) %></span>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs text-base-content/60 tabular-nums">
+                          <span class="text-sm font-medium text-base-content"><%= m[:distance_km] %> km</span>
+                          <% if m[:pace].present? %>
+                            <span>· <%= m[:pace] %></span>
+                          <% elsif m[:avg_kmh] > 0 %>
+                            <span>· <%= m[:avg_kmh] %> km/h</span>
+                          <% end %>
+                          <% if m[:calories].to_i > 0 %>
+                            <span>· ~<%= number_with_delimiter(m[:calories]) %> kcal</span>
+                          <% end %>
+                        </div>
+                      </div>
+                      <progress class="progress <%= 'progress-primary' if idx.zero? %> w-full h-2" value="<%= pct %>" max="100"></progress>
+                    </div>
+                  <% end %>
+                <% else %>
+                  <div class="text-sm text-base-content/60 text-center py-4"><%= t('stats.month.movement_digest.no_active') %></div>
+                <% end %>
+              </div>
+            </div>
+
+            <form action="<%= month_stats_path(year, month) %>" method="get" class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t border-base-300 text-xs text-base-content/60">
+              <% if @selected_day %>
+                <input type="hidden" name="day" value="<%= @selected_day %>">
+              <% end %>
+              <span><%= t('stats.month.movement_digest.met_estimate') %></span>
+              <div class="flex items-center gap-1.5">
+                <label for="digest-weight-input"><%= t('stats.month.movement_digest.weight') %></label>
+                <input id="digest-weight-input" type="number" name="weight_kg" min="20" max="250" step="0.5"
+                       value="<%= @weight_kg.to_i == @weight_kg ? @weight_kg.to_i : @weight_kg %>"
+                       class="input input-bordered input-xs w-16 text-right tabular-nums" />
+                <span>kg</span>
+                <button type="submit" class="btn btn-xs btn-ghost"><%= t('stats.month.movement_digest.save') %></button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <%# RIGHT: MOBILITY DIGEST %>
+        <div class="card bg-base-200">
+          <div class="card-body p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-medium flex items-center gap-2">
+                  <%= icon 'car', class: 'w-4 h-4 text-base-content/60' %> <%= t('stats.month.movement_digest.mobility') %>
+                </h3>
+                <span class="text-xs text-base-content/60 tabular-nums">
+                  <%= format_duration_short(ms[:mobility_duration_sec]) %> · <%= t('stats.month.movement_digest.transit_pct', pct: ms[:transit_share_pct]) %>
+                </span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5 mb-4">
+                <div class="p-3 rounded-lg bg-base-100">
+                  <div class="text-xs text-base-content/60"><%= t('stats.month.movement_digest.personal_vs_transit') %></div>
+                  <div class="text-xl font-medium tabular-nums mt-0.5"><%= ms[:personal_km] %> / <%= ms[:transit_km] %> km</div>
+                  <div class="text-xs text-base-content/50 tabular-nums"><%= t('stats.month.movement_digest.max_ride', distance: ms[:longest_mobility_km]) %></div>
+                </div>
+                <div class="p-3 rounded-lg bg-base-100">
+                  <div class="text-xs text-base-content/60"><%= t('stats.month.movement_digest.est_co2') %></div>
+                  <div class="text-xl font-medium tabular-nums mt-0.5">~<%= ms[:total_co2_kg] %> kg</div>
+                  <div class="text-xs text-success tabular-nums"><%= t('stats.month.movement_digest.co2_saved', amount: ms[:co2_saved_kg]) %></div>
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                <% if ms[:mobility_modes].any? %>
+                  <% ms[:mobility_modes].each_with_index do |m, idx| %>
+                    <% meta = mode_meta[m[:mode]] || { icon: 'car', label: m[:mode].titleize } %>
+                    <% pct = ms[:mobility_km] > 0 ? ((m[:distance_km] / ms[:mobility_km]) * 100).round : 0 %>
+                    <div class="space-y-1">
+                      <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <div class="flex items-center gap-2 font-medium">
+                          <%= icon meta[:icon], class: 'w-4 h-4 text-base-content/60' %>
+                          <span><%= meta[:label] %></span>
+                          <span class="text-xs text-base-content/50 tabular-nums"><%= format_duration_short(m[:duration_sec]) %></span>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs text-base-content/60 tabular-nums">
+                          <span class="text-sm font-medium text-base-content"><%= m[:distance_km] %> km</span>
+                          <% if m[:avg_kmh] > 0 %>
+                            <span>· <%= m[:avg_kmh] %> km/h</span>
+                          <% end %>
+                          <% if m[:co2_kg].to_f > 0 %>
+                            <span>· ~<%= m[:co2_kg] %> kg CO₂</span>
+                          <% end %>
+                        </div>
+                      </div>
+                      <progress class="progress <%= 'progress-primary' if idx.zero? %> w-full h-2" value="<%= pct %>" max="100"></progress>
+                    </div>
+                  <% end %>
+                <% else %>
+                  <div class="text-sm text-base-content/60 text-center py-4"><%= t('stats.month.movement_digest.no_mobility') %></div>
+                <% end %>
+              </div>
+            </div>
+
+            <p class="text-xs text-base-content/50 mt-4 pt-3 border-t border-base-300">
+              <%= t('stats.month.movement_digest.transit_note') %>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <% if @selected_day && @daily_visits.present? %>
+        <div class="divider my-6"></div>
+        <div>
+          <h3 class="text-sm font-medium text-base-content/70 flex items-center gap-2 mb-3">
+            <%= icon 'map-pin', class: 'w-4 h-4 text-base-content/60' %>
+            <%= t('stats.month.movement_digest.daily_stops', count: @daily_visits.size) %>
+          </h3>
+          <div class="space-y-2">
+            <% @daily_visits.each do |v| %>
+              <div class="flex items-center justify-between gap-3 py-2 px-3 rounded-lg bg-base-200 text-sm">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="text-xs text-base-content/60 tabular-nums shrink-0"><%= v[:start_str] %> – <%= v[:end_str] %></span>
+                  <span class="truncate font-medium"><%= v[:label] %></span>
+                </div>
+                <span class="text-xs text-base-content/60 tabular-nums shrink-0"><%= format_duration_short(v[:duration_sec]) %></span>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>
