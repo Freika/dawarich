@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Instance settings now warns before a change would leave Photon or enabled map matching without a required connection. Track lists now return both privacy-masked paths when requested with `geometry=compare` (#3680).
 - You can save other instance settings even when map matching is missing a server URL or API key. Queued tracks keep their selected destination, and interrupted uploads no longer leave tracks pending.
 - Overnight visits stay visible on the map when you select the day they ended. (#4197)
+- Years and months with new points now show up right away in Settings → Data processing, and Recalculate no longer skips them. The list could stay out of date for up to a day (#4183).
 
 ## [1.26.1] - 2026-12-21, Berlin
 
