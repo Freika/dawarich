@@ -808,6 +808,7 @@ en:
       by_year: By year
       overview: Overview
       all_time: All time
+      monthly_digest: Monthly Digest
     location_clusters:
       top_visited_locations: Top visited locations
       total_time: total time
@@ -967,6 +968,7 @@ en:
       flown: "including %{distance} flown"
       title: "Years"
     year_calendar:
+      open_daily_digest: "Open Daily Digest for %{date}"
       mode: "Calendar view"
       mode_both: "Countries + distance"
       mode_distance: "Distance"

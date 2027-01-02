@@ -8,6 +8,13 @@
       <p class="text-base-content/60 mt-1"><%= t('.your_personal_movement_analytics_and_travel_patterns') %></p>
     </div>
     <div class="flex flex-wrap gap-2">
+      <%
+        digest_year = @all_time ? (@available_years.first || Time.current.year) : @selected_year.to_i
+        digest_month = current_user.scoped_stats.where(year: digest_year, month: 1..12).maximum(:month) || Time.current.month
+      %>
+      <%= link_to month_stats_path(digest_year, digest_month), class: 'btn btn-sm btn-primary btn-outline' do %>
+        <%= icon 'calendar-check-2', class: 'w-4 h-4' %> <%= t('.monthly_digest') %> (<%= l(Date.new(digest_year, digest_month, 1), format: :short_month_year, default: Date.new(digest_year, digest_month, 1).strftime('%b %Y')) %>)
+      <% end %>
       <% if Date.today >= Date.new(2025, 12, 31) %>
         <%= link_to users_digests_path, class: 'btn btn-sm' do %>
           <%= icon 'earth', class: 'w-4 h-4' %> <%= t('stats.index.year_end_digests') %>
