@@ -128,6 +128,59 @@ RSpec.describe Visits::FindInTime do
       end
     end
 
+    context 'with visits overlapping the time range' do
+      let!(:overnight_visit) do
+        create(
+          :visit,
+          user: user,
+          place: place,
+          started_at: reference_time - 14.hours,
+          ended_at: reference_time + 2.hours
+        )
+      end
+
+      let!(:spanning_visit) do
+        create(
+          :visit,
+          user: user,
+          place: place,
+          started_at: reference_time - 2.days,
+          ended_at: reference_time + 2.days
+        )
+      end
+
+      let!(:visit_ending_at_start) do
+        create(
+          :visit,
+          user: user,
+          place: place,
+          started_at: reference_time - 2.hours,
+          ended_at: reference_time
+        )
+      end
+
+      let(:params) do
+        {
+          start_at: reference_time.iso8601,
+          end_at: (reference_time + 4.hours).iso8601
+        }
+      end
+
+      subject(:result) { described_class.new(user, params).call }
+
+      it 'includes an overnight visit that started before the range' do
+        expect(result).to include(overnight_visit)
+      end
+
+      it 'includes a visit spanning the whole range' do
+        expect(result).to include(spanning_visit)
+      end
+
+      it 'excludes a visit that ends exactly when the range starts' do
+        expect(result).not_to include(visit_ending_at_start)
+      end
+    end
+
     context 'when time parameters are invalid' do
       let(:params) do
         {

@@ -95,6 +95,16 @@ RSpec.describe Visits::FindWithinBoundingBox do
 
     subject(:result) { described_class.new(user, params, privacy_zone_masker: Maps::PrivacyZoneMasker.none).call }
 
+    it 'keeps overnight visits in view on the second day for their owner only' do
+      midnight = Time.utc(2025, 1, 1)
+      params.merge!(start_at: midnight.iso8601, end_at: (midnight + 2.hours).iso8601)
+      [visit_inside_1, visit_outside_1, other_user_visit_inside].each do |visit|
+        visit.update!(started_at: midnight - 1.hour, ended_at: midnight + 1.hour)
+      end
+
+      expect(result).to contain_exactly(visit_inside_1)
+    end
+
     it 'returns visits within the specified bounding box' do
       expect(result).to include(visit_inside_1, visit_inside_2)
       expect(result).not_to include(visit_outside_1, visit_outside_2)
